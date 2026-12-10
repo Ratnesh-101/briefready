@@ -4,9 +4,13 @@ import {
   briefToPlainText,
   type Brief,
 } from "../core/brief";
+import { getChangedBriefLineKeys } from "../pipeline";
 
 type BriefEditorProps = {
   brief: Brief;
+  v1Brief: Brief | null;
+  briefVersion: "v1" | "v2";
+  onChangeBriefVersion: (version: "v1" | "v2") => void;
   edits: Record<string, string>;
   onEditLine: (key: string, value: string) => void;
   onResetEdits: () => void;
@@ -14,6 +18,9 @@ type BriefEditorProps = {
 
 export function BriefEditor({
   brief,
+  v1Brief,
+  briefVersion,
+  onChangeBriefVersion,
   edits,
   onEditLine,
   onResetEdits,
@@ -21,7 +28,10 @@ export function BriefEditor({
   const [copyStatus, setCopyStatus] = useState<string>("");
   const [fallbackText, setFallbackText] = useState<string | null>(null);
 
-  const effectiveBrief: Brief = {
+  const hasV2 = v1Brief !== null;
+  const showingV1 = hasV2 && briefVersion === "v1";
+
+  const effectiveV2Brief: Brief = {
     sections: brief.sections.map((section, sectionIndex) => ({
       heading: section.heading,
       lines: section.lines.map((line, lineIndex) => {
@@ -31,11 +41,17 @@ export function BriefEditor({
     })),
   };
 
+  const displayedBrief = showingV1 ? v1Brief : effectiveV2Brief;
+  const changedKeys =
+    hasV2 && !showingV1
+      ? getChangedBriefLineKeys(v1Brief, displayedBrief)
+      : new Set<string>();
+
   async function handleCopy(format: "plain" | "markdown") {
     const content =
       format === "plain"
-        ? briefToPlainText(effectiveBrief)
-        : briefToMarkdown(effectiveBrief);
+        ? briefToPlainText(displayedBrief)
+        : briefToMarkdown(displayedBrief);
     const label = format === "plain" ? "plain text" : "Markdown";
 
     try {
@@ -58,8 +74,37 @@ export function BriefEditor({
   return (
     <section className="card" aria-labelledby="brief-heading">
       <div className="pane-header">
-        <h2 id="brief-heading">Verified brief</h2>
+        <div className="brief-title-group">
+          <h2 id="brief-heading">Verified brief</h2>
+          {hasV2 && (
+            <span className="badge badge-version">{briefVersion}</span>
+          )}
+        </div>
         <div className="button-group">
+          {hasV2 && (
+            <div
+              className="version-toggle"
+              role="group"
+              aria-label="Show v1 / v2"
+            >
+              <button
+                type="button"
+                className={`btn btn-small ${briefVersion === "v1" ? "btn-primary" : "btn-secondary"}`}
+                aria-pressed={briefVersion === "v1"}
+                onClick={() => onChangeBriefVersion("v1")}
+              >
+                Show v1
+              </button>
+              <button
+                type="button"
+                className={`btn btn-small ${briefVersion === "v2" ? "btn-primary" : "btn-secondary"}`}
+                aria-pressed={briefVersion === "v2"}
+                onClick={() => onChangeBriefVersion("v2")}
+              >
+                Show v2
+              </button>
+            </div>
+          )}
           <button
             type="button"
             className="btn btn-secondary"
@@ -74,7 +119,7 @@ export function BriefEditor({
           >
             Copy as Markdown
           </button>
-          {hasEdits && (
+          {!showingV1 && hasEdits && (
             <button
               type="button"
               className="btn btn-small"
@@ -89,6 +134,12 @@ export function BriefEditor({
           )}
         </div>
       </div>
+
+      {showingV1 && (
+        <p className="muted-note">
+          Showing v1 (before client reply). Switch to v2 to see updates and edit.
+        </p>
+      )}
 
       <p className="sr-status" aria-live="polite">
         {copyStatus}
@@ -107,7 +158,7 @@ export function BriefEditor({
       )}
 
       <div className="brief-sections">
-        {effectiveBrief.sections.map((section, sectionIndex) => (
+        {displayedBrief.sections.map((section, sectionIndex) => (
           <div key={section.heading} className="brief-section">
             <h3>{section.heading}</h3>
             {section.lines.length === 0 ? (
@@ -116,15 +167,27 @@ export function BriefEditor({
               <ul className="brief-lines">
                 {section.lines.map((line, lineIndex) => {
                   const key = `${sectionIndex}:${lineIndex}`;
+                  const isChanged = changedKeys.has(key);
                   return (
-                    <li key={key}>
+                    <li
+                      key={key}
+                      className={`brief-line-row ${isChanged ? "brief-line-changed" : ""}`}
+                    >
                       <input
                         type="text"
-                        className="brief-line-input"
+                        readOnly={showingV1}
+                        className={`brief-line-input ${isChanged ? "brief-line-input-changed" : ""}`}
                         value={line}
-                        aria-label={`${section.heading} line ${lineIndex + 1}`}
-                        onChange={(e) => onEditLine(key, e.target.value)}
+                        aria-label={`${section.heading} line ${lineIndex + 1}${isChanged ? " (updated)" : ""}`}
+                        onChange={(e) => {
+                          if (!showingV1) {
+                            onEditLine(key, e.target.value);
+                          }
+                        }}
                       />
+                      {isChanged && (
+                        <span className="brief-updated-marker">(updated)</span>
+                      )}
                     </li>
                   );
                 })}

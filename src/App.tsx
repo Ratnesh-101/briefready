@@ -4,15 +4,21 @@ import { ChecklistView } from "./components/ChecklistView";
 import { OriginalPane } from "./components/OriginalPane";
 import { PointsPane } from "./components/PointsPane";
 import { QuestionsView } from "./components/QuestionsView";
+import { ReplyBox, type ReplyFeedback } from "./components/ReplyBox";
 import { maskPersonalInfo, type MaskResult } from "./core/mask";
+import { parseReply } from "./core/replyparser";
 import type { Label, VerifiedPoint } from "./core/verifier";
 import { EXAMPLES } from "./examples";
 import {
   applyLabelOverrides,
+  applyReplyPoints,
+  isDecision,
+  mergeReplyAnswers,
   parseAnalyseResponse,
   recomputeFromPoints,
   runPipeline,
   type AiInput,
+  type PipelinePoint,
 } from "./pipeline";
 
 type MobileTab = "original" | "points" | "brief" | "questions";
@@ -25,7 +31,45 @@ type PersistedState = {
   aiInput: AiInput | null;
   labelOverrides: Record<string, Label>;
   briefEdits: Record<string, string>;
+  replyPoints: PipelinePoint[];
 };
+
+function parsePersistedReplyPoints(raw: unknown): PipelinePoint[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const points: PipelinePoint[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      continue;
+    }
+    const candidate = item as Record<string, unknown>;
+    if (
+      typeof candidate.id !== "string" ||
+      !isDecision(candidate.decision) ||
+      typeof candidate.value !== "string" ||
+      candidate.label !== "confirmed" ||
+      !Array.isArray(candidate.quotes) ||
+      !candidate.quotes.every((q): q is string => typeof q === "string")
+    ) {
+      continue;
+    }
+    points.push({
+      id: candidate.id,
+      decision: candidate.decision,
+      value: candidate.value,
+      label: "confirmed",
+      ...(typeof candidate.reason === "string"
+        ? { reason: candidate.reason }
+        : {}),
+      quotes: candidate.quotes,
+      spans: [],
+      snapped: false,
+      fromReply: true,
+    });
+  }
+  return points;
+}
 
 function loadPersistedState(): PersistedState {
   const fallback: PersistedState = {
@@ -34,6 +78,7 @@ function loadPersistedState(): PersistedState {
     aiInput: null,
     labelOverrides: {},
     briefEdits: {},
+    replyPoints: [],
   };
 
   try {
@@ -82,12 +127,15 @@ function loadPersistedState(): PersistedState {
       }
     }
 
+    const replyPoints = parsePersistedReplyPoints(record.replyPoints);
+
     return {
       requestText,
       analysedText,
       aiInput,
       labelOverrides,
       briefEdits,
+      replyPoints,
     };
   } catch {
     return fallback;
@@ -112,6 +160,14 @@ export default function App() {
   const [briefEdits, setBriefEdits] = useState<Record<string, string>>(
     initial.briefEdits,
   );
+  const [replyPoints, setReplyPoints] = useState<PipelinePoint[]>(
+    initial.replyPoints,
+  );
+  const [replyText, setReplyText] = useState<string>("");
+  const [replyFeedback, setReplyFeedback] = useState<ReplyFeedback | null>(
+    null,
+  );
+  const [briefVersion, setBriefVersion] = useState<"v1" | "v2">("v2");
 
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<MobileTab>("original");
@@ -132,12 +188,20 @@ export default function App() {
         aiInput,
         labelOverrides,
         briefEdits,
+        replyPoints,
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage quota / privacy mode errors.
     }
-  }, [requestText, analysedText, aiInput, labelOverrides, briefEdits]);
+  }, [
+    requestText,
+    analysedText,
+    aiInput,
+    labelOverrides,
+    briefEdits,
+    replyPoints,
+  ]);
 
   const basePipeline = useMemo(() => {
     if (analysedText === null || aiInput === null) {
@@ -146,14 +210,14 @@ export default function App() {
     return runPipeline(analysedText, aiInput);
   }, [analysedText, aiInput]);
 
-  const computedResult = useMemo(() => {
+  const v1Result = useMemo(() => {
     if (!basePipeline || analysedText === null) {
       return null;
     }
     const hasOverrides = Object.keys(labelOverrides).length > 0;
     if (!hasOverrides) {
       return {
-        points: basePipeline.verified.points,
+        points: basePipeline.verified.points as PipelinePoint[],
         droppedCount: basePipeline.verified.dropped.length,
         checklist: basePipeline.checklist,
         brief: basePipeline.brief,
@@ -173,7 +237,7 @@ export default function App() {
       basePipeline.aiAvailable,
     );
     return {
-      points,
+      points: points as PipelinePoint[],
       droppedCount: basePipeline.verified.dropped.length,
       checklist: recomputed.checklist,
       brief: recomputed.brief,
@@ -182,6 +246,35 @@ export default function App() {
       aiAvailable: basePipeline.aiAvailable,
     };
   }, [basePipeline, analysedText, labelOverrides]);
+
+  const hasReplyV2 = replyPoints.length > 0;
+
+  const computedResult = useMemo(() => {
+    if (!v1Result || analysedText === null) {
+      return null;
+    }
+    if (replyPoints.length === 0) {
+      return v1Result;
+    }
+    const { points, activePoints } = applyReplyPoints(
+      v1Result.points,
+      replyPoints,
+    );
+    const recomputed = recomputeFromPoints(
+      analysedText,
+      activePoints,
+      v1Result.aiAvailable,
+    );
+    return {
+      points,
+      droppedCount: v1Result.droppedCount,
+      checklist: recomputed.checklist,
+      brief: recomputed.brief,
+      questions: recomputed.questions,
+      vague: recomputed.vague,
+      aiAvailable: v1Result.aiAvailable,
+    };
+  }, [v1Result, analysedText, replyPoints]);
 
   function handleSelectExample(text: string) {
     setRequestText(text);
@@ -252,6 +345,10 @@ export default function App() {
     setAiInput(nextAi);
     setLabelOverrides({});
     setBriefEdits({});
+    setReplyPoints([]);
+    setReplyText("");
+    setReplyFeedback(null);
+    setBriefVersion("v2");
     setSelectedPointId(null);
     setShowPreview(false);
     setIsLoading(false);
@@ -284,6 +381,26 @@ export default function App() {
     setBriefEdits((prev) => ({ ...prev, [key]: value }));
   }
 
+  function handleApplyReply(rawReply: string) {
+    if (!computedResult) {
+      return;
+    }
+    const parsed = parseReply(rawReply, computedResult.questions);
+    setReplyFeedback({
+      appliedCount: parsed.answers.length,
+      unresolved: parsed.unresolved,
+    });
+
+    if (parsed.answers.length > 0) {
+      setReplyPoints((prev) =>
+        mergeReplyAnswers(prev, parsed.answers, rawReply),
+      );
+      setBriefEdits({});
+      setBriefVersion("v2");
+      setReplyText("");
+    }
+  }
+
   function handleClear() {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -298,6 +415,10 @@ export default function App() {
     setAiInput(null);
     setLabelOverrides({});
     setBriefEdits({});
+    setReplyPoints([]);
+    setReplyText("");
+    setReplyFeedback(null);
+    setBriefVersion("v2");
     setSelectedPointId(null);
     setErrorMsg(null);
     setAiNotice(null);
@@ -522,6 +643,9 @@ export default function App() {
             >
               <BriefEditor
                 brief={computedResult.brief}
+                v1Brief={hasReplyV2 && v1Result ? v1Result.brief : null}
+                briefVersion={hasReplyV2 ? briefVersion : "v1"}
+                onChangeBriefVersion={setBriefVersion}
                 edits={briefEdits}
                 onEditLine={handleEditBriefLine}
                 onResetEdits={() => setBriefEdits({})}
@@ -536,6 +660,13 @@ export default function App() {
               className={`stack-gap ${activeTab === "questions" ? "" : "panel-hidden-mobile"}`}
             >
               <QuestionsView questions={computedResult.questions} />
+              <ReplyBox
+                questions={computedResult.questions}
+                replyText={replyText}
+                onChangeReplyText={setReplyText}
+                feedback={replyFeedback}
+                onApplyReply={handleApplyReply}
+              />
             </div>
           </div>
         )}

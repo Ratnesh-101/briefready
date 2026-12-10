@@ -5,6 +5,12 @@ import {
   type ChecklistItem,
 } from "./core/checklist";
 import { buildQuestions, type Question } from "./core/questions";
+import {
+  answerToPoint,
+  parseReply,
+  type ParsedAnswer,
+  type ParseResult,
+} from "./core/replyparser";
 import { findDates, findVagueTerms, type VagueHit } from "./core/rules";
 import {
   verify,
@@ -26,6 +32,27 @@ export type PipelineResult = {
   questions: Question[];
   vague: VagueHit[];
   aiAvailable: boolean;
+};
+
+export type PipelinePoint = VerifiedPoint & {
+  superseded?: boolean;
+  fromReply?: boolean;
+};
+
+export type DiffLine = {
+  text: string;
+  changed: boolean;
+};
+
+export type ReplyApplyResult = {
+  parseResult: ParseResult;
+  replyPoints: PipelinePoint[];
+  points: PipelinePoint[];
+  activePoints: PipelinePoint[];
+  checklist: ChecklistItem[];
+  brief: Brief;
+  questions: Question[];
+  vague: VagueHit[];
 };
 
 const VALID_DECISIONS: ReadonlySet<string> = new Set<Decision>([
@@ -58,7 +85,7 @@ export function getDecisionLabel(decision: Decision): string {
   return DECISION_LABELS.get(decision) ?? decision;
 }
 
-function isDecision(value: unknown): value is Decision {
+export function isDecision(value: unknown): value is Decision {
   return typeof value === "string" && VALID_DECISIONS.has(value);
 }
 
@@ -188,4 +215,210 @@ export function runPipeline(request: string, ai: AiInput): PipelineResult {
     vague,
     aiAvailable,
   };
+}
+
+/**
+ * Converts newly parsed client reply answers into confirmed `PipelinePoint`s
+ * via `answerToPoint` and merges them with earlier reply points so that a
+ * later answer for a decision replaces any earlier answer for that decision.
+ */
+export function mergeReplyAnswers(
+  existingReplyPoints: PipelinePoint[],
+  answers: ParsedAnswer[],
+  replyText: string,
+): PipelinePoint[] {
+  if (answers.length === 0) {
+    return existingReplyPoints;
+  }
+
+  const incomingByDecision = new Map<Decision, PipelinePoint>();
+  for (const answer of answers) {
+    const basePoint = answerToPoint(answer, replyText);
+    incomingByDecision.set(answer.decision, {
+      ...basePoint,
+      id: `reply-${answer.decision}`,
+      fromReply: true,
+    });
+  }
+
+  const merged: PipelinePoint[] = [];
+  const seenDecisions = new Set<Decision>();
+
+  for (const existing of existingReplyPoints) {
+    const replacement = incomingByDecision.get(existing.decision);
+    if (replacement) {
+      if (!seenDecisions.has(existing.decision)) {
+        merged.push(replacement);
+        seenDecisions.add(existing.decision);
+      }
+    } else if (!seenDecisions.has(existing.decision)) {
+      merged.push(existing);
+      seenDecisions.add(existing.decision);
+    }
+  }
+
+  for (const [decision, point] of incomingByDecision) {
+    if (!seenDecisions.has(decision)) {
+      merged.push(point);
+      seenDecisions.add(decision);
+    }
+  }
+
+  return merged;
+}
+
+/**
+ * Re-derives the full point list from v1 points plus all confirmed reply points
+ * so far. Existing `unclear` points whose decision has a confirmed reply point
+ * are marked `superseded: true` and excluded from `activePoints` (hidden from
+ * the checklist and brief), while existing `confirmed` points stay active.
+ */
+export function applyReplyPoints(
+  v1Points: VerifiedPoint[],
+  replyPoints: PipelinePoint[],
+): {
+  points: PipelinePoint[];
+  activePoints: PipelinePoint[];
+} {
+  const answeredDecisions = new Set<Decision>(
+    replyPoints.filter((p) => p.label === "confirmed").map((p) => p.decision),
+  );
+
+  const annotatedV1: PipelinePoint[] = v1Points.map((point) =>
+    point.label === "unclear" && answeredDecisions.has(point.decision)
+      ? { ...point, superseded: true }
+      : point,
+  );
+
+  const points: PipelinePoint[] = [...annotatedV1, ...replyPoints];
+  const activePoints = points.filter((p) => !p.superseded);
+
+  return { points, activePoints };
+}
+
+/**
+ * Parses a client reply against the current open questions, merges confirmed
+ * answers with any prior reply points, marks superseded unclear v1 points,
+ * and recomputes checklist, brief, and questions.
+ */
+export function applyClientReply(args: {
+  request: string;
+  v1Points: VerifiedPoint[];
+  existingReplyPoints: PipelinePoint[];
+  questions: Question[];
+  replyText: string;
+  aiAvailable: boolean;
+}): ReplyApplyResult {
+  const parseResult = parseReply(args.replyText, args.questions);
+  const replyPoints = mergeReplyAnswers(
+    args.existingReplyPoints,
+    parseResult.answers,
+    args.replyText,
+  );
+  const { points, activePoints } = applyReplyPoints(args.v1Points, replyPoints);
+  const recomputed = recomputeFromPoints(
+    args.request,
+    activePoints,
+    args.aiAvailable,
+  );
+
+  return {
+    parseResult,
+    replyPoints,
+    points,
+    activePoints,
+    ...recomputed,
+  };
+}
+
+/**
+ * Returns the indices in `v2Lines` that do NOT appear in a longest common
+ * subsequence with `v1Lines` (ignoring empty lines if desired by callers).
+ */
+function findChangedLineIndices(v1Lines: string[], v2Lines: string[]): Set<number> {
+  const m = v1Lines.length;
+  const n = v2Lines.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () =>
+    new Array<number>(n + 1).fill(0),
+  );
+
+  for (let i = m - 1; i >= 0; i -= 1) {
+    for (let j = n - 1; j >= 0; j -= 1) {
+      if (v1Lines[i] === v2Lines[j]) {
+        dp[i][j] = 1 + dp[i + 1][j + 1];
+      } else {
+        dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+  }
+
+  const matchedV2 = new Set<number>();
+  let i = 0;
+  let j = 0;
+  while (i < m && j < n) {
+    if (v1Lines[i] === v2Lines[j]) {
+      matchedV2.add(j);
+      i += 1;
+      j += 1;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      i += 1;
+    } else {
+      j += 1;
+    }
+  }
+
+  const changed = new Set<number>();
+  for (let idx = 0; idx < n; idx += 1) {
+    if (!matchedV2.has(idx)) {
+      changed.add(idx);
+    }
+  }
+  return changed;
+}
+
+/**
+ * Compares plain-text lines of `v1Text` and `v2Text` and marks lines in
+ * `v2Text` that are new or changed relative to `v1Text`. Blank lines are
+ * never marked changed.
+ */
+export function diffPlainTextLines(v1Text: string, v2Text: string): DiffLine[] {
+  const v1Lines = v1Text.split("\n");
+  const v2Lines = v2Text.split("\n");
+  const changedIndices = findChangedLineIndices(v1Lines, v2Lines);
+
+  return v2Lines.map((text, idx) => ({
+    text,
+    changed: text.length > 0 && changedIndices.has(idx),
+  }));
+}
+
+/**
+ * Returns `"${sectionIndex}:${lineIndex}"` keys for lines in `v2Brief` that
+ * changed or were added compared to the matching section in `v1Brief`.
+ */
+export function getChangedBriefLineKeys(
+  v1Brief: Brief,
+  v2Brief: Brief,
+): Set<string> {
+  const v1ByHeading = new Map<string, string[]>(
+    v1Brief.sections.map((section) => [section.heading, section.lines]),
+  );
+  const changedKeys = new Set<string>();
+
+  v2Brief.sections.forEach((section, sectionIndex) => {
+    const v1Lines = v1ByHeading.get(section.heading);
+    if (!v1Lines) {
+      section.lines.forEach((_, lineIndex) => {
+        changedKeys.add(`${sectionIndex}:${lineIndex}`);
+      });
+      return;
+    }
+
+    const changedIndices = findChangedLineIndices(v1Lines, section.lines);
+    for (const lineIndex of changedIndices) {
+      changedKeys.add(`${sectionIndex}:${lineIndex}`);
+    }
+  });
+
+  return changedKeys;
 }

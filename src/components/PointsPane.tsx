@@ -1,11 +1,11 @@
 import type { ChecklistItem } from "../core/checklist";
 import type { VagueHit } from "../core/rules";
 import type { Label, SubLabel, VerifiedPoint } from "../core/verifier";
-import { getDecisionLabel } from "../pipeline";
+import { getDecisionLabel, type PipelinePoint } from "../pipeline";
 
 type PointsPaneProps = {
   text: string;
-  points: VerifiedPoint[];
+  points: PipelinePoint[];
   droppedCount: number;
   checklist: ChecklistItem[];
   vagueHits: VagueHit[];
@@ -68,10 +68,13 @@ export function PointsPane({
             const nextLabelText =
               point.label === "confirmed" ? "Unclear" : "Confirmed";
 
+            const isSuperseded = Boolean(point.superseded);
+            const isFromReply = Boolean(point.fromReply);
+
             return (
               <li
                 key={point.id}
-                className={`point-card ${isSelected ? "point-card-selected" : ""}`}
+                className={`point-card ${isSelected ? "point-card-selected" : ""} ${isSuperseded ? "point-card-superseded" : ""}`}
               >
                 <button
                   type="button"
@@ -111,31 +114,49 @@ export function PointsPane({
                           Overridden
                         </span>
                       )}
+                      {isFromReply && (
+                        <span className="badge badge-reply">Client reply</span>
+                      )}
+                      {isSuperseded && (
+                        <span className="badge badge-superseded">
+                          Superseded
+                        </span>
+                      )}
                     </div>
                   </div>
 
                   <p className="point-value">{point.value}</p>
 
-                  {point.quotes.length > 0 && (
-                    <p className="point-quote">
-                      Quote: {point.quotes.map((q) => `"${q}"`).join(", ")}
-                    </p>
-                  )}
+                  {isFromReply ? (
+                    point.reason && (
+                      <p className="point-reason">Evidence: {point.reason}</p>
+                    )
+                  ) : (
+                    <>
+                      {point.quotes.length > 0 && (
+                        <p className="point-quote">
+                          Quote: {point.quotes.map((q) => `"${q}"`).join(", ")}
+                        </p>
+                      )}
 
-                  {point.reason && (
-                    <p className="point-reason">Reason: {point.reason}</p>
+                      {point.reason && (
+                        <p className="point-reason">Reason: {point.reason}</p>
+                      )}
+                    </>
                   )}
                 </button>
 
-                <div className="point-actions">
-                  <button
-                    type="button"
-                    className="btn btn-small"
-                    onClick={() => onToggleOverride(point)}
-                  >
-                    Override label (mark {nextLabelText})
-                  </button>
-                </div>
+                {!isSuperseded && !isFromReply && (
+                  <div className="point-actions">
+                    <button
+                      type="button"
+                      className="btn btn-small"
+                      onClick={() => onToggleOverride(point)}
+                    >
+                      Override label (mark {nextLabelText})
+                    </button>
+                  </div>
+                )}
               </li>
             );
           })}
