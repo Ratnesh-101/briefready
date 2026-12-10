@@ -4,6 +4,8 @@ BriefReady takes a messy client message (from WhatsApp, email, or call notes), m
 
 **Live app:** https://briefready-flame.vercel.app
 
+**Screenshots:** See [`docs/screenshots/`](docs/screenshots/) and [`docs/SUBMISSION.md`](docs/SUBMISSION.md#j-screenshots).
+
 ## What It Produces (6 Outputs + Optional Scope Spread)
 
 1. **Highlighted original request** — Shows the masked request text with colour-coded spans for `Selected`, `Confirmed`, `Unclear`, `Excluded`, and `Vague term` hits.
@@ -173,7 +175,7 @@ Runs `vitest run eval` (`eval/eval.test.ts`), evaluates the datasets below, and 
 
 ### Latest Evaluation Numbers (`eval/results.md`, generated 2026-12-10)
 
-> **Important caveat:** Both `eval/requests.json` and `eval/tricky.json` use hand-written **simulated AI outputs** (`simulatedAi`), not live LLM calls. In the current `eval/results.md`, the live OpenAI suite is **not run (no key)** because `OPENAI_API_KEY` and `OPENAI_MODEL` were not set in that run (a prior 5-request `gpt-6-luna` trace is in `eval/live-trace.md`). When live-model rows are present, each reflects a single run and results vary between runs due to model non-determinism.
+> **Important caveat:** Both `eval/requests.json` and `eval/tricky.json` use hand-written **simulated AI outputs** (`simulatedAi`), not live LLM calls. The live model suite (`gpt-6-luna` via `api/_lib/openai.ts`) ran 5 requests (**5/5 succeeded**, **0** Invented-Confirmed, avg **4.4/10** checklist decisions covered; per-point verifier trace in `eval/live-trace.md`). Live-model results reflect **one run per request** and **vary between runs** due to model non-determinism.
 
 | Suite | Mode / Source | Result | Invented-Confirmed (target 0) | Notes |
 | --- | --- | --- | --- | --- |
@@ -181,7 +183,22 @@ Runs `vitest run eval` (`eval/eval.test.ts`), evaluates the datasets below, and 
 | Tricky suite (25) | Simulated AI (`eval/tricky.json`) | **25/25** passed | **0** | Failing IDs: none (negation 4/4, hedge 4/4, conflict 3/3, hidden-instructions 3/3, hindi-english 4/4, empty-or-greeting 2/2, very-long 2/2, non-website 3/3) |
 | Reply parser (38) | Deterministic (`eval/replies.json`) | **38/38** passed | n/a | Clean parsed: **18/18**; Ambiguous left open: **20/20** |
 | Optional stimuli | `eval/stimuli.json` | Not present | n/a | Optional 20-request rules-only dataset not added yet |
-| Live model | OpenAI (`api/_lib/openai.ts`) | **Not run (no key)** | n/a | Set `OPENAI_API_KEY` and `OPENAI_MODEL` to run |
+| Live model | OpenAI (`api/_lib/openai.ts`) | **5/5** succeeded (`gpt-6-luna`), Avg **4.4/10** checklist decisions covered | **0** | Model: `gpt-6-luna` (one run per request, varies between runs; trace in `eval/live-trace.md`) |
+
+#### Live model (`gpt-6-luna`, one run per request, varies between runs)
+
+- Model: `gpt-6-luna`
+- Requests run: 5
+- Invented-Confirmed: **0**
+- Avg checklist decisions covered: **4.4/10**
+
+| ID | Label | Confirmed | Unclear | Excluded | Dropped | Invented-Confirmed | Checklist Covered | Error |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `bakery` | Bakery website | 4 | 3 | 1 | 0 | 0 | 5/10 | — |
+| `coaching-classes` | Coaching institute (vague) | 5 | 3 | 0 | 0 | 0 | 5/10 | — |
+| `clothing-boutique` | Clothing boutique (ecommerce) | 6 | 1 | 0 | 0 | 0 | 5/10 | — |
+| `gym-hinglish` | Gym (Hinglish) | 2 | 2 | 1 | 0 | 0 | 3/10 | — |
+| `architect-portfolio` | Architect portfolio (short & vague) | 3 | 1 | 1 | 0 | 0 | 4/10 | — |
 
 ## Known Limitations
 
