@@ -2,11 +2,13 @@ import { describe, it, expect } from "vitest";
 import {
   VAGUE_TERMS,
   NEGATION_CUES,
+  HINDI_NEGATION_CUES,
   HEDGE_CUES,
   NEGATION_EXCEPTIONS,
   findVagueTerms,
   splitClauses,
   hasNegationBefore,
+  hasHindiNegation,
   hasHedge,
   findDates,
 } from "./rules";
@@ -17,7 +19,16 @@ describe("rules constants", () => {
     expect(VAGUE_TERMS).toContain("jaldi");
     expect(VAGUE_TERMS).toContain("sundar");
     expect(NEGATION_CUES).toContain("no need for");
+    expect(NEGATION_CUES).toContain("skip the");
+    expect(NEGATION_CUES).toContain("don't add");
+    expect(NEGATION_CUES).toContain("dont add");
+    expect(HINDI_NEGATION_CUES).toEqual(
+      expect.arrayContaining(["nahi", "nahin", "nahi chahiye", "mat", "bina"]),
+    );
     expect(HEDGE_CUES).toContain("if budget allows");
+    expect(HEDGE_CUES).toContain("probably");
+    expect(HEDGE_CUES).toContain("shayad");
+    expect(HEDGE_CUES).toContain("agar ho sake");
     expect(NEGATION_EXCEPTIONS).toContain("no later than");
   });
 });
@@ -82,6 +93,55 @@ describe("hasNegationBefore", () => {
     const idx = clause.indexOf("Friday");
     expect(hasNegationBefore(clause, idx)).toBe(false);
   });
+
+  it("matches new English negation cues and keeps regression behavior", () => {
+    const cases: [string, string][] = [
+      ["skip the blog for now", "blog"],
+      ["skip gallery", "gallery"],
+      ["don't add live chat", "live chat"],
+      ["do not add live chat", "live chat"],
+      ["dont add live chat", "live chat"],
+      ["don’t add live chat", "live chat"],
+      ["remove user login", "user login"],
+      ["drop booking", "booking"],
+      ["exclude admin panel", "admin panel"],
+      ["not required: dark mode", "dark mode"],
+      ["no need of mobile app", "mobile app"],
+      ["No need for a mobile app", "mobile app"],
+    ];
+
+    for (const [clause, target] of cases) {
+      expect(hasNegationBefore(clause, clause.indexOf(target))).toBe(true);
+    }
+
+    const exceptionClause = "no later than Friday";
+    expect(
+      hasNegationBefore(exceptionClause, exceptionClause.indexOf("Friday")),
+    ).toBe(false);
+  });
+});
+
+describe("hasHindiNegation", () => {
+  it("detects Hindi-English negation cues anywhere in the clause", () => {
+    expect(hasHindiNegation("online payment nahi chahiye")).toBe(true);
+    expect(hasHindiNegation("gallery nahin chahiye")).toBe(true);
+    expect(hasHindiNegation("blog add mat karo")).toBe(true);
+    expect(hasHindiNegation("online payment ke bina website")).toBe(true);
+    expect(hasHindiNegation("website chahiye")).toBe(false);
+  });
+
+  it("does not match partial English words like format for 'mat'", () => {
+    expect(hasHindiNegation("Please use clean format and material")).toBe(
+      false,
+    );
+  });
+
+  it("ignores cues overlapping the extracted value span (e.g. 'zyada nahi')", () => {
+    const clause = "Budget zyada nahi hai";
+    const start = clause.indexOf("zyada nahi");
+    const valueSpan = { start, end: start + "zyada nahi".length };
+    expect(hasHindiNegation(clause, valueSpan)).toBe(false);
+  });
 });
 
 describe("hasHedge", () => {
@@ -89,6 +149,19 @@ describe("hasHedge", () => {
     expect(hasHedge("Add dark mode if budget allows")).toBe(true);
     expect(hasHedge("We’ll see about animations")).toBe(true);
     expect(hasHedge("Need a 4 page website")).toBe(false);
+  });
+
+  it("matches new English and Hindi-English hedge cues", () => {
+    expect(hasHedge("probably need 4 pages")).toBe(true);
+    expect(hasHedge("I think 5 pages")).toBe(true);
+    expect(hasHedge("not sure about booking")).toBe(true);
+    expect(hasHedge("hopefully launch on Monday")).toBe(true);
+    expect(hasHedge("ideally under 20000")).toBe(true);
+    expect(hasHedge("dark mode could be useful")).toBe(true);
+    expect(hasHedge("shayad gallery baad mein add karein")).toBe(true);
+    expect(hasHedge("gallery baad me")).toBe(true);
+    expect(hasHedge("kabhi chat feature add kar sakte hain")).toBe(true);
+    expect(hasHedge("agar ho sake toh animations")).toBe(true);
   });
 
   it("ignores hedge words inside NEGATION_EXCEPTIONS phrases", () => {

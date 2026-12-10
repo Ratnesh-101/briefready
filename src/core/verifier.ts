@@ -5,6 +5,7 @@ import {
   findVagueTerms,
   splitClauses,
   hasNegationBefore,
+  hasHindiNegation,
   hasHedge,
   NEGATION_EXCEPTIONS,
 } from "./rules";
@@ -211,12 +212,12 @@ function findContainingClause(clauses: Span[], span: Span): Span | undefined {
 }
 
 // Locate the value inside the clause (or fall back to the matched quote start) for negation checks.
-function findTargetIndexInClause(
+function findTargetInClause(
   clause: Span,
   clauseText: string,
   firstSpan: Span,
   value: string,
-): number {
+): { index: number; exactSpan?: Span } {
   const spanOffsetInClause = Math.max(0, firstSpan.start - clause.start);
   const spanEndInClause = Math.min(
     clauseText.length,
@@ -227,16 +228,24 @@ function findTargetIndexInClause(
     const quoteSlice = clauseText.slice(spanOffsetInClause, spanEndInClause);
     const inQuote = findInOriginal(quoteSlice, value);
     if (inQuote) {
-      return spanOffsetInClause + inQuote.span.start;
+      const start = spanOffsetInClause + inQuote.span.start;
+      const end = spanOffsetInClause + inQuote.span.end;
+      return {
+        index: start,
+        ...(!inQuote.snapped ? { exactSpan: { start, end } } : {}),
+      };
     }
   }
 
   const inClause = findInOriginal(clauseText, value);
   if (inClause) {
-    return inClause.span.start;
+    return {
+      index: inClause.span.start,
+      ...(!inClause.snapped ? { exactSpan: inClause.span } : {}),
+    };
   }
 
-  return spanOffsetInClause;
+  return { index: spanOffsetInClause };
 }
 
 function markConflicts(points: VerifiedPoint[]): void {
@@ -325,17 +334,20 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
 
       if (clause) {
         const clauseText = request.slice(clause.start, clause.end);
-        const targetIndex = findTargetIndexInClause(
+        const target = findTargetInClause(
           clause,
           clauseText,
           firstSpan,
           point.value,
         );
 
-        if (hasNegationBefore(clauseText, targetIndex)) {
+        if (
+          hasNegationBefore(clauseText, target.index) ||
+          hasHindiNegation(clauseText, target.exactSpan)
+        ) {
+          // Excluded points stay excluded; do not apply hedged on top of a negation clause.
           subLabel = "excluded";
-        }
-        if (hasHedge(stripNegationExceptions(clauseText))) {
+        } else if (hasHedge(stripNegationExceptions(clauseText))) {
           label = "unclear";
           subLabel = "hedged";
           reason = "hedged wording";

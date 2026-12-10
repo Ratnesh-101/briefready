@@ -333,4 +333,158 @@ describe("verify", () => {
     expect(orderCakes?.label).toBe("unclear");
     expect(orderCakes?.reason).toBe("unclear how customers should order");
   });
+
+  it("13. handles 'skip the ... for now' and 'don't add' as excluded without hedging", () => {
+    const request =
+      "Build a 3 page site, skip the blog for now, and don't add live chat.";
+    const aiPoints: AiPoint[] = [
+      {
+        decision: "pages",
+        value: "3",
+        suggested_label: "confirmed",
+        quotes: ["3 page"],
+      },
+      {
+        decision: "features",
+        value: "blog",
+        suggested_label: "confirmed",
+        quotes: ["skip the blog for now"],
+      },
+      {
+        decision: "features",
+        value: "live chat",
+        suggested_label: "confirmed",
+        quotes: ["don't add live chat"],
+      },
+    ];
+
+    const result = verify(request, aiPoints);
+    const byValue = new Map(result.points.map((p) => [p.value, p]));
+
+    expect(byValue.get("3")?.label).toBe("confirmed");
+    expect(byValue.get("3")?.subLabel).toBeUndefined();
+
+    expect(byValue.get("blog")?.label).toBe("confirmed");
+    expect(byValue.get("blog")?.subLabel).toBe("excluded");
+
+    expect(byValue.get("live chat")?.label).toBe("confirmed");
+    expect(byValue.get("live chat")?.subLabel).toBe("excluded");
+
+    // Even if a hedge cue like "later" appears in a negation clause, excluded stays excluded.
+    const withHedgeWord = verify("Skip the blog later.", [
+      {
+        decision: "features",
+        value: "blog",
+        suggested_label: "confirmed",
+        quotes: ["Skip the blog later"],
+      },
+    ]);
+    expect(withHedgeWord.points[0].label).toBe("confirmed");
+    expect(withHedgeWord.points[0].subLabel).toBe("excluded");
+  });
+
+  it("14. hedges curly-apostrophe 'We’ll see' and new English hedge cues", () => {
+    const request =
+      "We’ll see about online booking, probably need 4 pages. Ideally launch on 10 Feb.";
+    const aiPoints: AiPoint[] = [
+      {
+        decision: "features",
+        value: "online booking",
+        suggested_label: "confirmed",
+        quotes: ["We’ll see about online booking"],
+      },
+      {
+        decision: "pages",
+        value: "4",
+        suggested_label: "confirmed",
+        quotes: ["probably need 4 pages"],
+      },
+      {
+        decision: "deadline",
+        value: "10 Feb",
+        suggested_label: "confirmed",
+        quotes: ["Ideally launch on 10 Feb"],
+      },
+    ];
+
+    const result = verify(request, aiPoints);
+    for (const point of result.points) {
+      expect(point.label).toBe("unclear");
+      expect(point.subLabel).toBe("hedged");
+    }
+  });
+
+  it("15. handles Hindi-English post-positioned negation and Hinglish hedge cues without breaking 'zyada nahi' budget", () => {
+    const request =
+      "Doctor clinic ke liye website chahiye, online payment nahi chahiye, shayad gallery baad mein add karein.";
+    const aiPoints: AiPoint[] = [
+      {
+        decision: "deliverable",
+        value: "website",
+        suggested_label: "confirmed",
+        quotes: ["website"],
+      },
+      {
+        decision: "features",
+        value: "online payment",
+        suggested_label: "confirmed",
+        quotes: ["online payment nahi chahiye"],
+      },
+      {
+        decision: "features",
+        value: "gallery",
+        suggested_label: "confirmed",
+        quotes: ["shayad gallery baad mein add karein"],
+      },
+    ];
+
+    const result = verify(request, aiPoints);
+    const byValue = new Map(result.points.map((p) => [p.value, p]));
+
+    expect(byValue.get("website")?.label).toBe("confirmed");
+    expect(byValue.get("website")?.subLabel).toBeUndefined();
+
+    expect(byValue.get("online payment")?.label).toBe("confirmed");
+    expect(byValue.get("online payment")?.subLabel).toBe("excluded");
+
+    expect(byValue.get("gallery")?.label).toBe("unclear");
+    expect(byValue.get("gallery")?.subLabel).toBe("hedged");
+
+    // Regression: "zyada nahi" budget remains unclear ("no amount given"), not excluded.
+    const budgetRes = verify("Budget zyada nahi hai.", [
+      {
+        decision: "budget",
+        value: "zyada nahi",
+        suggested_label: "confirmed",
+        quotes: ["Budget zyada nahi hai"],
+      },
+    ]);
+    expect(budgetRes.points[0].label).toBe("unclear");
+    expect(budgetRes.points[0].subLabel).toBeUndefined();
+    expect(budgetRes.points[0].reason).toBe("no amount given");
+  });
+
+  it("16. keeps regression behavior for 'no later than Friday' and 'No need for a mobile app'", () => {
+    const deadlineRes = verify("Deliver no later than Friday.", [
+      {
+        decision: "deadline",
+        value: "Friday",
+        suggested_label: "confirmed",
+        quotes: ["no later than Friday"],
+      },
+    ]);
+    expect(deadlineRes.points[0].label).toBe("confirmed");
+    expect(deadlineRes.points[0].subLabel).toBeUndefined();
+
+    const mobileRes = verify("No need for a mobile app.", [
+      {
+        decision: "platform",
+        value: "mobile app",
+        suggested_label: "confirmed",
+        quotes: ["No need for a mobile app"],
+      },
+    ]);
+    expect(mobileRes.points[0].label).toBe("confirmed");
+    expect(mobileRes.points[0].subLabel).toBe("excluded");
+  });
 });

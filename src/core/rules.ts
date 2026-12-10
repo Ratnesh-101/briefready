@@ -45,13 +45,23 @@ export const VAGUE_TERMS: string[] = [
 
 export type VagueHit = { term: string; span: Span };
 
-/** Phrases that say the client does NOT want something. */
+/** Phrases that say the client does NOT want something (checked before the value in English). */
 export const NEGATION_CUES: string[] = [
   "no need for",
   "no need to",
+  "no need",
   "don't need",
   "do not need",
+  "don't add",
+  "do not add",
+  "dont add",
   "not needed",
+  "not required",
+  "skip the",
+  "skip",
+  "remove",
+  "drop",
+  "exclude",
   "without",
   "no",
   "not",
@@ -59,7 +69,23 @@ export const NEGATION_CUES: string[] = [
   "never",
 ];
 
-/** Phrases that signal uncertainty or "maybe later". */
+/**
+ * Hindi-English (Hinglish) negation cues.
+ * Extension to the English rule: Hindi-English word order puts negation AFTER the value
+ * (e.g. "online payment nahi chahiye"), so these cues apply anywhere in the same clause.
+ */
+export const HINDI_NEGATION_CUES: string[] = [
+  "nahi chahiye",
+  "nahi",
+  "nahin",
+  "mat",
+  "bina",
+];
+
+/**
+ * Phrases that signal uncertainty or "maybe later".
+ * Includes Hindi-English hedge cues as an extension to the English rule.
+ */
 export const HEDGE_CUES: string[] = [
   "maybe",
   "might",
@@ -69,9 +95,20 @@ export const HEDGE_CUES: string[] = [
   "depends",
   "perhaps",
   "possibly",
+  "probably",
+  "i think",
   "not sure",
+  "hopefully",
+  "ideally",
+  "could be",
   "if budget allows",
   "we'll see",
+  // Hindi-English hedge cues (extension to the English rule)
+  "shayad",
+  "baad mein",
+  "baad me",
+  "kabhi",
+  "agar ho sake",
 ];
 
 /** Phrases that contain "no"/"not" but are NOT negating a feature or date. */
@@ -88,14 +125,16 @@ function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Convert curly apostrophes to straight apostrophes (1-to-1, so character indices stay identical).
-function normaliseApostrophes(text: string): string {
-  return text.replace(/[\u2018\u2019]/g, "'");
+// Convert curly quotes to straight quotes (1-to-1, so character indices stay identical).
+function normaliseQuotes(text: string): string {
+  return text
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"');
 }
 
 // Build a case-insensitive whole-word/phrase regex for a term or cue.
 function buildPhraseRegex(phrase: string, allowApostropheInWord: boolean): RegExp {
-  const escaped = escapeRegex(phrase).replace(/\s+/g, "\\s+");
+  const escaped = escapeRegex(normaliseQuotes(phrase)).replace(/\s+/g, "\\s+");
   const wordChar = allowApostropheInWord ? "[a-zA-Z0-9']" : "[a-zA-Z0-9]";
   return new RegExp(`(?<!${wordChar})${escaped}(?!${wordChar})`, "gi");
 }
@@ -106,7 +145,7 @@ function findPhraseSpans(
   phrases: string[],
   allowApostropheInWord: boolean,
 ): Span[] {
-  const safeText = allowApostropheInWord ? normaliseApostrophes(text) : text;
+  const safeText = normaliseQuotes(text);
   const spans: Span[] = [];
 
   for (const phrase of phrases) {
@@ -220,6 +259,30 @@ export function hasNegationBefore(
   }
 
   return false;
+}
+
+/**
+ * Extension to the English `hasNegationBefore` rule for Hindi-English (Hinglish) clauses.
+ * Because Hindi-English word order puts negation AFTER the value (e.g. "online payment nahi chahiye"),
+ * any `HINDI_NEGATION_CUES` match anywhere in `clause` counts (ignoring `NEGATION_EXCEPTIONS` and any
+ * match overlapping `valueSpanInClause` so a value like "zyada nahi" is not self-negated).
+ */
+export function hasHindiNegation(
+  clause: string,
+  valueSpanInClause?: Span,
+): boolean {
+  const exceptionSpans = findPhraseSpans(clause, NEGATION_EXCEPTIONS, true);
+  const hindiNegationSpans = findPhraseSpans(clause, HINDI_NEGATION_CUES, true);
+
+  return hindiNegationSpans.some((cueSpan) => {
+    if (exceptionSpans.some((exSpan) => spansOverlap(cueSpan, exSpan))) {
+      return false;
+    }
+    if (valueSpanInClause && spansOverlap(cueSpan, valueSpanInClause)) {
+      return false;
+    }
+    return true;
+  });
 }
 
 /**
