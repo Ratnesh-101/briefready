@@ -427,7 +427,7 @@ export default function App() {
   }, [clientBudgetMax, spread]);
 
   const activeQuestions = useMemo(() => {
-    if (!computedResult) {
+    if (!computedResult || !computedResult.aiAvailable) {
       return [];
     }
     if (!activePreset || !spreadInput) {

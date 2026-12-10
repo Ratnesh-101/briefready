@@ -1,5 +1,5 @@
 import type { Question } from "./questions";
-import { hasHedge } from "./rules";
+import { hasHedge, hasHindiNegation, hasNegationBefore } from "./rules";
 import type { Decision, VerifiedPoint } from "./verifier";
 
 /**
@@ -39,7 +39,15 @@ type BareNumberMatch = {
   token: string;
 };
 
-type ScannedItem = NumberedMatch | BareNumberMatch;
+type InvalidNumberMatch = {
+  kind: "invalid_number";
+  start: number;
+  end: number;
+  token: string;
+  reason: string;
+};
+
+type ScannedItem = NumberedMatch | BareNumberMatch | InvalidNumberMatch;
 
 // Polite filler words ignored when checking for a pure positional reply ("ok b a c thanks").
 const FILLER_WORDS = new Set([
@@ -79,9 +87,18 @@ const EMOJI_REGEX =
 const NEUTRAL_PUNCTUATION_REGEX = /[.,;!\-:\u2013\u2014/()[\]"'`~]/g;
 
 // Matches a numbered answer start like: 1b, 1-b, 1) b, 1.b, 1:b, Q1 b, 1 - b, 1B.
+// Rejects leading dashes/en-dashes/em-dashes before the question number (e.g. "-1b", "1-2 b").
 // Uses horizontal whitespace `[ \t]*` so we don't join a number on one line with a letter on the next.
 const NUMBERED_ANSWER_REGEX =
-  /(?<![a-zA-Z0-9])(?:[qQ][ \t]*)?(\d+)(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)([a-zA-Z])(?![a-zA-Z0-9])/g;
+  /(?<![a-zA-Z0-9\-\u2013\u2014])(?:[qQ][ \t]*)?(\d+)(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)([a-zA-Z])(?![a-zA-Z0-9])/g;
+
+// Matches negative question-number tokens like "-1b", "-1 b", "-Q1 b" (never treated as positive answers).
+const NEGATIVE_NUMBER_LETTER_REGEX =
+  /(?<![a-zA-Z0-9\-\u2013\u2014])[\-\u2013\u2014](?:[qQ][ \t]*)?\d+(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)[a-zA-Z](?![a-zA-Z0-9])/g;
+
+// Matches numeric ranges before a single option letter like "1-2 b", "1-2b", "1 - 2 b".
+const RANGE_BEFORE_LETTER_REGEX =
+  /(?<![a-zA-Z0-9\-\u2013\u2014])(?:[qQ][ \t]*)?\d+[ \t]*[\-\u2013\u2014][ \t]*\d+(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)[a-zA-Z](?![a-zA-Z0-9])/g;
 
 // Matches an extra option letter chained onto the same question: "2 a and b", "2 a/b", "2 a, b".
 const CHAINED_CONNECTOR_LETTER_REGEX =
@@ -93,7 +110,7 @@ const CHAINED_SPACE_LETTER_REGEX =
 
 // Matches explicit numbered markers without a letter, like "Q1", "1)", "1.", "1:", "1-".
 const EXPLICIT_BARE_NUMBER_REGEX =
-  /(?<![a-zA-Z0-9])(?:[qQ][ \t]*\d+|\d+[ \t]*[).:\-\u2013\u2014])(?![a-zA-Z0-9])/g;
+  /(?<![a-zA-Z0-9\-\u2013\u2014])(?:[qQ][ \t]*\d+|\d+[ \t]*[).:\-\u2013\u2014])(?![a-zA-Z0-9])/g;
 
 // Matches any standalone integer token (not part of ranges like "1-2" or decimals/dates like "15/01").
 const STANDALONE_NUMBER_REGEX =
@@ -122,12 +139,45 @@ function isPronounIBeforeWords(
 }
 
 /**
+ * Step 0: Scan for negative question numbers (e.g. "-1b") and ranges before an option letter
+ * (e.g. "1-2 b") so they are left unresolved rather than parsed as positive question answers.
+ */
+function scanInvalidNumberTokens(reply: string): InvalidNumberMatch[] {
+  const invalid: InvalidNumberMatch[] = [];
+  const patterns: { regex: RegExp; reason: string }[] = [
+    { regex: RANGE_BEFORE_LETTER_REGEX, reason: "range before option" },
+    { regex: NEGATIVE_NUMBER_LETTER_REGEX, reason: "negative question number" },
+  ];
+
+  for (const { regex, reason } of patterns) {
+    regex.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(reply)) !== null) {
+      const start = match.index;
+      const end = start + match[0].length;
+      if (!overlapsAny(start, end, invalid)) {
+        invalid.push({
+          kind: "invalid_number",
+          start,
+          end,
+          token: match[0],
+          reason,
+        });
+      }
+    }
+  }
+
+  return invalid;
+}
+
+/**
  * Step 1: Scan the reply for numbered tokens (like "1b", "Q1 b", "2 a and b").
  * Keeps exact start/end positions so we can inspect surrounding punctuation and hedge words.
  */
 function scanNumberedTokens(
   reply: string,
   questions: Question[],
+  invalidNumbers: InvalidNumberMatch[],
 ): NumberedMatch[] {
   const matches: NumberedMatch[] = [];
   NUMBERED_ANSWER_REGEX.lastIndex = 0;
@@ -136,6 +186,9 @@ function scanNumberedTokens(
   while ((match = NUMBERED_ANSWER_REGEX.exec(reply)) !== null) {
     const start = match.index;
     let end = start + match[0].length;
+    if (overlapsAny(start, end, invalidNumbers)) {
+      continue;
+    }
     const questionNumber = Number.parseInt(match[1], 10);
     const firstRawLetter = match[2];
     const question = questions[questionNumber - 1];
@@ -203,6 +256,7 @@ function overlapsAny(
 function scanBareNumbers(
   reply: string,
   numbered: NumberedMatch[],
+  invalidNumbers: InvalidNumberMatch[],
 ): BareNumberMatch[] {
   const bare: BareNumberMatch[] = [];
 
@@ -212,7 +266,10 @@ function scanBareNumbers(
   while ((match = EXPLICIT_BARE_NUMBER_REGEX.exec(reply)) !== null) {
     const start = match.index;
     const end = start + match[0].length;
-    if (!overlapsAny(start, end, numbered)) {
+    if (
+      !overlapsAny(start, end, numbered) &&
+      !overlapsAny(start, end, invalidNumbers)
+    ) {
       bare.push({ kind: "bare_number", start, end, token: match[0] });
     }
   }
@@ -222,7 +279,11 @@ function scanBareNumbers(
   while ((match = STANDALONE_NUMBER_REGEX.exec(reply)) !== null) {
     const start = match.index;
     const end = start + match[0].length;
-    if (overlapsAny(start, end, numbered) || overlapsAny(start, end, bare)) {
+    if (
+      overlapsAny(start, end, numbered) ||
+      overlapsAny(start, end, bare) ||
+      overlapsAny(start, end, invalidNumbers)
+    ) {
       continue;
     }
 
@@ -241,15 +302,11 @@ function scanBareNumbers(
   return bare;
 }
 
-/**
- * Checks whether a numbered item has a hedge cue (like "maybe") immediately adjacent to it
- * without a clause separator (comma, period, semicolon, !, ?, newline) in between.
- */
-function isAdjacentToHedge(
+function getAdjacentClauseParts(
   reply: string,
   items: ScannedItem[],
   index: number,
-): boolean {
+): { leftClausePart: string; rightClausePart: string; rightGap: string } {
   const current = items[index];
   const prevEnd = index > 0 ? items[index - 1].end : 0;
   const nextStart =
@@ -261,6 +318,47 @@ function isAdjacentToHedge(
   // Only inspect text inside the same clause (stop at `,`, `.`, `;`, `!`, `?`, or newline).
   const leftClausePart = leftGap.split(/[.,;!?\r\n]/).pop() ?? "";
   const rightClausePart = rightGap.split(/[.,;!?\r\n]/)[0] ?? "";
+
+  return { leftClausePart, rightClausePart, rightGap };
+}
+
+/**
+ * Checks whether an item has a negation cue (English or Hinglish) in the same clause
+ * adjacent to it (e.g. "not 1b", "no 1b", "1b nahi").
+ */
+function isAdjacentToNegation(
+  reply: string,
+  items: ScannedItem[],
+  index: number,
+): boolean {
+  const { leftClausePart, rightClausePart } = getAdjacentClauseParts(
+    reply,
+    items,
+    index,
+  );
+
+  return (
+    hasNegationBefore(leftClausePart, leftClausePart.length) ||
+    hasHindiNegation(leftClausePart) ||
+    hasNegationBefore(rightClausePart, rightClausePart.length) ||
+    hasHindiNegation(rightClausePart)
+  );
+}
+
+/**
+ * Checks whether a numbered item has a hedge cue (like "maybe") immediately adjacent to it
+ * without a clause separator (comma, period, semicolon, !, ?, newline) in between.
+ */
+function isAdjacentToHedge(
+  reply: string,
+  items: ScannedItem[],
+  index: number,
+): boolean {
+  const { leftClausePart, rightClausePart, rightGap } = getAdjacentClauseParts(
+    reply,
+    items,
+    index,
+  );
 
   if (hasAnyHedge(leftClausePart) || hasAnyHedge(rightClausePart)) {
     return true;
@@ -293,7 +391,12 @@ function tryParsePositional(
   reply: string,
   questions: Question[],
 ): ParseResult | null {
-  if (hasAnyHedge(reply) || reply.includes("?")) {
+  if (
+    hasAnyHedge(reply) ||
+    hasNegationBefore(reply, reply.length) ||
+    hasHindiNegation(reply) ||
+    reply.includes("?")
+  ) {
     return null;
   }
 
@@ -381,11 +484,14 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
     };
   }
 
-  const numbered = scanNumberedTokens(reply, questions);
-  const bareNumbers = scanBareNumbers(reply, numbered);
-  const items: ScannedItem[] = [...numbered, ...bareNumbers].sort(
-    (a, b) => a.start - b.start,
-  );
+  const invalidNumbers = scanInvalidNumberTokens(reply);
+  const numbered = scanNumberedTokens(reply, questions, invalidNumbers);
+  const bareNumbers = scanBareNumbers(reply, numbered, invalidNumbers);
+  const items: ScannedItem[] = [
+    ...invalidNumbers,
+    ...numbered,
+    ...bareNumbers,
+  ].sort((a, b) => a.start - b.start);
 
   // If no numbered or bare-number tokens were found, try positional or fall back to free text.
   if (items.length === 0) {
@@ -411,6 +517,11 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
 
   for (let i = 0; i < items.length; i += 1) {
     const item = items[i];
+
+    if (item.kind === "invalid_number") {
+      unresolved.push({ token: item.token, reason: item.reason });
+      continue;
+    }
 
     if (item.kind === "bare_number") {
       unresolved.push({ token: item.token, reason: "number with no letter" });
@@ -442,7 +553,13 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
       continue;
     }
 
-    // 3. A hedge cue next to an answer (e.g. "1b maybe 2c") leaves it unresolved.
+    // 3. A negation or hedge cue next to an answer leaves it unresolved.
+    if (isAdjacentToNegation(reply, items, i)) {
+      list.push({ ok: false, token: item.token, reason: "negated answer" });
+      candidatesByQuestion.set(item.questionNumber, list);
+      continue;
+    }
+
     if (isAdjacentToHedge(reply, items, i)) {
       list.push({ ok: false, token: item.token, reason: "hedged answer" });
       candidatesByQuestion.set(item.questionNumber, list);

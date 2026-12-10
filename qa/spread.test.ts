@@ -118,8 +118,8 @@ describe("scope spread properties & isolation", () => {
     }
   });
 
-  it.fails(
-    "BUG: confirmed numeric pages > 8 with open contentBy produces larger spread width than pages=null (non-monotonic above 8-page cap)",
+  it(
+    "clamps confirmed numeric pages > 8 to the 8-page cap so spread width stays monotonic against pages=null",
     () => {
       const confirmedLarge: SpreadInput = {
         pages: 30,
@@ -131,13 +131,12 @@ describe("scope spread properties & isolation", () => {
         ...confirmedLarge,
         pages: null,
       };
-      const wConfirmed =
-        estimateSpread(confirmedLarge, PRESETS.student).maxDays -
-        estimateSpread(confirmedLarge, PRESETS.student).minDays;
-      const wOpen =
-        estimateSpread(moreOpen, PRESETS.student).maxDays -
-        estimateSpread(moreOpen, PRESETS.student).minDays;
+      const largeSpread = estimateSpread(confirmedLarge, PRESETS.student);
+      const openSpread = estimateSpread(moreOpen, PRESETS.student);
+      const wConfirmed = largeSpread.maxDays - largeSpread.minDays;
+      const wOpen = openSpread.maxDays - openSpread.minDays;
       expect(wOpen).toBeGreaterThanOrEqual(wConfirmed);
+      expect(largeSpread.openEnded).toBe(true);
     },
   );
 

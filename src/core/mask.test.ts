@@ -68,4 +68,18 @@ describe("maskPersonalInfo", () => {
     expect(result.masked).toBe(input);
     expect(result.items).toEqual([]);
   });
+
+  it("masks 0-prefixed, 91-prefixed, parenthesized phones, hyphenated UPI, short domains, and degenerate http:// while ignoring amounts/dates", () => {
+    const pii = maskPersonalInfo(
+      "Call 09876543210, 919876543210, (555) 234-5678, pay shop@ok-axis or r@x, mail a@b.c, see http://.",
+    );
+    expect(pii.masked).toBe(
+      "Call [phone], [phone], [phone], pay [upi] or [upi], mail [email], see [link].",
+    );
+
+    const safe = "3 pages in 2026, delivery 15/01/2026, budget 20000 rupees.";
+    const safeResult = maskPersonalInfo(safe);
+    expect(safeResult.masked).toBe(safe);
+    expect(safeResult.items).toEqual([]);
+  });
 });

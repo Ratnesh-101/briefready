@@ -43,53 +43,68 @@ describe("maskPersonalInfo adversarial & round-trip QA", () => {
     expect(result.masked).not.toMatch(/\d{10,}/);
   });
 
-  it.fails(
-    "BUG: Indian leading-zero 11-digit mobile (09876543210) leaks 10+ digit run unmasked",
+  it(
+    "masks Indian leading-zero 11-digit mobile (09876543210) without leaking 10+ digit run",
     () => {
       const result = maskPersonalInfo("Call me on 09876543210 tomorrow.");
       expect(result.masked).not.toMatch(/\d{10,}/);
     },
   );
 
-  it.fails(
-    "BUG: Indian country-code 12-digit mobile without '+' (919876543210) leaks 10+ digit run unmasked",
+  it(
+    "masks Indian country-code 12-digit mobile without '+' (919876543210) without leaking 10+ digit run",
     () => {
       const result = maskPersonalInfo("WhatsApp 919876543210 please.");
       expect(result.masked).not.toMatch(/\d{10,}/);
     },
   );
 
-  it.fails(
-    "BUG: 10-digit non-[6-9] phone number without '+' (5551234567) leaks 10-digit run unmasked",
+  it(
+    "masks 10-digit non-[6-9] phone number without '+' (5551234567) without leaking 10-digit run",
     () => {
       const result = maskPersonalInfo("US office: 5551234567.");
       expect(result.masked).not.toMatch(/\d{10,}/);
     },
   );
 
-  it.fails(
-    "BUG: hyphenated UPI handle (shop@ok-axis) is only partially masked, leaving '-axis' behind",
+  it(
+    "masks hyphenated UPI handle (shop@ok-axis) completely without leaving '-axis' behind",
     () => {
       const result = maskPersonalInfo("Send advance to shop@ok-axis.");
       expect(result.masked).toBe("Send advance to [upi].");
     },
   );
 
-  it.fails(
-    "BUG: short 1-char TLD or short UPI handle (a@b.c) leaks '@' unmasked",
+  it(
+    "masks short 1-char TLD and short UPI handle (a@b.c, r@x) without leaking '@'",
     () => {
       const result = maskPersonalInfo("Mail a@b.c or pay r@x.");
       expect(result.masked).not.toContain("@");
     },
   );
 
-  it.fails(
-    "BUG: bare 'http://' with trailing punctuation ('http://.') leaves 'http' unmasked",
+  it(
+    "masks bare 'http://' with trailing punctuation ('http://.') without leaking 'http'",
     () => {
       const result = maskPersonalInfo("Check http://. for details.");
       expect(result.masked.toLowerCase()).not.toContain("http");
     },
   );
+
+  it("masks spaced/parenthesized phone numbers and does not false-positive on amounts, years, pages, or dates", () => {
+    const phones = maskPersonalInfo(
+      "Office (555) 234-5678, WhatsApp 91 98765 43210, landline 098765 43210.",
+    );
+    expect(phones.masked).toBe(
+      "Office [phone], WhatsApp [phone], landline [phone].",
+    );
+
+    const nonPii =
+      "Need 3 pages in 2026 by 15 Jan (2026-12-10 or 15/01/2026). Budget is ₹20000 or 20000 rupees (even ₹ 1000000000 or 2000000000 rupees).";
+    const clean = maskPersonalInfo(nonPii);
+    expect(clean.masked).toBe(nonPii);
+    expect(clean.items).toEqual([]);
+  });
 
   it("round-trip: sends only masked text to /api/analyse and runs pipeline on masked text", async () => {
     const raw =

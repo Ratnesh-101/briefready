@@ -1,3 +1,4 @@
+import type { Span } from "./types";
 import type { Decision, VerifiedPoint } from "./verifier";
 
 /**
@@ -30,6 +31,11 @@ export type ChecklistItem = {
   points: VerifiedPoint[];
 };
 
+export type RuleDeadlineDate = {
+  text: string;
+  span: Span;
+};
+
 function isConfirmedAndIncluded(point: VerifiedPoint): boolean {
   return point.label === "confirmed" && point.subLabel !== "excluded";
 }
@@ -48,6 +54,11 @@ function resolveStatus(
   }
 
   if (decisionPoints.length === 0) {
+    // In rules-only mode when rule-based date parsing found a date, mark Deadline
+    // as "unclear" (with rule date evidence) rather than "missing".
+    if (!aiAvailable && decision === "deadline" && ruleFoundDeadline) {
+      return "unclear";
+    }
     return "missing";
   }
 
@@ -69,6 +80,7 @@ export function buildChecklist(
   points: VerifiedPoint[],
   aiAvailable: boolean,
   ruleFoundDeadline: boolean,
+  ruleDeadlineDates: readonly RuleDeadlineDate[] = [],
 ): ChecklistItem[] {
   const byDecision = new Map<Decision, VerifiedPoint[]>();
   for (const point of points) {
@@ -79,6 +91,24 @@ export function buildChecklist(
 
   return CHECKLIST_DECISIONS.map(({ decision, title }) => {
     const decisionPoints = byDecision.get(decision) ?? [];
+    const itemPoints =
+      !aiAvailable &&
+      decision === "deadline" &&
+      ruleFoundDeadline &&
+      decisionPoints.length === 0 &&
+      ruleDeadlineDates.length > 0
+        ? ruleDeadlineDates.map((d, idx) => ({
+            id: `rule-deadline-${idx + 1}`,
+            decision: "deadline" as const,
+            value: d.text,
+            label: "unclear" as const,
+            reason: "detected by date rules (AI unavailable)",
+            quotes: [d.text],
+            spans: [d.span],
+            snapped: false,
+          }))
+        : decisionPoints;
+
     return {
       decision,
       title,
@@ -88,7 +118,7 @@ export function buildChecklist(
         aiAvailable,
         ruleFoundDeadline,
       ),
-      points: decisionPoints,
+      points: itemPoints,
     };
   });
 }

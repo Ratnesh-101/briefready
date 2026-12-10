@@ -7,21 +7,24 @@ export type MaskResult = {
   }[];
 };
 
-// 1. Emails: standard local@domain.tld (requires a dot after @ so UPI IDs are not caught here).
+// 1. Emails: standard local@domain.tld (requires a dot after @ so UPI IDs are not caught here; allows 1-char TLDs like a@b.c).
 const EMAIL_REGEX =
-  /\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}\b/g;
+  /\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]+\b/g;
 
-// 2. URLs: starts with http://, https://, or www. followed by non-whitespace characters.
-const URL_REGEX = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
+// 2. URLs: starts with http://, https://, or www. followed by optional non-whitespace characters.
+const URL_REGEX = /\b(?:https?:\/\/|www\.)[^\s<>"']*/gi;
 
-// 3. UPI IDs: name@bank with NO dot-word after the @ part (e.g., ravi@oksbi, 9876543210@ybl).
-const UPI_REGEX = /\b[a-zA-Z0-9][a-zA-Z0-9._+-]*@[a-zA-Z0-9]{2,}\b(?!\.\w)/g;
+// 3. UPI IDs: name@bank with NO dot-word after the @ part (e.g., ravi@oksbi, shop@ok-axis, r@x, 9876543210@ybl).
+const UPI_REGEX =
+  /\b[a-zA-Z0-9][a-zA-Z0-9._+-]*@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\b(?!\.\w)/g;
 
 // 4. Phone numbers:
 //    - International: +<country code> ... with 8 to 15 digits total
-//    - Indian 10-digit mobile: starts with 6-9, allows spaces or dashes between digits
+//    - Indian 12-digit with 91 prefix (without +): 91 followed by [6-9] and 9 digits
+//    - Indian 11-digit with leading 0: 0 followed by [1-9] and 9 digits
+//    - 10-digit parenthesized or plain/separated phone numbers (not preceded by currency symbols)
 const PHONE_REGEX =
-  /(?<![a-zA-Z0-9])(?:\+\d(?:[ \t()-]*\d){7,14}|(?<![₹$€£])[6-9](?:[ \t-]?\d){9})\b(?!\d)/g;
+  /(?<![a-zA-Z0-9₹$€£])(?<![₹$€£][ \t]+)(?:\+\d(?:[ \t()-]*\d){7,14}|91[ \t-]?[6-9](?:[ \t-]?\d){9}|0[ \t-]?[1-9](?:[ \t-]?\d){9}|\(\d{3}\)[ \t-]?\d{3}[ \t-]?\d{4}|[1-9](?:[ \t-]?\d){9})\b(?!\d)/g;
 
 // Strip trailing sentence punctuation from a matched URL (e.g., "https://site.com." -> ".").
 const TRAILING_URL_PUNCTUATION = /[.,!?;:)\]}"']+$/;
@@ -51,8 +54,8 @@ export function maskPersonalInfo(text: string): MaskResult {
     const cleaned = match.replace(TRAILING_URL_PUNCTUATION, "");
     const trailing = match.slice(cleaned.length);
 
-    // Guard against bare "http://" or "www." with nothing useful after it.
-    if (cleaned.length <= 4 || /^https?:\/\/$/i.test(cleaned)) {
+    // Guard against bare "www." with nothing useful after it, while still masking degenerate "http://" / "https://" tokens.
+    if (cleaned.length <= 4 && !/^https?:\/\/$/i.test(cleaned)) {
       return match;
     }
 
@@ -67,11 +70,19 @@ export function maskPersonalInfo(text: string): MaskResult {
   });
 
   // Step 4: Phone numbers -> [phone]
-  masked = masked.replace(PHONE_REGEX, (match) => {
+  masked = masked.replace(PHONE_REGEX, (match, offset: number, full: string) => {
     const digitsOnly = match.replace(/\D/g, "");
 
-    // International numbers must have 8-15 digits; domestic numbers have 10 digits.
+    // International numbers must have 8-15 digits; domestic/country-prefixed numbers have 10-12 digits.
     if (digitsOnly.length < 8 || digitsOnly.length > 15) {
+      return match;
+    }
+
+    // Guard against large unprefixed amounts written with trailing currency words (e.g. "2000000000 rupees").
+    if (
+      !/^\+/.test(match) &&
+      /^[ \t]*(?:rupees|rs\.?|inr)\b/i.test(full.slice(offset + match.length))
+    ) {
       return match;
     }
 

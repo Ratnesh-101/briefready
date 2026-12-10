@@ -44,25 +44,21 @@ function normaliseChar(ch: string): string {
   return ch.toLowerCase();
 }
 
-/**
- * Normalises `original` text while tracking a character-by-character index map
- * back to the original string (`toOriginal`).
- *
- * Rules:
- * - Lowercase
- * - Curly quotes -> straight quotes, en/em dashes -> "-"
- * - Runs of whitespace collapse to a single " " mapped to the first whitespace char
- * - Whole-word number words (one..twenty, thirty, forty, fifty, hundred) -> digits
- */
-export function normalise(original: string): Normalised {
+type NormalisedWithBounds = Normalised & {
+  /** toOriginalEnd[i] = exclusive end index in the original string of the token/grapheme that produced normalised char i */
+  toOriginalEnd: number[];
+};
+
+function normaliseWithBounds(original: string): NormalisedWithBounds {
   const outChars: string[] = [];
   const toOriginal: number[] = [];
+  const toOriginalEnd: number[] = [];
 
   let i = 0;
   while (i < original.length) {
     const ch = original[i];
 
-    // 1. Collapse any run of whitespace to a single space mapped to the first whitespace char.
+    // 1. Collapse any run of whitespace to a single space mapped to the whitespace span.
     if (/\s/.test(ch)) {
       const firstSpaceIndex = i;
       while (i < original.length && /\s/.test(original[i])) {
@@ -70,6 +66,7 @@ export function normalise(original: string): Normalised {
       }
       outChars.push(" ");
       toOriginal.push(firstSpaceIndex);
+      toOriginalEnd.push(i);
       continue;
     }
 
@@ -86,6 +83,7 @@ export function normalise(original: string): Normalised {
           for (const digit of digits) {
             outChars.push(digit);
             toOriginal.push(i);
+            toOriginalEnd.push(j);
           }
           i = j;
           continue;
@@ -93,19 +91,39 @@ export function normalise(original: string): Normalised {
       }
     }
 
-    // 3. Normal single-character mapping.
-    const mapped = normaliseChar(ch);
+    // 3. Normal single-character / surrogate-pair mapping.
+    const codePoint = original.codePointAt(i);
+    const charLen = codePoint !== undefined && codePoint > 0xffff ? 2 : 1;
+    const nextI = i + charLen;
+    const mapped = normaliseChar(original.slice(i, nextI));
     for (const mappedChar of mapped) {
       outChars.push(mappedChar);
       toOriginal.push(i);
+      toOriginalEnd.push(nextI);
     }
-    i += 1;
+    i = nextI;
   }
 
   return {
     text: outChars.join(""),
     toOriginal,
+    toOriginalEnd,
   };
+}
+
+/**
+ * Normalises `original` text while tracking a character-by-character index map
+ * back to the original string (`toOriginal`).
+ *
+ * Rules:
+ * - Lowercase
+ * - Curly quotes -> straight quotes, en/em dashes -> "-"
+ * - Runs of whitespace collapse to a single " " mapped to the first whitespace char
+ * - Whole-word number words (one..twenty, thirty, forty, fifty, hundred) -> digits
+ */
+export function normalise(original: string): Normalised {
+  const { text, toOriginal } = normaliseWithBounds(original);
+  return { text, toOriginal };
 }
 
 type WordToken = {
@@ -168,10 +186,10 @@ function mapNormRangeToOriginal(
   normStart: number,
   normEnd: number,
   toOriginal: number[],
-  originalLength: number,
+  toOriginalEnd: number[],
 ): Span {
   const start = toOriginal[normStart];
-  const end = normEnd < toOriginal.length ? toOriginal[normEnd] : originalLength;
+  const end = toOriginalEnd[normEnd - 1];
   return { start, end };
 }
 
@@ -187,7 +205,7 @@ export function findInOriginal(
   request: string,
   phrase: string,
 ): { span: Span; snapped: boolean } | null {
-  const normReq = normalise(request);
+  const normReq = normaliseWithBounds(request);
   const normPhrase = normalise(phrase);
   const target = normPhrase.text.trim();
 
@@ -202,7 +220,7 @@ export function findInOriginal(
       exactIndex,
       exactIndex + target.length,
       normReq.toOriginal,
-      request.length,
+      normReq.toOriginalEnd,
     );
     return { span, snapped: false };
   }
@@ -260,7 +278,7 @@ export function findInOriginal(
     bestRange.first.normStart,
     bestRange.last.normEnd,
     normReq.toOriginal,
-    request.length,
+    normReq.toOriginalEnd,
   );
   return { span, snapped: true };
 }

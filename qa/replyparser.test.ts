@@ -156,19 +156,23 @@ describe("reply parser: 40 extra tricky replies & never-guess assertions", () =>
     });
   }
 
-  it.fails(
-    "BUG: negated answer ('not 1b') is wrongly accepted as confirmed Q1=b instead of left unresolved",
+  it(
+    "leaves negated answers ('not 1b', 'no 1b') unresolved instead of confirming Q1=b",
     () => {
       const res = parseReply("not 1b, 2a", QUESTIONS);
       expect(res.answers.map((a) => `${a.questionNumber}${a.letter}`)).toEqual([
         "2a",
       ]);
       expect(res.unresolved.length).toBeGreaterThan(0);
+
+      const noRes = parseReply("no 1b", QUESTIONS);
+      expect(noRes.answers).toEqual([]);
+      expect(noRes.unresolved.length).toBeGreaterThan(0);
     },
   );
 
-  it.fails(
-    "BUG: Hinglish negated answer ('1b nahi') is wrongly accepted as confirmed Q1=b",
+  it(
+    "leaves Hinglish negated answer ('1b nahi') unresolved instead of confirming Q1=b",
     () => {
       const res = parseReply("1b nahi, 2a", QUESTIONS);
       expect(res.answers.map((a) => `${a.questionNumber}${a.letter}`)).toEqual([
@@ -178,21 +182,33 @@ describe("reply parser: 40 extra tricky replies & never-guess assertions", () =>
     },
   );
 
-  it.fails(
-    "BUG: negative number token ('-1b') is wrongly parsed as positive Q1=b",
+  it(
+    "leaves negative number token ('-1b') unresolved instead of parsing as positive Q1=b",
     () => {
       const res = parseReply("-1b", QUESTIONS);
       expect(res.answers).toEqual([]);
       expect(res.unresolved.length).toBeGreaterThan(0);
+
+      const mixed = parseReply("-1b, 2a", QUESTIONS);
+      expect(mixed.answers.map((a) => `${a.questionNumber}${a.letter}`)).toEqual([
+        "2a",
+      ]);
+      expect(mixed.unresolved.map((u) => u.token)).toContain("-1b");
     },
   );
 
-  it.fails(
-    "BUG: range before option ('1-2 b') is wrongly parsed as Q2=b",
+  it(
+    "leaves range before option ('1-2 b') unresolved instead of parsing as Q2=b",
     () => {
       const res = parseReply("1-2 b", QUESTIONS);
       expect(res.answers).toEqual([]);
       expect(res.unresolved.length).toBeGreaterThan(0);
+
+      const mixed = parseReply("1-2 b, 3c", QUESTIONS);
+      expect(mixed.answers.map((a) => `${a.questionNumber}${a.letter}`)).toEqual([
+        "3c",
+      ]);
+      expect(mixed.unresolved.map((u) => u.token)).toContain("1-2 b");
     },
   );
 });

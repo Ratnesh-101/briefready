@@ -389,6 +389,34 @@ describe("parseReply — ambiguous and unresolved replies (never guess)", () => 
       ],
       expectedReasonSubstring: "no answer found",
     },
+    {
+      name: "16. negated answer (not 1b, 2a)",
+      reply: "not 1b, 2a",
+      expectedConfirmedQuestions: [2],
+      expectedUnresolvedTokens: ["1b"],
+      expectedReasonSubstring: "negated",
+    },
+    {
+      name: "17. Hinglish negated answer (1b nahi, 2a)",
+      reply: "1b nahi, 2a",
+      expectedConfirmedQuestions: [2],
+      expectedUnresolvedTokens: ["1b"],
+      expectedReasonSubstring: "negated",
+    },
+    {
+      name: "18. negative number token (-1b)",
+      reply: "-1b",
+      expectedConfirmedQuestions: [],
+      expectedUnresolvedTokens: ["-1b"],
+      expectedReasonSubstring: "negative",
+    },
+    {
+      name: "19. range before option (1-2 b)",
+      reply: "1-2 b",
+      expectedConfirmedQuestions: [],
+      expectedUnresolvedTokens: ["1-2 b"],
+      expectedReasonSubstring: "range",
+    },
   ];
 
   it.each(ambiguousCases)(

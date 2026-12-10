@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { callOpenAI } from "../api/_lib/openai";
 import { normalise, findInOriginal } from "../src/core/normalise";
 import type { Question } from "../src/core/questions";
-import { parseReply } from "../src/core/replyParser";
+import { parseReply } from "../src/core/replyparser";
 import {
   valueInSpans,
   type AiPoint,

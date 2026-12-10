@@ -257,19 +257,17 @@ describe("pipeline end-to-end across all 4 examples", () => {
     });
   }
 
-  it.fails(
-    "BUG: rules-only mode marks Deadline 'missing' and emits a follow-up question even when findDates detects a date",
+  it(
+    "rules-only mode marks Deadline 'unclear' with date evidence and emits zero follow-up questions when findDates detects a date",
     () => {
-      // In bakery example, findDates detects "15 Jan" even when AI is down.
-      // App notice says follow-up questions are skipped in rules-only mode, and
-      // README says Deadline is marked when findDates() detects a date — yet
-      // buildChecklist returns "missing" (zero points) and generates a deadline question.
       const bakery = EXAMPLES.find((e) => e.id === "bakery")!;
       const result = runPipeline(bakery.text, { ok: false, error: "offline" });
       const deadlineItem = result.checklist.find(
         (i) => i.decision === "deadline",
       );
       expect(deadlineItem?.status).not.toBe("missing");
+      expect(deadlineItem?.status).toBe("unclear");
+      expect(deadlineItem?.points.map((p) => p.value)).toContain("on 15 Jan");
       expect(result.questions).toHaveLength(0);
     },
   );

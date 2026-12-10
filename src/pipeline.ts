@@ -255,13 +255,20 @@ export function recomputeFromPoints(
   questions: Question[];
   vague: VagueHit[];
 } {
-  const ruleFoundDeadline = findDates(request).length > 0;
-  const checklist = buildChecklist(points, aiAvailable, ruleFoundDeadline);
+  const foundDates = findDates(request);
+  const ruleFoundDeadline = foundDates.length > 0;
+  const checklist = buildChecklist(
+    points,
+    aiAvailable,
+    ruleFoundDeadline,
+    foundDates,
+  );
   const brief = applyOverrideReasonsToBrief(
     buildBrief(points, checklist),
     points,
   );
-  const questions = buildQuestions(checklist);
+  // Follow-up questions are skipped in rules-only mode (AI unavailable).
+  const questions = aiAvailable ? buildQuestions(checklist) : [];
   const vague = findVagueTerms(request);
 
   return { checklist, brief, questions, vague };

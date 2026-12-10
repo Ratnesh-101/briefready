@@ -134,6 +134,13 @@ describe("estimateSpread — options and edge cases", () => {
     expect(moreSpread.openEnded).toBe(true);
     expect(moreSpread.maxDays).toBe(0.75 + 8 * 0.75);
     expect(moreSpread.minDays).toBeLessThanOrEqual(moreSpread.maxDays);
+
+    // Numeric pages > 8 clamp to the same 8-page cap with openEnded = true.
+    const largeNumericSpread = estimateSpread(
+      { pages: 30, orders: "none", contentBy: "you", hosting: "have" },
+      PRESETS.mid,
+    );
+    expect(largeNumericSpread).toEqual(moreSpread);
   });
 
   it("handles mix content and concrete page counts", () => {

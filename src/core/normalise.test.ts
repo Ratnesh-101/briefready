@@ -71,4 +71,14 @@ describe("findInOriginal", () => {
     const request = "Build a 4 page portfolio website.";
     expect(findInOriginal(request, "ecommerce payment gateway")).toBeNull();
   });
+
+  it("never maps a partial expansion match to an empty span", () => {
+    const numHit = findInOriginal("twenty pages", "2");
+    expect(numHit).not.toBeNull();
+    expect(numHit!.span).toEqual({ start: 0, end: 6 });
+
+    const unicodeHit = findInOriginal("İstanbul bakery", "i");
+    expect(unicodeHit).not.toBeNull();
+    expect(unicodeHit!.span).toEqual({ start: 0, end: 1 });
+  });
 });

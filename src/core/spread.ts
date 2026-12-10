@@ -92,6 +92,11 @@ function resolvePagesRange(pages: SpreadInput["pages"]): {
     return { minPages: 1, maxPages: MAX_PAGES_CAP, openEnded: true };
   }
   if (typeof pages === "number") {
+    // Clamp numeric counts above MAX_PAGES_CAP to the same 8-page cap used for
+    // open (`null`) and `"more"` (9+) briefs so spread width remains monotonic.
+    if (pages > MAX_PAGES_CAP) {
+      return { minPages: MAX_PAGES_CAP, maxPages: MAX_PAGES_CAP, openEnded: true };
+    }
     return { minPages: pages, maxPages: pages, openEnded: false };
   }
   switch (pages) {

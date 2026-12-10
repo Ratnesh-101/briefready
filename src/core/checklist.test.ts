@@ -143,4 +143,14 @@ describe("buildChecklist", () => {
       }
     }
   });
+
+  it("marks deadline unclear with matched date evidence when aiAvailable is false and no AI points exist", () => {
+    const checklist = buildChecklist([], false, true, [
+      { text: "15 Jan", span: { start: 10, end: 16 } },
+    ]);
+    const deadline = checklist.find((item) => item.decision === "deadline");
+    expect(deadline?.status).toBe("unclear");
+    expect(deadline?.points).toHaveLength(1);
+    expect(deadline?.points[0]?.value).toBe("15 Jan");
+  });
 });

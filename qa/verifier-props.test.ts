@@ -265,8 +265,8 @@ describe("verifier & normalise property-style tests (seeded PRNG)", () => {
     }
   });
 
-  it.fails(
-    "BUG: findInOriginal returns empty zero-length span {start:0, end:0} when matching first digit of expanded number word ('2' in 'twenty')",
+  it(
+    "findInOriginal returns non-empty span extending to whole token when matching first digit of expanded number word ('2' in 'twenty')",
     () => {
       const req = "twenty pages";
       const hit = findInOriginal(req, "2");
@@ -279,8 +279,8 @@ describe("verifier & normalise property-style tests (seeded PRNG)", () => {
     },
   );
 
-  it.fails(
-    "BUG: findInOriginal returns empty zero-length span {start:0, end:0} when matching expanded Unicode lowercase char ('i' in 'İstanbul')",
+  it(
+    "findInOriginal returns non-empty span when matching expanded Unicode lowercase char ('i' in 'İstanbul')",
     () => {
       const req = "İstanbul bakery";
       const hit = findInOriginal(req, "i");

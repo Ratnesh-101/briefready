@@ -177,6 +177,12 @@ describe("runPipeline", () => {
     expect(nonDeadline.every((item) => item.status === "not_checked")).toBe(
       true,
     );
+    const deadline = result.checklist.find(
+      (item) => item.decision === "deadline",
+    );
+    expect(deadline?.status).toBe("unclear");
+    expect(deadline?.points.map((p) => p.value)).toEqual(["on 15 Jan"]);
+    expect(result.questions).toEqual([]);
     expect(result.vague.map((v) => v.term)).toEqual([
       "modern",
       "simple",
