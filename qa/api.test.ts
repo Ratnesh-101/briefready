@@ -1,0 +1,420 @@
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import handler from "../api/analyse.js";
+import { callOpenAI } from "../api/_lib/openai.js";
+
+function createMockReq(options: {
+  method?: string;
+  body?: unknown;
+  headers?: Record<string, string | string[] | undefined>;
+  remoteAddress?: string;
+}): VercelRequest {
+  return {
+    method: options.method ?? "POST",
+    body: options.body,
+    headers: options.headers ?? {},
+    socket: { remoteAddress: options.remoteAddress ?? "198.51.100.1" },
+  } as unknown as VercelRequest;
+}
+
+function createMockRes() {
+  const headers: Record<string, string> = {};
+  let statusCode = 200;
+  let jsonBody: unknown = null;
+
+  const res = {
+    setHeader(name: string, value: string) {
+      headers[name.toLowerCase()] = value;
+      return res;
+    },
+    status(code: number) {
+      statusCode = code;
+      return res;
+    },
+    json(body: unknown) {
+      jsonBody = body;
+      return res;
+    },
+  } as unknown as VercelResponse;
+
+  return {
+    res,
+    getStatus: () => statusCode,
+    getJson: () => jsonBody,
+    getHeader: (name: string) => headers[name.toLowerCase()],
+  };
+}
+
+const SECRET_KEY = "sk-qa-super-secret-key-do-not-leak-98765";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("api/analyse handler adversarial QA", () => {
+  it("returns 405 with Allow: POST for GET and other non-POST methods", async () => {
+    for (const method of ["GET", "PUT", "DELETE", "PATCH", "OPTIONS"]) {
+      const req = createMockReq({ method });
+      const mock = createMockRes();
+      await handler(req, mock.res);
+      expect(mock.getStatus()).toBe(405);
+      expect(mock.getHeader("allow")).toBe("POST");
+      expect(mock.getJson()).toEqual({ ok: false, error: "Method not allowed." });
+    }
+  });
+
+  it("returns 400 on empty, whitespace, missing, non-string, malformed JSON, and >6000 char requests", async () => {
+    const badBodies: unknown[] = [
+      undefined,
+      null,
+      "",
+      "{not-json",
+      "[]",
+      [],
+      {},
+      { request: "" },
+      { request: "   \n\t  " },
+      { request: 12345 },
+      { request: null },
+      { request: ["hello"] },
+      { request: "x".repeat(6001) },
+      JSON.stringify({ request: "y".repeat(6001) }),
+    ];
+
+    for (const body of badBodies) {
+      const req = createMockReq({
+        method: "POST",
+        body,
+        headers: { "x-forwarded-for": "198.51.100.2" },
+      });
+      const mock = createMockRes();
+      await handler(req, mock.res);
+      expect(mock.getStatus()).toBe(400);
+      expect(mock.getJson()).toMatchObject({ ok: false });
+    }
+  });
+
+  it("accepts exact 6000-char boundary request", async () => {
+    vi.stubEnv("OPENAI_API_KEY", SECRET_KEY);
+    vi.stubEnv("OPENAI_MODEL", "gpt-4o-mini");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: JSON.stringify({ points: [] }) } }],
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    const req = createMockReq({
+      method: "POST",
+      body: { request: "a".repeat(6000) },
+      headers: { "x-forwarded-for": "198.51.100.3" },
+    });
+    const mock = createMockRes();
+    await handler(req, mock.res);
+    expect(mock.getStatus()).toBe(200);
+    expect(mock.getJson()).toEqual({ ok: true, points: [] });
+  });
+
+  it("enforces 429 with Retry-After after 15 requests per IP and isolates different IPs", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("OPENAI_MODEL", "gpt-4o-mini");
+
+    const ipA = "198.51.100.40";
+    for (let i = 0; i < 15; i += 1) {
+      const req = createMockReq({
+        body: { request: `Need a site ${i}` },
+        headers: { "x-forwarded-for": ipA },
+      });
+      const mock = createMockRes();
+      await handler(req, mock.res);
+      expect(mock.getStatus()).toBe(200);
+    }
+
+    const blockedReq = createMockReq({
+      body: { request: "16th request" },
+      headers: { "x-forwarded-for": ipA },
+    });
+    const blockedMock = createMockRes();
+    await handler(blockedReq, blockedMock.res);
+    expect(blockedMock.getStatus()).toBe(429);
+    expect(Number(blockedMock.getHeader("retry-after"))).toBeGreaterThan(0);
+
+    // Different IP should still succeed
+    const otherReq = createMockReq({
+      body: { request: "Separate IP request" },
+      headers: { "x-forwarded-for": "198.51.100.41" },
+    });
+    const otherMock = createMockRes();
+    await handler(otherReq, otherMock.res);
+    expect(otherMock.getStatus()).toBe(200);
+  });
+
+  it("ok:false path never returns a 5xx and never leaks OPENAI_API_KEY in any response body", async () => {
+    const scenarios: Array<{
+      name: string;
+      apiKey?: string;
+      model?: string;
+      fetchImpl?: typeof fetch;
+    }> = [
+      { name: "missing key", apiKey: "", model: "gpt-4o-mini" },
+      { name: "missing model", apiKey: SECRET_KEY, model: "" },
+      {
+        name: "openai 401 echoing key",
+        apiKey: SECRET_KEY,
+        model: "gpt-4o-mini",
+        fetchImpl: vi.fn<typeof fetch>().mockResolvedValue(
+          new Response(
+            JSON.stringify({ error: { message: `Invalid key ${SECRET_KEY}` } }),
+            { status: 401 },
+          ),
+        ),
+      },
+      {
+        name: "openai 500",
+        apiKey: SECRET_KEY,
+        model: "gpt-4o-mini",
+        fetchImpl: vi
+          .fn<typeof fetch>()
+          .mockResolvedValue(new Response(`Crash ${SECRET_KEY}`, { status: 500 })),
+      },
+      {
+        name: "openai 503",
+        apiKey: SECRET_KEY,
+        model: "gpt-4o-mini",
+        fetchImpl: vi
+          .fn<typeof fetch>()
+          .mockResolvedValue(new Response("Unavailable", { status: 503 })),
+      },
+      {
+        name: "fetch rejects with Error containing key",
+        apiKey: SECRET_KEY,
+        model: "gpt-4o-mini",
+        fetchImpl: vi
+          .fn<typeof fetch>()
+          .mockRejectedValue(new Error(`Network fail Bearer ${SECRET_KEY}`)),
+      },
+      {
+        name: "fetch rejects with AbortError",
+        apiKey: SECRET_KEY,
+        model: "gpt-4o-mini",
+        fetchImpl: vi.fn<typeof fetch>().mockRejectedValue(
+          Object.assign(new Error("aborted"), { name: "AbortError" }),
+        ),
+      },
+      {
+        name: "invalid response json",
+        apiKey: SECRET_KEY,
+        model: "gpt-4o-mini",
+        fetchImpl: vi
+          .fn<typeof fetch>()
+          .mockResolvedValue(new Response("not-json", { status: 200 })),
+      },
+      {
+        name: "empty choices",
+        apiKey: SECRET_KEY,
+        model: "gpt-4o-mini",
+        fetchImpl: vi
+          .fn<typeof fetch>()
+          .mockResolvedValue(
+            new Response(JSON.stringify({ choices: [] }), { status: 200 }),
+          ),
+      },
+      {
+        name: "refusal",
+        apiKey: SECRET_KEY,
+        model: "gpt-4o-mini",
+        fetchImpl: vi.fn<typeof fetch>().mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              choices: [{ message: { refusal: "Refused" } }],
+            }),
+            { status: 200 },
+          ),
+        ),
+      },
+      {
+        name: "invalid JSON content",
+        apiKey: SECRET_KEY,
+        model: "gpt-4o-mini",
+        fetchImpl: vi.fn<typeof fetch>().mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              choices: [{ message: { content: "{bad" } }],
+            }),
+            { status: 200 },
+          ),
+        ),
+      },
+      {
+        name: "wrong shape content",
+        apiKey: SECRET_KEY,
+        model: "gpt-4o-mini",
+        fetchImpl: vi.fn<typeof fetch>().mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              choices: [{ message: { content: JSON.stringify({ other: 1 }) } }],
+            }),
+            { status: 200 },
+          ),
+        ),
+      },
+    ];
+
+    for (let i = 0; i < scenarios.length; i += 1) {
+      const scenario = scenarios[i];
+      vi.stubEnv("OPENAI_API_KEY", scenario.apiKey ?? "");
+      vi.stubEnv("OPENAI_MODEL", scenario.model ?? "");
+      if (scenario.fetchImpl) {
+        vi.stubGlobal("fetch", scenario.fetchImpl);
+      }
+
+      const req = createMockReq({
+        method: "POST",
+        body: { request: "Need a 4 page site." },
+        headers: { "x-forwarded-for": `198.51.100.${100 + i}` },
+      });
+      const mock = createMockRes();
+      await handler(req, mock.res);
+
+      expect(mock.getStatus(), scenario.name).toBeLessThan(500);
+      expect(mock.getStatus(), scenario.name).toBe(200);
+      const serialized = JSON.stringify(mock.getJson());
+      expect(mock.getJson(), scenario.name).toMatchObject({ ok: false });
+      expect(serialized, scenario.name).not.toContain(SECRET_KEY);
+    }
+  });
+
+  it("never logs request text to console in any code path", async () => {
+    const spies = [
+      vi.spyOn(console, "log").mockImplementation(() => {}),
+      vi.spyOn(console, "info").mockImplementation(() => {}),
+      vi.spyOn(console, "warn").mockImplementation(() => {}),
+      vi.spyOn(console, "error").mockImplementation(() => {}),
+      vi.spyOn(console, "debug").mockImplementation(() => {}),
+    ];
+
+    const secretRequestText =
+      "CONFIDENTIAL_CLIENT_REQUEST_TOKEN_774422 Need a 5 page site.";
+
+    vi.stubEnv("OPENAI_API_KEY", SECRET_KEY);
+    vi.stubEnv("OPENAI_MODEL", "gpt-4o-mini");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    points: [
+                      {
+                        decision: "pages",
+                        value: "5",
+                        suggested_label: "confirmed",
+                        quotes: ["5 page"],
+                        note: "",
+                      },
+                    ],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    // 1. Success path
+    const okReq = createMockReq({
+      body: { request: secretRequestText },
+      headers: { "x-forwarded-for": "198.51.100.200" },
+    });
+    await handler(okReq, createMockRes().res);
+
+    // 2. Oversized 400 path
+    const longReq = createMockReq({
+      body: { request: `${secretRequestText}${"x".repeat(6000)}` },
+      headers: { "x-forwarded-for": "198.51.100.201" },
+    });
+    await handler(longReq, createMockRes().res);
+
+    // 3. Error fallback path
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockRejectedValue(new Error("boom")),
+    );
+    const errReq = createMockReq({
+      body: { request: secretRequestText },
+      headers: { "x-forwarded-for": "198.51.100.202" },
+    });
+    await handler(errReq, createMockRes().res);
+
+    for (const spy of spies) {
+      for (const call of spy.mock.calls) {
+        const joined = call.map((arg) => String(arg)).join(" ");
+        expect(joined).not.toContain(secretRequestText);
+        expect(joined).not.toContain("CONFIDENTIAL_CLIENT_REQUEST_TOKEN_774422");
+        expect(joined).not.toContain(SECRET_KEY);
+      }
+    }
+  });
+
+  it("callOpenAI sends strict json_schema and filters malformed points safely", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  points: [
+                    {
+                      decision: "pages",
+                      value: "4",
+                      suggested_label: "confirmed",
+                      quotes: ["4 pages"],
+                      note: "",
+                    },
+                    { decision: "", value: "bad", quotes: ["x"] },
+                    { decision: "budget", value: "1000", quotes: [123] },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const res = await callOpenAI(
+      "Need 4 pages",
+      { apiKey: SECRET_KEY, model: "gpt-4o-mini", temperature: "0.2" },
+      fetchMock,
+    );
+
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.points).toHaveLength(1);
+    }
+
+    const [, init] = fetchMock.mock.calls[0];
+    const parsedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    expect(parsedBody.temperature).toBe(0.2);
+    expect(parsedBody.response_format).toMatchObject({
+      type: "json_schema",
+      json_schema: { strict: true },
+    });
+  });
+});
