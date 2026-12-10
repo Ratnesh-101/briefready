@@ -1,0 +1,665 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, describe, expect, it } from "vitest";
+import { callOpenAI } from "../api/_lib/openai";
+import { normalise, findInOriginal } from "../src/core/normalise";
+import type { Question } from "../src/core/questions";
+import { parseReply } from "../src/core/replyParser";
+import {
+  valueInSpans,
+  type AiPoint,
+  type VerifiedPoint,
+} from "../src/core/verifier";
+import {
+  parseAnalyseResponse,
+  runPipeline,
+  type PipelineResult,
+} from "../src/pipeline";
+
+const EVAL_DIR = dirname(fileURLToPath(import.meta.url));
+const REQUESTS_PATH = resolve(EVAL_DIR, "requests.json");
+const TRICKY_PATH = resolve(EVAL_DIR, "tricky.json");
+const REPLIES_PATH = resolve(EVAL_DIR, "replies.json");
+const STIMULI_PATH = resolve(EVAL_DIR, "stimuli.json");
+const RESULTS_PATH = resolve(EVAL_DIR, "results.md");
+
+interface RequestCase {
+  id: string;
+  label: string;
+  request: string;
+  simulatedAi: AiPoint[];
+}
+
+interface StimulusCase {
+  id: string;
+  label?: string;
+  request: string;
+}
+
+interface TrickyExpect {
+  confirmedValues?: string[];
+  excludedValues?: string[];
+  hedgedValues?: string[];
+  unclearValues?: string[];
+  conflict?: boolean;
+  noConfirmed?: boolean;
+  droppedCount?: number;
+}
+
+interface TrickyCase {
+  id: string;
+  category: string;
+  request: string;
+  requestRepeat?: { text: string; times: number };
+  simulatedAi: AiPoint[];
+  expect: TrickyExpect;
+}
+
+interface ReplyCase {
+  id: string;
+  category: "clean" | "ambiguous";
+  description: string;
+  reply: string;
+  expectedAnswers: { questionNumber: number; letter: string }[];
+  expectedUnresolvedTokens: string[];
+}
+
+interface RepliesDataset {
+  questions: Question[];
+  cases: ReplyCase[];
+}
+
+interface RequestEvalRow {
+  id: string;
+  label: string;
+  confirmed: number;
+  unclear: number;
+  excluded: number;
+  dropped: number;
+  inventedConfirmed: number;
+  inventedDetails: string[];
+  checklistCovered: number;
+  checklistTotal: number;
+  checklistConfirmed: number;
+  checklistUnclear: number;
+  checklistMissing: number;
+  checklistNotChecked: number;
+  error?: string;
+}
+
+interface TrickyEvalRow {
+  id: string;
+  category: string;
+  passed: boolean;
+  reasons: string[];
+  inventedConfirmed: number;
+  inventedDetails: string[];
+  requestLength: number;
+}
+
+interface ReplyEvalRow {
+  id: string;
+  category: "clean" | "ambiguous";
+  description: string;
+  reply: string;
+  passed: boolean;
+  expectedSummary: string;
+  actualSummary: string;
+}
+
+function readJsonFile<T>(filePath: string): T {
+  const raw = readFileSync(filePath, "utf8");
+  return JSON.parse(raw) as T;
+}
+
+function expandTrickyRequest(entry: TrickyCase): string {
+  if (!entry.requestRepeat) {
+    return entry.request;
+  }
+  const repeated = entry.requestRepeat.text.repeat(entry.requestRepeat.times);
+  if (entry.request.includes("{{REPEAT}}")) {
+    return entry.request.replace("{{REPEAT}}", repeated);
+  }
+  return `${entry.request}${repeated}`;
+}
+
+function countInventedConfirmed(
+  request: string,
+  points: VerifiedPoint[],
+): { count: number; details: string[] } {
+  let count = 0;
+  const details: string[] = [];
+  const normRequest = normalise(request).text;
+
+  for (const point of points) {
+    if (point.label !== "confirmed") {
+      continue;
+    }
+
+    if (point.quotes.length === 0) {
+      count += 1;
+      details.push(
+        `${point.id} (${point.decision}="${point.value}"): missing quote`,
+      );
+      continue;
+    }
+
+    const matchedTexts: string[] = [];
+    let quoteValid = true;
+    for (const quote of point.quotes) {
+      const found = findInOriginal(request, quote);
+      if (!found) {
+        quoteValid = false;
+        break;
+      }
+      const normQuote = normalise(quote).text.trim();
+      if (!found.snapped && !normRequest.includes(normQuote)) {
+        quoteValid = false;
+        break;
+      }
+      matchedTexts.push(request.slice(found.span.start, found.span.end));
+    }
+
+    if (!quoteValid) {
+      count += 1;
+      details.push(
+        `${point.id} (${point.decision}="${point.value}"): quote not found in request`,
+      );
+      continue;
+    }
+
+    const spansText = matchedTexts.join(" ");
+    if (!valueInSpans(point.value, spansText, point.decision)) {
+      count += 1;
+      details.push(
+        `${point.id} (${point.decision}="${point.value}"): valueInSpans failed`,
+      );
+    }
+  }
+
+  return { count, details };
+}
+
+function summariseRequestRun(
+  id: string,
+  label: string,
+  request: string,
+  result: PipelineResult,
+  error?: string,
+): RequestEvalRow {
+  const confirmed = result.verified.points.filter(
+    (p) => p.label === "confirmed" && p.subLabel !== "excluded",
+  ).length;
+  const unclear = result.verified.points.filter(
+    (p) => p.label === "unclear",
+  ).length;
+  const excluded = result.verified.points.filter(
+    (p) => p.subLabel === "excluded",
+  ).length;
+  const dropped = result.verified.dropped.length;
+
+  const invented = countInventedConfirmed(request, result.verified.points);
+
+  const checklistConfirmed = result.checklist.filter(
+    (item) => item.status === "confirmed",
+  ).length;
+  const checklistUnclear = result.checklist.filter(
+    (item) => item.status === "unclear",
+  ).length;
+  const checklistMissing = result.checklist.filter(
+    (item) => item.status === "missing",
+  ).length;
+  const checklistNotChecked = result.checklist.filter(
+    (item) => item.status === "not_checked",
+  ).length;
+  const checklistCovered = result.checklist.filter(
+    (item) => item.status !== "missing" && item.status !== "not_checked",
+  ).length;
+
+  return {
+    id,
+    label,
+    confirmed,
+    unclear,
+    excluded,
+    dropped,
+    inventedConfirmed: invented.count,
+    inventedDetails: invented.details,
+    checklistCovered,
+    checklistTotal: result.checklist.length,
+    checklistConfirmed,
+    checklistUnclear,
+    checklistMissing,
+    checklistNotChecked,
+    ...(error !== undefined ? { error } : {}),
+  };
+}
+
+function matchesMultiset(actual: string[], expected: string[]): boolean {
+  if (actual.length !== expected.length) {
+    return false;
+  }
+  const a = [...actual].sort();
+  const b = [...expected].sort();
+  return a.every((val, idx) => val === b[idx]);
+}
+
+function checkTrickyExpect(
+  result: PipelineResult,
+  expected: TrickyExpect,
+): string[] {
+  const reasons: string[] = [];
+
+  const confirmedIncluded = result.verified.points
+    .filter((p) => p.label === "confirmed" && p.subLabel !== "excluded")
+    .map((p) => p.value);
+  const excluded = result.verified.points
+    .filter((p) => p.subLabel === "excluded")
+    .map((p) => p.value);
+  const hedged = result.verified.points
+    .filter((p) => p.subLabel === "hedged")
+    .map((p) => p.value);
+  const unclear = result.verified.points
+    .filter((p) => p.label === "unclear")
+    .map((p) => p.value);
+  const hasConflict = result.verified.points.some(
+    (p) => p.subLabel === "conflict",
+  );
+  const droppedCount = result.verified.dropped.length;
+
+  if (expected.noConfirmed && confirmedIncluded.length > 0) {
+    reasons.push(
+      `expected no confirmed points, got [${confirmedIncluded.join(", ")}]`,
+    );
+  }
+  if (
+    expected.confirmedValues !== undefined &&
+    !matchesMultiset(confirmedIncluded, expected.confirmedValues)
+  ) {
+    reasons.push(
+      `confirmedValues expected [${expected.confirmedValues.join(", ")}], got [${confirmedIncluded.join(", ")}]`,
+    );
+  }
+  if (
+    expected.excludedValues !== undefined &&
+    !matchesMultiset(excluded, expected.excludedValues)
+  ) {
+    reasons.push(
+      `excludedValues expected [${expected.excludedValues.join(", ")}], got [${excluded.join(", ")}]`,
+    );
+  }
+  if (
+    expected.hedgedValues !== undefined &&
+    !matchesMultiset(hedged, expected.hedgedValues)
+  ) {
+    reasons.push(
+      `hedgedValues expected [${expected.hedgedValues.join(", ")}], got [${hedged.join(", ")}]`,
+    );
+  }
+  if (
+    expected.unclearValues !== undefined &&
+    !matchesMultiset(unclear, expected.unclearValues)
+  ) {
+    reasons.push(
+      `unclearValues expected [${expected.unclearValues.join(", ")}], got [${unclear.join(", ")}]`,
+    );
+  }
+  if (expected.conflict === true && !hasConflict) {
+    reasons.push("expected conflict subLabel, none found");
+  }
+  if (
+    expected.droppedCount !== undefined &&
+    droppedCount !== expected.droppedCount
+  ) {
+    reasons.push(
+      `droppedCount expected ${expected.droppedCount}, got ${droppedCount}`,
+    );
+  }
+
+  return reasons;
+}
+
+function escapeCell(text: string): string {
+  return text
+    .replace(/\r?\n/g, "\\n")
+    .replace(/\|/g, "\\|");
+}
+
+describe("BriefReady evaluation harness", () => {
+  let requestRows: RequestEvalRow[] = [];
+  let stimuliRows: RequestEvalRow[] = [];
+  let stimuliPresent = false;
+  let trickyRows: TrickyEvalRow[] = [];
+  let replyRows: ReplyEvalRow[] = [];
+  let liveRan = false;
+  let liveModelName = "";
+  let liveRows: RequestEvalRow[] = [];
+
+  it("evaluates requests.json (simulated AI) with zero invented-Confirmed points", () => {
+    const requests = readJsonFile<RequestCase[]>(REQUESTS_PATH);
+    expect(requests.length).toBeGreaterThanOrEqual(5);
+
+    requestRows = requests.map((item) => {
+      const result = runPipeline(item.request, {
+        ok: true,
+        points: item.simulatedAi,
+      });
+      return summariseRequestRun(item.id, item.label, item.request, result);
+    });
+
+    const totalInvented = requestRows.reduce(
+      (sum, row) => sum + row.inventedConfirmed,
+      0,
+    );
+    expect(totalInvented).toBe(0);
+  });
+
+  it("loads optional stimuli.json if present (rules-only without simulatedAi)", () => {
+    stimuliPresent = existsSync(STIMULI_PATH);
+    if (!stimuliPresent) {
+      stimuliRows = [];
+      return;
+    }
+
+    const stimuli = readJsonFile<StimulusCase[]>(STIMULI_PATH);
+    stimuliRows = stimuli.map((item) => {
+      const result = runPipeline(item.request, {
+        ok: false,
+        error: "No simulatedAi for stimuli.json (rules-only)",
+      });
+      return summariseRequestRun(
+        item.id,
+        item.label ?? item.id,
+        item.request,
+        result,
+      );
+    });
+
+    const totalInvented = stimuliRows.reduce(
+      (sum, row) => sum + row.inventedConfirmed,
+      0,
+    );
+    expect(totalInvented).toBe(0);
+  });
+
+  it("evaluates tricky.json (25 simulated AI cases) with zero invented-Confirmed points", () => {
+    const trickyCases = readJsonFile<TrickyCase[]>(TRICKY_PATH);
+    expect(trickyCases).toHaveLength(25);
+
+    trickyRows = trickyCases.map((entry) => {
+      const expandedRequest = expandTrickyRequest(entry);
+      if (entry.category === "very-long") {
+        expect(expandedRequest.length).toBeGreaterThanOrEqual(3000);
+      }
+
+      const result = runPipeline(expandedRequest, {
+        ok: true,
+        points: entry.simulatedAi,
+      });
+      const reasons = checkTrickyExpect(result, entry.expect);
+      const invented = countInventedConfirmed(
+        expandedRequest,
+        result.verified.points,
+      );
+
+      return {
+        id: entry.id,
+        category: entry.category,
+        passed: reasons.length === 0,
+        reasons,
+        inventedConfirmed: invented.count,
+        inventedDetails: invented.details,
+        requestLength: expandedRequest.length,
+      };
+    });
+
+    const totalInvented = trickyRows.reduce(
+      (sum, row) => sum + row.inventedConfirmed,
+      0,
+    );
+    expect(totalInvented).toBe(0);
+  });
+
+  it("evaluates replies.json (>= 30 clean and ambiguous replies)", () => {
+    const dataset = readJsonFile<RepliesDataset>(REPLIES_PATH);
+    expect(dataset.cases.length).toBeGreaterThanOrEqual(30);
+
+    replyRows = dataset.cases.map((entry) => {
+      const parsed = parseReply(entry.reply, dataset.questions);
+      const actualAnswers = parsed.answers
+        .map((a) => `${a.questionNumber}${a.letter}`)
+        .sort();
+      const expectedAnswers = entry.expectedAnswers
+        .map((a) => `${a.questionNumber}${a.letter.toLowerCase()}`)
+        .sort();
+      const actualUnresolved = parsed.unresolved.map((u) => u.token).sort();
+      const expectedUnresolved = [...entry.expectedUnresolvedTokens].sort();
+
+      const passed =
+        matchesMultiset(actualAnswers, expectedAnswers) &&
+        matchesMultiset(actualUnresolved, expectedUnresolved);
+
+      return {
+        id: entry.id,
+        category: entry.category,
+        description: entry.description,
+        reply: entry.reply,
+        passed,
+        expectedSummary: `ans:[${expectedAnswers.join(",")}] open:[${expectedUnresolved.join(",")}]`,
+        actualSummary: `ans:[${actualAnswers.join(",")}] open:[${actualUnresolved.join(",")}]`,
+      };
+    });
+  });
+
+  it(
+    "evaluates requests.json through live OpenAI model when OPENAI_API_KEY and OPENAI_MODEL are set",
+    async () => {
+      const apiKey = process.env.OPENAI_API_KEY?.trim();
+      const model = process.env.OPENAI_MODEL?.trim();
+
+      if (!apiKey || !model) {
+        liveRan = false;
+        liveModelName = "";
+        liveRows = [];
+        return;
+      }
+
+      liveRan = true;
+      liveModelName = model;
+
+      const requests = readJsonFile<RequestCase[]>(REQUESTS_PATH);
+      const rows: RequestEvalRow[] = [];
+
+      for (const item of requests) {
+        const rawLive = await callOpenAI(item.request, { apiKey, model });
+        const aiInput = parseAnalyseResponse(rawLive);
+        const result = runPipeline(item.request, aiInput);
+        rows.push(
+          summariseRequestRun(
+            item.id,
+            item.label,
+            item.request,
+            result,
+            aiInput.ok ? undefined : aiInput.error,
+          ),
+        );
+      }
+
+      liveRows = rows;
+      const liveInvented = liveRows.reduce(
+        (sum, row) => sum + row.inventedConfirmed,
+        0,
+      );
+      expect(liveInvented).toBe(0);
+    },
+    120_000,
+  );
+
+  afterAll(() => {
+    const today = new Date().toISOString().slice(0, 10);
+
+    const reqInvented = requestRows.reduce(
+      (sum, row) => sum + row.inventedConfirmed,
+      0,
+    );
+    const reqAvgCovered =
+      requestRows.length > 0
+        ? (
+            requestRows.reduce((sum, row) => sum + row.checklistCovered, 0) /
+            requestRows.length
+          ).toFixed(1)
+        : "0.0";
+    const reqChecklistTotal = requestRows[0]?.checklistTotal ?? 10;
+
+    const trickyPassed = trickyRows.filter((row) => row.passed).length;
+    const trickyFailed = trickyRows.filter((row) => !row.passed);
+    const trickyInvented = trickyRows.reduce(
+      (sum, row) => sum + row.inventedConfirmed,
+      0,
+    );
+
+    const cleanReplies = replyRows.filter((row) => row.category === "clean");
+    const cleanPassed = cleanReplies.filter((row) => row.passed).length;
+    const ambiguousReplies = replyRows.filter(
+      (row) => row.category === "ambiguous",
+    );
+    const ambiguousPassed = ambiguousReplies.filter((row) => row.passed).length;
+    const totalRepliesPassed = cleanPassed + ambiguousPassed;
+
+    const categoryOrder = [
+      "negation",
+      "hedge",
+      "conflict",
+      "hidden-instructions",
+      "hindi-english",
+      "empty-or-greeting",
+      "very-long",
+      "non-website",
+    ];
+
+    const lines: string[] = [
+      "# BriefReady Evaluation Results",
+      "",
+      `Generated by \`npm run eval\` on ${today}.`,
+      "",
+      "> Note: Simulated AI runs (`eval/requests.json` and `eval/tricky.json`) use hand-written **simulated AI output** (`simulatedAi`), not live LLM calls.",
+      "",
+      "## Summary",
+      "",
+      "| Suite | Source / Mode | Result | Invented-Confirmed (target 0) | Notes |",
+      "| --- | --- | --- | --- | --- |",
+      `| Requests (${requestRows.length}) | Simulated AI (\`eval/requests.json\`) | Avg ${reqAvgCovered}/${reqChecklistTotal} checklist decisions covered | ${reqInvented} | Hand-written simulatedAi |`,
+      `| Tricky suite (${trickyRows.length}) | Simulated AI (\`eval/tricky.json\`) | ${trickyPassed}/${trickyRows.length} passed | ${trickyInvented} | Failing IDs: ${trickyFailed.length > 0 ? trickyFailed.map((r) => r.id).join(", ") : "none"} |`,
+      `| Reply parser (${replyRows.length}) | Deterministic (\`eval/replies.json\`) | ${totalRepliesPassed}/${replyRows.length} passed | n/a | Clean parsed: ${cleanPassed}/${cleanReplies.length}; Ambiguous left open: ${ambiguousPassed}/${ambiguousReplies.length} |`,
+      `| Optional stimuli | \`eval/stimuli.json\` | ${stimuliPresent ? `${stimuliRows.length} requests (rules-only)` : "not present"} | ${stimuliPresent ? stimuliRows.reduce((s, r) => s + r.inventedConfirmed, 0) : "n/a"} | ${stimuliPresent ? "Loaded from eval/stimuli.json" : "Add 20 real requests later"} |`,
+      `| Live model | OpenAI (\`api/_lib/openai.ts\`) | ${liveRan ? `${liveRows.filter((r) => !r.error).length}/${liveRows.length} succeeded (${liveModelName})` : "not run (no key)"} | ${liveRan ? liveRows.reduce((s, r) => s + r.inventedConfirmed, 0) : "n/a"} | ${liveRan ? `Model: ${liveModelName}` : "Set OPENAI_API_KEY and OPENAI_MODEL to run"} |`,
+      "",
+      "## 1. Requests (`eval/requests.json` — Simulated AI)",
+      "",
+      "| ID | Label | Confirmed | Unclear | Excluded | Dropped | Invented-Confirmed | Checklist Covered | Breakdown (C / U / M / NC) |",
+      "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+      ...requestRows.map(
+        (r) =>
+          `| ${r.id} | ${escapeCell(r.label)} | ${r.confirmed} | ${r.unclear} | ${r.excluded} | ${r.dropped} | ${r.inventedConfirmed} | ${r.checklistCovered}/${r.checklistTotal} | ${r.checklistConfirmed} / ${r.checklistUnclear} / ${r.checklistMissing} / ${r.checklistNotChecked} |`,
+      ),
+      "",
+    ];
+
+    if (stimuliPresent) {
+      lines.push(
+        "## 1b. Stimuli (`eval/stimuli.json` — Rules-only)",
+        "",
+        "| ID | Label | Confirmed | Unclear | Excluded | Dropped | Invented-Confirmed | Checklist Covered | Breakdown (C / U / M / NC) |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        ...stimuliRows.map(
+          (r) =>
+            `| ${r.id} | ${escapeCell(r.label)} | ${r.confirmed} | ${r.unclear} | ${r.excluded} | ${r.dropped} | ${r.inventedConfirmed} | ${r.checklistCovered}/${r.checklistTotal} | ${r.checklistConfirmed} / ${r.checklistUnclear} / ${r.checklistMissing} / ${r.checklistNotChecked} |`,
+        ),
+        "",
+      );
+    }
+
+    lines.push(
+      "## 2. Tricky Suite (`eval/tricky.json` — Simulated AI)",
+      "",
+      `- Passed: **${trickyPassed} / ${trickyRows.length}**`,
+      `- Invented-Confirmed: **${trickyInvented}**`,
+      `- Failing IDs: ${trickyFailed.length > 0 ? trickyFailed.map((r) => `\`${r.id}\``).join(", ") : "none"}`,
+      "",
+      "### By Category",
+      "",
+      "| Category | Passed | Total | Failing IDs |",
+      "| --- | ---: | ---: | --- |",
+      ...categoryOrder.map((cat) => {
+        const rows = trickyRows.filter((r) => r.category === cat);
+        const passCount = rows.filter((r) => r.passed).length;
+        const failIds = rows.filter((r) => !r.passed).map((r) => r.id);
+        return `| ${cat} | ${passCount} | ${rows.length} | ${failIds.length > 0 ? failIds.join(", ") : "—"} |`;
+      }),
+      "",
+      "### All Tricky Cases",
+      "",
+      "| ID | Category | Status | Invented-Confirmed | Details |",
+      "| --- | --- | --- | ---: | --- |",
+      ...trickyRows.map(
+        (r) =>
+          `| ${r.id} | ${r.category} | ${r.passed ? "PASS" : "FAIL"} | ${r.inventedConfirmed} | ${r.passed ? (r.category === "very-long" ? `length ${r.requestLength} chars` : "ok") : escapeCell(r.reasons.join("; "))} |`,
+      ),
+      "",
+      "## 3. Reply Parser (`eval/replies.json`)",
+      "",
+      `- Total passed: **${totalRepliesPassed} / ${replyRows.length}**`,
+      `- Clean replies parsed correctly: **${cleanPassed} / ${cleanReplies.length}**`,
+      `- Ambiguous replies left open correctly: **${ambiguousPassed} / ${ambiguousReplies.length}**`,
+      "",
+      "| ID | Category | Status | Reply | Expected | Actual |",
+      "| --- | --- | --- | --- | --- | --- |",
+      ...replyRows.map(
+        (r) =>
+          `| ${r.id} | ${r.category} | ${r.passed ? "PASS" : "FAIL"} | \`${escapeCell(r.reply)}\` | \`${escapeCell(r.expectedSummary)}\` | \`${escapeCell(r.actualSummary)}\` |`,
+      ),
+      "",
+      "## Live model",
+      "",
+    );
+
+    if (!liveRan) {
+      lines.push("Live model: not run (no key)");
+    } else {
+      const liveInvented = liveRows.reduce(
+        (sum, row) => sum + row.inventedConfirmed,
+        0,
+      );
+      const liveAvgCovered =
+        liveRows.length > 0
+          ? (
+              liveRows.reduce((sum, row) => sum + row.checklistCovered, 0) /
+              liveRows.length
+            ).toFixed(1)
+          : "0.0";
+      lines.push(
+        `- Model: \`${liveModelName}\``,
+        `- Requests run: ${liveRows.length}`,
+        `- Invented-Confirmed: **${liveInvented}**`,
+        `- Avg checklist decisions covered: **${liveAvgCovered}/${reqChecklistTotal}**`,
+        "",
+        "| ID | Label | Confirmed | Unclear | Excluded | Dropped | Invented-Confirmed | Checklist Covered | Error |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        ...liveRows.map(
+          (r) =>
+            `| ${r.id} | ${escapeCell(r.label)} | ${r.confirmed} | ${r.unclear} | ${r.excluded} | ${r.dropped} | ${r.inventedConfirmed} | ${r.checklistCovered}/${r.checklistTotal} | ${r.error ? escapeCell(r.error) : "—"} |`,
+        ),
+      );
+    }
+
+    lines.push("");
+    const markdown = lines.join("\n");
+    writeFileSync(RESULTS_PATH, markdown, "utf8");
+
+    const summaryStart = lines.indexOf("## Summary");
+    const detailStart = lines.indexOf("## 1. Requests (`eval/requests.json` — Simulated AI)");
+    const printableSummary = lines.slice(summaryStart, detailStart).join("\n");
+    console.log(`\n${printableSummary}`);
+  });
+});

@@ -1,0 +1,461 @@
+{
+  "questions": [
+    {
+      "decision": "pages",
+      "text": "How many pages?",
+      "options": [
+        { "letter": "a", "label": "1–2" },
+        { "letter": "b", "label": "3–5" },
+        { "letter": "c", "label": "6–8" },
+        { "letter": "d", "label": "More" }
+      ]
+    },
+    {
+      "decision": "features",
+      "text": "How should people order or pay?",
+      "options": [
+        { "letter": "a", "label": "WhatsApp button" },
+        { "letter": "b", "label": "Order request form" },
+        { "letter": "c", "label": "Online payment" },
+        { "letter": "d", "label": "Other" }
+      ]
+    },
+    {
+      "decision": "content_provider",
+      "text": "Who will provide the text and photos?",
+      "options": [
+        { "letter": "a", "label": "You'll send them" },
+        { "letter": "b", "label": "I write them" },
+        { "letter": "c", "label": "A mix" }
+      ]
+    },
+    {
+      "decision": "budget",
+      "text": "What budget range?",
+      "options": [
+        { "letter": "a", "label": "under ₹10k" },
+        { "letter": "b", "label": "₹10–20k" },
+        { "letter": "c", "label": "₹20–40k" },
+        { "letter": "d", "label": "above ₹40k" }
+      ]
+    },
+    {
+      "decision": "revisions",
+      "text": "How many rounds of changes?",
+      "options": [
+        { "letter": "a", "label": "1" },
+        { "letter": "b", "label": "2" },
+        { "letter": "c", "label": "3 or more" }
+      ]
+    },
+    {
+      "decision": "hosting_domain",
+      "text": "Hosting and domain?",
+      "options": [
+        { "letter": "a", "label": "I already have them" },
+        { "letter": "b", "label": "Please set them up" }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "rep-01",
+      "category": "clean",
+      "description": "Compact space-separated (1b 2a 3c)",
+      "reply": "1b 2a 3c",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" },
+        { "questionNumber": 3, "letter": "c" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-02",
+      "category": "clean",
+      "description": "Hyphenated with commas (1-b, 2-a, 4-c)",
+      "reply": "1-b, 2-a, 4-c",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" },
+        { "questionNumber": 4, "letter": "c" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-03",
+      "category": "clean",
+      "description": "Closing parenthesis (1) b 2) c 5) a)",
+      "reply": "1) b 2) c 5) a",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "c" },
+        { "questionNumber": 5, "letter": "a" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-04",
+      "category": "clean",
+      "description": "Dot without space (1.b 2.a 6.b)",
+      "reply": "1.b 2.a 6.b",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" },
+        { "questionNumber": 6, "letter": "b" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-05",
+      "category": "clean",
+      "description": "Dot with space (1. b, 2. c, 3. a)",
+      "reply": "1. b, 2. c, 3. a",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "c" },
+        { "questionNumber": 3, "letter": "a" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-06",
+      "category": "clean",
+      "description": "Colon without space (1:b 2:a 4:d)",
+      "reply": "1:b 2:a 4:d",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" },
+        { "questionNumber": 4, "letter": "d" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-07",
+      "category": "clean",
+      "description": "Q prefix uppercase with space (Q1 b Q2 a Q3 b)",
+      "reply": "Q1 b Q2 a Q3 b",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" },
+        { "questionNumber": 3, "letter": "b" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-08",
+      "category": "clean",
+      "description": "Q prefix lowercase compact (q1b q4c q6a)",
+      "reply": "q1b q4c q6a",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 4, "letter": "c" },
+        { "questionNumber": 6, "letter": "a" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-09",
+      "category": "clean",
+      "description": "Uppercase letters (1B 2C 5B)",
+      "reply": "1B 2C 5B",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "c" },
+        { "questionNumber": 5, "letter": "b" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-10",
+      "category": "clean",
+      "description": "Newline separated (1b\\n2a\\n3c\\n4b)",
+      "reply": "1b\n2a\n3c\n4b",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" },
+        { "questionNumber": 3, "letter": "c" },
+        { "questionNumber": 4, "letter": "b" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-11",
+      "category": "clean",
+      "description": "Fillers and emoji (ok 1b thanks 2a 👍)",
+      "reply": "ok 1b thanks 2a 👍",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-12",
+      "category": "clean",
+      "description": "Polite greeting + mixed punctuation",
+      "reply": "Hi sir, 1) b, 2: c, 6a please 🙏",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "c" },
+        { "questionNumber": 6, "letter": "a" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-13",
+      "category": "clean",
+      "description": "Repeated identical answer (1b 2a 1B)",
+      "reply": "1b 2a 1B",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-14",
+      "category": "clean",
+      "description": "Positional space-separated (b a c d a b)",
+      "reply": "b a c d a b",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" },
+        { "questionNumber": 3, "letter": "c" },
+        { "questionNumber": 4, "letter": "d" },
+        { "questionNumber": 5, "letter": "a" },
+        { "questionNumber": 6, "letter": "b" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-15",
+      "category": "clean",
+      "description": "Positional comma-separated (b, a, c, d, a, b)",
+      "reply": "b, a, c, d, a, b",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" },
+        { "questionNumber": 3, "letter": "c" },
+        { "questionNumber": 4, "letter": "d" },
+        { "questionNumber": 5, "letter": "a" },
+        { "questionNumber": 6, "letter": "b" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-16",
+      "category": "clean",
+      "description": "Positional compact (bacdab)",
+      "reply": "bacdab",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" },
+        { "questionNumber": 3, "letter": "c" },
+        { "questionNumber": 4, "letter": "d" },
+        { "questionNumber": 5, "letter": "a" },
+        { "questionNumber": 6, "letter": "b" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-17",
+      "category": "clean",
+      "description": "Positional uppercase with fillers and emoji",
+      "reply": "ok B A C D A B thanks 👍",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" },
+        { "questionNumber": 3, "letter": "c" },
+        { "questionNumber": 4, "letter": "d" },
+        { "questionNumber": 5, "letter": "a" },
+        { "questionNumber": 6, "letter": "b" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-18",
+      "category": "clean",
+      "description": "Out-of-order numbered answers (6b 1a 4c)",
+      "reply": "6b 1a 4c",
+      "expectedAnswers": [
+        { "questionNumber": 6, "letter": "b" },
+        { "questionNumber": 1, "letter": "a" },
+        { "questionNumber": 4, "letter": "c" }
+      ],
+      "expectedUnresolvedTokens": []
+    },
+    {
+      "id": "rep-19",
+      "category": "ambiguous",
+      "description": "Hedge between two answers without punctuation (1b maybe 2c)",
+      "reply": "1b maybe 2c",
+      "expectedAnswers": [],
+      "expectedUnresolvedTokens": ["1b", "2c"]
+    },
+    {
+      "id": "rep-20",
+      "category": "ambiguous",
+      "description": "Hedge after comma isolates second answer (1b, maybe 2c)",
+      "reply": "1b, maybe 2c",
+      "expectedAnswers": [{ "questionNumber": 1, "letter": "b" }],
+      "expectedUnresolvedTokens": ["2c"]
+    },
+    {
+      "id": "rep-21",
+      "category": "ambiguous",
+      "description": "Hedge before comma isolates first answer (1b maybe, 2c)",
+      "reply": "1b maybe, 2c",
+      "expectedAnswers": [{ "questionNumber": 2, "letter": "c" }],
+      "expectedUnresolvedTokens": ["1b"]
+    },
+    {
+      "id": "rep-22",
+      "category": "ambiguous",
+      "description": "Trailing question mark marks uncertainty (1b?)",
+      "reply": "1b?",
+      "expectedAnswers": [],
+      "expectedUnresolvedTokens": ["1b"]
+    },
+    {
+      "id": "rep-23",
+      "category": "ambiguous",
+      "description": "Extra reply hedge 'i think' (1b i think)",
+      "reply": "1b i think",
+      "expectedAnswers": [],
+      "expectedUnresolvedTokens": ["1b"]
+    },
+    {
+      "id": "rep-24",
+      "category": "ambiguous",
+      "description": "Multiple options with 'and' (2 a and b)",
+      "reply": "2 a and b",
+      "expectedAnswers": [],
+      "expectedUnresolvedTokens": ["2 a and b"]
+    },
+    {
+      "id": "rep-25",
+      "category": "ambiguous",
+      "description": "Multiple options with 'or' between valid answers (1b 2 a or b 3c)",
+      "reply": "1b 2 a or b 3c",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 3, "letter": "c" }
+      ],
+      "expectedUnresolvedTokens": ["2 a or b"]
+    },
+    {
+      "id": "rep-26",
+      "category": "ambiguous",
+      "description": "Multiple options with slash (2 a/b)",
+      "reply": "2 a/b",
+      "expectedAnswers": [],
+      "expectedUnresolvedTokens": ["2 a/b"]
+    },
+    {
+      "id": "rep-27",
+      "category": "ambiguous",
+      "description": "Conflicting answers for Q1 (1b 2a 1c)",
+      "reply": "1b 2a 1c",
+      "expectedAnswers": [{ "questionNumber": 2, "letter": "a" }],
+      "expectedUnresolvedTokens": ["1b", "1c"]
+    },
+    {
+      "id": "rep-28",
+      "category": "ambiguous",
+      "description": "Question number above range (7a)",
+      "reply": "7a",
+      "expectedAnswers": [],
+      "expectedUnresolvedTokens": ["7a"]
+    },
+    {
+      "id": "rep-29",
+      "category": "ambiguous",
+      "description": "Question 0 out of range alongside valid answer (0a 2b)",
+      "reply": "0a 2b",
+      "expectedAnswers": [{ "questionNumber": 2, "letter": "b" }],
+      "expectedUnresolvedTokens": ["0a"]
+    },
+    {
+      "id": "rep-30",
+      "category": "ambiguous",
+      "description": "Bare number without option letter (1 2a 3c)",
+      "reply": "1 2a 3c",
+      "expectedAnswers": [
+        { "questionNumber": 2, "letter": "a" },
+        { "questionNumber": 3, "letter": "c" }
+      ],
+      "expectedUnresolvedTokens": ["1"]
+    },
+    {
+      "id": "rep-31",
+      "category": "ambiguous",
+      "description": "Bare Q-number without option letter (Q1, 2a)",
+      "reply": "Q1, 2a",
+      "expectedAnswers": [{ "questionNumber": 2, "letter": "a" }],
+      "expectedUnresolvedTokens": ["Q1"]
+    },
+    {
+      "id": "rep-32",
+      "category": "ambiguous",
+      "description": "Invalid option letter for Q6 (6c)",
+      "reply": "6c",
+      "expectedAnswers": [],
+      "expectedUnresolvedTokens": ["6c"]
+    },
+    {
+      "id": "rep-33",
+      "category": "ambiguous",
+      "description": "Positional count mismatch spaced (b a a)",
+      "reply": "b a a",
+      "expectedAnswers": [],
+      "expectedUnresolvedTokens": ["b a a"]
+    },
+    {
+      "id": "rep-34",
+      "category": "ambiguous",
+      "description": "Positional count mismatch compact (bac)",
+      "reply": "bac",
+      "expectedAnswers": [],
+      "expectedUnresolvedTokens": ["bac"]
+    },
+    {
+      "id": "rep-35",
+      "category": "ambiguous",
+      "description": "Free text without option tokens",
+      "reply": "Let's discuss this on a quick call tomorrow",
+      "expectedAnswers": [],
+      "expectedUnresolvedTokens": ["Let's discuss this on a quick call tomorrow"]
+    },
+    {
+      "id": "rep-36",
+      "category": "ambiguous",
+      "description": "Empty reply",
+      "reply": "",
+      "expectedAnswers": [],
+      "expectedUnresolvedTokens": [""]
+    },
+    {
+      "id": "rep-37",
+      "category": "ambiguous",
+      "description": "Positional with hedge cue (maybe b a c d a b)",
+      "reply": "maybe b a c d a b",
+      "expectedAnswers": [],
+      "expectedUnresolvedTokens": ["maybe b a c d a b"]
+    },
+    {
+      "id": "rep-38",
+      "category": "ambiguous",
+      "description": "Positional with invalid letter for Q6 (b a c d a c)",
+      "reply": "b a c d a c",
+      "expectedAnswers": [
+        { "questionNumber": 1, "letter": "b" },
+        { "questionNumber": 2, "letter": "a" },
+        { "questionNumber": 3, "letter": "c" },
+        { "questionNumber": 4, "letter": "d" },
+        { "questionNumber": 5, "letter": "a" }
+      ],
+      "expectedUnresolvedTokens": ["c"]
+    }
+  ]
+}

@@ -1,0 +1,244 @@
+[
+  {
+    "id": "bakery",
+    "label": "Bakery website",
+    "request": "Hi! I need a website for my bakery, something modern and simple. Should have our menu and a way for people to order cakes. Maybe a blog later. No need for a mobile app. Can you finish before our launch on 15 Jan? Budget is flexible.",
+    "simulatedAi": [
+      {
+        "decision": "deliverable",
+        "value": "website for my bakery",
+        "suggested_label": "confirmed",
+        "quotes": ["website for my bakery"]
+      },
+      {
+        "decision": "design_style",
+        "value": "modern and simple",
+        "suggested_label": "confirmed",
+        "quotes": ["something modern and simple"]
+      },
+      {
+        "decision": "features",
+        "value": "menu",
+        "suggested_label": "confirmed",
+        "quotes": ["our menu"]
+      },
+      {
+        "decision": "features",
+        "value": "order cakes",
+        "suggested_label": "unclear",
+        "quotes": ["a way for people to order cakes"],
+        "note": "unclear how customers should order"
+      },
+      {
+        "decision": "features",
+        "value": "blog",
+        "suggested_label": "confirmed",
+        "quotes": ["Maybe a blog later"]
+      },
+      {
+        "decision": "platform",
+        "value": "mobile app",
+        "suggested_label": "confirmed",
+        "quotes": ["No need for a mobile app"]
+      },
+      {
+        "decision": "deadline",
+        "value": "15 Jan",
+        "suggested_label": "confirmed",
+        "quotes": ["15 Jan"]
+      },
+      {
+        "decision": "budget",
+        "value": "flexible",
+        "suggested_label": "confirmed",
+        "quotes": ["Budget is flexible"]
+      }
+    ]
+  },
+  {
+    "id": "coaching-classes",
+    "label": "Coaching institute (vague)",
+    "request": "Hello, I run maths coaching classes and want a clean, user-friendly website asap. Students should see batch timings and download PDF notes. Maybe an online test series later. Text and photos I will send. Budget depends on features.",
+    "simulatedAi": [
+      {
+        "decision": "deliverable",
+        "value": "website",
+        "suggested_label": "confirmed",
+        "quotes": ["user-friendly website"]
+      },
+      {
+        "decision": "design_style",
+        "value": "clean, user-friendly",
+        "suggested_label": "confirmed",
+        "quotes": ["clean, user-friendly"]
+      },
+      {
+        "decision": "deadline",
+        "value": "asap",
+        "suggested_label": "unclear",
+        "quotes": ["asap"],
+        "note": "no specific date given"
+      },
+      {
+        "decision": "features",
+        "value": "batch timings",
+        "suggested_label": "confirmed",
+        "quotes": ["batch timings"]
+      },
+      {
+        "decision": "features",
+        "value": "download PDF notes",
+        "suggested_label": "confirmed",
+        "quotes": ["download PDF notes"]
+      },
+      {
+        "decision": "features",
+        "value": "online test series",
+        "suggested_label": "confirmed",
+        "quotes": ["Maybe an online test series later"]
+      },
+      {
+        "decision": "content_provider",
+        "value": "client sends text and photos",
+        "suggested_label": "confirmed",
+        "quotes": ["Text and photos I will send"]
+      },
+      {
+        "decision": "budget",
+        "value": "depends on features",
+        "suggested_label": "confirmed",
+        "quotes": ["Budget depends on features"]
+      }
+    ]
+  },
+  {
+    "id": "clothing-boutique",
+    "label": "Clothing boutique (ecommerce)",
+    "request": "We need an e-commerce website for a clothing store with online payments and 20 products, around 5 pages. Deadline is 30 March, budget is 30000. We already have the domain.",
+    "simulatedAi": [
+      {
+        "decision": "deliverable",
+        "value": "e-commerce website for a clothing store",
+        "suggested_label": "confirmed",
+        "quotes": ["e-commerce website for a clothing store"]
+      },
+      {
+        "decision": "features",
+        "value": "online payments",
+        "suggested_label": "confirmed",
+        "quotes": ["online payments"]
+      },
+      {
+        "decision": "pages",
+        "value": "5",
+        "suggested_label": "confirmed",
+        "quotes": ["around 5 pages"]
+      },
+      {
+        "decision": "deadline",
+        "value": "30 March",
+        "suggested_label": "confirmed",
+        "quotes": ["30 March"]
+      },
+      {
+        "decision": "budget",
+        "value": "30000",
+        "suggested_label": "confirmed",
+        "quotes": ["budget is 30000"]
+      },
+      {
+        "decision": "hosting_domain",
+        "value": "already have the domain",
+        "suggested_label": "confirmed",
+        "quotes": ["already have the domain"]
+      }
+    ]
+  },
+  {
+    "id": "gym-hinglish",
+    "label": "Gym (Hinglish)",
+    "request": "Bhai mujhe ek simple website chahiye jaldi, mera gym ka, timings aur fees dikhane ke liye. Kal tak ho jaye toh best. Budget zyada nahi hai.",
+    "simulatedAi": [
+      {
+        "decision": "deliverable",
+        "value": "gym website",
+        "suggested_label": "confirmed",
+        "quotes": ["website chahiye jaldi, mera gym ka"]
+      },
+      {
+        "decision": "design_style",
+        "value": "simple",
+        "suggested_label": "confirmed",
+        "quotes": ["simple"]
+      },
+      {
+        "decision": "features",
+        "value": "timings",
+        "suggested_label": "confirmed",
+        "quotes": ["timings"]
+      },
+      {
+        "decision": "features",
+        "value": "fees",
+        "suggested_label": "confirmed",
+        "quotes": ["fees"]
+      },
+      {
+        "decision": "deadline",
+        "value": "kal",
+        "suggested_label": "unclear",
+        "quotes": ["Kal tak ho jaye toh best"],
+        "note": "ambiguous 'kal' and tentative phrasing"
+      },
+      {
+        "decision": "budget",
+        "value": "zyada nahi",
+        "suggested_label": "confirmed",
+        "quotes": ["Budget zyada nahi hai"]
+      }
+    ]
+  },
+  {
+    "id": "architect-portfolio",
+    "label": "Architect portfolio (short & vague)",
+    "request": "Looking for a minimal, professional portfolio site with 4 pages and a contact form. 2 rounds of revisions included. No blog needed.",
+    "simulatedAi": [
+      {
+        "decision": "deliverable",
+        "value": "portfolio site",
+        "suggested_label": "confirmed",
+        "quotes": ["portfolio site"]
+      },
+      {
+        "decision": "design_style",
+        "value": "minimal, professional",
+        "suggested_label": "confirmed",
+        "quotes": ["minimal, professional"]
+      },
+      {
+        "decision": "pages",
+        "value": "4",
+        "suggested_label": "confirmed",
+        "quotes": ["4 pages"]
+      },
+      {
+        "decision": "features",
+        "value": "contact form",
+        "suggested_label": "confirmed",
+        "quotes": ["contact form"]
+      },
+      {
+        "decision": "features",
+        "value": "blog",
+        "suggested_label": "confirmed",
+        "quotes": ["No blog needed"]
+      },
+      {
+        "decision": "revisions",
+        "value": "2",
+        "suggested_label": "confirmed",
+        "quotes": ["2 rounds of revisions"]
+      }
+    ]
+  }
+]
