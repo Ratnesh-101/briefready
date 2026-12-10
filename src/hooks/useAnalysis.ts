@@ -6,6 +6,8 @@ import {
   type AiInput,
 } from "../pipeline";
 
+export type ProgressStage = "idle" | "masked" | "rules" | "ai" | "verifying";
+
 const AI_UNAVAILABLE_NOTICE =
   "AI unavailable — showing rules-only fallback (only vague terms and dates are checked; AI extraction and follow-up questions are skipped).";
 
@@ -30,6 +32,7 @@ export function useAnalysis({
   const [previewText, setPreviewText] = useState<string>("");
   const [showPreview, setShowPreview] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [progressStage, setProgressStage] = useState<ProgressStage>("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [aiNotice, setAiNotice] = useState<string | null>(
     initialAiInput && !initialAiInput.ok ? AI_UNAVAILABLE_NOTICE : null,
@@ -64,15 +67,19 @@ export function useAnalysis({
     setErrorMsg(null);
     setAiNotice(null);
     setIsLoading(true);
+    setProgressStage("masked");
+    setProgressStage("rules");
 
     let nextAi: AiInput;
     try {
+      setProgressStage("ai");
       const response = await fetch("/api/analyse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ request: previewText }),
       });
 
+      setProgressStage("verifying");
       let payload: unknown = null;
       try {
         payload = await response.json();
@@ -90,6 +97,7 @@ export function useAnalysis({
         nextAi = parseAnalyseResponse(payload);
       }
     } catch {
+      setProgressStage("verifying");
       nextAi = { ok: false, error: "Network error reaching /api/analyse." };
     }
 
@@ -103,6 +111,7 @@ export function useAnalysis({
     onApplyAnalysis(previewText, nextAi);
     setShowPreview(false);
     setIsLoading(false);
+    setProgressStage("idle");
   }
 
   function handleClear() {
@@ -125,6 +134,7 @@ export function useAnalysis({
     setShowPreview,
     maskedSummary,
     isLoading,
+    progressStage,
     errorMsg,
     aiNotice,
     handleSelectExample,
