@@ -1,5 +1,6 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { getNextTabOnKey } from "../../pipeline";
+import { ChevronDown } from "../icons";
 
 export type ResultsTab = "original" | "points" | "brief" | "questions";
 
@@ -13,8 +14,8 @@ export type ResultsLayoutProps = {
 };
 
 const RESULTS_TABS: readonly { id: ResultsTab; label: string }[] = [
-  { id: "original", label: "Original" },
-  { id: "points", label: "Points" },
+  { id: "original", label: "Message" },
+  { id: "points", label: "Review" },
   { id: "brief", label: "Brief" },
   { id: "questions", label: "Questions" },
 ];
@@ -25,8 +26,8 @@ const RESULTS_TAB_IDS: readonly ResultsTab[] = RESULTS_TABS.map(
 
 /**
  * Responsive results workspace keeping all four panels mounted in a single DOM:
- * 3 columns at >= 1280px, 2 columns + bottom questions at 1024-1279px,
- * stacked column at 768-1023px, and index-tabbed panels below 768px.
+ * 3 columns at >= 1280px (source | main | ask), 2 columns (main + ask) with
+ * collapsible source above at 768-1279px, and segmented tabs below 768px.
  */
 export function ResultsLayout({
   original,
@@ -39,11 +40,19 @@ export function ResultsLayout({
   const tabRefs = useRef<Partial<Record<ResultsTab, HTMLButtonElement | null>>>(
     {},
   );
+  const [sourceOpen, setSourceOpen] = useState(true);
+
+  function selectTab(tab: ResultsTab) {
+    if (tab === "original") {
+      setSourceOpen(true);
+    }
+    onChangeTab(tab);
+  }
 
   return (
     <div className="results-layout">
       <div
-        className="results-tabs"
+        className="segmented results-tabs"
         role="tablist"
         aria-label="Result sections"
       >
@@ -61,8 +70,8 @@ export function ResultsLayout({
               tabIndex={isActive ? 0 : -1}
               aria-selected={isActive}
               aria-controls={`panel-${tab.id}`}
-              className={`results-tab-btn${isActive ? " results-tab-btn-active" : ""}`}
-              onClick={() => onChangeTab(tab.id)}
+              className={`segmented-item results-tab-btn${isActive ? " results-tab-btn-active" : ""}`}
+              onClick={() => selectTab(tab.id)}
               onKeyDown={(e) => {
                 const nextTab = getNextTabOnKey(
                   tab.id,
@@ -71,7 +80,7 @@ export function ResultsLayout({
                 );
                 if (nextTab) {
                   e.preventDefault();
-                  onChangeTab(nextTab);
+                  selectTab(nextTab);
                   tabRefs.current[nextTab]?.focus();
                 }
               }}
@@ -83,27 +92,28 @@ export function ResultsLayout({
       </div>
 
       <div className="results-layout-grid">
-        <div
-          id="panel-original"
-          role="tabpanel"
-          aria-labelledby="tab-original"
-          data-panel-hidden={activeTab !== "original" ? "true" : "false"}
-          className="results-panel results-panel-original"
+        <details
+          open={sourceOpen}
+          onToggle={(e) => setSourceOpen(e.currentTarget.open)}
+          className="results-source-details"
         >
-          {original}
-        </div>
+          <summary className="results-source-summary">
+            <span>Client message</span>
+            <ChevronDown size={16} className="results-source-chevron" />
+          </summary>
+
+          <div
+            id="panel-original"
+            role="tabpanel"
+            aria-labelledby="tab-original"
+            data-panel-hidden={activeTab !== "original" ? "true" : "false"}
+            className="results-panel results-panel-original"
+          >
+            {original}
+          </div>
+        </details>
 
         <div className="results-sheet-col">
-          <div
-            id="panel-brief"
-            role="tabpanel"
-            aria-labelledby="tab-brief"
-            data-panel-hidden={activeTab !== "brief" ? "true" : "false"}
-            className="results-panel results-panel-brief"
-          >
-            {brief}
-          </div>
-
           <div
             id="panel-points"
             role="tabpanel"
@@ -112,6 +122,16 @@ export function ResultsLayout({
             className="results-panel results-panel-points"
           >
             {points}
+          </div>
+
+          <div
+            id="panel-brief"
+            role="tabpanel"
+            aria-labelledby="tab-brief"
+            data-panel-hidden={activeTab !== "brief" ? "true" : "false"}
+            className="results-panel results-panel-brief"
+          >
+            {brief}
           </div>
         </div>
 

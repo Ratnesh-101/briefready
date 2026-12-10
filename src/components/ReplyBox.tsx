@@ -1,4 +1,5 @@
 import type { Question } from "../core/questions";
+import { AlertCircle } from "./icons";
 
 export type ReplyFeedback = {
   appliedCount: number;
@@ -45,27 +46,43 @@ export function ReplyBox({
       </div>
 
       {hasUnresolved && feedback && (
-        <p className="reply-amber-note" role="note">
-          {`Applied ${feedback.appliedCount}. Not understood: ${unresolvedSummary}. These stay open; nothing is guessed.`}
-        </p>
+        <div
+          className="callout callout-warning reply-amber-callout"
+          role="note"
+        >
+          <AlertCircle size={16} className="reply-callout-icon" />
+          <span>
+            {`Not understood: ${unresolvedSummary}. These stay open; nothing is guessed.`}
+          </span>
+        </div>
       )}
 
-      <div className="wa-bubble-incoming">
+      <div className="reply-field-group">
         <label htmlFor="reply-textarea" className="field-label">
           Paste the client&rsquo;s reply
         </label>
-        <textarea
+        <input
           id="reply-textarea"
-          className="reply-textarea"
-          rows={3}
+          type="text"
+          className="input reply-input"
           value={replyText}
           placeholder="1b 2a 3c"
           disabled={noOpenQuestions}
           onChange={(e) => onChangeReplyText(e.target.value)}
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              !noOpenQuestions &&
+              replyText.trim().length > 0
+            ) {
+              e.preventDefault();
+              onApplyReply(replyText);
+            }
+          }}
         />
       </div>
 
-      <div className="input-actions">
+      <div className="input-actions reply-actions">
         <button
           type="button"
           className="btn btn-primary"
@@ -76,7 +93,7 @@ export function ReplyBox({
         </button>
         <button
           type="button"
-          className="btn btn-secondary"
+          className="reply-sample-link"
           disabled={noOpenQuestions}
           onClick={() => onChangeReplyText(SAMPLE_REPLY)}
         >

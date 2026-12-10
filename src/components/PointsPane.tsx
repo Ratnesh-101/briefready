@@ -1,4 +1,4 @@
-import { Fragment, useState, type CSSProperties } from "react";
+import { Fragment, useState } from "react";
 import type { ChecklistItem } from "../core/checklist";
 import type { VagueHit } from "../core/rules";
 import type { VerifiedPoint } from "../core/verifier";
@@ -7,7 +7,7 @@ import {
   type LabelOverride,
   type PipelinePoint,
 } from "../pipeline";
-import { Highlight, Mark, type HighlightKind, type MarkKind } from "./marks";
+import { Badge, Highlight, type BadgeKind } from "./marks";
 
 type PointsPaneProps = {
   text: string;
@@ -23,9 +23,10 @@ type PointsPaneProps = {
   onChangeOverrideReason: (pointId: string, reason: string) => void;
   hideMissing?: boolean;
   hideVague?: boolean;
+  questionNumbers?: Record<string, number>;
 };
 
-function getPointMarkKind(point: PipelinePoint): MarkKind {
+function getPointBadgeKind(point: PipelinePoint): BadgeKind {
   if (point.subLabel === "excluded") {
     return "excluded";
   }
@@ -38,8 +39,11 @@ function getPointMarkKind(point: PipelinePoint): MarkKind {
   return point.label === "confirmed" ? "confirmed" : "unclear";
 }
 
-function getPointHighlightKind(point: PipelinePoint): HighlightKind {
-  return getPointMarkKind(point);
+function getMetaBadgeClass(tag: string): string {
+  if (tag === "Snapped" || tag === "Client reply") {
+    return "badge points-meta-badge points-meta-badge-brand";
+  }
+  return "badge points-meta-badge";
 }
 
 export function PointsPane({
@@ -56,9 +60,9 @@ export function PointsPane({
   onChangeOverrideReason,
   hideMissing = false,
   hideVague = false,
+  questionNumbers,
 }: PointsPaneProps) {
   const [editingReasonId, setEditingReasonId] = useState<string | null>(null);
-  const [redrawCounts, setRedrawCounts] = useState<Record<string, number>>({});
   const missingItems = aiAvailable
     ? checklist.filter((item) => item.status === "missing")
     : [];
@@ -69,15 +73,51 @@ export function PointsPane({
       aria-labelledby="points-heading"
     >
       <div className="pane-header">
-        <h2 id="points-heading">Evidence</h2>
+        <h2 id="points-heading" className="pane-title">
+          Evidence
+        </h2>
         <span className="muted-count">{points.length} point(s)</span>
       </div>
 
       {!aiAvailable && (
-        <p className="info-note">
+        <p className="callout callout-warning points-rules-note">
           Rules-only mode: AI extraction was unavailable, so only vague terms
           and date checks were run.
         </p>
+      )}
+
+      {!hideMissing && missingItems.length > 0 && (
+        <div
+          className="missing-decisions-group"
+          aria-labelledby="missing-decisions-heading"
+        >
+          <div className="missing-decisions-header">
+            <h3 id="missing-decisions-heading" className="missing-decisions-title">
+              Missing decisions
+            </h3>
+            <span className="badge badge-missing missing-decisions-count">
+              {missingItems.length}
+            </span>
+          </div>
+          <ul className="missing-list">
+            {missingItems.map((item) => {
+              const qNum = questionNumbers?.[item.decision];
+              return (
+                <li key={item.decision} className="missing-item">
+                  <div className="missing-item-main">
+                    <span className="missing-item-title">{item.title}</span>
+                    <Badge kind="missing" />
+                  </div>
+                  {qNum !== undefined && (
+                    <a href={`#question-${qNum}`} className="ask-question-link">
+                      {`Ask → Q${qNum}`}
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
 
       {points.length === 0 ? (
@@ -88,7 +128,7 @@ export function PointsPane({
         </p>
       ) : (
         <ul className="points-list">
-          {points.map((point, index) => {
+          {points.map((point) => {
             const isSelected = selectedPointId === point.id;
             const overrideEntry = labelOverrides[point.id];
             const isOverridden =
@@ -116,9 +156,11 @@ export function PointsPane({
               Boolean(rawReason) &&
               !(overrideReason && rawReason === "marked unclear by user");
 
-            const markKind = getPointMarkKind(point);
-            const highlightKind = getPointHighlightKind(point);
-            const redrawCount = redrawCounts[point.id] ?? 0;
+            const badgeKind = getPointBadgeKind(point);
+            const questionNumber =
+              !isSuperseded && point.label === "unclear"
+                ? questionNumbers?.[point.decision]
+                : undefined;
 
             const metaTags: string[] = [];
             if (point.source === "rules") {
@@ -140,156 +182,143 @@ export function PointsPane({
             return (
               <li
                 key={point.id}
-                className={`point-card ${isSelected ? "point-card-selected" : ""} ${isSuperseded ? "point-card-superseded" : ""}`}
+                className={`point-card${isSelected ? " point-card-selected" : ""}${isSuperseded ? " point-card-superseded" : ""}`}
               >
-                <div className="point-row-grid">
-                  <div
-                    className="point-margin-col"
-                    style={{ "--i": index } as CSSProperties}
+                <div className="point-row">
+                  <button
+                    type="button"
+                    className="point-select-btn"
+                    aria-pressed={isSelected}
+                    onClick={() => onSelectPoint(isSelected ? null : point.id)}
                   >
-                    <Mark
-                      key={redrawCount > 0 ? `${markKind}-${redrawCount}` : markKind}
-                      kind={markKind}
-                      className={redrawCount > 0 ? "mark-redraw" : undefined}
-                    />
-                  </div>
+                    <span className="point-top-row">
+                      <span className="point-decision">
+                        {getDecisionLabel(point.decision)}
+                      </span>
+                      <span className="point-badges-row">
+                        <Badge kind={badgeKind} />
+                        {metaTags.map((tag) => (
+                          <span
+                            key={tag}
+                            className={getMetaBadgeClass(tag)}
+                            title={
+                              tag === "Snapped"
+                                ? "Matched close wording in original text"
+                                : undefined
+                            }
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </span>
+                    </span>
 
-                  <div className="point-main-col">
-                    <button
-                      type="button"
-                      className="point-select-btn"
-                      aria-pressed={isSelected}
-                      onClick={() => onSelectPoint(isSelected ? null : point.id)}
-                    >
-                      <div className="point-top-row">
-                        <span className="point-decision">
-                          {getDecisionLabel(point.decision)}
+                    <span className="point-value">{point.value}</span>
+
+                    {isFromReply ? (
+                      point.reason && (
+                        <span className="point-quote point-quote-confirmed">
+                          {point.reason}
                         </span>
-                        {metaTags.length > 0 && (
-                          <span className="point-meta-notes">
-                            {metaTags.map((tag, idx) => (
-                              <Fragment key={tag}>
+                      )
+                    ) : (
+                      <>
+                        {point.quotes.length > 0 && (
+                          <span className={`point-quote point-quote-${badgeKind}`}>
+                            {point.quotes.map((q, idx) => (
+                              <Fragment key={`${q}-${idx}`}>
                                 {idx > 0 && ", "}
-                                <span
-                                  className="point-meta-note"
-                                  title={
-                                    tag === "Snapped"
-                                      ? "Matched close wording in original text"
-                                      : undefined
-                                  }
-                                >
-                                  {tag}
-                                </span>
+                                &ldquo;{q}&rdquo;
                               </Fragment>
                             ))}
                           </span>
                         )}
-                      </div>
 
-                      <p className="point-value">{point.value}</p>
+                        {showBaseReason && (
+                          <span className="point-reason">
+                            {`Reason: ${rawReason}`}
+                          </span>
+                        )}
 
-                      {isFromReply ? (
-                        point.reason && (
-                          <p className="point-quote">
-                            <Highlight kind="confirmed">
-                              {point.reason}
-                            </Highlight>
-                          </p>
-                        )
-                      ) : (
-                        <>
-                          {point.quotes.length > 0 && (
-                            <p className="point-quote">
-                              {point.quotes.map((q, idx) => (
-                                <Fragment key={`${q}-${idx}`}>
-                                  {idx > 0 && ", "}
-                                  <Highlight kind={highlightKind}>
-                                    &ldquo;{q}&rdquo;
-                                  </Highlight>
-                                </Fragment>
-                              ))}
-                            </p>
-                          )}
+                        {overrideReason && (
+                          <span className="point-reason point-override-reason">
+                            {`Overridden by you: ${overrideReason}`}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </button>
 
-                          {showBaseReason && (
-                            <p className="point-reason">
-                              <span aria-hidden="true">Why: {rawReason}</span>
-                              <span className="sr-only">
-                                {`Reason: ${rawReason}`}
-                              </span>
-                            </p>
-                          )}
-
-                          {overrideReason && (
-                            <p className="point-reason point-override-reason">
-                              Overridden by you: {overrideReason}
-                            </p>
-                          )}
-                        </>
-                      )}
-                    </button>
-
-                    {!isSuperseded && !isFromReply && (
-                      <div className="point-actions">
-                        <div className="point-actions-row">
-                          <button
-                            type="button"
-                            className="point-text-btn"
-                            onClick={() => {
-                              setEditingReasonId(isOverridden ? null : point.id);
-                              setRedrawCounts((prev) => ({
-                                ...prev,
-                                [point.id]: (prev[point.id] ?? 0) + 1,
-                              }));
-                              onToggleOverride(point);
-                            }}
-                          >
-                            {`Mark as ${nextLabelText}`}
-                          </button>
-                          {isOverridden && !isEditingReason && (
+                  {((!isSuperseded && !isFromReply) || questionNumber !== undefined) && (
+                    <div className="point-actions">
+                      <div className="point-actions-row">
+                        {!isSuperseded && !isFromReply && (
+                          <>
                             <button
                               type="button"
-                              className="point-text-btn point-text-btn-secondary"
-                              onClick={() => setEditingReasonId(point.id)}
+                              className="btn btn-ghost point-override-btn"
+                              aria-label={`Mark as ${nextLabelText}`}
+                              title={`Mark as ${nextLabelText}`}
+                              onClick={() => {
+                                setEditingReasonId(isOverridden ? null : point.id);
+                                onToggleOverride(point);
+                              }}
                             >
-                              {overrideReason ? "Edit reason" : "Add reason"}
+                              Change label
                             </button>
-                          )}
-                        </div>
-
-                        {isEditingReason && (
-                          <form
-                            className="override-reason-row"
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              setEditingReasonId(null);
-                            }}
+                            {isOverridden && !isEditingReason && (
+                              <button
+                                type="button"
+                                className="btn btn-ghost point-reason-btn"
+                                onClick={() => setEditingReasonId(point.id)}
+                              >
+                                {overrideReason ? "Edit reason" : "Add reason"}
+                              </button>
+                            )}
+                          </>
+                        )}
+                        {questionNumber !== undefined && (
+                          <a
+                            href={`#question-${questionNumber}`}
+                            className="ask-question-link"
                           >
-                            <label
-                              htmlFor={`override-reason-${point.id}`}
-                              className="override-reason-label"
-                            >
-                              Why?
-                            </label>
-                            <input
-                              id={`override-reason-${point.id}`}
-                              type="text"
-                              className="override-reason-input"
-                              placeholder="Why? (optional)"
-                              value={overrideEntry?.reason ?? ""}
-                              autoFocus
-                              onChange={(e) =>
-                                onChangeOverrideReason(point.id, e.target.value)
-                              }
-                            />
-                            <button type="submit" className="btn btn-small">
-                              Done
-                            </button>
-                          </form>
+                            {`Ask → Q${questionNumber}`}
+                          </a>
                         )}
                       </div>
-                    )}
-                  </div>
+
+                      {!isSuperseded && !isFromReply && isEditingReason && (
+                        <form
+                          className="override-reason-row"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            setEditingReasonId(null);
+                          }}
+                        >
+                          <label
+                            htmlFor={`override-reason-${point.id}`}
+                            className="override-reason-label"
+                          >
+                            Why?
+                          </label>
+                          <input
+                            id={`override-reason-${point.id}`}
+                            type="text"
+                            className="input override-reason-input"
+                            placeholder="Why? (optional)"
+                            value={overrideEntry?.reason ?? ""}
+                            autoFocus
+                            onChange={(e) =>
+                              onChangeOverrideReason(point.id, e.target.value)
+                            }
+                          />
+                          <button type="submit" className="btn btn-secondary">
+                            Done
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  )}
                 </div>
               </li>
             );
@@ -297,23 +326,11 @@ export function PointsPane({
         </ul>
       )}
 
-      {!hideMissing && missingItems.length > 0 && (
-        <div className="subsection">
-          <h3>Missing scope items</h3>
-          <ul className="missing-list">
-            {missingItems.map((item) => (
-              <li key={item.decision} className="missing-item">
-                <span>{item.title}</span>
-                <Mark kind="missing" />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       {!hideVague && (
-        <div className="subsection">
-          <h3>Vague terms flagged ({vagueHits.length})</h3>
+        <div className="subsection points-vague-section">
+          <h3 className="points-subsection-title">
+            Vague terms flagged ({vagueHits.length})
+          </h3>
           {vagueHits.length === 0 ? (
             <p className="muted-note">No vague terms detected.</p>
           ) : (
@@ -340,7 +357,7 @@ export function PointsPane({
       )}
 
       {droppedCount > 0 && (
-        <p className="muted-note">
+        <p className="muted-note points-dropped-note">
           {droppedCount} AI suggestion(s) dropped because no matching quote was
           found in the request.
         </p>

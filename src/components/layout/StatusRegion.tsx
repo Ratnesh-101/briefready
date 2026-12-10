@@ -9,7 +9,7 @@ export type StatusRegionProps = {
 export function StatusRegion({ message }: StatusRegionProps) {
   return (
     <div className="status-region" aria-live="polite" aria-atomic="true">
-      {message ? <p className="notice status-message">{message}</p> : null}
+      {message ? <p className="callout status-message">{message}</p> : null}
     </div>
   );
 }

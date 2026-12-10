@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Lock, Send } from "../icons";
 
 export type MaskedPreviewItem = {
   kind: string;
@@ -13,6 +14,7 @@ export type PreviewBoxProps = {
   onEditOriginal: () => void;
   disabled: boolean;
   error?: string | null;
+  embedded?: boolean;
 };
 
 function formatHiddenCount(count: number): string {
@@ -37,20 +39,29 @@ export function PreviewBox({
   onEditOriginal,
   disabled,
   error,
+  embedded = false,
 }: PreviewBoxProps) {
   const headingId = useId();
   const textareaId = useId();
   const errorId = useId();
 
   const isEmpty = maskedText.trim().length === 0;
+  const rootClass = embedded
+    ? "preview-box preview-box-embedded"
+    : "card preview-box";
 
   return (
-    <section className="preview-box" aria-labelledby={headingId}>
+    <section className={rootClass} aria-labelledby={headingId}>
       <div className="preview-box-header">
-        <h2 id={headingId} className="preview-heading">
-          What will be sent
-        </h2>
-        <p className="preview-count">{formatHiddenCount(maskedItems.length)}</p>
+        <div className="preview-heading-group">
+          <Lock size={15} className="preview-lock-icon" />
+          <h2 id={headingId} className="preview-heading">
+            What will be sent
+          </h2>
+        </div>
+        <span className="badge preview-count">
+          {formatHiddenCount(maskedItems.length)}
+        </span>
       </div>
 
       {maskedItems.length > 0 && (
@@ -58,7 +69,8 @@ export function PreviewBox({
           {maskedItems.map((item, index) => (
             <li
               key={`${item.kind}-${item.placeholder}-${index}`}
-              className="masked-chip"
+              className="badge masked-chip"
+              title={item.kind}
             >
               {item.placeholder}
             </li>
@@ -66,13 +78,13 @@ export function PreviewBox({
         </ul>
       )}
 
-      <div className="preview-field-group">
-        <label htmlFor={textareaId} className="field-label">
+      <div className="preview-inset">
+        <label htmlFor={textareaId} className="field-label preview-field-label">
           Masked text, you can edit it
         </label>
         <textarea
           id={textareaId}
-          className="preview-textarea"
+          className="textarea preview-textarea"
           rows={4}
           value={maskedText}
           onChange={(e) => onChangeText(e.target.value)}
@@ -87,22 +99,23 @@ export function PreviewBox({
         )}
       </div>
 
-      <div className="button-group preview-actions">
+      <div className="preview-actions">
+        <button
+          type="button"
+          className="btn btn-ghost"
+          disabled={disabled}
+          onClick={onEditOriginal}
+        >
+          Edit
+        </button>
         <button
           type="button"
           className="btn btn-primary"
           disabled={disabled || isEmpty}
           onClick={onSend}
         >
-          Send and analyse
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={disabled}
-          onClick={onEditOriginal}
-        >
-          Edit original
+          <Send size={15} />
+          <span>Send and analyse</span>
         </button>
       </div>
     </section>

@@ -1,3 +1,5 @@
+import { CheckCircle, Spinner } from "../icons";
+
 export type LoadingStage = "masked" | "rules" | "ai" | "verifying";
 
 export type LoadingProgressProps = {
@@ -28,69 +30,17 @@ const STATE_LABELS: Record<StepState, string> = {
 
 function StepGlyph({ state }: { state: StepState }) {
   if (state === "done") {
-    return (
-      <svg
-        className="loading-step-glyph"
-        width="14"
-        height="14"
-        viewBox="0 0 14 14"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M2.2 7.4L5.4 10.6L11.8 3.4"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
+    return <CheckCircle size={16} className="loading-step-glyph" />;
   }
   if (state === "current") {
-    return (
-      <svg
-        className="loading-step-glyph"
-        width="14"
-        height="14"
-        viewBox="0 0 14 14"
-        fill="none"
-        aria-hidden="true"
-      >
-        <circle
-          cx="7"
-          cy="7"
-          r="5"
-          stroke="currentColor"
-          strokeWidth="1.6"
-        />
-        <circle cx="7" cy="7" r="2.2" fill="currentColor" />
-      </svg>
-    );
+    return <Spinner size={16} className="loading-step-glyph" />;
   }
-  return (
-    <svg
-      className="loading-step-glyph"
-      width="14"
-      height="14"
-      viewBox="0 0 14 14"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle
-        cx="7"
-        cy="7"
-        r="4.5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-      />
-    </svg>
-  );
+  return <span className="loading-step-pending-dot" aria-hidden="true" />;
 }
 
 /**
  * Displays real-time analysis stages (masking, rules, AI proposal, and code
- * verification) above a three-column skeleton matching the brief workspace.
+ * verification) beside skeleton cards matching the brief workspace.
  */
 export function LoadingProgress({ stage }: LoadingProgressProps) {
   const currentIndex = PROGRESS_STEPS.findIndex((item) => item.id === stage);
@@ -101,62 +51,62 @@ export function LoadingProgress({ stage }: LoadingProgressProps) {
       aria-label="Analysis progress"
       aria-busy="true"
     >
-      <div className="loading-status-card">
-        <p className="loading-summary" aria-live="polite">
-          {STAGE_SUMMARIES[stage]}
-        </p>
+      <div className="loading-layout">
+        <div className="card loading-status-card">
+          <p className="loading-summary" aria-live="polite">
+            {STAGE_SUMMARIES[stage]}
+          </p>
 
-        <ol className="loading-steps-list">
-          {PROGRESS_STEPS.map((item, index) => {
-            const state: StepState =
-              index < currentIndex
-                ? "done"
-                : index === currentIndex
-                  ? "current"
-                  : "pending";
+          <ol className="loading-steps-list">
+            {PROGRESS_STEPS.map((item, index) => {
+              const state: StepState =
+                index < currentIndex
+                  ? "done"
+                  : index === currentIndex
+                    ? "current"
+                    : "pending";
 
-            return (
-              <li
-                key={item.id}
-                className={`loading-step loading-step-${state}`}
-                aria-current={state === "current" ? "step" : undefined}
-              >
-                <StepGlyph state={state} />
-                <span className="loading-step-label">{item.label}</span>
-                <span className="loading-step-state">
-                  {STATE_LABELS[state]}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-
-      <div className="workspace-skeleton" aria-hidden="true">
-        <div className="skeleton-column skeleton-source">
-          <div className="skeleton-line skeleton-heading" />
-          <div className="skeleton-line skeleton-long" />
-          <div className="skeleton-line skeleton-medium" />
-          <div className="skeleton-line skeleton-long" />
-          <div className="skeleton-line skeleton-short" />
+              return (
+                <li
+                  key={item.id}
+                  className={`loading-step loading-step-${state}`}
+                  aria-current={state === "current" ? "step" : undefined}
+                >
+                  <StepGlyph state={state} />
+                  <span className="loading-step-label">{item.label}</span>
+                  <span className="loading-step-state">
+                    {STATE_LABELS[state]}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
         </div>
 
-        <div className="skeleton-column skeleton-sheet">
-          <div className="skeleton-sheet-margin" />
-          <div className="skeleton-sheet-body">
-            <div className="skeleton-line skeleton-heading" />
-            <div className="skeleton-line skeleton-long" />
-            <div className="skeleton-line skeleton-medium" />
-            <div className="skeleton-line skeleton-long" />
-            <div className="skeleton-line skeleton-medium" />
-            <div className="skeleton-line skeleton-short" />
+        <div className="workspace-skeleton" aria-hidden="true">
+          <div className="card skeleton-column skeleton-source">
+            <div className="skeleton skeleton-line skeleton-heading" />
+            <div className="skeleton skeleton-line skeleton-long" />
+            <div className="skeleton skeleton-line skeleton-medium" />
+            <div className="skeleton skeleton-line skeleton-long" />
+            <div className="skeleton skeleton-line skeleton-short" />
           </div>
-        </div>
 
-        <div className="skeleton-column skeleton-ask">
-          <div className="skeleton-line skeleton-heading" />
-          <div className="skeleton-bubble" />
-          <div className="skeleton-line skeleton-medium" />
+          <div className="card skeleton-column skeleton-sheet">
+            <div className="skeleton skeleton-line skeleton-heading" />
+            <div className="skeleton skeleton-line skeleton-long" />
+            <div className="skeleton skeleton-line skeleton-medium" />
+            <div className="skeleton skeleton-line skeleton-long" />
+            <div className="skeleton skeleton-line skeleton-medium" />
+            <div className="skeleton skeleton-line skeleton-short" />
+          </div>
+
+          <div className="card skeleton-column skeleton-ask">
+            <div className="skeleton skeleton-line skeleton-heading" />
+            <div className="skeleton skeleton-bubble" />
+            <div className="skeleton skeleton-line skeleton-medium" />
+            <div className="skeleton skeleton-line skeleton-short" />
+          </div>
         </div>
       </div>
     </section>

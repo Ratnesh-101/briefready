@@ -1,4 +1,12 @@
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import {
+  AlertCircle,
+  Arrows,
+  CheckCircle,
+  HelpCircle,
+  MinusCircle,
+  Wave,
+} from "./icons";
 
 export type MarkKind =
   | "confirmed"
@@ -8,16 +16,11 @@ export type MarkKind =
   | "excluded"
   | "conflict";
 
+export type BadgeKind = MarkKind;
+
 export type HighlightKind = MarkKind | "selected" | "vague";
 
-type MarkProps = {
-  kind: MarkKind;
-  className?: string;
-  style?: CSSProperties;
-  compact?: boolean;
-};
-
-const MARK_WORDS: Record<MarkKind, string> = {
+const BADGE_WORDS: Record<BadgeKind, string> = {
   confirmed: "Confirmed",
   unclear: "Unclear",
   missing: "Missing",
@@ -26,139 +29,63 @@ const MARK_WORDS: Record<MarkKind, string> = {
   conflict: "Conflict",
 };
 
-function MarkGlyph({ kind }: { kind: MarkKind }) {
+function BadgeIcon({ kind }: { kind: BadgeKind }) {
   switch (kind) {
     case "confirmed":
-      return (
-        <svg
-          className="mark-glyph"
-          width="14"
-          height="14"
-          viewBox="0 0 14 14"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M2.2 7.4L5.4 10.6L11.8 3.4"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
+      return <CheckCircle size={14} />;
     case "unclear":
-      return (
-        <svg
-          className="mark-glyph mark-glyph-unclear"
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M8 1.2C9.2 1.2 9.8 1.9 10.9 2.2C12 2.5 12.9 2.3 13.6 3.2C14.3 4.1 13.9 5 14.3 6C14.7 7 15.2 7.7 14.8 8.9C14.4 10.1 13.6 10.5 13.3 11.6C13 12.7 12.9 13.6 11.9 14.1C10.9 14.6 10.1 14 9 14.3C7.9 14.6 7.3 15.2 6.2 14.7C5.1 14.2 4.8 13.4 3.7 13C2.6 12.6 1.8 12.6 1.5 11.5C1.2 10.4 1.8 9.6 1.6 8.5C1.4 7.4 0.9 6.7 1.4 5.6C1.9 4.5 2.7 4.2 3.1 3.2C3.5 2.2 3.8 1.4 4.9 1.3C6 1.2 6.8 1.2 8 1.2Z"
-            stroke="currentColor"
-            strokeWidth="1.35"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M6.4 6.1C6.5 5.2 7.2 4.7 8.1 4.7C9 4.7 9.6 5.3 9.6 6.1C9.6 6.9 8.9 7.3 8.3 7.8C8 8.1 7.9 8.4 7.9 9"
-            stroke="currentColor"
-            strokeWidth="1.45"
-            strokeLinecap="round"
-          />
-          <circle cx="7.95" cy="11.1" r="0.85" fill="currentColor" />
-        </svg>
-      );
+      return <HelpCircle size={14} />;
     case "missing":
-      return (
-        <svg
-          className="mark-glyph"
-          width="14"
-          height="14"
-          viewBox="0 0 14 14"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M3 10.2L7 3.8L11 10.2"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
-    case "hedged":
-      return (
-        <svg
-          className="mark-glyph"
-          width="15"
-          height="14"
-          viewBox="0 0 15 14"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M1.8 7.6C3 5.4 4.6 5.4 6.2 7.4C7.8 9.4 9.4 9.4 11 7.2C11.8 6.1 12.6 5.6 13.4 5.8"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
-    case "conflict":
-      return (
-        <svg
-          className="mark-glyph"
-          width="15"
-          height="14"
-          viewBox="0 0 15 14"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M2.2 4.8H12.4M10.1 2.6L12.6 4.8L10.1 7"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M12.8 9.6H2.6M4.9 7.4L2.4 9.6L4.9 11.8"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      );
+      return <AlertCircle size={14} />;
     case "excluded":
-      return (
-        <svg
-          className="mark-glyph mark-glyph-excluded"
-          width="14"
-          height="14"
-          viewBox="0 0 14 14"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M2.5 7H11.5"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
+      return <MinusCircle size={14} />;
+    case "hedged":
+      return <Wave size={14} />;
+    case "conflict":
+      return <Arrows size={14} />;
   }
 }
 
+export type BadgeProps = {
+  kind: BadgeKind;
+  className?: string;
+  style?: CSSProperties;
+  compact?: boolean;
+  label?: string;
+};
+
 /**
- * Renders a proofreader mark glyph (aria-hidden) alongside its visible word.
+ * Soft pill status badge combining an inline icon and visible label word.
+ */
+export function Badge({
+  kind,
+  className,
+  style,
+  compact = false,
+  label,
+}: BadgeProps) {
+  const word = label ?? BADGE_WORDS[kind];
+  return (
+    <span
+      className={`badge badge-${kind}${compact ? " badge-compact" : ""}${className ? ` ${className}` : ""}`}
+      style={style}
+      title={compact ? word : undefined}
+    >
+      <BadgeIcon kind={kind} />
+      <span className="badge-label">{word}</span>
+    </span>
+  );
+}
+
+type MarkProps = {
+  kind: MarkKind;
+  className?: string;
+  style?: CSSProperties;
+  compact?: boolean;
+};
+
+/**
+ * Compatibility wrapper around `Badge` so existing `Mark` imports keep working.
  */
 export function Mark({
   kind,
@@ -167,14 +94,12 @@ export function Mark({
   compact = false,
 }: MarkProps) {
   return (
-    <span
-      className={`mark mark-${kind}${compact ? " mark-compact" : ""}${className ? ` ${className}` : ""}`}
+    <Badge
+      kind={kind}
+      className={className}
       style={style}
-      title={compact ? MARK_WORDS[kind] : undefined}
-    >
-      <MarkGlyph kind={kind} />
-      <span className="mark-word">{MARK_WORDS[kind]}</span>
-    </span>
+      compact={compact}
+    />
   );
 }
 
@@ -188,7 +113,7 @@ type HighlightProps = {
 };
 
 /**
- * Highlighter band wrapper matching source quotes and evidence clips.
+ * Soft coloured inline highlight span for client message quotes and vague terms.
  */
 export function Highlight({
   kind,
@@ -231,7 +156,7 @@ type MarkLegendProps = {
   showSelected?: boolean;
 };
 
-const LEGEND_MARKS: MarkKind[] = [
+const LEGEND_MARKS: BadgeKind[] = [
   "confirmed",
   "unclear",
   "hedged",
@@ -241,7 +166,7 @@ const LEGEND_MARKS: MarkKind[] = [
 ];
 
 /**
- * Displays the proofreader mark and highlight key for source & evidence views.
+ * Displays the badge and highlight legend for the source message pane.
  */
 export function MarkLegend({
   className,
@@ -251,7 +176,7 @@ export function MarkLegend({
   return (
     <div
       className={`legend mark-legend${className ? ` ${className}` : ""}`}
-      aria-label="Highlight and mark legend"
+      aria-label="Highlight and badge legend"
     >
       {showSelected && (
         <span className="legend-item">
@@ -260,7 +185,7 @@ export function MarkLegend({
       )}
       {LEGEND_MARKS.map((kind) => (
         <span key={kind} className="legend-item">
-          <Mark kind={kind} />
+          <Badge kind={kind} />
         </span>
       ))}
       {showVague && (

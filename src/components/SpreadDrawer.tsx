@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { Lock, X } from "./icons";
 
 export type SpreadDrawerProps = {
   open: boolean;
@@ -175,10 +176,12 @@ export function SpreadDrawer({
           <button
             ref={closeButtonRef}
             type="button"
-            className="btn btn-secondary btn-small drawer-close-btn"
+            className="btn btn-ghost btn-icon drawer-close-btn"
+            aria-label="Close"
+            title="Close"
             onClick={() => onCloseRef.current()}
           >
-            Close
+            <X size={18} />
           </button>
         </header>
 
@@ -186,19 +189,7 @@ export function SpreadDrawer({
 
         <footer className="drawer-footer">
           <p className="drawer-footer-note">
-            <svg
-              className="drawer-lock-icon"
-              width="14"
-              height="14"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              aria-hidden="true"
-            >
-              <rect x="3" y="7" width="10" height="7" rx="1" />
-              <path d="M5 7V5a3 3 0 0 1 6 0v2" />
-            </svg>
+            <Lock size={14} className="drawer-lock-icon" />
             <span>Private: never included in anything you copy.</span>
           </p>
         </footer>

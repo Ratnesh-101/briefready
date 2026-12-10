@@ -2,7 +2,8 @@ import { Fragment, type CSSProperties } from "react";
 import type { VagueHit } from "../core/rules";
 import type { Span } from "../core/types";
 import type { VerifiedPoint } from "../core/verifier";
-import { Highlight, MarkLegend } from "./marks";
+import { X } from "./icons";
+import { Highlight, MarkLegend, type HighlightKind } from "./marks";
 
 type OriginalPaneProps = {
   text: string;
@@ -12,13 +13,14 @@ type OriginalPaneProps = {
   onSelectPoint: (id: string | null) => void;
 };
 
-type SegmentKind = "plain" | "selected" | "confirmed" | "unclear" | "excluded" | "vague";
+type SegmentKind = "plain" | HighlightKind;
 
 type TextSegment = {
   start: number;
   end: number;
   text: string;
   kind: SegmentKind;
+  isVague: boolean;
   pointId: string | null;
   highlightIndex: number | null;
 };
@@ -90,6 +92,10 @@ function buildTextSegments(
       pointId = first.id;
       if (coveringPoints.some((p) => p.subLabel === "excluded")) {
         kind = "excluded";
+      } else if (coveringPoints.some((p) => p.subLabel === "conflict")) {
+        kind = "conflict";
+      } else if (coveringPoints.some((p) => p.subLabel === "hedged")) {
+        kind = "hedged";
       } else if (coveringPoints.some((p) => p.label === "unclear")) {
         kind = "unclear";
       } else {
@@ -104,6 +110,7 @@ function buildTextSegments(
       end,
       text: text.slice(start, end),
       kind,
+      isVague,
       pointId,
       highlightIndex: kind === "plain" ? null : nextHighlightIndex++,
     });
@@ -122,16 +129,22 @@ export function OriginalPane({
   const segments = buildTextSegments(text, points, vagueHits, selectedPointId);
 
   return (
-    <section className="card pane original-pane" aria-labelledby="original-heading">
+    <section
+      className="card pane original-pane"
+      aria-labelledby="original-heading"
+    >
       <div className="pane-header">
-        <h2 id="original-heading">Client message</h2>
+        <h2 id="original-heading" className="pane-title">
+          Client message
+        </h2>
         {selectedPointId !== null && (
           <button
             type="button"
-            className="btn btn-small"
+            className="btn btn-ghost original-clear-btn"
             onClick={() => onSelectPoint(null)}
           >
-            Clear highlight
+            <X size={14} />
+            <span>Clear highlight</span>
           </button>
         )}
       </div>
@@ -152,10 +165,14 @@ export function OriginalPane({
           } as CSSProperties;
 
           const pointId = seg.pointId;
+          const extraClass =
+            seg.isVague && seg.kind !== "vague" ? "hl-vague-underline" : undefined;
+
           return (
             <Highlight
               key={key}
               kind={seg.kind}
+              className={extraClass}
               pointId={pointId}
               style={hlStyle}
               onSelect={

@@ -5,6 +5,7 @@ import {
   type RatePreset,
   type Spread,
 } from "../core/spread";
+import { AlertCircle, Lock } from "./icons";
 
 export type SpreadMode = "off" | "student" | "mid" | "studio" | "custom";
 
@@ -142,8 +143,6 @@ const RATE_FIELDS: {
   },
 ];
 
-const RULER_TICKS = Array.from({ length: 21 }, (_, idx) => idx * 5);
-
 export function SpreadPanel({
   mode,
   rates,
@@ -175,13 +174,12 @@ export function SpreadPanel({
 
   const barLeftPct = spread ? (spread.minDays / scaleMax) * 100 : 0;
   const barWidthPct = spread
-    ? Math.max(3, ((spread.maxDays - spread.minDays) / scaleMax) * 100)
+    ? Math.max(4, ((spread.maxDays - spread.minDays) / scaleMax) * 100)
     : 0;
   const plusSuffix = spread?.openEnded ? "+" : "";
 
-  const clampedLeftPct = Math.max(0, Math.min(97, barLeftPct));
+  const clampedLeftPct = Math.max(0, Math.min(96, barLeftPct));
   const clampedWidthPct = Math.min(100 - clampedLeftPct, barWidthPct);
-  const clampedRightPct = clampedLeftPct + clampedWidthPct;
 
   const hasMoney =
     spread !== null &&
@@ -197,17 +195,6 @@ export function SpreadPanel({
       ? `₹${formatRupees(spread.maxMoney!)}${plusSuffix}`
       : `${formatDays(spread.maxDays)}${plusSuffix}d`
     : "";
-  const scaleMaxRupees =
-    rates.dayRate !== undefined ? scaleMax * rates.dayRate : null;
-  const rulerZeroLabel = scaleMaxRupees !== null ? "₹0" : "0d";
-  const rulerMidLabel =
-    scaleMaxRupees !== null
-      ? `₹${formatRupees(scaleMaxRupees / 2)}`
-      : `${formatDays(scaleMax / 2)}d`;
-  const rulerMaxLabel =
-    scaleMaxRupees !== null
-      ? `₹${formatRupees(scaleMaxRupees)}${plusSuffix}`
-      : `${formatDays(scaleMax)}${plusSuffix}d`;
 
   function handleFieldChange(key: RateFieldKey, rawValue: string) {
     setDrafts((prev) => ({ ...prev, [key]: rawValue }));
@@ -236,25 +223,13 @@ export function SpreadPanel({
             Scope spread (your estimate)
           </h2>
           <p className="spread-private-note">
-            <svg
-              className="spread-lock-icon"
-              width="14"
-              height="14"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              aria-hidden="true"
-            >
-              <rect x="3" y="7" width="10" height="7" rx="1" />
-              <path d="M5 7V5a3 3 0 0 1 6 0v2" />
-            </svg>
+            <Lock size={14} className="spread-lock-icon" />
             <span>Private: never sent to the client.</span>
           </p>
         </div>
 
         <div
-          className="spread-presets"
+          className="segmented spread-presets"
           role="radiogroup"
           aria-label="Scope spread preset"
         >
@@ -285,7 +260,7 @@ export function SpreadPanel({
               <label
                 key={option.id}
                 htmlFor={inputId}
-                className={`spread-preset-option${active ? " spread-preset-option-active" : ""}`}
+                className={`segmented-item spread-preset-option${active ? " spread-preset-option-active" : ""}`}
                 title={"title" in option ? option.title : undefined}
               >
                 <input
@@ -297,22 +272,6 @@ export function SpreadPanel({
                   className="spread-preset-input"
                   onChange={() => onSelectPreset(option.id)}
                 />
-                <span className="spread-preset-tick" aria-hidden="true">
-                  {active && (
-                    <svg
-                      width="11"
-                      height="11"
-                      viewBox="0 0 12 12"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M2.25 6.25 4.75 8.75 9.75 3.25" />
-                    </svg>
-                  )}
-                </span>
                 <span className="spread-preset-label">{option.label}</span>
               </label>
             );
@@ -356,33 +315,13 @@ export function SpreadPanel({
                 </div>
 
                 <div className="spread-bar-section">
-                  <div className="spread-bracket-figures" aria-hidden="true">
-                    <span
-                      className="spread-bracket-spacer"
-                      style={{ flex: `${clampedLeftPct} 1 0%` }}
-                    />
-                    <span className="spread-end-figure">{lowEndFigure}</span>
-                    <span
-                      className="spread-bracket-spacer spread-bracket-spacer-mid"
-                      style={{ flex: `${clampedWidthPct} 1 0%` }}
-                    />
-                    <span className="spread-end-figure">{highEndFigure}</span>
-                    <span
-                      className="spread-bracket-spacer"
-                      style={{
-                        flex: `${Math.max(0, 100 - clampedRightPct)} 1 0%`,
-                      }}
-                    />
-                  </div>
-
-                  <div className="spread-bracket-row" aria-hidden="true">
-                    <div
-                      className="spread-bracket"
-                      style={{
-                        left: `${clampedLeftPct}%`,
-                        width: `${clampedWidthPct}%`,
-                      }}
-                    />
+                  <div className="spread-bar-ends">
+                    <span className="spread-end-figure">
+                      Min: {lowEndFigure}
+                    </span>
+                    <span className="spread-end-figure">
+                      Max: {highEndFigure}
+                    </span>
                   </div>
 
                   <div className="spread-bar-track" aria-hidden="true">
@@ -393,49 +332,11 @@ export function SpreadPanel({
                         width: `${clampedWidthPct}%`,
                       }}
                     />
-                    <svg
-                      className="spread-ruler-ticks"
-                      viewBox="0 0 100 16"
-                      preserveAspectRatio="none"
-                    >
-                      <line
-                        x1="0"
-                        y1="15.5"
-                        x2="100"
-                        y2="15.5"
-                        className="spread-ruler-axis"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                      {RULER_TICKS.map((pos) => {
-                        const isMajor = pos % 25 === 0;
-                        return (
-                          <line
-                            key={pos}
-                            x1={pos}
-                            y1={isMajor ? 2 : 8}
-                            x2={pos}
-                            y2="15.5"
-                            className={
-                              isMajor
-                                ? "spread-ruler-tick-major"
-                                : "spread-ruler-tick-minor"
-                            }
-                            vectorEffect="non-scaling-stroke"
-                          />
-                        );
-                      })}
-                    </svg>
-                  </div>
-
-                  <div className="spread-ruler-scale" aria-hidden="true">
-                    <span>{rulerZeroLabel}</span>
-                    <span>{rulerMidLabel}</span>
-                    <span>{rulerMaxLabel}</span>
                   </div>
 
                   <div className="spread-bar-labels">
                     <span>
-                      Min: {formatDays(spread.minDays)}d (your estimate)
+                      Min: {formatDays(spread.minDays)}d
                     </span>
                     <span>
                       Range width:{" "}
@@ -444,7 +345,7 @@ export function SpreadPanel({
                     </span>
                     <span>
                       Max: {formatDays(spread.maxDays)}
-                      {plusSuffix}d (your estimate)
+                      {plusSuffix}d
                     </span>
                   </div>
                 </div>
@@ -455,14 +356,17 @@ export function SpreadPanel({
           {budgetWarning === "below_estimate" &&
             spread?.minMoney !== undefined &&
             clientBudgetMax !== null && (
-              <p
-                className="notice notice-warning spread-budget-warning"
+              <div
+                className="callout callout-warning spread-budget-warning"
                 role="status"
               >
-                Budget warning: Client budget ceiling (₹
-                {formatRupees(clientBudgetMax)}) is below your estimate minimum
-                (₹{formatRupees(spread.minMoney)}).
-              </p>
+                <AlertCircle size={16} className="spread-warning-icon" />
+                <span>
+                  Budget warning: Client budget ceiling (₹
+                  {formatRupees(clientBudgetMax)}) is below your estimate
+                  minimum (₹{formatRupees(spread.minMoney)}).
+                </span>
+              </div>
             )}
 
           <div className="spread-rates-section">
@@ -483,7 +387,7 @@ export function SpreadPanel({
                       type="number"
                       min={0}
                       step="any"
-                      className="spread-rate-input"
+                      className="input spread-rate-input"
                       value={value}
                       placeholder={field.placeholder}
                       onChange={(e) =>

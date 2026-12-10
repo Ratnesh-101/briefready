@@ -9,7 +9,7 @@ export type MobileActionBarProps = {
 
 /**
  * Sticky bottom primary action bar visible only below 768px with safe-area
- * inset padding. Apply `has-mobile-action-bar` to the page wrapper when shown.
+ * inset padding and backdrop blur. DOM order matches visual order.
  */
 export function MobileActionBar({
   label,

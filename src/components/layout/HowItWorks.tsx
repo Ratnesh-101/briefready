@@ -1,29 +1,81 @@
+import {
+  Check,
+  ClipboardPaste,
+  ListChecks,
+  MessageCircle,
+  Reply,
+} from "../icons";
+
 const STEPS = [
-  { num: 1, text: "Paste" },
-  { num: 2, text: "Review what's confirmed" },
-  { num: 3, text: "Ask the client" },
-  { num: 4, text: "Apply their reply" },
+  {
+    num: 1,
+    title: "Paste",
+    description: "Drop in a WhatsApp or email request. Contacts mask locally.",
+    Icon: ClipboardPaste,
+  },
+  {
+    num: 2,
+    title: "See what's confirmed",
+    description:
+      "Spot verified scope, vague wording, conflicts, and missing details.",
+    Icon: ListChecks,
+  },
+  {
+    num: 3,
+    title: "Ask the client",
+    description: "Copy numbered questions formatted cleanly for WhatsApp.",
+    Icon: MessageCircle,
+  },
+  {
+    num: 4,
+    title: "Apply their reply",
+    description: "Paste short codes like 1b 2a to update the brief to v2.",
+    Icon: Reply,
+  },
+] as const;
+
+const TRUST_ITEMS = [
+  "Every confirmed point quotes the client",
+  "Nothing stored",
+  "Works without AI (rules fallback)",
 ] as const;
 
 /**
- * Quiet four-step overview shown on the initial empty intake screen.
+ * Four-step workflow overview and verification trust row shown on the landing screen.
  */
 export function HowItWorks() {
   return (
-    <section className="how-it-works" aria-labelledby="how-it-works-heading">
-      <h2 id="how-it-works-heading" className="how-it-works-heading">
-        How it works
-      </h2>
+    <section
+      id="how-it-works"
+      className="how-it-works"
+      aria-labelledby="how-it-works-heading"
+    >
+      <div className="how-it-works-header">
+        <h2 id="how-it-works-heading" className="text-h2 how-it-works-heading">
+          How it works
+        </h2>
+      </div>
+
       <ol className="how-it-works-list">
-        {STEPS.map((item) => (
-          <li key={item.num} className="how-it-works-step">
-            <span className="how-it-works-num" aria-hidden="true">
-              {item.num}
-            </span>{" "}
-            <span className="how-it-works-text">{item.text}</span>
+        {STEPS.map(({ num, title, description, Icon }) => (
+          <li key={num} className="card how-it-works-step">
+            <div className="how-it-works-icon" aria-hidden="true">
+              <Icon size={20} />
+            </div>
+            <h3 className="text-h3 how-it-works-title">{title}</h3>
+            <p className="how-it-works-desc">{description}</p>
           </li>
         ))}
       </ol>
+
+      <ul className="trust-row" aria-label="Trust guarantees">
+        {TRUST_ITEMS.map((item) => (
+          <li key={item} className="trust-item">
+            <Check size={15} className="trust-check" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

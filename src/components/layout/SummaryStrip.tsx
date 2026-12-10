@@ -1,3 +1,22 @@
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
+import {
+  AlertCircle,
+  Check,
+  CheckCircle,
+  ChevronDown,
+  Copy,
+  Edit,
+  HelpCircle,
+  Lock,
+  Wave,
+} from "../icons";
+
 export type SummaryCounts = {
   confirmed: number;
   unclear: number;
@@ -12,81 +31,22 @@ export type SummaryStripProps = {
   aiAvailable: boolean;
   onTryAgain?: () => void;
   replySummary?: string | null;
+  title?: string;
+  onCopyPlain?: () => void;
+  onCopyMarkdown?: () => void;
+  onOpenEstimate?: () => void;
+  onEditRequest?: () => void;
 };
 
-function ConfirmedGlyph() {
-  return (
-    <svg
-      className="summary-mark-glyph"
-      width="14"
-      height="14"
-      viewBox="0 0 14 14"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M2.2 7.4L5.4 10.6L11.8 3.4"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function UnclearGlyph() {
-  return (
-    <svg
-      className="summary-mark-glyph"
-      width="15"
-      height="15"
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M8 1.2C9.2 1.2 9.8 1.9 10.9 2.2C12 2.5 12.9 2.3 13.6 3.2C14.3 4.1 13.9 5 14.3 6C14.7 7 15.2 7.7 14.8 8.9C14.4 10.1 13.6 10.5 13.3 11.6C13 12.7 12.9 13.6 11.9 14.1C10.9 14.6 10.1 14 9 14.3C7.9 14.6 7.3 15.2 6.2 14.7C5.1 14.2 4.8 13.4 3.7 13C2.6 12.6 1.8 12.6 1.5 11.5C1.2 10.4 1.8 9.6 1.6 8.5C1.4 7.4 0.9 6.7 1.4 5.6C1.9 4.5 2.7 4.2 3.1 3.2C3.5 2.2 3.8 1.4 4.9 1.3C6 1.2 6.8 1.2 8 1.2Z"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M6.4 6.1C6.5 5.2 7.2 4.7 8.1 4.7C9 4.7 9.6 5.3 9.6 6.1C9.6 6.9 8.9 7.3 8.3 7.8C8 8.1 7.9 8.4 7.9 9"
-        stroke="currentColor"
-        strokeWidth="1.45"
-        strokeLinecap="round"
-      />
-      <circle cx="7.95" cy="11.1" r="0.85" fill="currentColor" />
-    </svg>
-  );
-}
-
-function MissingGlyph() {
-  return (
-    <svg
-      className="summary-mark-glyph"
-      width="14"
-      height="14"
-      viewBox="0 0 14 14"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M3 10.2L7 3.8L11 10.2"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
+type MenuActionItem = {
+  id: "plain" | "markdown";
+  label: string;
+  onSelect: () => void;
+};
 
 /**
- * Quiet one-line verification summary with proofreader marks, brief version,
- * rules-only AI fallback notice, and polite live region for reply updates.
+ * Workspace summary bar card with status badges, brief version/AI status,
+ * optional workspace actions, rules-only amber callout, and live reply updates.
  */
 export function SummaryStrip({
   counts,
@@ -95,44 +55,179 @@ export function SummaryStrip({
   aiAvailable,
   onTryAgain,
   replySummary,
+  title = "Brief",
+  onCopyPlain,
+  onCopyMarkdown,
+  onOpenEstimate,
+  onEditRequest,
 }: SummaryStripProps) {
-  const vagueLabel = counts.vague === 1 ? "vague term" : "vague terms";
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const menuId = useId();
+  const splitRef = useRef<HTMLDivElement | null>(null);
+  const toggleBtnRef = useRef<HTMLButtonElement | null>(null);
+  const menuItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const pendingFocusIndexRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  const menuItems: MenuActionItem[] = [];
+  if (onCopyPlain) {
+    menuItems.push({ id: "plain", label: "Plain text", onSelect: onCopyPlain });
+  }
+  if (onCopyMarkdown) {
+    menuItems.push({
+      id: "markdown",
+      label: "Markdown",
+      onSelect: onCopyMarkdown,
+    });
+  }
+
+  const hasCopyActions = menuItems.length > 0;
+  const hasAnyAction =
+    hasCopyActions || Boolean(onOpenEstimate) || Boolean(onEditRequest);
+  const primaryCopyAction = onCopyPlain ?? onCopyMarkdown;
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+
+    if (pendingFocusIndexRef.current !== null) {
+      const targetIndex = pendingFocusIndexRef.current;
+      pendingFocusIndexRef.current = null;
+      menuItemRefs.current[targetIndex]?.focus();
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        splitRef.current &&
+        !splitRef.current.contains(target)
+      ) {
+        setMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+    };
+  }, [menuOpen]);
+
+  function triggerCopiedFeedback() {
+    setCopied(true);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 1500);
+  }
+
+  function focusMenuItem(index: number) {
+    if (menuItems.length === 0) {
+      return;
+    }
+    const clamped =
+      ((index % menuItems.length) + menuItems.length) % menuItems.length;
+    menuItemRefs.current[clamped]?.focus();
+  }
+
+  function handleToggleKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
+    if (menuItems.length === 0) {
+      return;
+    }
+
+    if (
+      event.key === "Enter" ||
+      event.key === " " ||
+      event.key === "ArrowDown"
+    ) {
+      event.preventDefault();
+      if (!menuOpen) {
+        pendingFocusIndexRef.current = 0;
+        setMenuOpen(true);
+      } else {
+        focusMenuItem(0);
+      }
+      return;
+    }
+
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      const lastIndex = menuItems.length - 1;
+      if (!menuOpen) {
+        pendingFocusIndexRef.current = lastIndex;
+        setMenuOpen(true);
+      } else {
+        focusMenuItem(lastIndex);
+      }
+      return;
+    }
+
+    if (event.key === "Escape" && menuOpen) {
+      event.preventDefault();
+      setMenuOpen(false);
+      toggleBtnRef.current?.focus();
+    }
+  }
+
+  function handleMenuItemKeyDown(
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) {
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault();
+        focusMenuItem(index + 1);
+        break;
+      case "ArrowUp":
+        event.preventDefault();
+        focusMenuItem(index - 1);
+        break;
+      case "Home":
+        event.preventDefault();
+        focusMenuItem(0);
+        break;
+      case "End":
+        event.preventDefault();
+        focusMenuItem(menuItems.length - 1);
+        break;
+      case "Escape":
+        event.preventDefault();
+        setMenuOpen(false);
+        toggleBtnRef.current?.focus();
+        break;
+      case "Tab":
+        setMenuOpen(false);
+        break;
+      default:
+        break;
+    }
+  }
+
   const questionLabel =
     questionCount === 1 ? "question ready" : "questions ready";
+  const statusText = `${briefVersion} · ${aiAvailable ? "AI verified" : "Rules-only"}`;
 
   return (
     <section className="summary-strip" aria-label="Analysis summary">
-      <div className="summary-strip-row">
-        <p className="summary-strip-counts">
-          <span className="summary-mark summary-mark-confirmed">
-            <ConfirmedGlyph />
-            <span>{counts.confirmed} confirmed</span>
-          </span>
-          {", "}
-          <span className="summary-mark summary-mark-unclear">
-            <UnclearGlyph />
-            <span>{counts.unclear} unclear</span>
-          </span>
-          {", "}
-          <span className="summary-mark summary-mark-missing">
-            <MissingGlyph />
-            <span>{counts.missing} missing</span>
-          </span>
-          {", "}
-          <span className="summary-mark summary-mark-vague">
-            {counts.vague} {vagueLabel}
-          </span>
-          {"; "}
-          <span className="summary-questions-count">
-            {questionCount} {questionLabel}
-          </span>
-        </p>
-
-        <span className="summary-version">Brief {briefVersion}</span>
-      </div>
-
       {!aiAvailable && (
-        <div className="summary-ai-strip" role="status">
+        <div
+          className="callout callout-warning summary-ai-banner"
+          role="status"
+        >
+          <AlertCircle size={16} className="summary-ai-icon" />
           <p className="summary-ai-text">
             Rules-only mode: vague terms and dates were checked; AI extraction
             and questions were skipped.
@@ -146,6 +241,127 @@ export function SummaryStrip({
           </button>
         </div>
       )}
+
+      <div className="card summary-card">
+        <div className="summary-card-main">
+          <div className="summary-heading-group">
+            <h2 className="summary-title">{title}</h2>
+            <span className="summary-version-pill">{statusText}</span>
+            <span className="summary-questions-count">
+              {questionCount} {questionLabel}
+            </span>
+          </div>
+
+          <div className="summary-badges" aria-label="Verification counts">
+            <span className="badge badge-confirmed">
+              <CheckCircle size={14} />
+              <span>Confirmed</span>
+              <span className="summary-badge-count">{counts.confirmed}</span>
+            </span>
+            <span className="badge badge-unclear">
+              <HelpCircle size={14} />
+              <span>Unclear</span>
+              <span className="summary-badge-count">{counts.unclear}</span>
+            </span>
+            <span className="badge badge-missing">
+              <AlertCircle size={14} />
+              <span>Missing</span>
+              <span className="summary-badge-count">{counts.missing}</span>
+            </span>
+            <span className="badge summary-badge-vague">
+              <Wave size={14} />
+              <span>Vague</span>
+              <span className="summary-badge-count">{counts.vague}</span>
+            </span>
+          </div>
+        </div>
+
+        {hasAnyAction && (
+          <div className="summary-actions">
+            {onOpenEstimate && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={onOpenEstimate}
+              >
+                <Lock size={16} />
+                <span>Your estimate</span>
+              </button>
+            )}
+
+            {hasCopyActions && primaryCopyAction && (
+              <div ref={splitRef} className="summary-split-btn">
+                <button
+                  type="button"
+                  className="btn btn-primary summary-split-main"
+                  onClick={() => {
+                    primaryCopyAction();
+                    triggerCopiedFeedback();
+                  }}
+                >
+                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  <span>{copied ? "Copied" : "Copy brief"}</span>
+                </button>
+                <button
+                  ref={toggleBtnRef}
+                  type="button"
+                  className="btn btn-primary summary-split-toggle"
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  aria-controls={menuId}
+                  aria-label="Copy brief options"
+                  onClick={() => setMenuOpen((open) => !open)}
+                  onKeyDown={handleToggleKeyDown}
+                >
+                  <ChevronDown size={16} />
+                </button>
+
+                {menuOpen && (
+                  <div
+                    id={menuId}
+                    role="menu"
+                    aria-label="Copy brief formats"
+                    className="menu summary-copy-menu"
+                  >
+                    {menuItems.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        ref={(el) => {
+                          menuItemRefs.current[idx] = el;
+                        }}
+                        type="button"
+                        role="menuitem"
+                        tabIndex={-1}
+                        className="menu-item"
+                        onClick={() => {
+                          item.onSelect();
+                          triggerCopiedFeedback();
+                          setMenuOpen(false);
+                          toggleBtnRef.current?.focus();
+                        }}
+                        onKeyDown={(e) => handleMenuItemKeyDown(e, idx)}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {onEditRequest && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={onEditRequest}
+              >
+                <Edit size={16} />
+                <span>Edit request</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       <div
         className="summary-reply-region"

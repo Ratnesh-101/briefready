@@ -1,4 +1,13 @@
-import { useId } from "react";
+import { type KeyboardEvent, type ReactNode, useId } from "react";
+import {
+  Edit,
+  HelpCircle,
+  ListChecks,
+  Lock,
+  MessageCircle,
+  Sparkles,
+  X,
+} from "../icons";
 
 export type RequestExampleOption = {
   id: string;
@@ -14,21 +23,31 @@ export type RequestInputProps = {
   onCheck: () => void;
   disabled: boolean;
   error?: string | null;
+  onClear?: () => void;
+  compact?: boolean;
+  onEdit?: () => void;
+  children?: ReactNode;
 };
 
-const BAKERY_PLACEHOLDER = "Hi! I need a website for my bakery...";
+const PROMPT_PLACEHOLDER = "Paste the client's message...";
 
-function getExampleSnippet(text: string, maxWords = 6): string {
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  if (words.length <= maxWords) {
-    return words.join(" ");
-  }
-  return `${words.slice(0, maxWords).join(" ")}…`;
+function ExampleIcon({ id }: { id: string }) {
+  if (id === "vague") return <HelpCircle size={14} />;
+  if (id === "ecommerce") return <ListChecks size={14} />;
+  if (id === "hinglish") return <MessageCircle size={14} />;
+  return <Sparkles size={14} />;
+}
+
+function getCompactPreview(text: string, maxChars = 96): string {
+  const normalized = text.trim().replace(/\s+/g, " ");
+  if (normalized.length === 0) return "No client message entered";
+  if (normalized.length <= maxChars) return normalized;
+  return `${normalized.slice(0, maxChars - 1)}…`;
 }
 
 /**
- * Primary intake card for pasting a client message or choosing a paper-strip
- * example before contact masking and verification.
+ * Hero intake section with prompt card, privacy hint, keyboard shortcut,
+ * optional embedded preview slot, example chips, and compact collapsed state.
  */
 export function RequestInput({
   value,
@@ -38,6 +57,10 @@ export function RequestInput({
   onCheck,
   disabled,
   error,
+  onClear,
+  compact = false,
+  onEdit,
+  children,
 }: RequestInputProps) {
   const textareaId = useId();
   const helperId = useId();
@@ -46,63 +69,154 @@ export function RequestInput({
   const describedBy = error ? `${helperId} ${errorId}` : helperId;
   const isEmpty = value.trim().length === 0;
 
-  return (
-    <section className="card input-card request-input" aria-label="Client message input">
-      <div className="request-field-group">
-        <label htmlFor={textareaId} className="field-label">
-          Paste client message (WhatsApp, email or notes)
-        </label>
-        <textarea
-          id={textareaId}
-          className="request-textarea"
-          rows={5}
-          value={value}
-          placeholder={BAKERY_PLACEHOLDER}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-        />
-        {error && (
-          <p id={errorId} className="field-error" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      if (!disabled && !isEmpty) {
+        event.preventDefault();
+        onCheck();
+      }
+    }
+  }
 
-      {examples.length > 0 && (
-        <div className="examples-bar" aria-label="Try an example">
-          <span className="examples-label">Try an example:</span>
-          <div className="button-group">
-            {examples.map((example) => (
-              <button
-                key={example.id}
-                type="button"
-                className="btn btn-chip example-strip"
-                aria-label={example.label}
-                title={example.label}
-                disabled={disabled}
-                onClick={() => onSelectExample(example.text)}
-              >
-                {getExampleSnippet(example.text)}
-              </button>
-            ))}
+  if (compact) {
+    return (
+      <section
+        className="card request-compact"
+        aria-label="Client message summary"
+      >
+        <div className="request-compact-row">
+          <div className="request-compact-summary">
+            <span className="request-compact-label">Request</span>
+            <p className="request-compact-text">{getCompactPreview(value)}</p>
           </div>
+          <button
+            type="button"
+            className="btn btn-secondary request-compact-edit"
+            onClick={onEdit}
+            disabled={disabled || !onEdit}
+          >
+            <Edit size={15} />
+            <span>Edit request</span>
+          </button>
         </div>
-      )}
+        {children && <div className="prompt-card-slot">{children}</div>}
+      </section>
+    );
+  }
 
-      <div className="request-footer-row">
-        <p id={helperId} className="request-helper">
-          Contacts are masked before anything is sent.
-        </p>
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={disabled || isEmpty}
-          onClick={onCheck}
-        >
-          Check this message
-        </button>
+  return (
+    <section
+      className="request-input landing-hero"
+      aria-label="Client message input"
+    >
+      <div className="hero-backdrop" aria-hidden="true" />
+
+      <div className="hero-inner hero-fade-up">
+        <div className="hero-header">
+          <span className="badge hero-badge">
+            <Sparkles size={13} />
+            <span>AI proposes · code verifies</span>
+          </span>
+          <h1 className="text-hero hero-title">
+            Turn vague client messages into briefs you can quote on.
+          </h1>
+          <p className="hero-subtitle">
+            Paste a WhatsApp or email request. Get what&apos;s confirmed,
+            what&apos;s unclear, what&apos;s missing, and the questions to send
+            back.
+          </p>
+        </div>
+
+        <div className="card prompt-card">
+          <div className="request-field-group">
+            <label htmlFor={textareaId} className="sr-only">
+              Paste client message (WhatsApp, email or notes)
+            </label>
+            <div className="prompt-textarea-wrap">
+              <textarea
+                id={textareaId}
+                className="textarea request-textarea prompt-textarea"
+                rows={5}
+                value={value}
+                placeholder={PROMPT_PLACEHOLDER}
+                onChange={(e) => onChange(e.target.value)}
+                onKeyDown={handleKeyDown}
+                disabled={disabled}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={describedBy}
+              />
+              {onClear && value.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-icon prompt-clear-btn"
+                  aria-label="Clear"
+                  title="Clear"
+                  disabled={disabled}
+                  onClick={onClear}
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+            {error && (
+              <p id={errorId} className="field-error" role="alert">
+                {error}
+              </p>
+            )}
+          </div>
+
+          <div className="request-footer-row">
+            <div className="prompt-meta">
+              <Lock size={14} className="prompt-lock-icon" />
+              <p id={helperId} className="request-helper">
+                Contacts are masked before sending
+              </p>
+              {value.length > 0 && (
+                <span className="prompt-char-count" aria-live="off">
+                  {value.length} chars
+                </span>
+              )}
+            </div>
+
+            <div className="prompt-actions">
+              <span className="kbd prompt-kbd" aria-hidden="true">
+                Ctrl/⌘ ↵
+              </span>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={disabled || isEmpty}
+                onClick={onCheck}
+              >
+                Analyse message
+              </button>
+            </div>
+          </div>
+
+          {children && <div className="prompt-card-slot">{children}</div>}
+        </div>
+
+        {examples.length > 0 && (
+          <div className="examples-bar" aria-label="Try an example">
+            <span className="examples-label">Try:</span>
+            <div className="examples-chips">
+              {examples.map((example) => (
+                <button
+                  key={example.id}
+                  type="button"
+                  className="btn example-chip"
+                  aria-label={example.label}
+                  title={example.label}
+                  disabled={disabled}
+                  onClick={() => onSelectExample(example.text)}
+                >
+                  <ExampleIcon id={example.id} />
+                  <span>{example.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

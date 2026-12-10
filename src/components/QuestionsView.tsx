@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatQuestionsMessage, type Question } from "../core/questions";
+import { Check, Copy, MessageCircle } from "./icons";
 
 type QuestionsViewProps = {
   questions: Question[];
@@ -61,16 +62,18 @@ export function QuestionsView({
       aria-labelledby="questions-heading"
     >
       <div className="pane-header">
-        <h2 id="questions-heading">Ask the client</h2>
+        <h2 id="questions-heading">Message to the client</h2>
         {message.length > 0 && (
           <button
             type="button"
-            className={`btn btn-secondary btn-copy${copied ? " is-copied" : ""}`}
-            data-copy-label="Copy for WhatsApp"
+            className={`btn btn-primary btn-copy${copied ? " is-copied" : ""}`}
             onClick={() => void handleCopyQuestions()}
           >
-            <span className="btn-copy-text">
-              {copied ? "Copied" : "Copy for WhatsApp"}
+            {copied ? <Check size={16} /> : <Copy size={16} />}
+            <span className="btn-copy-sizer" data-copy-label="Copy for WhatsApp">
+              <span className="btn-copy-text">
+                {copied ? "Copied" : "Copy for WhatsApp"}
+              </span>
             </span>
           </button>
         )}
@@ -81,11 +84,14 @@ export function QuestionsView({
       </p>
 
       {message.length === 0 ? (
-        <p className="muted-note">
-          {rulesOnly
-            ? "No questions in rules-only mode."
-            : "No follow-up questions generated (priority items are either confirmed or not checked)."}
-        </p>
+        <div className="questions-empty">
+          <MessageCircle size={18} className="questions-empty-icon" />
+          <p className="muted-note">
+            {rulesOnly
+              ? "No questions in rules-only mode."
+              : "No follow-up questions generated (priority items are either confirmed or not checked)."}
+          </p>
+        </div>
       ) : (
         <>
           <div
@@ -93,15 +99,25 @@ export function QuestionsView({
             role="region"
             aria-label="WhatsApp follow-up questions message"
           >
-            {blocks.map((block, blockIdx) => (
-              <div key={blockIdx} className="wa-bubble-block">
-                {block.split("\n").map((line, lineIdx) => (
-                  <p key={lineIdx} className="wa-bubble-line">
-                    {line}
-                  </p>
-                ))}
-              </div>
-            ))}
+            {blocks.map((block, blockIdx) => {
+              const isGreeting = blockIdx === 0;
+              return (
+                <p
+                  key={blockIdx}
+                  id={isGreeting ? undefined : `question-${blockIdx}`}
+                  className={`wa-bubble-block${isGreeting ? " wa-bubble-greeting" : " wa-bubble-question"}`}
+                >
+                  {block.split("\n").map((line, lineIdx) => (
+                    <span
+                      key={lineIdx}
+                      className={`wa-bubble-line${!isGreeting && lineIdx === 0 ? " wa-bubble-q-title" : ""}`}
+                    >
+                      {line}
+                    </span>
+                  ))}
+                </p>
+              );
+            })}
           </div>
 
           {showFallback && (
@@ -112,7 +128,7 @@ export function QuestionsView({
               <textarea
                 id="questions-copy-fallback"
                 readOnly
-                className="questions-textarea"
+                className="textarea questions-textarea"
                 rows={Math.min(18, Math.max(8, message.split("\n").length + 1))}
                 value={message}
               />

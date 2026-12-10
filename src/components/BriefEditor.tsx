@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   briefToMarkdown,
   briefToPlainText,
   type Brief,
 } from "../core/brief";
 import { getChangedBriefLineKeys } from "../pipeline";
-import { Mark, type MarkKind } from "./marks";
+import { Check, ChevronDown, Copy } from "./icons";
 
 type BriefEditorProps = {
   brief: Brief;
@@ -17,7 +17,9 @@ type BriefEditorProps = {
   onResetEdits: () => void;
 };
 
-function getLineMarkKind(heading: string, line: string): MarkKind | null {
+type LineKind = "missing" | "unclear" | "hedged" | "excluded";
+
+function getLineKind(heading: string, line: string): LineKind | null {
   if (/to be confirmed/i.test(line) || line.startsWith("[ ]")) {
     return "missing";
   }
@@ -29,14 +31,6 @@ function getLineMarkKind(heading: string, line: string): MarkKind | null {
   }
   if (heading === "Open questions") {
     return "unclear";
-  }
-  if (
-    line.startsWith("[x]") ||
-    heading === "Project" ||
-    heading === "Deadline" ||
-    heading === "Confirmed requirements"
-  ) {
-    return "confirmed";
   }
   return null;
 }
@@ -84,19 +78,6 @@ export function BriefEditor({
       ? getChangedBriefLineKeys(v1Brief, displayedBrief)
       : new Set<string>();
 
-  const marginIndexByKey = new Map<string, number>();
-  let nextMarginIndex = 0;
-  for (const [sectionIndex, section] of displayedBrief.sections.entries()) {
-    for (const [lineIndex, line] of section.lines.entries()) {
-      const key = `${sectionIndex}:${lineIndex}`;
-      const isChanged = changedKeys.has(key);
-      const markKind = getLineMarkKind(section.heading, line);
-      if (isChanged || markKind !== null) {
-        marginIndexByKey.set(key, nextMarginIndex++);
-      }
-    }
-  }
-
   async function handleCopy(format: "plain" | "markdown") {
     const content =
       format === "plain"
@@ -132,23 +113,23 @@ export function BriefEditor({
 
   return (
     <section className="card brief-sheet" aria-labelledby="brief-heading">
-      <div className="pane-header">
+      <div className="pane-header brief-header">
         <div className="brief-title-group">
           <h2 id="brief-heading">Verified brief</h2>
           {hasV2 && (
-            <span className="brief-version-label">{briefVersion}</span>
+            <span className="badge brief-version-badge">{briefVersion}</span>
           )}
         </div>
-        <div className="button-group">
+        <div className="button-group brief-actions">
           {hasV2 && (
             <div
-              className="version-toggle"
+              className="segmented brief-version-toggle"
               role="group"
               aria-label="Show v1 / v2"
             >
               <button
                 type="button"
-                className={`btn btn-small ${briefVersion === "v1" ? "btn-primary" : "btn-secondary"}`}
+                className="segmented-item"
                 aria-pressed={briefVersion === "v1"}
                 onClick={() => onChangeBriefVersion("v1")}
               >
@@ -156,7 +137,7 @@ export function BriefEditor({
               </button>
               <button
                 type="button"
-                className={`btn btn-small ${briefVersion === "v2" ? "btn-primary" : "btn-secondary"}`}
+                className="segmented-item"
                 aria-pressed={briefVersion === "v2"}
                 onClick={() => onChangeBriefVersion("v2")}
               >
@@ -166,28 +147,36 @@ export function BriefEditor({
           )}
           <button
             type="button"
-            className={`btn btn-secondary btn-copy${copiedFormat === "plain" ? " is-copied" : ""}`}
-            data-copy-label="Copy as plain text"
+            className={`btn btn-ghost btn-copy${copiedFormat === "plain" ? " is-copied" : ""}`}
             onClick={() => void handleCopy("plain")}
           >
-            <span className="btn-copy-text">
-              {copiedFormat === "plain" ? "Copied" : "Copy as plain text"}
+            {copiedFormat === "plain" ? <Check size={15} /> : <Copy size={15} />}
+            <span className="btn-copy-sizer" data-copy-label="Copy as plain text">
+              <span className="btn-copy-text">
+                {copiedFormat === "plain" ? "Copied" : "Copy as plain text"}
+              </span>
             </span>
           </button>
           <button
             type="button"
-            className={`btn btn-secondary btn-copy${copiedFormat === "markdown" ? " is-copied" : ""}`}
-            data-copy-label="Copy as Markdown"
+            className={`btn btn-ghost btn-copy${copiedFormat === "markdown" ? " is-copied" : ""}`}
             onClick={() => void handleCopy("markdown")}
           >
-            <span className="btn-copy-text">
-              {copiedFormat === "markdown" ? "Copied" : "Copy as Markdown"}
+            {copiedFormat === "markdown" ? (
+              <Check size={15} />
+            ) : (
+              <Copy size={15} />
+            )}
+            <span className="btn-copy-sizer" data-copy-label="Copy as Markdown">
+              <span className="btn-copy-text">
+                {copiedFormat === "markdown" ? "Copied" : "Copy as Markdown"}
+              </span>
             </span>
           </button>
           {!showingV1 && hasEdits && (
             <button
               type="button"
-              className="btn btn-small"
+              className="btn btn-ghost brief-reset-btn"
               onClick={() => {
                 onResetEdits();
                 setCopyStatus("Brief edits reset to verified values.");
@@ -201,7 +190,7 @@ export function BriefEditor({
       </div>
 
       {showingV1 && (
-        <p className="muted-note">
+        <p className="muted-note brief-v1-note">
           Showing v1 (before client reply). Switch to v2 to see updates and edit.
         </p>
       )}
@@ -212,9 +201,12 @@ export function BriefEditor({
 
       {fallbackText !== null && (
         <div className="fallback-box">
-          <label htmlFor="brief-copy-fallback">Manual copy fallback</label>
+          <label htmlFor="brief-copy-fallback" className="field-label">
+            Manual copy fallback
+          </label>
           <textarea
             id="brief-copy-fallback"
+            className="textarea"
             readOnly
             rows={8}
             value={fallbackText}
@@ -233,42 +225,18 @@ export function BriefEditor({
                 {section.lines.map((line, lineIndex) => {
                   const key = `${sectionIndex}:${lineIndex}`;
                   const isChanged = changedKeys.has(key);
-                  const markKind = getLineMarkKind(section.heading, line);
-                  const isMissing = markKind === "missing";
-                  const isUnclear = markKind === "unclear";
-                  const isHedged = markKind === "hedged";
-                  const isExcluded = markKind === "excluded";
-                  const marginIndex = marginIndexByKey.get(key);
+                  const lineKind = getLineKind(section.heading, line);
+                  const isToBeConfirmed = /to be confirmed/i.test(line);
+                  const isMissing = lineKind === "missing";
+                  const isUnclear = lineKind === "unclear";
+                  const isHedged = lineKind === "hedged";
+                  const isExcluded = lineKind === "excluded";
 
                   return (
                     <li
                       key={key}
-                      className={`brief-line-row${isChanged ? " brief-line-changed" : ""}${isMissing ? " brief-line-missing" : ""}`}
+                      className={`brief-line-row${isChanged ? " brief-line-changed" : ""}${isMissing ? " brief-line-missing" : ""}${isToBeConfirmed ? " brief-line-tbc" : ""}`}
                     >
-                      {(isChanged || markKind !== null) && (
-                        <span
-                          className={`brief-line-margin brief-line-margin-${isChanged ? "v2" : markKind}`}
-                          style={
-                            marginIndex !== undefined
-                              ? ({ "--i": marginIndex } as CSSProperties)
-                              : undefined
-                          }
-                        >
-                          {isChanged ? (
-                            <span className="brief-margin-v2-word">v2</span>
-                          ) : (
-                            markKind !== null && <Mark kind={markKind} compact />
-                          )}
-                        </span>
-                      )}
-                      {isMissing && (
-                        <span
-                          className="brief-missing-caret"
-                          aria-hidden="true"
-                        >
-                          ^
-                        </span>
-                      )}
                       <div className="brief-line-control">
                         <span className="brief-line-mirror" aria-hidden="true">
                           {line.length > 0 ? `${line}\u200b` : "\u00a0"}
@@ -287,7 +255,9 @@ export function BriefEditor({
                         />
                       </div>
                       {isChanged && (
-                        <span className="brief-updated-marker">(updated)</span>
+                        <span className="badge brief-updated-badge">
+                          Updated
+                        </span>
                       )}
                     </li>
                   );
@@ -302,6 +272,7 @@ export function BriefEditor({
                 className="brief-section brief-section-terms"
               >
                 <summary className="brief-section-summary">
+                  <ChevronDown size={16} className="brief-terms-chevron" />
                   <h3>{section.heading}</h3>
                 </summary>
                 <div className="brief-terms-body">{sectionBody}</div>
