@@ -4,7 +4,11 @@ import {
   CHECKLIST_DECISIONS,
   type ChecklistItem,
 } from "./core/checklist";
-import { buildQuestions, type Question } from "./core/questions";
+import {
+  buildQuestions,
+  QUESTION_PRIORITY,
+  type Question,
+} from "./core/questions";
 import {
   answerToPoint,
   parseReply,
@@ -12,6 +16,11 @@ import {
   type ParseResult,
 } from "./core/replyparser";
 import { findDates, findVagueTerms, type VagueHit } from "./core/rules";
+import {
+  rankQuestionsBySpread,
+  type RatePreset,
+  type SpreadInput,
+} from "./core/spread";
 import {
   verify,
   type AiPoint,
@@ -421,4 +430,256 @@ export function getChangedBriefLineKeys(
   });
 
   return changedKeys;
+}
+
+const ORDERING_REQUEST_REGEX =
+  /\b(?:order(?:s|ing)?|e-?commerce|checkout|shopping\s+cart|online\s+payment|payments?|pay\s+online|buy\s+online)\b/i;
+
+function getConfirmedValues(item: ChecklistItem | undefined): string[] {
+  if (!item || item.status !== "confirmed") {
+    return [];
+  }
+  return item.points
+    .filter((p) => p.label === "confirmed" && p.subLabel !== "excluded")
+    .map((p) => p.value.trim())
+    .filter((v) => v.length > 0);
+}
+
+function parsePagesValue(values: string[]): SpreadInput["pages"] {
+  for (const raw of values) {
+    const normalized = raw
+      .toLowerCase()
+      .replace(/[\u2013\u2014]/g, "-")
+      .trim();
+
+    if (/^1\s*-\s*2(?:\s*pages?)?$/.test(normalized)) {
+      return "1-2";
+    }
+    if (/^3\s*-\s*5(?:\s*pages?)?$/.test(normalized)) {
+      return "3-5";
+    }
+    if (/^6\s*-\s*8(?:\s*pages?)?$/.test(normalized)) {
+      return "6-8";
+    }
+    if (/^(?:more|9\+|more\s+than\s+8|over\s+8)$/.test(normalized)) {
+      return "more";
+    }
+    const exactMatch = /^(\d+)\s*(?:pages?)?$/.exec(normalized);
+    if (exactMatch) {
+      const count = Number.parseInt(exactMatch[1], 10);
+      if (count >= 1) {
+        return count;
+      }
+    }
+  }
+  return null;
+}
+
+function mentionsOrdering(
+  request: string,
+  featuresItem: ChecklistItem | undefined,
+): boolean {
+  const cleanedRequest = request.replace(/\bin\s+order\s+to\b/gi, "");
+  if (ORDERING_REQUEST_REGEX.test(cleanedRequest)) {
+    return true;
+  }
+  if (!featuresItem) {
+    return false;
+  }
+  return featuresItem.points
+    .filter((p) => p.subLabel !== "excluded")
+    .some((p) => ORDERING_REQUEST_REGEX.test(p.value));
+}
+
+function parseOrdersValue(
+  request: string,
+  featuresItem: ChecklistItem | undefined,
+): SpreadInput["orders"] {
+  const confirmed = getConfirmedValues(featuresItem);
+  if (confirmed.length > 0) {
+    const joined = confirmed.join(" ").toLowerCase();
+    if (
+      joined.includes("payment") ||
+      joined.includes("checkout") ||
+      joined.includes("razorpay") ||
+      joined.includes("stripe")
+    ) {
+      return "payment";
+    }
+    if (joined.includes("form")) {
+      return "form";
+    }
+    if (joined.includes("whatsapp")) {
+      return "whatsapp";
+    }
+    return mentionsOrdering(request, featuresItem) ? null : "none";
+  }
+
+  return mentionsOrdering(request, featuresItem) ? null : "none";
+}
+
+function parseContentValue(values: string[]): SpreadInput["contentBy"] {
+  for (const raw of values) {
+    const lower = raw.toLowerCase().trim();
+    if (lower.includes("mix") || lower.includes("both")) {
+      return "mix";
+    }
+    if (
+      lower.includes("you'll send") ||
+      lower.includes("you will send") ||
+      lower === "you" ||
+      lower.includes("client")
+    ) {
+      return "you";
+    }
+    if (
+      lower.includes("i write") ||
+      lower === "me" ||
+      lower.includes("freelancer")
+    ) {
+      return "me";
+    }
+  }
+  return null;
+}
+
+function parseHostingValue(values: string[]): SpreadInput["hosting"] {
+  for (const raw of values) {
+    const lower = raw.toLowerCase().trim();
+    if (
+      lower.includes("already have") ||
+      lower === "have" ||
+      lower.includes("client has")
+    ) {
+      return "have";
+    }
+    if (
+      lower.includes("set them up") ||
+      lower.includes("set up") ||
+      lower.includes("setup")
+    ) {
+      return "setup";
+    }
+  }
+  return null;
+}
+
+/**
+ * Derives `SpreadInput` from the client request and current checklist decisions.
+ * Unconfirmed decisions stay `null`, except `orders` which becomes `"none"` when
+ * the request does not mention ordering at all.
+ */
+export function deriveSpreadInput(
+  request: string,
+  checklist: ChecklistItem[],
+): SpreadInput {
+  const byDecision = new Map<Decision, ChecklistItem>(
+    checklist.map((item) => [item.decision, item]),
+  );
+
+  return {
+    pages: parsePagesValue(getConfirmedValues(byDecision.get("pages"))),
+    orders: parseOrdersValue(request, byDecision.get("features")),
+    contentBy: parseContentValue(
+      getConfirmedValues(byDecision.get("content_provider")),
+    ),
+    hosting: parseHostingValue(
+      getConfirmedValues(byDecision.get("hosting_domain")),
+    ),
+  };
+}
+
+/**
+ * Extracts the client's upper-bound budget in rupees when `budget` is confirmed
+ * (e.g. `"₹10–20k"` -> `20000`, `"under ₹10k"` -> `10000`, `"above ₹40k"` -> `null`).
+ */
+export function parseBudgetMaxRupees(
+  checklist: ChecklistItem[],
+): number | null {
+  const budgetItem = checklist.find((item) => item.decision === "budget");
+  const values = getConfirmedValues(budgetItem);
+
+  for (const raw of values) {
+    const lower = raw.toLowerCase().trim();
+    if (
+      /\b(?:above|over|more\s+than)\b/i.test(lower) ||
+      /\+\s*$/.test(lower)
+    ) {
+      return null;
+    }
+
+    const sanitized = lower
+      .replace(/₹|rs\.?|inr|,/gi, "")
+      .replace(/[\u2013\u2014]/g, "-")
+      .trim();
+
+    const rangeMatch =
+      /(\d+(?:\.\d+)?)\s*k?\s*-\s*(\d+(?:\.\d+)?)\s*(k)?\b/i.exec(sanitized);
+    if (rangeMatch) {
+      const upper = Number.parseFloat(rangeMatch[2]);
+      if (Number.isFinite(upper) && upper > 0) {
+        return rangeMatch[3] ? upper * 1000 : upper;
+      }
+    }
+
+    const singleMatch =
+      /(?:under|below|upto|up\s+to|<)?\s*(\d+(?:\.\d+)?)\s*(k)?\b/i.exec(
+        sanitized,
+      );
+    if (singleMatch) {
+      const amount = Number.parseFloat(singleMatch[1]);
+      if (Number.isFinite(amount) && amount > 0) {
+        return singleMatch[2] ? amount * 1000 : amount;
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Re-ranks open follow-up questions by spread removed when a rate preset is active,
+ * keeping at most `max` (default 6) questions and always prioritising
+ * `budget`, `revisions`, and `hosting_domain` ahead of non-spread questions.
+ */
+export function orderQuestionsBySpread(
+  checklist: ChecklistItem[],
+  spreadInput: SpreadInput,
+  preset: RatePreset,
+  max = 6,
+): Question[] {
+  if (max <= 0) {
+    return [];
+  }
+
+  const allOpen = buildQuestions(checklist, QUESTION_PRIORITY.length);
+  if (allOpen.length === 0) {
+    return [];
+  }
+
+  const openByDecision = new Map<Decision, Question>(
+    allOpen.map((q) => [q.decision, q]),
+  );
+
+  const rankedDecisions: Decision[] = [
+    ...rankQuestionsBySpread(spreadInput, preset),
+  ];
+  for (const decision of QUESTION_PRIORITY) {
+    if (!rankedDecisions.includes(decision)) {
+      rankedDecisions.push(decision);
+    }
+  }
+
+  const ordered: Question[] = [];
+  for (const decision of rankedDecisions) {
+    if (ordered.length >= max) {
+      break;
+    }
+    const question = openByDecision.get(decision);
+    if (question) {
+      ordered.push(question);
+    }
+  }
+
+  return ordered;
 }

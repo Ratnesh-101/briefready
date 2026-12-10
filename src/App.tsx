@@ -5,16 +5,26 @@ import { OriginalPane } from "./components/OriginalPane";
 import { PointsPane } from "./components/PointsPane";
 import { QuestionsView } from "./components/QuestionsView";
 import { ReplyBox, type ReplyFeedback } from "./components/ReplyBox";
+import { SpreadPanel, type SpreadMode } from "./components/SpreadPanel";
 import { maskPersonalInfo, type MaskResult } from "./core/mask";
 import { parseReply } from "./core/replyparser";
+import {
+  budgetFlag,
+  estimateSpread,
+  PRESETS,
+  type RatePreset,
+} from "./core/spread";
 import type { Label, VerifiedPoint } from "./core/verifier";
 import { EXAMPLES } from "./examples";
 import {
   applyLabelOverrides,
   applyReplyPoints,
+  deriveSpreadInput,
   isDecision,
   mergeReplyAnswers,
+  orderQuestionsBySpread,
   parseAnalyseResponse,
+  parseBudgetMaxRupees,
   recomputeFromPoints,
   runPipeline,
   type AiInput,
@@ -32,7 +42,78 @@ type PersistedState = {
   labelOverrides: Record<string, Label>;
   briefEdits: Record<string, string>;
   replyPoints: PipelinePoint[];
+  spreadMode: SpreadMode;
+  spreadRates: RatePreset;
 };
+
+function clonePreset(preset: RatePreset): RatePreset {
+  return {
+    ...preset,
+    orders: { ...preset.orders },
+  };
+}
+
+function isNonNegativeNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function parsePersistedSpreadMode(raw: unknown): SpreadMode {
+  if (
+    raw === "off" ||
+    raw === "student" ||
+    raw === "mid" ||
+    raw === "studio" ||
+    raw === "custom"
+  ) {
+    return raw;
+  }
+  return "off";
+}
+
+function parsePersistedRates(raw: unknown): RatePreset {
+  const fallback = clonePreset(PRESETS.mid);
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return fallback;
+  }
+  const r = raw as Record<string, unknown>;
+  const ordersRaw = r.orders;
+  if (
+    typeof ordersRaw !== "object" ||
+    ordersRaw === null ||
+    Array.isArray(ordersRaw)
+  ) {
+    return fallback;
+  }
+  const orders = ordersRaw as Record<string, unknown>;
+  if (
+    !isNonNegativeNumber(r.setupDays) ||
+    !isNonNegativeNumber(r.perPageDays) ||
+    !isNonNegativeNumber(r.contentPerPageDays) ||
+    !isNonNegativeNumber(orders.whatsapp) ||
+    !isNonNegativeNumber(orders.form) ||
+    !isNonNegativeNumber(orders.payment) ||
+    !isNonNegativeNumber(r.hostingSetupDays)
+  ) {
+    return fallback;
+  }
+
+  const parsed: RatePreset = {
+    name: typeof r.name === "string" ? r.name : fallback.name,
+    setupDays: r.setupDays,
+    perPageDays: r.perPageDays,
+    contentPerPageDays: r.contentPerPageDays,
+    orders: {
+      whatsapp: orders.whatsapp,
+      form: orders.form,
+      payment: orders.payment,
+    },
+    hostingSetupDays: r.hostingSetupDays,
+  };
+  if (isNonNegativeNumber(r.dayRate)) {
+    parsed.dayRate = r.dayRate;
+  }
+  return parsed;
+}
 
 function parsePersistedReplyPoints(raw: unknown): PipelinePoint[] {
   if (!Array.isArray(raw)) {
@@ -79,6 +160,8 @@ function loadPersistedState(): PersistedState {
     labelOverrides: {},
     briefEdits: {},
     replyPoints: [],
+    spreadMode: "off",
+    spreadRates: clonePreset(PRESETS.mid),
   };
 
   try {
@@ -128,6 +211,8 @@ function loadPersistedState(): PersistedState {
     }
 
     const replyPoints = parsePersistedReplyPoints(record.replyPoints);
+    const spreadMode = parsePersistedSpreadMode(record.spreadMode);
+    const spreadRates = parsePersistedRates(record.spreadRates);
 
     return {
       requestText,
@@ -136,6 +221,8 @@ function loadPersistedState(): PersistedState {
       labelOverrides,
       briefEdits,
       replyPoints,
+      spreadMode,
+      spreadRates,
     };
   } catch {
     return fallback;
@@ -168,6 +255,10 @@ export default function App() {
     null,
   );
   const [briefVersion, setBriefVersion] = useState<"v1" | "v2">("v2");
+  const [spreadMode, setSpreadMode] = useState<SpreadMode>(initial.spreadMode);
+  const [spreadRates, setSpreadRates] = useState<RatePreset>(
+    initial.spreadRates,
+  );
 
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<MobileTab>("original");
@@ -179,7 +270,7 @@ export default function App() {
       : null,
   );
 
-  // Persist request text and edits safely in localStorage.
+  // Persist request text, edits, and spread preset/rates safely in localStorage.
   useEffect(() => {
     try {
       const payload: PersistedState = {
@@ -189,6 +280,8 @@ export default function App() {
         labelOverrides,
         briefEdits,
         replyPoints,
+        spreadMode,
+        spreadRates,
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -201,6 +294,8 @@ export default function App() {
     labelOverrides,
     briefEdits,
     replyPoints,
+    spreadMode,
+    spreadRates,
   ]);
 
   const basePipeline = useMemo(() => {
@@ -275,6 +370,50 @@ export default function App() {
       aiAvailable: v1Result.aiAvailable,
     };
   }, [v1Result, analysedText, replyPoints]);
+
+  const activePreset = spreadMode === "off" ? null : spreadRates;
+
+  const spreadInput = useMemo(() => {
+    if (!computedResult || analysedText === null) {
+      return null;
+    }
+    return deriveSpreadInput(analysedText, computedResult.checklist);
+  }, [computedResult, analysedText]);
+
+  const spread = useMemo(() => {
+    if (!activePreset || !spreadInput) {
+      return null;
+    }
+    return estimateSpread(spreadInput, activePreset);
+  }, [activePreset, spreadInput]);
+
+  const clientBudgetMax = useMemo(() => {
+    if (!computedResult) {
+      return null;
+    }
+    return parseBudgetMaxRupees(computedResult.checklist);
+  }, [computedResult]);
+
+  const spreadBudgetWarning = useMemo(() => {
+    if (!spread) {
+      return null;
+    }
+    return budgetFlag(clientBudgetMax, spread);
+  }, [clientBudgetMax, spread]);
+
+  const activeQuestions = useMemo(() => {
+    if (!computedResult) {
+      return [];
+    }
+    if (!activePreset || !spreadInput) {
+      return computedResult.questions;
+    }
+    return orderQuestionsBySpread(
+      computedResult.checklist,
+      spreadInput,
+      activePreset,
+    );
+  }, [computedResult, activePreset, spreadInput]);
 
   function handleSelectExample(text: string) {
     setRequestText(text);
@@ -385,7 +524,7 @@ export default function App() {
     if (!computedResult) {
       return;
     }
-    const parsed = parseReply(rawReply, computedResult.questions);
+    const parsed = parseReply(rawReply, activeQuestions);
     setReplyFeedback({
       appliedCount: parsed.answers.length,
       unresolved: parsed.unresolved,
@@ -399,6 +538,20 @@ export default function App() {
       setBriefVersion("v2");
       setReplyText("");
     }
+  }
+
+  function handleSelectSpreadPreset(nextMode: SpreadMode) {
+    setSpreadMode(nextMode);
+    if (nextMode === "student" || nextMode === "mid" || nextMode === "studio") {
+      setSpreadRates(clonePreset(PRESETS[nextMode]));
+    } else if (nextMode === "custom") {
+      setSpreadRates((prev) => ({ ...prev, name: "Custom (your rates)" }));
+    }
+  }
+
+  function handleChangeSpreadRates(nextRates: RatePreset) {
+    setSpreadMode("custom");
+    setSpreadRates({ ...nextRates, name: "Custom (your rates)" });
   }
 
   function handleClear() {
@@ -419,6 +572,8 @@ export default function App() {
     setReplyText("");
     setReplyFeedback(null);
     setBriefVersion("v2");
+    setSpreadMode("off");
+    setSpreadRates(clonePreset(PRESETS.mid));
     setSelectedPointId(null);
     setErrorMsg(null);
     setAiNotice(null);
@@ -555,6 +710,16 @@ export default function App() {
           </div>
         </section>
 
+        <SpreadPanel
+          mode={spreadMode}
+          rates={spreadRates}
+          spread={spread}
+          clientBudgetMax={clientBudgetMax}
+          budgetWarning={spreadBudgetWarning}
+          onSelectPreset={handleSelectSpreadPreset}
+          onChangeRates={handleChangeSpreadRates}
+        />
+
         {computedResult === null || analysedText === null ? (
           <section className="card empty-state" aria-label="Getting started">
             <h2>No request analysed yet</h2>
@@ -659,9 +824,9 @@ export default function App() {
               aria-labelledby="tab-questions"
               className={`stack-gap ${activeTab === "questions" ? "" : "panel-hidden-mobile"}`}
             >
-              <QuestionsView questions={computedResult.questions} />
+              <QuestionsView questions={activeQuestions} />
               <ReplyBox
-                questions={computedResult.questions}
+                questions={activeQuestions}
                 replyText={replyText}
                 onChangeReplyText={setReplyText}
                 feedback={replyFeedback}

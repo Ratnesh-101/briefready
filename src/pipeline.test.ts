@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { briefToPlainText } from "./core/brief";
+import { briefToMarkdown, briefToPlainText } from "./core/brief";
+import { formatQuestionsMessage } from "./core/questions";
 import { parseReply } from "./core/replyparser";
+import { budgetFlag, estimateSpread, PRESETS } from "./core/spread";
 import { BAKERY_REQUEST } from "./examples";
 import {
   applyClientReply,
   applyLabelOverrides,
+  deriveSpreadInput,
   diffPlainTextLines,
   getChangedBriefLineKeys,
   mergeReplyAnswers,
+  orderQuestionsBySpread,
   parseAnalyseResponse,
+  parseBudgetMaxRupees,
   recomputeFromPoints,
   runPipeline,
 } from "./pipeline";
@@ -433,5 +438,199 @@ describe("applyClientReply and reply merging / diffing", () => {
     expect(replacedMerged[0]?.decision).toBe("pages");
     expect(replacedMerged[0]?.value).toBe("3–5");
     expect(replacedMerged[0]?.reason).toBe('Client reply "1b" = 3–5');
+  });
+});
+
+describe("deriveSpreadInput, budget parsing, question ranking, and client output isolation", () => {
+  it("derives SpreadInput for bakery v1 (all open) and v2 (reply 1b 2b 3a 4b 5b 6b)", () => {
+    const v1 = runPipeline(BAKERY_REQUEST, {
+      ok: true,
+      points: BAKERY_AI_POINTS,
+    });
+
+    const v1Input = deriveSpreadInput(BAKERY_REQUEST, v1.checklist);
+    expect(v1Input).toEqual({
+      pages: null,
+      orders: null,
+      contentBy: null,
+      hosting: null,
+    });
+    expect(estimateSpread(v1Input, PRESETS.mid)).toEqual({
+      minDays: 1.75,
+      maxDays: 13,
+      openEnded: true,
+      minMoney: 7000,
+      maxMoney: 52000,
+    });
+
+    const v2 = applyClientReply({
+      request: BAKERY_REQUEST,
+      v1Points: v1.verified.points,
+      existingReplyPoints: [],
+      questions: v1.questions,
+      replyText: "1b 2b 3a 4b 5b 6b",
+      aiAvailable: v1.aiAvailable,
+    });
+
+    const v2Input = deriveSpreadInput(BAKERY_REQUEST, v2.checklist);
+    expect(v2Input).toEqual({
+      pages: "3-5",
+      orders: "form",
+      contentBy: "you",
+      hosting: "setup",
+    });
+    expect(estimateSpread(v2Input, PRESETS.mid)).toEqual({
+      minDays: 3.75,
+      maxDays: 5.25,
+      openEnded: false,
+      minMoney: 15000,
+      maxMoney: 21000,
+    });
+
+    const budgetMax = parseBudgetMaxRupees(v2.checklist);
+    expect(budgetMax).toBe(20000);
+    expect(
+      budgetFlag(budgetMax, estimateSpread(v2Input, PRESETS.mid)),
+    ).toBeNull();
+    expect(
+      budgetFlag(budgetMax, estimateSpread(v2Input, PRESETS.studio)),
+    ).toBe("below_estimate");
+  });
+
+  it('sets orders to "none" when the request does not mention ordering at all', () => {
+    const noOrdersRequest =
+      "We need a 4 page portfolio website in order to show our menu and gallery.";
+    const result = runPipeline(noOrdersRequest, {
+      ok: true,
+      points: [
+        {
+          decision: "pages",
+          value: "4",
+          suggested_label: "confirmed",
+          quotes: ["4 page"],
+        },
+        {
+          decision: "features",
+          value: "menu",
+          suggested_label: "confirmed",
+          quotes: ["our menu"],
+        },
+      ],
+    });
+
+    expect(deriveSpreadInput(noOrdersRequest, result.checklist)).toEqual({
+      pages: 4,
+      orders: "none",
+      contentBy: null,
+      hosting: null,
+    });
+  });
+
+  it("parses budget ceiling values from confirmed checklist answers", () => {
+    const v1 = runPipeline(BAKERY_REQUEST, {
+      ok: true,
+      points: BAKERY_AI_POINTS,
+    });
+
+    const makeReply = (replyText: string) =>
+      applyClientReply({
+        request: BAKERY_REQUEST,
+        v1Points: v1.verified.points,
+        existingReplyPoints: [],
+        questions: v1.questions,
+        replyText,
+        aiAvailable: v1.aiAvailable,
+      });
+
+    expect(parseBudgetMaxRupees(v1.checklist)).toBeNull();
+    expect(parseBudgetMaxRupees(makeReply("4a").checklist)).toBe(10000);
+    expect(parseBudgetMaxRupees(makeReply("4b").checklist)).toBe(20000);
+    expect(parseBudgetMaxRupees(makeReply("4c").checklist)).toBe(40000);
+    expect(parseBudgetMaxRupees(makeReply("4d").checklist)).toBeNull();
+  });
+
+  it("re-ranks open questions by spread removed when a preset is active and keeps max 6 + ALWAYS_ASK", () => {
+    const v1 = runPipeline(BAKERY_REQUEST, {
+      ok: true,
+      points: BAKERY_AI_POINTS,
+    });
+    const v1Input = deriveSpreadInput(BAKERY_REQUEST, v1.checklist);
+
+    // With student preset, hosting (0.5d) removes more spread than content (0.35d).
+    const studentRanked = orderQuestionsBySpread(
+      v1.checklist,
+      v1Input,
+      PRESETS.student,
+    );
+    expect(studentRanked.length).toBeLessThanOrEqual(6);
+    const studentDecisions = studentRanked.map((q) => q.decision);
+    expect(studentDecisions).toEqual([
+      "pages",
+      "features",
+      "hosting_domain",
+      "content_provider",
+      "budget",
+      "revisions",
+    ]);
+    expect(studentDecisions).toContain("budget");
+    expect(studentDecisions).toContain("revisions");
+    expect(studentDecisions).toContain("hosting_domain");
+  });
+
+  it("never includes spread numbers or estimate text in the WhatsApp message or brief strings", () => {
+    const v1 = runPipeline(BAKERY_REQUEST, {
+      ok: true,
+      points: BAKERY_AI_POINTS,
+    });
+    const v1Input = deriveSpreadInput(BAKERY_REQUEST, v1.checklist);
+    const v1Spread = estimateSpread(v1Input, PRESETS.mid);
+    const v1RankedQuestions = orderQuestionsBySpread(
+      v1.checklist,
+      v1Input,
+      PRESETS.mid,
+    );
+
+    const v2 = applyClientReply({
+      request: BAKERY_REQUEST,
+      v1Points: v1.verified.points,
+      existingReplyPoints: [],
+      questions: v1RankedQuestions,
+      replyText: "1b 2b 3a 4b 5b 6b",
+      aiAvailable: v1.aiAvailable,
+    });
+    const v2Input = deriveSpreadInput(BAKERY_REQUEST, v2.checklist);
+    const v2Spread = estimateSpread(v2Input, PRESETS.mid);
+
+    const forbiddenStrings = [
+      String(v1Spread.minDays),
+      String(v1Spread.maxDays),
+      String(v1Spread.minMoney),
+      String(v1Spread.maxMoney),
+      "7,000",
+      "52,000",
+      String(v2Spread.minDays),
+      String(v2Spread.maxDays),
+      String(v2Spread.minMoney),
+      String(v2Spread.maxMoney),
+      "15,000",
+      "21,000",
+      "your estimate",
+    ];
+
+    const clientFacingTexts = [
+      briefToPlainText(v1.brief),
+      briefToMarkdown(v1.brief),
+      formatQuestionsMessage(v1RankedQuestions),
+      briefToPlainText(v2.brief),
+      briefToMarkdown(v2.brief),
+      formatQuestionsMessage(v2.questions),
+    ];
+
+    for (const text of clientFacingTexts) {
+      const lower = text.toLowerCase();
+      for (const forbidden of forbiddenStrings) {
+        expect(lower).not.toContain(forbidden.toLowerCase());
+      }
+    }
   });
 });

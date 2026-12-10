@@ -113,7 +113,21 @@ function resolveOrdersRange(
   preset: RatePreset,
 ): { minOrders: number; maxOrders: number } {
   if (orders === null) {
-    return { minOrders: 0, maxOrders: preset.orders.payment };
+    // Ordering was requested, so even while the method is still open it costs
+    // at least the cheapest real option (the WhatsApp button) rather than 0.
+    // Use orders: "none" when the request does not ask for ordering at all.
+    return {
+      minOrders: Math.min(
+        preset.orders.whatsapp,
+        preset.orders.form,
+        preset.orders.payment,
+      ),
+      maxOrders: Math.max(
+        preset.orders.whatsapp,
+        preset.orders.form,
+        preset.orders.payment,
+      ),
+    };
   }
   if (orders === "none") {
     return { minOrders: 0, maxOrders: 0 };

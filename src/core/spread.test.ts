@@ -42,11 +42,9 @@ describe("estimateSpread — worked bakery example (mid preset @ ₹4000/day)", 
     // Mid preset: setup = 0.75, perPage = 0.75, contentPerPage = 0.25,
     // orders = { whatsapp: 0.25, form: 0.5, payment: 4 }, hosting = 0.25, dayRate = 4000.
     //
-    // Minimum (pages=1, orders="none"=0, contentBy="you"=0, hosting="have"=0):
-    //   minDays  = 0.75 + 1*0.75 + 0 + 0 + 0 = 1.5 days
-    //   minMoney = 1.5 * 4000 = 6000 rupees
-    //   (Note: spec example mentioned 1.75 days / ₹7000, which corresponds to a minimum
-    //    order feature like WhatsApp (+0.25) already present; with orders=null, min is 1.5 / 6000.)
+    // Minimum (pages=1, orders=null -> cheapest real option whatsapp=0.25, contentBy="you"=0, hosting="have"=0):
+    //   minDays  = 0.75 + 1*0.75 + 0.25 + 0 + 0 = 1.75 days
+    //   minMoney = 1.75 * 4000 = 7000 rupees
     //
     // Maximum (pages=8 capped + openEnded, orders="payment"=4, contentBy="me"=8*0.25=2, hosting="setup"=0.25):
     //   maxDays  = 0.75 + 8*0.75 + 4 + 8*0.25 + 0.25
@@ -55,10 +53,10 @@ describe("estimateSpread — worked bakery example (mid preset @ ₹4000/day)", 
     const spread = estimateSpread(ALL_OPEN, PRESETS.mid);
 
     expect(spread).toEqual({
-      minDays: 1.5,
+      minDays: 1.75,
       maxDays: 13,
       openEnded: true,
-      minMoney: 6000,
+      minMoney: 7000,
       maxMoney: 52000,
     });
   });
@@ -112,7 +110,7 @@ describe("estimateSpread — options and edge cases", () => {
     };
 
     const spread = estimateSpread(ALL_OPEN, noRatePreset);
-    expect(spread.minDays).toBe(1.5);
+    expect(spread.minDays).toBe(1.75);
     expect(spread.maxDays).toBe(13);
     expect(spread.minMoney).toBeUndefined();
     expect(spread.maxMoney).toBeUndefined();
@@ -157,14 +155,14 @@ describe("estimateSpread — options and edge cases", () => {
 
 describe("spreadRemovedByQuestion and rankQuestionsBySpread", () => {
   it("computes worst-case spread removed for each decision", () => {
-    // Current spread when all open: 13 - 1.5 = 11.5 days.
-    // features: every answer removes the 4-day order spread -> removed = 4.
-    expect(spreadRemovedByQuestion(ALL_OPEN, PRESETS.mid, "features")).toBe(4);
+    // Current spread when all open: 13 - 1.75 = 11.25 days.
+    // features: every answer fixes order days (0 width), leaving 7.5 days -> removed = 3.75.
+    expect(spreadRemovedByQuestion(ALL_OPEN, PRESETS.mid, "features")).toBe(3.75);
 
-    // pages: worst-case band is "6-8" (spread = 7.75) -> removed = 11.5 - 7.75 = 3.75.
+    // pages: worst-case band is "6-8" (spread = 7.5) -> removed = 11.25 - 7.5 = 3.75.
     expect(spreadRemovedByQuestion(ALL_OPEN, PRESETS.mid, "pages")).toBe(3.75);
 
-    // content_provider: worst-case answer is "me" (spread = 11.25) -> removed = 0.25.
+    // content_provider: worst-case answer is "me" (spread = 11.0) -> removed = 0.25.
     expect(spreadRemovedByQuestion(ALL_OPEN, PRESETS.mid, "content_provider")).toBe(0.25);
 
     // hosting_domain: either answer removes 0.25 -> removed = 0.25.
@@ -178,6 +176,11 @@ describe("spreadRemovedByQuestion and rankQuestionsBySpread", () => {
     expect(
       spreadRemovedByQuestion({ ...ALL_OPEN, pages: "3-5" }, PRESETS.mid, "pages"),
     ).toBe(0);
+
+    // orders: "none" stays 0 while orders: null costs at least WhatsApp (0.25).
+    const noneOrders = estimateSpread({ ...ALL_OPEN, orders: "none" }, PRESETS.mid);
+    expect(noneOrders.minDays).toBe(1.5);
+    expect(noneOrders.minMoney).toBe(6000);
   });
 
   it("ranks pages and orders above content while keeping ALWAYS_ASK decisions", () => {
@@ -190,11 +193,11 @@ describe("spreadRemovedByQuestion and rankQuestionsBySpread", () => {
       expect(ranked).toContain(required);
     }
 
-    // Ties preserve original priority: content_provider before hosting_domain (both 0.25),
-    // and budget before revisions (both 0).
+    // Ties preserve original priority: pages before features (both 3.75),
+    // content_provider before hosting_domain (both 0.25), and budget before revisions (both 0).
     expect(ranked).toEqual([
-      "features",
       "pages",
+      "features",
       "content_provider",
       "hosting_domain",
       "budget",
