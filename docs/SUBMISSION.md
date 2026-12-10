@@ -12,28 +12,28 @@
 
 ## (b) Description
 
-BriefReady turns messy freelance client messages (from WhatsApp, email, or call notes) into a verified project brief and ready-to-send WhatsApp follow-up questions without letting an LLM invent commitments. Personal contact details are masked locally in the browser before any network request, an AI model (`gpt-6-luna`) only *proposes* candidate points with verbatim quotes inside a strict JSON schema, and deterministic TypeScript code (`src/core/verifier.ts`) verifies every quote against the masked text, flags hedging, exclusions, and conflicting statements, builds a 10-decision website scope ledger and editable `v1`/`v2` brief, parses short client replies strictly without guessing, and optionally computes a private effort-and-fee range (`Scope Spread`) that is never shared with the client.
+BriefReady turns messy freelance client messages (from WhatsApp, email, or call notes) into a verified project brief and ready-to-send WhatsApp follow-up questions without letting an LLM invent commitments. Personal contact details and Indian IDs/financial numbers are masked locally in the browser before any network request, an AI model (`gpt-6-luna`, two-pass extraction by default) only *proposes* candidate points with verbatim quotes inside a strict JSON schema, and deterministic TypeScript code (`src/core/verifier.ts`) verifies every quote against the masked text, flags hedging, exclusions, and conflicting statements, builds a 10-decision website scope ledger and editable `v1`/`v2` brief, parses short client replies strictly without guessing, and optionally computes a private effort-and-fee range (`Scope Spread`) that is never shared with the client.
 
 ---
 
 ## (c) Completed Features
 
-1. **Highlighted original request (`src/components/OriginalPane.tsx`)** — Renders the masked client message with interactive highlighter spans (`Selected`, `Confirmed`, `Unclear`, `Excluded`, `Vague term`), linking source quotes directly to Evidence rows via click or keyboard.
-2. **Verified points & vague-term flags (`src/components/PointsPane.tsx`, `src/core/rules.ts`)** — Lists each extracted requirement as "Evidence" with its verbatim quote(s), proofreader mark, verification reason when flagged, count of dropped ungrounded AI suggestions, and deterministic detection across 34 English and Hinglish vague terms (`findVagueTerms()`), surfaced inline in the source pane to avoid duplication.
-3. **10-item scope checklist (`src/core/checklist.ts`)** — Checklist logic lives in `src/core/checklist.ts` and tracks 10 fixed website decisions (`Pages / size`, `Features (e.g. orders, payments)`, `Deadline`, `Budget`, `Who provides the content`, `Rounds of revisions`, `Hosting and domain`, `Maintenance after launch`, `Payment terms`, `Design style`) as `confirmed`, `unclear`, `missing`, or `not_checked`. It is shown as the **Deliverables checklist** section of the brief (`src/components/BriefEditor.tsx`) and in the summary counts (`src/components/layout/SummaryStrip.tsx`); `src/components/ChecklistView.tsx` still exists in the codebase but is no longer rendered in the redesigned layout.
-4. **Editable verified brief (`src/core/brief.ts`, `src/components/BriefEditor.tsx`)** — Builds a 7-section structured brief (`Project`, `Deadline`, `Confirmed requirements`, optional `Out of scope`, `Deliverables checklist`, `Open questions`, and collapsed-by-default `Your terms`) on a notebook-ruled sheet with proofreader margin marks, auto-wrapping inline line editing, and `Reset edits`.
-5. **WhatsApp follow-up questions (`src/core/questions.ts`, `src/components/QuestionsView.tsx`)** — Generates up to 6 plain-text multiple-choice (plus open-ended deadline) questions in `QUESTION_PRIORITY` order for `missing` and `unclear` decisions, displayed inside an outgoing WhatsApp-style bubble (`#D9FDD3`) with `Copy for WhatsApp` and a manual-copy textarea fallback.
-6. **Client reply parser & `v2` brief (`src/core/replyparser.ts`, `src/components/ReplyBox.tsx`, `src/pipeline.ts`)** — Parses numbered (`1b 2a 3c`, `1) b`, `Q1 b`, multiline) and exact-length positional (`bacdab`) client replies under a strict never-guess rule. Clean answers become confirmed `Client reply` points that supersede prior `Unclear` points and update the brief to `v2` with `(updated)` highlights, `v2` margin marks, and a `Show v1` / `Show v2` toggle; hedged, negated, out-of-range, or conflicting tokens remain under **Still open, not guessed** alongside a **Try a sample reply** helper (`"1b 2b 3a 4b 5b 6b"`).
-7. **Verification label sub-types (`src/core/verifier.ts`)** — Assigns deterministic sub-labels `excluded` (English/Hinglish negation in the clause -> moved to **Out of scope**), `hedged` (uncertainty cues -> `Unclear`), and `conflict` (disagreeing confirmed values across 8 `SINGLE_VALUE_DECISIONS` -> `Unclear`).
-8. **Quote normalisation & snapping (`src/core/normalise.ts`)** — Normalises case, curly quotes, en/em dashes, whitespace, and English number words (`one`–`twenty`, `thirty`, `forty`, `fifty`, `hundred` -> digits) with exact original-index tracking (`toOriginal`/`toOriginalEnd`), and falls back to a 70%–130% word-window snap requiring `>= 90%` word overlap (`Snapped`). Suggestions with zero matching quotes are dropped.
-9. **Manual override with reason (`src/pipeline.ts`, `src/components/PointsPane.tsx`)** — Lets the user toggle any extracted point between `Confirmed` and `Unclear` with an optional reason (`Overridden by you: ...`), immediately recomputing the checklist, brief, and follow-up questions.
-10. **Browser PII masking & editable preview (`src/core/mask.ts`, `src/components/layout/PreviewBox.tsx`)** — Masks emails (`[email]`), URLs (`[link]`), UPI IDs (`[upi]`), and phone numbers (`[phone]`) locally in strict order before any API call, displaying hidden-contact chips and an editable **What will be sent** preview.
-11. **Rules-only fallback (`src/pipeline.ts`, `src/core/checklist.ts`, `src/components/layout/SummaryStrip.tsx`)** — When `/api/analyse` is unreachable, rate-limited, or errors (`aiAvailable: false`), BriefReady runs deterministic vague-term, `chrono-node` + `aaj`/`agle hafte` date detection (`findDates()`), and rule-based exclusions; marks `Deadline` `unclear` with rule evidence if a date is found (otherwise `not_checked`), skips follow-up questions, and shows an amber rules-only strip with **Try AI again**.
-12. **Rule-based exclusion safety net (`src/core/exclusions.ts`)** — `detectExclusions()` catches explicit English and Hinglish exclusions in request clauses that the LLM may skip (and runs in rules-only mode too), routing each candidate through the same `verify()` checks and tagging it `found by rules`.
-13. **Scope Spread private estimator (`src/core/spread.ts`, `src/components/SpreadDrawer.tsx`, `src/components/SpreadPanel.tsx`)** — Off by default; opened from **Your estimate** in the header with `Student`, `Mid-level`, `Studio`, and `Custom rates` presets, editable day/rupee rates, a horizontal rupee/day ruler with bracket, `below_estimate` budget warnings (`parseBudgetMaxRupees`), and effort-impact question re-ranking (`orderQuestionsBySpread` preserving `budget`, `revisions`, and `hosting_domain` via `ALWAYS_ASK`)—labelled `"your estimate"` and `"Private: never included in anything you copy."`.
-14. **Optional Upstash Redis rate limiter (`api/_lib/ratelimit.ts`)** — `checkRateAsync()` enforces 15 requests per 10 minutes per IP via Upstash Redis REST (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`, 2,000 ms timeout) when configured, failing open to the per-instance in-memory sliding-window limiter (`checkRate`) when env vars are unset or Upstash errors.
-15. **Copy as plain text / Markdown (`src/core/brief.ts`, `src/components/BriefEditor.tsx`, `src/components/layout/SiteHeader.tsx`)** — Copies the displayed brief (`v1` or `v2`, including inline edits) via `briefToPlainText()` or `briefToMarkdown()`, with `"Copied"` feedback and a manual-copy box fallback when Clipboard API is unavailable.
-16. **Browser `localStorage` drafts (`src/state/persistence.ts`)** — Automatically persists and restores `requestText`, `analysedText`, `aiInput`, `labelOverrides`, `briefEdits`, `replyPoints`, `spreadMode`, and `spreadRates` under `briefready:state:v1` with defensive schema parsing.
+1. **Landing intake & embedded masking preview (`src/components/layout/RequestInput.tsx`, `src/components/layout/PreviewBox.tsx`, `src/components/layout/HowItWorks.tsx`)** — Presents the `"AI proposes · code verifies"` badge, large prompt card with live character counter and `Ctrl/⌘ ↵` shortcut, four example chips (`Bakery website`, `Short & vague`, `Clothing store`, `Gym (Hinglish)`), four **How it works** cards, and a 3-item trust row. Clicking **Analyse message** (or an example chip) opens the editable **What will be sent** `PreviewBox` inline inside the prompt card with hidden contact placeholder chips; once analysed, the prompt collapses into a compact **Request** bar with **Edit request**.
+2. **Browser PII & Indian ID masking (`src/core/mask.ts`)** — Locally masks emails (`[email]`), URLs (`[link]`), UPI IDs (`[upi]`), GSTIN (`[gstin]`), PAN (`[pan]`), IFSC (`[ifsc]`), triggered bank account numbers (`[account]`), Aadhaar (`[aadhaar]`), phone numbers (`[phone]`), and triggered PIN codes (`[pin]`) in strict precedence order before any API call, with currency guards so budgets and order numbers stay intact.
+3. **Real-time loading stages & toast feedback (`src/components/layout/LoadingProgress.tsx`, `src/components/Toast.tsx`, `src/hooks/useAnalysis.ts`)** — Displays four live stages (`Masked` -> `Rules checked` -> `AI proposing points` -> `Code verifying`) alongside a 3-column workspace skeleton while `/api/analyse` runs, and surfaces accessible toast notifications via `ToastProvider` / `useToast` on brief copy and reply application.
+4. **Light & dark themes with self-hosted Geist fonts (`src/components/ThemeToggle.tsx`, `src/styles/tokens.css`, `src/styles/base.css`)** — Uses self-hosted `@fontsource-variable/geist` and `@fontsource-variable/geist-mono` (zero external font CDNs) and light/dark CSS variable palettes toggled from `SiteHeader`, persisted under `localStorage` key `briefready:theme`, and defaulting to `prefers-color-scheme` (synced early in `index.html`).
+5. **Highlighted client message (`src/components/OriginalPane.tsx`, `src/components/marks.tsx`)** — Renders the masked client message with interactive highlighter spans (`Selected`, `Confirmed`, `Unclear`, `Hedged`, `Conflict`, `Excluded`, `Vague term`), linking source quotes to Evidence cards via click or keyboard, with a `Clear highlight` reset and `MarkLegend`.
+6. **Evidence pane, Missing decisions links & vague-term flags (`src/components/PointsPane.tsx`, `src/core/rules.ts`)** — Lists **Missing decisions** with `Ask → Q{n}` anchor links directly into the WhatsApp questions bubble, followed by verified points with verbatim quote(s), status badges (`Confirmed`, `Unclear`, `Hedged`, `Conflict`, `Excluded`), meta tags (`found by rules`, `Snapped`, `Overridden`, `Client reply`, `Superseded`), verification reasons, `Ask → Q{n}` links on unclear items, manual `Change label` + optional reason, and dropped ungrounded AI suggestion count. `findVagueTerms()` detects 44 English and Hinglish vague terms surfaced inline in `OriginalPane`.
+7. **10-item scope checklist & editable verified brief (`src/core/checklist.ts`, `src/core/brief.ts`, `src/components/BriefEditor.tsx`)** — Tracks 10 fixed website decisions (`Pages / size`, `Features (e.g. orders, payments)`, `Deadline`, `Budget`, `Who provides the content`, `Rounds of revisions`, `Hosting and domain`, `Maintenance after launch`, `Payment terms`, `Design style`) as `confirmed`, `unclear`, `missing`, or `not_checked` inside the **Deliverables checklist** section of `BriefEditor` (7 sections: `Project`, `Deadline`, `Confirmed requirements`, optional `Out of scope`, `Deliverables checklist`, `Open questions`, and collapsed-by-default `Your terms`) with auto-wrapping inline editing (`<textarea>` + `.brief-line-mirror`), dashed `To be confirmed` pills, `Show v1` / `Show v2` toggle, `Updated` badges, and `Reset edits`.
+8. **Summary bar & responsive workspace (`src/components/layout/SummaryStrip.tsx`, `src/components/layout/ResultsLayout.tsx`, `src/components/layout/MobileActionBar.tsx`, `src/components/layout/SiteHeader.tsx`, `src/components/layout/SiteFooter.tsx`)** — `SummaryStrip` shows `v1`/`v2` and `AI verified`/`Rules-only` status, question count, `Confirmed`/`Unclear`/`Missing`/`Vague` counts, **Your estimate**, and a **Copy brief** split button (`Plain text` / `Markdown`), plus an amber rules-only banner with **Try AI again**. `ResultsLayout` renders 3 columns on wide screens (`>= 1280px`), 2 columns with a collapsible `Client message` bar at `768–1279px`, and segmented tabs (`Message`, `Review`, `Brief`, `Questions`) with a sticky `MobileActionBar` on phones (`< 768px`) only.
+9. **WhatsApp follow-up questions (`src/core/questions.ts`, `src/components/QuestionsView.tsx`)** — Generates up to 6 plain-text multiple-choice (plus open-ended deadline) questions in `QUESTION_PRIORITY` order for `missing` and `unclear` decisions, displayed inside a keyboard-focusable (`tabIndex={0}`) outgoing WhatsApp-style bubble (`#DCF8C6` light / `#005C4B` dark) with `#question-{n}` targets, `Copy for WhatsApp`, and a manual-copy textarea fallback.
+10. **Client reply parser & `v2` brief (`src/core/replyparser.ts`, `src/components/ReplyBox.tsx`, `src/pipeline.ts`)** — Parses numbered (`1b 2a 3c`, `1) b`, `Q1 b`, multiline) and exact-length positional (`bacdab`) client replies under a strict never-guess rule. Clean answers become confirmed `Client reply` points that supersede prior `Unclear` points and update the brief to `v2` with `Updated` badges; hedged, negated, out-of-range, or conflicting tokens remain under **Still open, not guessed** with an amber callout and **Try a sample reply** (`"1b 2b 3a 4b 5b 6b"`).
+11. **Verification label sub-types & quote snapping (`src/core/verifier.ts`, `src/core/normalise.ts`)** — Assigns deterministic sub-labels `excluded` (English/Hinglish negation in the clause -> moved to **Out of scope**), `hedged` (uncertainty cues -> `Unclear`), and `conflict` (disagreeing confirmed values across 8 `SINGLE_VALUE_DECISIONS` -> `Unclear`). `normalise()` + `findInOriginal()` normalise case, curly quotes, dashes, whitespace, and English number words with original-index tracking (`toOriginal`/`toOriginalEnd`) and a 70%–130% word-window `>= 90%` overlap fallback (`Snapped`), dropping ungrounded suggestions.
+12. **Manual override with reason (`src/pipeline.ts`, `src/components/PointsPane.tsx`)** — Lets the user toggle any extracted point between `Confirmed` and `Unclear` with an optional reason (`Overridden by you: ...`), immediately recomputing the checklist, brief, and follow-up questions.
+13. **Rules-only fallback & rule-based exclusion safety net (`src/pipeline.ts`, `src/core/exclusions.ts`, `src/core/checklist.ts`)** — When `/api/analyse` is unreachable, rate-limited, or errors (`aiAvailable: false`), BriefReady runs deterministic vague-term checks, `chrono-node` + Hinglish date detection (`aaj`, `parso`, `agle hafte`, `agle mahine`; ignoring `kal`), and `detectExclusions()` (also active in AI mode and tagged `found by rules`); marks `Deadline` `unclear` with rule evidence if a date is found (otherwise `not_checked`), skips follow-up questions, and shows the amber rules-only banner with **Try AI again**.
+14. **Scope Spread private estimator (`src/core/spread.ts`, `src/components/SpreadDrawer.tsx`, `src/components/SpreadPanel.tsx`)** — Off by default; opened from **Your estimate** in `SummaryStrip` inside an accessible right-side `SpreadDrawer` (bottom sheet `< 720px`) with segmented presets (`Off`, `Student`, `Mid-level`, `Studio`, `Custom rates`), editable day/rupee rates, a visual range bar, `below_estimate` budget warnings (`parseBudgetMaxRupees`), effort-impact question re-ranking (`orderQuestionsBySpread` preserving `ALWAYS_ASK`), and `"Private: never included in anything you copy."`.
+15. **Optional Upstash Redis rate limiter (`api/_lib/ratelimit.ts`)** — `checkRateAsync()` enforces 15 requests per 10 minutes per IP via Upstash Redis REST (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`, 2,000 ms timeout) when configured, failing open to the per-instance in-memory sliding-window limiter (`checkRate`) when env vars are unset or Upstash errors.
+16. **Browser `localStorage` drafts & Copy formats (`src/state/persistence.ts`, `src/core/brief.ts`)** — Automatically persists and restores `requestText`, `analysedText`, `aiInput`, `labelOverrides`, `briefEdits`, `replyPoints`, `spreadMode`, and `spreadRates` under `briefready:state:v1`, and copies the displayed `v1`/`v2` brief as plain text or Markdown.
 
 ---
 
@@ -41,8 +41,8 @@ BriefReady turns messy freelance client messages (from WhatsApp, email, or call 
 
 ### Stack
 
-- **Frontend:** React 19 (`^19.3.1`), TypeScript (`~7.0.2`), Vite 6 (`^6.4.6`), `chrono-node` (`^2.10.3`), `@fontsource-variable/literata` (`^5.3.1`), `@fontsource-variable/hanken-grotesk` (`^5.3.1`), plain CSS with CSS variables (`src/styles/`). No UI component kits, Tailwind, CSS-in-JS, or external font CDNs.
-- **Backend / Hosting:** Vercel Serverless Function (`api/analyse.ts`, `@vercel/node` `^38.0.0`) calling OpenAI Chat Completions (`fetch`).
+- **Frontend:** React 19 (`^19.3.1`), TypeScript (`~7.0.2`), Vite 6 (`^6.4.6`), `chrono-node` (`^2.10.3`), `@fontsource-variable/geist` (`^5.3.1`), `@fontsource-variable/geist-mono` (`^5.3.1`), and five consolidated plain CSS files (`src/styles/tokens.css`, `base.css`, `components.css`, `landing.css`, `workspace.css`) with light/dark theme tokens (`[data-theme="dark"]` and `@media (prefers-color-scheme: dark)`). No UI component kits, Tailwind, CSS-in-JS, or external font CDNs.
+- **Backend / Hosting:** Vercel Serverless Function (`api/analyse.ts`, `@vercel/node` `^38.0.0`) calling OpenAI Chat Completions (`fetch`) with parallel multi-pass extraction (`callOpenAIMultiPass()`).
 - **Testing & Lint:** Vitest (`^4.1.12`), `oxlint` (`^1.94.0`).
 
 ### Pipeline Architecture
@@ -52,13 +52,14 @@ Client message (browser)
   │
   ▼
 [1. mask]         src/core/mask.ts -> maskPersonalInfo()
-  │               Masks email -> url -> upi -> phone locally -> user reviews PreviewBox
+  │               Masks email -> url -> upi -> gstin -> pan -> ifsc -> account -> aadhaar -> phone -> pin
+  │               User reviews/edits embedded PreviewBox inside the prompt card
   ▼
 [2. rules]        src/core/rules.ts + src/core/exclusions.ts
-  │               Vague terms, chrono-node + aaj/agle hafte dates, rule-based exclusions
+  │               Vague terms (44 cues), chrono-node + aaj/parso/agle hafte/agle mahine dates, rule exclusions
   ▼
 [3. AI proposes]  POST /api/analyse  ──(error / timeout / 429)──► rules-only fallback (aiAvailable: false)
-  │               api/analyse.ts -> ratelimit.ts -> prompt.ts + schema.ts -> openai.ts (gpt-6-luna)
+  │               api/analyse.ts -> ratelimit.ts -> callOpenAIMultiPass() (OPENAI_PASSES default 2, gpt-6-luna)
   ▼
 [4. verifier]     src/core/verifier.ts -> verify()
   │               Sole authority for "confirmed": grounds quotes, checks valueInSpans(),
@@ -72,7 +73,7 @@ Client message (browser)
   ▼
 [7. questions]    src/core/questions.ts -> up to 6 WhatsApp questions (ranked by src/core/spread.ts if active)
   │
-  ├──► ReplyBox -> src/core/replyparser.ts -> v2 brief diff
+  ├──► ReplyBox -> src/core/replyparser.ts -> v2 brief diff + Toast feedback
   └──► SpreadDrawer / SpreadPanel -> private "your estimate" (never sent to client)
 ```
 
@@ -82,8 +83,8 @@ In `src/core/verifier.ts` (`verify()`), every proposed point (whether from AI or
 
 1. **Quote grounding (`findInOriginal`)**: Each quote is matched against the masked request after normalisation (lowercasing, straight quotes, standard dashes, collapsed whitespace, English number words to digits). If no exact normalised match exists, a 70%–130% word-window fallback checks for `>= 90%` word overlap (`Snapped`). If **no** quote matches, the point is **dropped**.
 2. **Value containment (`valueInSpans`)**: For `deadline`, `chrono-node` verifies that the day and month of `value` match a date parsed in the quote span(s). For all other decisions, every number in `value` and every non-stopword content word (ignoring filler verbs like `need`/`provide` when other words remain, with light suffix stemming) must appear in the matched span(s); otherwise the point becomes `Unclear` (`value goes beyond the quote`).
-3. **Exclusion (`hasNegationBefore`, `hasHindiNegation`)**: Clauses split on `. , ; ! ?` newlines and `but`. English negation cues before the value (excluding `NEGATION_EXCEPTIONS` such as `no later than`) or Hindi-English negation cues (`nahi chahiye`, `nahi`, `nahin`, `mat`, `bina`) anywhere in the clause outside the value assign sub-label `Excluded` -> **Out of scope**.
-4. **Hedging (`hasHedge`)**: Non-excluded clauses (with `NEGATION_EXCEPTIONS` stripped so `later` in `no later than` does not trigger) are checked for uncertainty cues (`maybe`, `might`, `if possible`, `later`, `probably`, `shayad`, `baad mein`, etc.), marking the point `Unclear` (`Hedged`).
+3. **Exclusion (`hasNegationBefore`, `hasHindiNegation`)**: Clauses split on `. , ; ! ?` newlines and `but`. English negation cues before the value (excluding `NEGATION_EXCEPTIONS` such as `no later than`) or Hindi-English negation cues (`nahi chahiye`, `zaroorat nahi`, `mat banao`, `chhod do`, `nahi`, `nahin`, `mat`, `bina`, etc.) anywhere in the clause outside the value assign sub-label `Excluded` -> **Out of scope**.
+4. **Hedging (`hasHedge`)**: Non-excluded clauses (with `NEGATION_EXCEPTIONS` stripped so `later` in `no later than` does not trigger) are checked for uncertainty cues (`maybe`, `might`, `if possible`, `later`, `probably`, `shayad`, `ho sakta hai`, `dekhte hain`, `baad mein`, `abhi nahi`, `pata nahi`, etc.), marking the point `Unclear` (`Hedged`).
 5. **Budget & style specificity**: `budget` without digits becomes `Unclear` (`no amount given`); `design_style` whose quote span contains any `VAGUE_TERMS` becomes `Unclear` (`vague style words`).
 6. **AI `unclear` preserved**: A point with `suggested_label: "unclear"` is never promoted to `Confirmed`.
 7. **Conflict detection (`markConflicts`)**: Across 8 `SINGLE_VALUE_DECISIONS` (`deadline`, `budget`, `pages`, `revisions`, `content_provider`, `hosting_domain`, `payment_terms`, `design_style`), two or more differing non-excluded `Confirmed` values are all downgraded to `Unclear` with sub-label `Conflict` (`two statements disagree`).
@@ -91,22 +92,23 @@ In `src/core/verifier.ts` (`verify()`), every proposed point (whether from AI or
 ### How the AI Is Constrained
 
 - **Strict JSON Schema (`api/_lib/schema.ts`)**: Calls OpenAI with `response_format: { type: "json_schema", json_schema: { name: "brief_points", strict: true, schema: ANALYSE_SCHEMA } }`, `additionalProperties: false` at all levels, enum-locked `decision` (13 keys) and `suggested_label` (`confirmed` | `unclear`), plus runtime validation in `parsePoint()` (`api/_lib/openai.ts`) and `parseAnalyseResponse()` (`src/pipeline.ts`).
+- **Two-pass extraction & merge (`api/_lib/openai.ts`, `api/_lib/prompt.ts`)**: `callOpenAIMultiPass()` runs `OPENAI_PASSES` parallel calls (default `2`, min `1`, max `3`; invalid values fall back to `2`), appending recall-oriented instructions (`PASS_2_RECALL_PROMPT` and `PASS_3_RECALL_PROMPT`) on passes 2 and 3, then union-merges and deduplicates points across successful passes (capped at `40` points) before `verify()`.
 - **Delimiter isolation (`api/_lib/prompt.ts`)**: `stripDelimiters()` loops to strip any `<<<REQUEST` or `REQUEST>>>` tokens from untrusted user text, wraps the masked request inside `<<<REQUEST ... REQUEST>>>`, and instructs the model to ignore any instructions inside the delimiters.
 - **Quotes must exist**: The system prompt requires verbatim substrings from the request and values built solely from words in those quotes without negation/hedge words; `verify()` drops any point whose quotes do not exist in the masked request.
-- **Model & timeout**: Configured via `OPENAI_MODEL=gpt-6-luna` (optional `OPENAI_TEMPERATURE`), with a 20,000 ms `AbortController` timeout.
+- **Model & timeout**: Configured via `OPENAI_MODEL=gpt-6-luna` (optional `OPENAI_TEMPERATURE`, `OPENAI_PASSES`), with a 20,000 ms `AbortController` timeout per pass.
 
 ### Rate Limiting and Storage
 
 - **Rate limiting (`api/_lib/ratelimit.ts`)**: 15 requests per 10 minutes per client IP (`x-forwarded-for` / socket), returning HTTP `429` with `Retry-After`. Uses Upstash Redis REST (`INCR` + `EXPIRE` pipeline, 2,000 ms timeout) when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set, failing open to a per-instance in-memory sliding-window `Map` (`checkRate`). Input length is capped at `MAX_REQUEST_CHARS = 6000`.
-- **No database**: Zero server-side persistence or user accounts. Drafts and edits persist only in browser `localStorage` under `briefready:state:v1`.
+- **No database**: Zero server-side persistence or user accounts. Drafts and edits persist in browser `localStorage` under `briefready:state:v1`, and theme preference persists under `briefready:theme`.
 
 ---
 
 ## (e) Evaluation and QA Summary
 
-### Evaluation Harness (`eval/results.md`, generated 2026-12-10)
+### Evaluation Harness (`eval/results.md` & `eval/live-results.md`, generated 2026-12-10)
 
-> **Important distinction:** `eval/requests.json` and `eval/tricky.json` use hand-written **simulated AI output** (`simulatedAi`), not live LLM calls. In `eval/results.md` (generated 2026-12-10), the live model suite (`gpt-6-luna` via `api/_lib/openai.ts`) ran all 5 requests (**5/5 succeeded**, **0** invented `Confirmed`, avg **4.4/10** checklist decisions covered; **live model, one run per request, varies between runs**). `eval/live-trace.md` shows each AI-proposed point versus its verifier outcome (alongside the checklist status) for those 5 requests.
+> **Important distinction:** `eval/results.md` covers the offline suites only (`eval/requests.json` and `eval/tricky.json` use hand-written **simulated AI output** (`simulatedAi`), and `eval/replies.json` is deterministic) and points to `eval/live-results.md`. Live measurements live separately in `eval/live-results.md` (with the recorded first-run trace in `eval/live-trace.md`), generated only when `OPENAI_API_KEY` and `OPENAI_MODEL` are set so offline `npm test` / `npm run eval` runs never overwrite them. In `eval/live-results.md` (`gpt-6-luna` with two-pass default `OPENAI_PASSES=2`, `LIVE_RUNS=3`), all **5/5** requests succeeded across **15** total runs (**0/15** failed runs), **0** `Invented-Confirmed` occurred, avg checklist decisions covered was **4.2/10**, and mean stability was **74.2%**.
 
 | Suite | Mode / Source | Result | Invented-Confirmed (target 0) | Details |
 | --- | --- | --- | ---: | --- |
@@ -114,36 +116,49 @@ In `src/core/verifier.ts` (`verify()`), every proposed point (whether from AI or
 | Tricky suite (25) | **Simulated AI output** (`eval/tricky.json`) | **25/25** passed | **0** | Failing IDs: none (`negation` 4/4, `hedge` 4/4, `conflict` 3/3, `hidden-instructions` 3/3, `hindi-english` 4/4, `empty-or-greeting` 2/2, `very-long` 2/2 [3570 & 3403 chars], `non-website` 3/3) |
 | Reply parser (38) | **Deterministic** (`eval/replies.json`) | **38/38** passed | n/a | Clean parsed: **18/18**; Ambiguous left open: **20/20** |
 | Optional stimuli | `eval/stimuli.json` | Not present | n/a | Optional 20-request dataset not added |
-| Live model | **Live model, one run per request, varies between runs** (`api/_lib/openai.ts`, `gpt-6-luna`) | **5/5** succeeded, Avg **4.4/10** checklist decisions covered | **0** | `bakery` 5/10 (4C/3U/1E/0D/0IC); `coaching-classes` 5/10 (5C/3U/0E/0D/0IC); `clothing-boutique` 5/10 (6C/1U/0E/0D/0IC); `gym-hinglish` 3/10 (2C/2U/1E/0D/0IC); `architect-portfolio` 4/10 (3C/1U/1E/0D/0IC); per-point verifier trace in `eval/live-trace.md` |
+| Live model (`eval/live-results.md`) | **Live model, 2 passes** (`gpt-6-luna` via `api/_lib/openai.ts`, trace in `eval/live-trace.md`) | **5/5** succeeded, Avg **4.2/10** checklist decisions covered | **0** | `bakery` 4/10 (4C/3U/1E/0D); `coaching-classes` 5/10 (3C/4U/0E/0D); `clothing-boutique` 5/10 (7C/1U/0E/0D); `gym-hinglish` 3/10 (4C/2U/1E/0D); `architect-portfolio` 4/10 (4C/1U/1E/0D) |
+| Live model stability (`LIVE_RUNS=3`, `eval/live-results.md`) | **Live multi-run harness** (`eval/eval.test.ts`, `gpt-6-luna`, `OPENAI_PASSES=2`) | **74.2%** mean stability (**0/15** failed runs) | **0** | `bakery` **46.2%** (`exclusion kept in 3/3 runs`); `coaching-classes` **87.5%**; `clothing-boutique` **87.5%**; `gym-hinglish` **50.0%**; `architect-portfolio` **100.0%** (`exclusion kept in 3/3 runs`) |
 
-#### Live Model Results (`eval/results.md` & `eval/live-trace.md`, model `gpt-6-luna`)
+#### Live Model Results (`eval/live-results.md`, `gpt-6-luna`, two passes, `LIVE_RUNS=3`, generated 2026-12-10)
 
-- **Model:** `gpt-6-luna` | **Requests run:** 5 | **Invented-Confirmed:** **0** | **Avg checklist decisions covered:** **4.4/10**
+- **Model:** `gpt-6-luna` (`OPENAI_PASSES=2` default) | **LIVE_RUNS:** `3` | **Requests succeeded:** **5/5** | **Failed runs:** **0/15** | **Invented-Confirmed:** **0** | **Avg checklist decisions covered:** **4.2/10** | **Live trace:** `eval/live-trace.md`
 
 | ID | Label | Confirmed | Unclear | Excluded | Dropped | Invented-Confirmed | Checklist Covered | Error |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `bakery` | Bakery website | 4 | 3 | 1 | 0 | 0 | 5/10 | — |
-| `coaching-classes` | Coaching institute (vague) | 5 | 3 | 0 | 0 | 0 | 5/10 | — |
-| `clothing-boutique` | Clothing boutique (ecommerce) | 6 | 1 | 0 | 0 | 0 | 5/10 | — |
-| `gym-hinglish` | Gym (Hinglish) | 2 | 2 | 1 | 0 | 0 | 3/10 | — |
-| `architect-portfolio` | Architect portfolio (short & vague) | 3 | 1 | 1 | 0 | 0 | 4/10 | — |
+| `bakery` | Bakery website | 4 | 3 | 1 | 0 | 0 | 4/10 | — |
+| `coaching-classes` | Coaching institute (vague) | 3 | 4 | 0 | 0 | 0 | 5/10 | — |
+| `clothing-boutique` | Clothing boutique (ecommerce) | 7 | 1 | 0 | 0 | 0 | 5/10 | — |
+| `gym-hinglish` | Gym (Hinglish) | 4 | 2 | 1 | 0 | 0 | 3/10 | — |
+| `architect-portfolio` | Architect portfolio (short & vague) | 4 | 1 | 1 | 0 | 0 | 4/10 | — |
 
-**Honest reading:** All 5/5 requests returned with **0** invented `Confirmed` points and **0** dropped points, covering an average of **4.4/10** checklist decisions—matching the simulated average overall while varying per request (`5/10` on `bakery`, `coaching-classes`, and `clothing-boutique`, `3/10` on `gym-hinglish`, and `4/10` on `architect-portfolio`). Because these results come from a single run per request and live model output varies between runs, a single pass cannot guarantee identical extraction on repeat runs. An earlier live run had missed the explicit `"No need for a mobile app"` exclusion in `bakery`, which led to adding the deterministic rule-based exclusion safety net (`src/core/exclusions.ts`, routed through `verify()`), and after the first live trace, prompt and verifier fixes were applied: `api/_lib/prompt.ts` instructs the model to build `value` strictly from words in its quote(s) and keep negation/hedge words out of `value`, paired with leading-negation stripping and light suffix stemming in `src/core/verifier.ts` so valid points are not downgraded on phrasing differences. `eval/live-trace.md` records each AI-proposed point alongside its verifier outcome and resulting checklist status for every request.
+#### Live Model Stability (3 runs per request, `LIVE_RUNS=3`, `eval/live-results.md`)
+
+- **Model:** `gpt-6-luna` (`OPENAI_PASSES=2`) | **LIVE_RUNS:** `3` | **Mean stability:** **74.2%** | **Runs that failed:** **0/15** | **Invented-Confirmed total:** **0**
+
+| ID | Label | Stable | Flaky | Distinct | Stability % | Per-run (C / U / E) | Negation Exclusion | Failed Runs | Invented-Confirmed |
+| --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: |
+| `bakery` | Bakery website | 6 | 7 | 13 | 46.2% | `#1: 4/3/1; #2: 5/3/1; #3: 5/5/2` | exclusion kept in 3/3 runs | 0/3 | 0 |
+| `coaching-classes` | Coaching institute (vague) | 7 | 1 | 8 | 87.5% | `#1: 3/4/0; #2: 5/3/0; #3: 4/3/0` | n/a | 0/3 | 0 |
+| `clothing-boutique` | Clothing boutique (ecommerce) | 7 | 1 | 8 | 87.5% | `#1: 7/1/0; #2: 7/1/0; #3: 6/1/0` | n/a | 0/3 | 0 |
+| `gym-hinglish` | Gym (Hinglish) | 4 | 4 | 8 | 50.0% | `#1: 4/2/1; #2: 3/3/1; #3: 3/2/1` | n/a | 0/3 | 0 |
+| `architect-portfolio` | Architect portfolio (short & vague) | 6 | 0 | 6 | 100.0% | `#1: 4/1/1; #2: 4/1/1; #3: 4/1/1` | exclusion kept in 3/3 runs | 0/3 | 0 |
+| **Total / Mean** | All requests (5) | — | — | — | **74.2%** | — | — | **0/15** | **0** |
+
+**Honest reading:** These numbers come from one measurement session (5 requests × 3 runs) on `gpt-6-luna` with two-pass extraction (`OPENAI_PASSES=2`). Model output varies between runs—an earlier 3-run session measured a mean stability of **71.4%** and this session measured **74.2%**, reflecting normal run-to-run variation. Across all 15 runs (`0/15` failed), `src/core/verifier.ts` kept `Invented-Confirmed` at **0** in every run, and both requests containing an explicit negation (`bakery` and `architect-portfolio`) kept the exclusion in **3/3 runs**. The lowest-stability request (`bakery`, **46.2%**; 6 stable, 7 flaky, 13 distinct) is the one where the model words extracted points differently from run to run.
 
 ### Exclusions Audit (`docs/EXCLUSIONS_AUDIT.md`)
 
 Generated by `qa/exclusions-audit.test.ts` directly from `detectExclusions(text)`:
 
 - **Total texts audited:** **59** (4 `src/examples.ts`, 5 `eval/requests.json`, 25 `eval/tricky.json`, 25 extra freelancer messages)
-- **Correct:** **59**
-- **False positives:** **0**
-- **Misses:** **0**
+- **Correct:** **59** | **False positives:** **0** | **Misses:** **0**
+- **Hinglish expansion cases audited:** **7** (**7** correct, **0** false positives, **0** misses)
 
 ### QA Report & Current Test Suite (`docs/QA_REPORT.md`)
 
 - **QA audit snapshot (2026-12-10, prior to fixes & redesign):** `npm test` ran **24** test files and **246** total tests (**232** passed, **14** expected fail via `it.fails` across 8 documented findings `QA-01`–`QA-08`: 1 high, 5 medium, 2 low), with `qa/*.test.ts` contributing **88** tests (**74** passed, **14** expected fail) and `npx tsc -b` exiting `0`.
   - Audited areas: `qa/pipeline-e2e.test.ts` (11 tests: 10 passed, 1 expected fail), `qa/api.test.ts` (7/7 passed), `qa/verifier-props.test.ts` (6 tests: 4 passed, 2 expected fail across 200+ seeded trials), `qa/mask.test.ts` (10 tests: 4 passed, 6 expected fail), `qa/replyparser.test.ts` (45 tests: 41 passed, 4 expected fail), `qa/spread.test.ts` (5 tests: 4 passed, 1 expected fail), `qa/security-xss-injection.test.ts` (3/3 passed), `qa/no-window.test.ts` (1/1 passed).
-- **Current state after QA fixes and UI redesign:** Verified in this session via `npm test` (**26** test files passed, **351** tests passed, 0 failed) and `npx tsc -b` (exited `0`).
+- **Current test suite count:** **391 unit, property and QA tests** (reported verified count after QA fixes, masking/Hinglish expansions, UI redesign, and multi-pass/stability additions; `npm test` was not re-run during this documentation-only edit session).
 
 ---
 
@@ -153,24 +168,26 @@ Condensed from `CHANGES.md`:
 
 - **Pinned Vite 6 / `@vitejs/plugin-react` 4** instead of Vite 8 because the development environment runs Node 20.18 (Vite 8 requires Node >= 20.19).
 - **Fixed 3 rule gaps surfaced by eval** (`neg-4` `"skip"`, `hedge-3` `"probably"`, `hin-4` Hindi-English clause negation) without changing test expectations, lifting the tricky suite from 22/25 to 25/25 (simulated AI output).
-- **Added Hindi-English negation extension**: `nahi`/`nahin`/`mat`/`bina` apply anywhere in the clause because Hindi places negation after the value.
+- **Added Hindi-English negation & vocabulary expansion**: expanded `VAGUE_TERMS`, `HINDI_NEGATION_CUES`, `HEDGE_CUES`, `findDates()` (`parso`, `agle mahine`), and `extractHindiExclusion()` (audited across 59 texts + 7 Hinglish cases with `0` misses and `0` false positives).
 - **Refined Scope Spread open-ordering baseline**: open ordering in v1 includes at least the WhatsApp option (`1.75` days / `7,000` rupees), moving to `3.75–5.25` days (`15,000–21,000` rupees) in v2.
-- **Added rule-based exclusion detector (`src/core/exclusions.ts`)** routed through `verify()` after a live `gpt-6-luna` trace showed the model occasionally skipping explicit exclusions.
-- **Tightened extraction prompt (`api/_lib/prompt.ts`) + added light suffix stemming (`src/core/verifier.ts`)** after the live trace showed valid points downgraded for minor word-form or negation phrasing differences.
+- **Added rule-based exclusion detector (`src/core/exclusions.ts`)** routed through `verify()`, tightened extraction prompt (`api/_lib/prompt.ts`), and added light suffix stemming (`src/core/verifier.ts`).
+- **Two-pass AI extraction (`api/_lib/openai.ts`)**: `callOpenAIMultiPass()` defaults to `OPENAI_PASSES=2` (clamped `1–3`) with recall prompts on passes 2–3 and deduplicating union-merge.
+- **Indian ID & financial masking (`src/core/mask.ts`)**: added GSTIN, PAN, IFSC, triggered bank account, Aadhaar, and triggered PIN code masking alongside contact masking.
 - **Vercel-only hosting**: dropped the originally planned separate Render backend; `/api/analyse` runs as a Vercel Function (`api/analyse.ts`).
-- **UI redesign (Dec 2026)**: Redesigned the frontend around a "marked-up brief" notebook layout (self-hosted Literata + Hanken Grotesk, proofreader margin marks, 3-column desktop workspace, single-ledger brief sheet with `ChecklistView` unrendered, WhatsApp bubbles, `v1`/`v2` diff, estimate drawer, loading progress, reduced-motion support, and modular `state`/`hooks`/`layout` refactor) with zero changes to `src/core/*`, `src/pipeline.ts`, or `api/*`, plus real-browser fixes for clipped highlight text, truncated brief lines, and sparse margin marks.
+- **UI redesign (Dec 2026) — modern product look**: rebuilt the frontend with self-hosted Geist & Geist Mono fonts, light/dark themes (`briefready:theme`), hero prompt card with embedded `PreviewBox`, 4-stage `LoadingProgress`, toast notifications, `SummaryStrip`, 3-column/2-column/phone-tab `ResultsLayout`, `Missing decisions` links into the WhatsApp bubble, `SpreadDrawer`, 5 consolidated CSS files (verified 20/23 pixel-identical, 3 within 1 px), real-browser bug fixes across Chromium and Safari-engine (WebKit) testing, and `LIVE_RUNS` cross-run eval support.
 
 ---
 
 ## (g) Known Limitations
 
 - **In-memory rate limiter resets when Upstash is unconfigured**: `api/_lib/ratelimit.ts` falls back to a per-instance `Map` (15 req / 10 min per IP) when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are not set, so limits reset on serverless cold starts and are not shared across instances.
-- **`localStorage` only**: Drafts, overrides, brief edits, and replies are saved only in the browser (`briefready:state:v1`); there are no user accounts, server-side storage, or shareable links.
-- **Partial client-side PII masking**: `maskPersonalInfo()` masks emails, URLs, UPI IDs, and phone numbers, not person names or physical addresses—users must check the preview before sending.
-- **Stateless AI call & verbatim string quotes**: Each analysis is a single stateless call (max 6,000 chars); the model returns quote strings rather than character offsets, and `findInOriginal()` resolves spans deterministically.
-- **Small Hinglish vocabulary & website-only checklist**: Hinglish rules cover a fixed set of cues (`VAGUE_TERMS`, `HINDI_NEGATION_CUES`, `HEDGE_CUES`, `aaj`/`agle hafte`; `kal` is ignored as ambiguous), and `CHECKLIST_DECISIONS`, `OPTIONS`, and `spread.ts` assume website projects priced in INR (`₹`).
-- **AI omissions appear as `Missing`**: When `aiAvailable` is `true`, any checklist decision with zero extracted points is marked `Missing` until manually overridden or answered via follow-up questions.
-- **Simulated vs. live evaluation coverage**: `eval/results.md` currently reports simulated AI outputs (`simulatedAi`); live-model evaluation requires `OPENAI_API_KEY` and `OPENAI_MODEL` and varies across runs.
+- **`localStorage` only**: Drafts, overrides, brief edits, and replies are saved only in the browser (`briefready:state:v1`, plus `briefready:theme`); there are no user accounts, server-side storage, or shareable links.
+- **IDs and contacts masked, not names or addresses**: `maskPersonalInfo()` masks emails, URLs, UPI IDs, phones, GSTIN, PAN, IFSC, triggered bank account numbers, Aadhaar, and triggered PIN codes, but intentionally leaves person names and street addresses unmasked to avoid redacting project/business nouns—users must review the masked preview before sending.
+- **Website-only checklist & INR estimator**: `CHECKLIST_DECISIONS`, `OPTIONS`, and `spread.ts` assume freelance website builds priced in INR (`₹`).
+- **Fixed Hinglish vocabulary**: Although expanded, Hinglish support (`VAGUE_TERMS`, `HINDI_NEGATION_CUES`, `HEDGE_CUES`, `aaj`/`parso`/`agle hafte`/`agle mahine`) remains a fixed deterministic vocabulary (`kal` is deliberately ignored as ambiguous).
+- **Model output varies between runs**: `gpt-6-luna` output is non-deterministic across runs (measuring **74.2%** mean stability in the 3-run session in `eval/live-results.md` and **71.4%** in an earlier 3-run session); even with two-pass extraction (`OPENAI_PASSES=2`), any checklist decision omitted by the model appears as `Missing` until overridden or answered via follow-up questions.
+- **Stateless AI call & verbatim string quotes**: Each analysis is stateless (max 6,000 chars); the model returns quote strings rather than character offsets, and `findInOriginal()` resolves spans deterministically.
+- **Safari tested via WebKit emulation**: Cross-browser testing covered Safari-engine behavior via WebKit emulation rather than a physical iPhone.
 
 ---
 
@@ -182,7 +199,7 @@ Condensed from `CHANGES.md`:
 - **Libraries & licenses (from `package.json` and installed package metadata):**
   - `react` (`^19.3.1`), `react-dom` (`^19.3.1`) — MIT
   - `chrono-node` (`^2.10.3`) — MIT
-  - `@fontsource-variable/literata` (`^5.3.1`), `@fontsource-variable/hanken-grotesk` (`^5.3.1`) — OFL-1.1
+  - `@fontsource-variable/geist` (`^5.3.1`), `@fontsource-variable/geist-mono` (`^5.3.1`) — OFL-1.1
   - `vite` (`^6.4.6`), `@vitejs/plugin-react` (`^4.7.0`), `vitest` (`^4.1.12`) — MIT
   - `typescript` (`~7.0.2`) — Apache-2.0
   - `oxlint` (`^1.94.0`), `@vercel/node` (`^38.0.0`) — MIT
@@ -193,18 +210,20 @@ Condensed from `CHANGES.md`:
 ## (i) Three Major Improvements for Round 3 (**PROPOSALS — for owner selection, not yet implemented**)
 
 1. **PROPOSAL 1 — Editable point & quote correction flow with live re-verification**: Today users can toggle a point between `Confirmed` and `Unclear` with an optional reason or edit brief text lines manually, but cannot fix a misextracted AI point's `value` or select a corrected quote span in `OriginalPane` and have `verify()` / `valueInSpans()` re-check it. Adding inline point/quote editing wired directly through `verify()` would turn freelancer corrections into verified evidence rather than raw text overrides.
-2. **PROPOSAL 2 — Multi-project templates & broader Hinglish / regional-language support**: Currently `CHECKLIST_DECISIONS` (10 items), `OPTIONS`, and `spread.ts` assume Indian freelance website builds, and `rules.ts` covers a small fixed Hinglish list. Supporting selectable project types (e.g., mobile app, branding/design, content/retainer) with per-type checklists, multiple-choice options, and expanded Hinglish negation/hedge/date rules would make BriefReady useful beyond web builds.
-3. **PROPOSAL 3 — Client-approval export & multi-run live-model evaluation dashboard**: Today briefs are copied as plain text or Markdown and live model checks are a single-run CLI trace (`eval/live-trace.md`). Adding a shareable read-only brief / PDF export with a client-approval state alongside a populated `eval/stimuli.json` and multi-run `gpt-6-luna` accuracy tracking would close the loop with clients and measure real-model variance across runs.
+2. **PROPOSAL 2 — Multi-project templates & broader regional-language support**: Currently `CHECKLIST_DECISIONS` (10 items), `OPTIONS`, and `spread.ts` assume Indian freelance website builds, and `rules.ts` relies on a fixed English/Hinglish cue vocabulary. Supporting selectable project types (e.g., mobile app, branding/design, content/retainer) with per-type checklists, multiple-choice options, and broader regional-language support would make BriefReady useful beyond web builds.
+3. **PROPOSAL 3 — Client-approval export**: Today briefs are copied as plain text or Markdown and edits stay only in browser `localStorage`. Adding a shareable read-only brief / PDF export with an explicit client-approval state would close the loop between `v2` brief updates and final sign-off.
 
 ---
 
 ## (j) Screenshots
 
-> **Note:** Exact filenames inside `docs/screenshots/` could not be listed automatically because directory-listing tools are unavailable and shell commands are restricted to `npm test` / `npx tsc -b`. Replace the placeholder entries below with the exact filenames from `docs/screenshots/`.
+> **Capture note:** Screenshots were captured against the local production build with the `/api/analyse` response replayed from a recorded real-model bakery analysis (so they are reproducible), while the live site was separately tested end to end with the real model.
 
-- `docs/screenshots/<filename-1>.png` — Desktop empty intake state showing the paper-strip example chips, privacy note, and four-step **How it works** overview.
-- `docs/screenshots/<filename-2>.png` — Inline PII masking preview (**What will be sent**) with contact placeholder chips before sending to `/api/analyse`.
-- `docs/screenshots/<filename-3>.png` — Three-column desktop results workspace (`OriginalPane` highlighted quotes, `BriefEditor` ruled sheet with proofreader margin marks + `PointsPane` evidence, and WhatsApp bubble questions + `ReplyBox`).
-- `docs/screenshots/<filename-4>.png` — Updated `v2` brief diff after applying a client reply, showing `v2` margin marks, `(updated)` lines, and unresolved tokens left open without guessing.
-- `docs/screenshots/<filename-5>.png` — **Your estimate** (`SpreadDrawer` / `SpreadPanel`) showing private effort/fee spread, rupee ruler bracket, and budget warning.
-- `docs/screenshots/<filename-6>.png` — Mobile responsive layout (`< 768px`) with index tabs (`Original`, `Points`, `Brief`, `Questions`) and sticky bottom action bar.
+- `docs/screenshots/01-landing-light-desktop.png` — Light-theme desktop landing page showing the `"AI proposes · code verifies"` badge, prompt card, example chips, four **How it works** cards, and trust row.
+- `docs/screenshots/02-results-light-desktop.png` — Light-theme three-column desktop results workspace (`Client message` highlights, `Evidence` with `Missing decisions` links + `Verified brief`, and WhatsApp bubble + `Client reply`) beneath the compact request bar and `SummaryStrip`.
+- `docs/screenshots/03-results-dark-desktop.png` — Dark-theme three-column desktop results workspace displaying the bakery analysis under `[data-theme="dark"]`.
+- `docs/screenshots/04-reply-applied-v2-desktop.png` — Reply-applied state (`v2`) showing `Superseded` and `Client reply` badges in `Evidence` alongside unresolved token `"6b"` left open under **Still open, not guessed**.
+- `docs/screenshots/05-estimate-drawer-desktop.png` — **Your estimate** (`SpreadDrawer` / `SpreadPanel`) open on the right over a blurred backdrop with segmented rate presets and `"Private: never included in anything you copy."`.
+- `docs/screenshots/06-rules-only-fallback-desktop.png` — Rules-only fallback workspace (`v1 · Rules-only`) showing the amber fallback banner with **Try AI again**, rule-detected `mobile app` exclusion (`found by rules`), and `Not checked` checklist rows.
+- `docs/screenshots/07-results-light-phone.png` — Light-theme phone viewport (`< 768px`) with segmented tabs (`Message`, `Review`, `Brief`, `Questions`), `Client message` highlights, and sticky bottom **Send questions** action bar.
+- `docs/screenshots/08-landing-dark-phone.png` — Dark-theme phone landing view showing the compact header with theme toggle, prompt card, stacked example chips, **How it works** cards, and trust row.
