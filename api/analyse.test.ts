@@ -199,4 +199,86 @@ describe("POST /api/analyse", () => {
     await handler(failOpenReq, failOpenMock.res);
     expect(failOpenMock.getStatus()).toBe(200);
   });
+
+  it("calls multi-pass extraction, merges points, and counts one rate-limit request per call", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-test-multipass-handler");
+    vi.stubEnv("OPENAI_MODEL", "gpt-4o-mini");
+    vi.stubEnv("OPENAI_PASSES", "2");
+
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(() => {
+      const callIndex = fetchMock.mock.calls.length;
+      const points =
+        callIndex % 2 === 1
+          ? [
+              {
+                decision: "budget",
+                value: "$2000",
+                suggested_label: "confirmed",
+                quotes: ["budget is $2000"],
+                note: "",
+              },
+            ]
+          : [
+              {
+                decision: "platform",
+                value: "mobile app",
+                suggested_label: "confirmed",
+                quotes: ["No need for a mobile app."],
+                note: "",
+              },
+            ];
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: JSON.stringify({ points }) } }],
+          }),
+          { status: 200 },
+        ),
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const ip = "192.0.2.150";
+    for (let i = 0; i < 15; i += 1) {
+      const req = createMockReq({
+        body: { request: "Our budget is $2000. No need for a mobile app." },
+        headers: { "x-forwarded-for": ip },
+      });
+      const mock = createMockRes();
+      await handler(req, mock.res);
+      expect(mock.getStatus()).toBe(200);
+      if (i === 0) {
+        expect(mock.getJson()).toEqual({
+          ok: true,
+          points: [
+            {
+              decision: "budget",
+              value: "$2000",
+              suggested_label: "confirmed",
+              quotes: ["budget is $2000"],
+              note: "",
+            },
+            {
+              decision: "platform",
+              value: "mobile app",
+              suggested_label: "confirmed",
+              quotes: ["No need for a mobile app."],
+              note: "",
+            },
+          ],
+        });
+      }
+    }
+
+    // 15 handler calls * 2 passes each = 30 upstream fetches, yet 15th succeeded and 16th is rate-limited.
+    expect(fetchMock).toHaveBeenCalledTimes(30);
+
+    const blockedReq = createMockReq({
+      body: { request: "16th call" },
+      headers: { "x-forwarded-for": ip },
+    });
+    const blockedMock = createMockRes();
+    await handler(blockedReq, blockedMock.res);
+    expect(blockedMock.getStatus()).toBe(429);
+  });
 });

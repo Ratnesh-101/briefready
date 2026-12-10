@@ -160,6 +160,32 @@ const EXCLUSION_CASES: ExclusionCase[] = [
     request: "Skip it. Don't add a. Without any. Drop this.",
     expected: [],
   },
+  {
+    name: "Hinglish 'X nahi chahiye', 'X mat banao', and 'X ki zaroorat nahi'",
+    request:
+      "Blog nahi chahiye, mobile app mat banao, aur online payment ki zaroorat nahi hai.",
+    expected: [
+      { decision: "features", value: "Blog" },
+      { decision: "platform", value: "mobile app" },
+      { decision: "features", value: "online payment" },
+    ],
+  },
+  {
+    name: "Hinglish 'X nahi karna', 'X chhod do', and 'bina X ke'",
+    request:
+      "Dark mode nahi karna, newsletter ko chhod do, bina login ke site chahiye.",
+    expected: [
+      { decision: "features", value: "Dark mode" },
+      { decision: "features", value: "newsletter" },
+      { decision: "features", value: "login" },
+    ],
+  },
+  {
+    name: "negative: Hinglish epistemic/deferred 'pata nahi', 'abhi nahi', and pronoun 'iski zaroorat nahi'",
+    request:
+      "Kitne pages honge pata nahi. Photos abhi nahi ready. Iski zaroorat nahi hai. Koi zaroorat nahi.",
+    expected: [],
+  },
 ];
 
 describe("detectExclusions", () => {

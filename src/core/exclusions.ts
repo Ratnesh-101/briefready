@@ -229,6 +229,17 @@ const PRONOUNS = new Set([
   "kuch",
   "koi",
   "sab",
+  "ise",
+  "isey",
+  "isko",
+  "iski",
+  "iske",
+  "iska",
+  "usse",
+  "usko",
+  "uski",
+  "uske",
+  "uska",
 ]);
 
 const STOP_WORDS = new Set([
@@ -310,6 +321,7 @@ const STOP_WORDS = new Set([
   "now",
   "today",
   "tomorrow",
+  "abhi",
   "yes",
   "no",
   "not",
@@ -346,6 +358,9 @@ const NON_EXCLUSION_PHRASES = new Set([
   "fail",
   "delay",
   "hesitation",
+  "baat",
+  "tension",
+  "fikar",
 ]);
 
 type CueHit = {
@@ -616,18 +631,23 @@ function extractHindiExclusion(
   clause: string,
   hit: CueHit,
   prevBoundary: number,
+  nextBoundary: number,
 ): string | null {
   const cueLower = hit.cue.toLowerCase();
 
-  // Ignore copula / epistemic Hindi negations like "Budget zyada nahi hai" or "nahi pata".
+  let rawBefore = clause.slice(prevBoundary, hit.span.start);
+
+  // Ignore copula / epistemic / deferred Hindi negations like "Budget zyada nahi hai", "nahi pata",
+  // "Budget pata nahi", or "Photos abhi nahi".
   if (cueLower === "nahi" || cueLower === "nahin") {
     const after = clause.slice(hit.span.end).trim();
-    if (HINDI_COPULA_OR_KNOW_REGEX.test(after)) {
+    if (
+      HINDI_COPULA_OR_KNOW_REGEX.test(after) ||
+      /(?:^|\s)(?:pata|malum|maloom|abhi)$/i.test(stripOuterPunctuation(rawBefore))
+    ) {
       return null;
     }
   }
-
-  let rawBefore = clause.slice(prevBoundary, hit.span.start);
 
   // Slice back to the latest "ke liye" or "aur" boundary inside the clause.
   HINDI_CLAUSE_BOUNDARY_REGEX.lastIndex = 0;
@@ -643,11 +663,29 @@ function extractHindiExclusion(
   rawBefore = stripOuterPunctuation(rawBefore);
   if (cueLower === "bina") {
     rawBefore = rawBefore.replace(/\s+ke$/i, "");
-  } else if (cueLower === "mat") {
+    if (!rawBefore) {
+      const rawAfter = clause.slice(hit.span.end, nextBoundary);
+      const binaAfterMatch = /^(.+?)\s+ke\b/i.exec(stripOuterPunctuation(rawAfter));
+      if (binaAfterMatch) {
+        const cleanedAfter = stripLeadingArticles(
+          stripTrailingFiller(binaAfterMatch[1], cueLower),
+        );
+        return isInvalidExtractedPhrase(cleanedAfter) ? null : cleanedAfter;
+      }
+    }
+  } else if (cueLower === "mat" || cueLower.startsWith("mat ")) {
     rawBefore = rawBefore.replace(
-      /\s+(?:add|karo|karna|lagao|rakho|daalo)$/i,
+      /\s+(?:add|karo|karna|lagao|rakho|daalo|banao)$/i,
       "",
     );
+  } else if (cueLower.includes("zaroorat") || cueLower.includes("zarurat")) {
+    rawBefore = rawBefore
+      .replace(/\s+(?:ki|ke|ka)(?:\s+koi)?$/i, "")
+      .replace(/\s+koi$/i, "");
+  } else if (cueLower === "nahi karna" || cueLower === "nahin karna") {
+    rawBefore = rawBefore.replace(/\s+add$/i, "");
+  } else if (cueLower === "chhod do") {
+    rawBefore = rawBefore.replace(/\s+ko$/i, "");
   }
 
   const cleaned = stripLeadingArticles(stripTrailingFiller(rawBefore, cueLower));
@@ -696,7 +734,12 @@ export function detectExclusions(request: string): AiPoint[] {
       const value =
         hit.kind === "english"
           ? extractEnglishExclusion(clause, hit, allHits[i + 1]?.span.start)
-          : extractHindiExclusion(clause, hit, allHits[i - 1]?.span.end ?? 0);
+          : extractHindiExclusion(
+              clause,
+              hit,
+              allHits[i - 1]?.span.end ?? 0,
+              allHits[i + 1]?.span.start ?? clause.length,
+            );
 
       if (!value) {
         continue;

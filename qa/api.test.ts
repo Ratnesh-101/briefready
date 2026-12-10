@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import handler from "../api/analyse.js";
-import { callOpenAI } from "../api/_lib/openai.js";
+import { callOpenAI, callOpenAIMultiPass } from "../api/_lib/openai.js";
 import { runPipeline } from "../src/pipeline.js";
 
 function createMockReq(options: {
@@ -506,5 +506,173 @@ describe("api/analyse handler adversarial QA", () => {
       label: "unclear",
       reason: "value goes beyond the quote",
     });
+  });
+});
+
+describe("callOpenAIMultiPass QA", () => {
+  function makeJsonResponse(points: unknown[], status = 200): Response {
+    return new Response(
+      JSON.stringify({
+        choices: [{ message: { content: JSON.stringify({ points }) } }],
+      }),
+      { status },
+    );
+  }
+
+  it("merges union across 2 successful passes, removes duplicates, and enforces strict schema without temperature", async () => {
+    vi.stubEnv("OPENAI_TEMPERATURE", "");
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        makeJsonResponse([
+          {
+            decision: "deliverable",
+            value: "bakery site",
+            suggested_label: "confirmed",
+            quotes: ["bakery site"],
+            note: "",
+          },
+          {
+            decision: "platform",
+            value: "mobile app",
+            suggested_label: "confirmed",
+            quotes: ["No need for a mobile app."],
+            note: "",
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        makeJsonResponse([
+          {
+            decision: "platform",
+            value: "no mobile app",
+            suggested_label: "confirmed",
+            quotes: ["no need for a mobile app."],
+            note: "",
+          },
+          {
+            decision: "budget",
+            value: "25000",
+            suggested_label: "confirmed",
+            quotes: ["budget 25000"],
+            note: "",
+          },
+        ]),
+      );
+
+    const res = await callOpenAIMultiPass(
+      "Need a bakery site, budget 25000. No need for a mobile app.",
+      { apiKey: SECRET_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(res).toEqual({
+      ok: true,
+      points: [
+        {
+          decision: "deliverable",
+          value: "bakery site",
+          suggested_label: "confirmed",
+          quotes: ["bakery site"],
+          note: "",
+        },
+        {
+          decision: "platform",
+          value: "mobile app",
+          suggested_label: "confirmed",
+          quotes: ["No need for a mobile app."],
+          note: "",
+        },
+        {
+          decision: "budget",
+          value: "25000",
+          suggested_label: "confirmed",
+          quotes: ["budget 25000"],
+          note: "",
+        },
+      ],
+    });
+
+    for (const [, init] of fetchMock.mock.calls) {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      expect(body).not.toHaveProperty("temperature");
+      expect(body.response_format).toMatchObject({
+        type: "json_schema",
+        json_schema: { strict: true },
+      });
+    }
+  });
+
+  it("returns ok: true with pass 2 points when pass 1 fails, and ok: false without key leak when all fail", async () => {
+    const partialFetch = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new Error(`fail ${SECRET_KEY}`))
+      .mockResolvedValueOnce(
+        makeJsonResponse([
+          {
+            decision: "deadline",
+            value: "15 Jan",
+            suggested_label: "confirmed",
+            quotes: ["by 15 Jan"],
+            note: "",
+          },
+        ]),
+      );
+
+    const partialRes = await callOpenAIMultiPass(
+      "Launch by 15 Jan",
+      { apiKey: SECRET_KEY, model: "gpt-4o-mini" },
+      partialFetch,
+    );
+    expect(partialRes).toEqual({
+      ok: true,
+      points: [
+        {
+          decision: "deadline",
+          value: "15 Jan",
+          suggested_label: "confirmed",
+          quotes: ["by 15 Jan"],
+          note: "",
+        },
+      ],
+    });
+
+    const allFailFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(`Err ${SECRET_KEY}`, { status: 502 }))
+      .mockRejectedValueOnce(new Error(`Bearer ${SECRET_KEY}`));
+
+    const allFailRes = await callOpenAIMultiPass(
+      "Launch by 15 Jan",
+      { apiKey: SECRET_KEY, model: "gpt-4o-mini" },
+      allFailFetch,
+    );
+    expect(allFailRes.ok).toBe(false);
+    expect(JSON.stringify(allFailRes)).not.toContain(SECRET_KEY);
+  });
+
+  it("runs 1 fetch when OPENAI_PASSES=1 and 2 fetches when OPENAI_PASSES is invalid", async () => {
+    const oneFetch = vi
+      .fn<typeof fetch>()
+      .mockImplementation(() => Promise.resolve(makeJsonResponse([])));
+    vi.stubEnv("OPENAI_PASSES", "1");
+    await callOpenAIMultiPass(
+      "Need 4 pages",
+      { apiKey: SECRET_KEY, model: "gpt-4o-mini" },
+      oneFetch,
+    );
+    expect(oneFetch).toHaveBeenCalledTimes(1);
+
+    const invalidFetch = vi
+      .fn<typeof fetch>()
+      .mockImplementation(() => Promise.resolve(makeJsonResponse([])));
+    vi.stubEnv("OPENAI_PASSES", "not-a-number");
+    await callOpenAIMultiPass(
+      "Need 4 pages",
+      { apiKey: SECRET_KEY, model: "gpt-4o-mini" },
+      invalidFetch,
+    );
+    expect(invalidFetch).toHaveBeenCalledTimes(2);
   });
 });

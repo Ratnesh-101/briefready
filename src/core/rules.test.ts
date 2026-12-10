@@ -54,6 +54,37 @@ describe("findVagueTerms", () => {
     const hits = findVagueTerms("We want faster loading and etcetera goodness.");
     expect(hits).toEqual([]);
   });
+
+  it("detects expanded Hinglish vague terms and prefers longer phrases", () => {
+    const text =
+      "Bhai thoda simple sa aur professional wala site banao, ekdum badhiya, sundar, mast, kuch aisa jaldi-se chahiye.";
+    const hits = findVagueTerms(text);
+
+    expect(hits.map((h) => h.term)).toEqual([
+      "thoda",
+      "simple sa",
+      "professional wala",
+      "ekdum",
+      "badhiya",
+      "sundar",
+      "mast",
+      "kuch aisa",
+      "jaldi-se",
+    ]);
+    expect(
+      hits.map((h) => text.slice(h.span.start, h.span.end)),
+    ).toEqual([
+      "thoda",
+      "simple sa",
+      "professional wala",
+      "ekdum",
+      "badhiya",
+      "sundar",
+      "mast",
+      "kuch aisa",
+      "jaldi-se",
+    ]);
+  });
 });
 
 describe("splitClauses", () => {
@@ -142,6 +173,17 @@ describe("hasHindiNegation", () => {
     const valueSpan = { start, end: start + "zyada nahi".length };
     expect(hasHindiNegation(clause, valueSpan)).toBe(false);
   });
+
+  it("matches expanded Hindi negation cues and ignores epistemic/deferred 'pata nahi' and 'abhi nahi'", () => {
+    expect(hasHindiNegation("online payment ki zaroorat nahi")).toBe(true);
+    expect(hasHindiNegation("mobile app mat banao")).toBe(true);
+    expect(hasHindiNegation("login nahi karna")).toBe(true);
+    expect(hasHindiNegation("gallery chhod do")).toBe(true);
+    expect(hasHindiNegation("blog abhi nahi chahiye")).toBe(true);
+
+    expect(hasHindiNegation("Pages kitne honge pata nahi")).toBe(false);
+    expect(hasHindiNegation("Gallery abhi nahi")).toBe(false);
+  });
 });
 
 describe("hasHedge", () => {
@@ -168,6 +210,14 @@ describe("hasHedge", () => {
     expect(hasHedge("Deliver no later than Friday")).toBe(false);
     expect(hasHedge("Not later than 15 Jan")).toBe(false);
     expect(hasHedge("Deliver no later than Friday, maybe")).toBe(true);
+  });
+
+  it("matches expanded Hinglish hedge cues", () => {
+    expect(hasHedge("Blog ho sakta hai baad mein add karein")).toBe(true);
+    expect(hasHedge("Live chat dekhte hain")).toBe(true);
+    expect(hasHedge("Gallery abhi nahi")).toBe(true);
+    expect(hasHedge("Dark mode agar budget ho toh")).toBe(true);
+    expect(hasHedge("Kitne pages chahiye pata nahi")).toBe(true);
   });
 });
 
@@ -204,6 +254,29 @@ describe("findDates", () => {
         span: { start: 9, end: 19 },
         day: 4,
         month: 1,
+      },
+    ]);
+  });
+
+  it("handles 'parso' and 'agle mahine' relative to now while keeping 'kal' ignored", () => {
+    const now = new Date(2026, 11, 10); // Dec 10, 2026
+    const text = "Kickoff aaj, review parso, kal confirm karenge, launch agle mahine.";
+    const dates = findDates(text, now);
+
+    expect(dates.map((d) => ({ text: d.text, day: d.day, month: d.month }))).toEqual([
+      { text: "aaj", day: 10, month: 12 },
+      { text: "parso", day: 12, month: 12 },
+      { text: "agle mahine", day: 10, month: 1 },
+    ]);
+
+    // Clamps month-end dates (Jan 31 + 1 month -> Feb 28 in non-leap year 2026).
+    const janEnd = new Date(2026, 0, 31);
+    expect(findDates("Agle mahine launch", janEnd)).toEqual([
+      {
+        text: "Agle mahine",
+        span: { start: 0, end: 11 },
+        day: 28,
+        month: 2,
       },
     ]);
   });

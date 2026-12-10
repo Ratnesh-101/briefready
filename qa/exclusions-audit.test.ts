@@ -284,6 +284,51 @@ const EXTRA_FREELANCER_MESSAGES: Omit<AuditCase, "source">[] = [
   },
 ];
 
+const HINGLISH_EXPANSION_CASES: (Omit<AuditCase, "source"> & { source: "hinglish-expansion" })[] = [
+  {
+    source: "hinglish-expansion",
+    id: "hing-01",
+    text: "Bakery website chahiye, blog nahi chahiye.",
+    expectedValues: ["blog"],
+  },
+  {
+    source: "hinglish-expansion",
+    id: "hing-02",
+    text: "Salon website banao, mobile app mat banao.",
+    expectedValues: ["mobile app"],
+  },
+  {
+    source: "hinglish-expansion",
+    id: "hing-03",
+    text: "Clinic website ke liye online payment ki zaroorat nahi hai.",
+    expectedValues: ["online payment"],
+  },
+  {
+    source: "hinglish-expansion",
+    id: "hing-04",
+    text: "Portfolio site banao, newsletter nahi karna aur live chat ko chhod do.",
+    expectedValues: ["newsletter", "live chat"],
+  },
+  {
+    source: "hinglish-expansion",
+    id: "hing-05",
+    text: "Bina login ke simple website chahiye.",
+    expectedValues: ["login"],
+  },
+  {
+    source: "hinglish-expansion",
+    id: "hing-06",
+    text: "Kitne pages chahiye pata nahi, photos abhi nahi ready, budget zyada nahi hai.",
+    expectedValues: [],
+  },
+  {
+    source: "hinglish-expansion",
+    id: "hing-07",
+    text: "Gallery ki koi zaroorat nahi hai, iski zaroorat nahi.",
+    expectedValues: ["Gallery"],
+  },
+];
+
 function buildAuditCases(): AuditCase[] {
   const requests = readJsonFile<RequestCase[]>(REQUESTS_PATH);
   const tricky = readJsonFile<TrickyCase[]>(TRICKY_PATH);
@@ -314,11 +359,26 @@ function buildAuditCases(): AuditCase[] {
   ];
 }
 
-function renderAuditMarkdown(rows: AuditRow[]): string {
+interface HinglishAuditRow {
+  id: string;
+  text: string;
+  detected: AiPoint[];
+  expectedValues: string[];
+  verdict: AuditVerdict;
+}
+
+function renderAuditMarkdown(
+  rows: AuditRow[],
+  hinglishRows: HinglishAuditRow[],
+): string {
   const total = rows.length;
   const correctCount = rows.filter((r) => r.verdict === "correct").length;
   const falsePositiveRows = rows.filter((r) => r.verdict === "false positive");
   const missRows = rows.filter((r) => r.verdict === "miss");
+
+  const hinglishCorrect = hinglishRows.filter((r) => r.verdict === "correct").length;
+  const hinglishFp = hinglishRows.filter((r) => r.verdict === "false positive");
+  const hinglishMiss = hinglishRows.filter((r) => r.verdict === "miss");
 
   const gapRows = [...falsePositiveRows, ...missRows];
   const gapLines =
@@ -340,6 +400,7 @@ function renderAuditMarkdown(rows: AuditRow[]): string {
     `- Correct: **${correctCount}**`,
     `- False positives: **${falsePositiveRows.length}**${falsePositiveRows.length > 0 ? ` (${falsePositiveRows.map((r) => `\`${r.source}:${r.id}\``).join(", ")})` : ""}`,
     `- Misses: **${missRows.length}**${missRows.length > 0 ? ` (${missRows.map((r) => `\`${r.source}:${r.id}\``).join(", ")})` : ""}`,
+    `- Hinglish expansion cases audited: **${hinglishRows.length}** (**${hinglishCorrect}** correct, **${hinglishFp.length}** false positives, **${hinglishMiss.length}** misses)`,
     "",
     "## Known Gaps",
     "",
@@ -357,6 +418,18 @@ function renderAuditMarkdown(rows: AuditRow[]): string {
       return `| ${index + 1} | \`${row.source}\` | \`${row.id}\` | ${formatTextPreview(row.text)} | ${formatDetected(row.detected)} | ${expectedText} | ${row.verdict} |`;
     }),
     "",
+    "## Hinglish Expansion Cases",
+    "",
+    "| # | ID | Text | Detected exclusions (value + quote) | Expected | Verdict |",
+    "| ---: | --- | --- | --- | --- | --- |",
+    ...hinglishRows.map((row, index) => {
+      const expectedText =
+        row.expectedValues.length > 0
+          ? row.expectedValues.map((v) => `\`${escapeMarkdownCell(v)}\``).join(", ")
+          : "— (none)";
+      return `| ${index + 1} | \`${row.id}\` | ${formatTextPreview(row.text)} | ${formatDetected(row.detected)} | ${expectedText} | ${row.verdict} |`;
+    }),
+    "",
   ];
 
   return lines.join("\n");
@@ -365,6 +438,7 @@ function renderAuditMarkdown(rows: AuditRow[]): string {
 describe("detectExclusions false-positive & miss audit", () => {
   const cases = buildAuditCases();
   const auditRows: AuditRow[] = [];
+  const hinglishRows: HinglishAuditRow[] = [];
 
   it("audits the expected dataset sizes (4 examples + 5 requests + 25 tricky + 25 extra = 59)", () => {
     expect(cases).toHaveLength(59);
@@ -404,10 +478,41 @@ describe("detectExclusions false-positive & miss audit", () => {
     }
   }
 
+  for (const hinglishCase of HINGLISH_EXPANSION_CASES) {
+    it(`[${hinglishCase.source}:${hinglishCase.id}] matches expected Hinglish exclusions`, () => {
+      const detected = detectExclusions(hinglishCase.text);
+      const verdict = computeVerdict(hinglishCase.expectedValues, detected);
+      hinglishRows.push({
+        id: hinglishCase.id,
+        text: hinglishCase.text,
+        detected,
+        expectedValues: hinglishCase.expectedValues,
+        verdict,
+      });
+
+      for (const point of detected) {
+        expect(point.source).toBe("rules");
+        expect(point.suggested_label).toBe("confirmed");
+        expect(point.note).toBe("found by rules");
+      }
+
+      expect(normalizeValues(detected.map((p) => p.value))).toEqual(
+        normalizeValues(hinglishCase.expectedValues),
+      );
+    });
+  }
+
   afterAll(() => {
-    if (auditRows.length === cases.length) {
+    if (
+      auditRows.length === cases.length &&
+      hinglishRows.length === HINGLISH_EXPANSION_CASES.length
+    ) {
       mkdirSync(dirname(AUDIT_DOC_PATH), { recursive: true });
-      writeFileSync(AUDIT_DOC_PATH, renderAuditMarkdown(auditRows), "utf8");
+      writeFileSync(
+        AUDIT_DOC_PATH,
+        renderAuditMarkdown(auditRows, hinglishRows),
+        "utf8",
+      );
     }
   });
 });

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { callOpenAI } from "./openai.js";
+import { callOpenAI, callOpenAIMultiPass } from "./openai.js";
+import { PASS_2_RECALL_PROMPT, PASS_3_RECALL_PROMPT } from "./prompt.js";
 import { ANALYSE_SCHEMA } from "./schema.js";
 
 const TEST_API_KEY = "sk-test-secret-key-do-not-leak";
@@ -242,5 +243,394 @@ describe("callOpenAI", () => {
       badJsonFetch,
     );
     expect(badJsonResult.ok).toBe(false);
+  });
+});
+
+describe("callOpenAIMultiPass", () => {
+  it("runs 2 passes in parallel by default, merges union without duplicates, and preserves strict schema without temperature", async () => {
+    vi.stubEnv("OPENAI_TEMPERATURE", "");
+    vi.stubEnv("OPENAI_PASSES", "");
+
+    const pass1Points = [
+      {
+        decision: "deliverable",
+        value: "bakery website",
+        suggested_label: "confirmed",
+        quotes: ["Website for bakery"],
+        note: "",
+      },
+      {
+        decision: "features",
+        value: "order cakes",
+        suggested_label: "confirmed",
+        quotes: ["a way for people to order cakes"],
+        note: "",
+      },
+    ];
+    const pass2Points = [
+      {
+        decision: "features",
+        value: "  Order   Cakes ",
+        suggested_label: "confirmed",
+        quotes: ["order cakes"],
+        note: "duplicate by normalised value",
+      },
+      {
+        decision: "platform",
+        value: "mobile app",
+        suggested_label: "confirmed",
+        quotes: ["No need for a mobile app."],
+        note: "",
+      },
+    ];
+
+    let resolveFirst!: (res: Response) => void;
+    let resolveSecond!: (res: Response) => void;
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveSecond = resolve;
+          }),
+      );
+
+    const promise = callOpenAIMultiPass(
+      "Website for bakery, a way for people to order cakes. No need for a mobile app.",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    // Both fetches must start concurrently via Promise.all before either resolves.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    resolveFirst(makeOpenAIResponse({ points: pass1Points }));
+    resolveSecond(makeOpenAIResponse({ points: pass2Points }));
+
+    const result = await promise;
+    expect(result).toEqual({
+      ok: true,
+      points: [
+        pass1Points[0],
+        pass1Points[1],
+        pass2Points[1],
+      ],
+    });
+
+    for (const [, init] of fetchMock.mock.calls) {
+      const body = JSON.parse(String(init?.body)) as {
+        temperature?: unknown;
+        response_format: unknown;
+        messages: Array<{ role: string; content: string }>;
+      };
+      expect(body).not.toHaveProperty("temperature");
+      expect(body.response_format).toEqual({
+        type: "json_schema",
+        json_schema: {
+          name: "brief_points",
+          strict: true,
+          schema: ANALYSE_SCHEMA,
+        },
+      });
+    }
+
+    const pass1System = (
+      JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as {
+        messages: Array<{ role: string; content: string }>;
+      }
+    ).messages[0]?.content;
+    const pass2System = (
+      JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)) as {
+        messages: Array<{ role: string; content: string }>;
+      }
+    ).messages[0]?.content;
+    expect(pass1System).not.toContain(PASS_2_RECALL_PROMPT);
+    expect(pass2System).toContain(PASS_2_RECALL_PROMPT);
+  });
+
+  it("dedupes 'No need for a mobile app.' when reported with values 'mobile app' and 'no mobile app', keeping the first", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        makeOpenAIResponse({
+          points: [
+            {
+              decision: "platform",
+              value: "mobile app",
+              suggested_label: "confirmed",
+              quotes: ["No need for a mobile app."],
+              note: "pass 1",
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        makeOpenAIResponse({
+          points: [
+            {
+              decision: "platform",
+              value: "no mobile app",
+              suggested_label: "confirmed",
+              quotes: ["  no   need for a mobile app. "],
+              note: "pass 2",
+            },
+          ],
+        }),
+      );
+
+    const result = await callOpenAIMultiPass(
+      "No need for a mobile app.",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      points: [
+        {
+          decision: "platform",
+          value: "mobile app",
+          suggested_label: "confirmed",
+          quotes: ["No need for a mobile app."],
+          note: "pass 1",
+        },
+      ],
+    });
+  });
+
+  it("does not dedupe points with different decisions or empty quotes", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        makeOpenAIResponse({
+          points: [
+            {
+              decision: "features",
+              value: "contact form",
+              suggested_label: "confirmed",
+              quotes: [],
+              note: "",
+            },
+            {
+              decision: "pages",
+              value: "5",
+              suggested_label: "confirmed",
+              quotes: ["5 pages"],
+              note: "",
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        makeOpenAIResponse({
+          points: [
+            {
+              decision: "features",
+              value: "login",
+              suggested_label: "confirmed",
+              quotes: ["user login"],
+              note: "",
+            },
+            {
+              decision: "deliverable",
+              value: "5",
+              suggested_label: "confirmed",
+              quotes: ["5 pages"],
+              note: "",
+            },
+          ],
+        }),
+      );
+
+    const result = await callOpenAIMultiPass(
+      "5 pages with user login",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.points).toHaveLength(4);
+    }
+  });
+
+  it("returns ok: true with pass 2 points when pass 1 fails and pass 2 succeeds", async () => {
+    const pass2Point = {
+      decision: "platform",
+      value: "mobile app",
+      suggested_label: "confirmed",
+      quotes: ["No need for a mobile app."],
+      note: "",
+    };
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(`Error leaking ${TEST_API_KEY}`, { status: 500 }),
+      )
+      .mockResolvedValueOnce(makeOpenAIResponse({ points: [pass2Point] }));
+
+    const result = await callOpenAIMultiPass(
+      "No need for a mobile app.",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    expect(result).toEqual({ ok: true, points: [pass2Point] });
+  });
+
+  it("gives each pass its own 20s timeout so one pass timing out does not fail another", async () => {
+    vi.useFakeTimers();
+
+    const pass2Point = {
+      decision: "pages",
+      value: "4",
+      suggested_label: "confirmed",
+      quotes: ["4 pages"],
+      note: "",
+    };
+
+    let callCount = 0;
+    const fetchMock = vi.fn<typeof fetch>((_url, init) => {
+      callCount += 1;
+      if (callCount === 1) {
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            const abortError = new Error(`Aborted ${TEST_API_KEY}`);
+            abortError.name = "AbortError";
+            reject(abortError);
+          });
+        });
+      }
+      return Promise.resolve(makeOpenAIResponse({ points: [pass2Point] }));
+    });
+
+    const promise = callOpenAIMultiPass(
+      "4 pages",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    await vi.advanceTimersByTimeAsync(20_000);
+    const result = await promise;
+    expect(result).toEqual({ ok: true, points: [pass2Point] });
+  });
+
+  it("returns ok: false without leaking the API key when all passes fail", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(`Unauthorized ${TEST_API_KEY}`, { status: 401 }),
+      )
+      .mockRejectedValueOnce(new Error(`Network error Bearer ${TEST_API_KEY}`));
+
+    const result = await callOpenAIMultiPass(
+      "Build a website",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toBe("AI service error (401).");
+      expect(JSON.stringify(result)).not.toContain(TEST_API_KEY);
+    }
+  });
+
+  it("respects OPENAI_PASSES=1, OPENAI_PASSES=3, invalid values -> 2, and clamping [1, 3]", async () => {
+    const makeMock = () =>
+      vi.fn<typeof fetch>(() =>
+        Promise.resolve(makeOpenAIResponse({ points: [] })),
+      );
+
+    const oneFetch = makeMock();
+    await callOpenAIMultiPass(
+      "Build a site",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini", passes: "1" },
+      oneFetch,
+    );
+    expect(oneFetch).toHaveBeenCalledTimes(1);
+
+    const threeFetch = makeMock();
+    await callOpenAIMultiPass(
+      "Build a site",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini", passes: "3" },
+      threeFetch,
+    );
+    expect(threeFetch).toHaveBeenCalledTimes(3);
+    const pass3System = (
+      JSON.parse(String(threeFetch.mock.calls[2]?.[1]?.body)) as {
+        messages: Array<{ role: string; content: string }>;
+      }
+    ).messages[0]?.content;
+    expect(pass3System).toContain(PASS_3_RECALL_PROMPT);
+
+    for (const invalid of ["invalid", "1.5", "", "NaN"]) {
+      vi.stubEnv("OPENAI_PASSES", invalid);
+      const invalidFetch = makeMock();
+      await callOpenAIMultiPass(
+        "Build a site",
+        { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+        invalidFetch,
+      );
+      expect(invalidFetch, `passes=${invalid}`).toHaveBeenCalledTimes(2);
+    }
+
+    const minClampFetch = makeMock();
+    await callOpenAIMultiPass(
+      "Build a site",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini", passes: "0" },
+      minClampFetch,
+    );
+    expect(minClampFetch).toHaveBeenCalledTimes(1);
+
+    const maxClampFetch = makeMock();
+    await callOpenAIMultiPass(
+      "Build a site",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini", passes: "5" },
+      maxClampFetch,
+    );
+    expect(maxClampFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("caps merged points at 40", async () => {
+    const pass1 = Array.from({ length: 25 }, (_, i) => ({
+      decision: "features",
+      value: `feature p1 [${i}]`,
+      suggested_label: "confirmed",
+      quotes: [`[feature p1 ${i}]`],
+      note: "",
+    }));
+    const pass2 = Array.from({ length: 25 }, (_, i) => ({
+      decision: "features",
+      value: `feature p2 [${i}]`,
+      suggested_label: "confirmed",
+      quotes: [`[feature p2 ${i}]`],
+      note: "",
+    }));
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(makeOpenAIResponse({ points: pass1 }))
+      .mockResolvedValueOnce(makeOpenAIResponse({ points: pass2 }));
+
+    const result = await callOpenAIMultiPass(
+      "Many features",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.points).toHaveLength(40);
+      expect(result.points[0]?.value).toBe("feature p1 [0]");
+      expect(result.points[39]?.value).toBe("feature p2 [14]");
+    }
   });
 });

@@ -227,4 +227,73 @@ describe("maskPersonalInfo adversarial & round-trip QA", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
+
+  it("masks Indian IDs/financial identifiers with correct precedence and leaves non-PII amounts/orders/dates untouched", () => {
+    const raw = [
+      "Contact Rahul Verma at +91 98765 43210 or rahul@okicici.",
+      "PAN ABCDE1234F, GSTIN 27AAPFU0939F1ZV, IFSC HDFC0000123.",
+      "Aadhaar 2345 6789 0123 and 9198-7654-3210 and 456789012345.",
+      "Account 9876543210, A/c 12345678901234, Acct 998877665544.",
+      "PIN code 400002, pincode 560001.",
+      "URL https://example.com/pan/ABCDE1234F/pin/400003 and UPI abcde1234f@oksbi.",
+      "Budget ₹20000, 20000 rupees, budget 30000, Rs. 234567890123, order #400001, order 123456789, 2026-12-10, 4 pages.",
+    ].join(" ");
+
+    const result = maskPersonalInfo(raw);
+
+    expect(result.masked).toContain("[phone]");
+    expect(result.masked).toContain("[upi]");
+    expect(result.masked).toContain("[pan]");
+    expect(result.masked).toContain("[gstin]");
+    expect(result.masked).toContain("[ifsc]");
+    expect(result.masked).toContain("[aadhaar]");
+    expect(result.masked).toContain("[account]");
+    expect(result.masked).toContain("[pin]");
+    expect(result.masked).toContain("[link]");
+
+    // No raw Indian ID / financial identifiers leak.
+    for (const secret of [
+      "ABCDE1234F",
+      "27AAPFU0939F1ZV",
+      "HDFC0000123",
+      "2345 6789 0123",
+      "9198-7654-3210",
+      "456789012345",
+      "9876543210",
+      "12345678901234",
+      "998877665544",
+      "400002",
+      "400003",
+      "560001",
+    ]) {
+      expect(result.masked).not.toContain(secret);
+    }
+
+    // Non-PII amounts, order numbers without triggers, dates, page counts, and names stay intact.
+    expect(result.masked).toContain("Rahul Verma");
+    expect(result.masked).toContain("₹20000");
+    expect(result.masked).toContain("20000 rupees");
+    expect(result.masked).toContain("budget 30000");
+    expect(result.masked).toContain("Rs. 234567890123");
+    expect(result.masked).toContain("order #400001");
+    expect(result.masked).toContain("order 123456789");
+    expect(result.masked).toContain("2026-12-10");
+    expect(result.masked).toContain("4 pages");
+  });
+
+  it("does not mask untriggered 6-digit city PINs, 0/1-prefixed 12-digit numbers, or 16-digit runs as Aadhaar/PIN", () => {
+    const safeInputs = [
+      "Office in Pune 411001, 42 MG Road, Bengaluru 560001.",
+      "Ref 012345678901 and 123456789012 and 1234 5678 9012 3456.",
+      "Need 5 pages by 2026, budget 30000, ₹20000 advance, 20000 rupees balance.",
+      "Order #560001 and order 98765432101234 without account trigger.",
+    ];
+
+    for (const text of safeInputs) {
+      const result = maskPersonalInfo(text);
+      expect(result.masked).toBe(text);
+      expect(result.items).toEqual([]);
+      expect(result.sensitiveItems).toEqual([]);
+    }
+  });
 });

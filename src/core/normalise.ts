@@ -31,7 +31,94 @@ const NUMBER_WORDS: Record<string, string> = {
   forty: "40",
   fifty: "50",
   hundred: "100",
+  // Hindi / Hinglish unambiguous number words
+  ek: "1",
+  teen: "3",
+  chaar: "4",
+  paanch: "5",
+  panch: "5",
+  chhe: "6",
+  chhah: "6",
+  saat: "7",
+  aath: "8",
+  nau: "9",
+  das: "10",
 };
+
+// Hinglish number words that collide with common English/code words ("do", "char")
+// and are converted ONLY when directly followed by a unit word.
+const UNIT_GATED_NUMBER_WORDS: Record<string, string> = {
+  do: "2",
+  char: "4",
+};
+
+const UNIT_WORDS = new Set([
+  "page",
+  "pages",
+  "revision",
+  "revisions",
+  "round",
+  "rounds",
+  "din",
+  "day",
+  "days",
+  "hafta",
+  "hafte",
+  "week",
+  "weeks",
+  "mahina",
+  "mahine",
+  "month",
+  "months",
+  "saal",
+  "year",
+  "years",
+  "ghanta",
+  "ghante",
+  "hour",
+  "hours",
+  "section",
+  "sections",
+  "screen",
+  "screens",
+  "product",
+  "products",
+  "feature",
+  "features",
+  "item",
+  "items",
+  "tab",
+  "tabs",
+  "hazaar",
+  "hazar",
+  "lakh",
+  "lakhs",
+]);
+
+function peekNextUnitWord(original: string, fromIndex: number): string | null {
+  let k = fromIndex;
+  if (original[k] === "-") {
+    k += 1;
+  } else if (k < original.length && /\s/.test(original[k])) {
+    while (k < original.length && /\s/.test(original[k])) {
+      k += 1;
+    }
+  } else {
+    return null;
+  }
+
+  if (k >= original.length || !/[a-zA-Z]/.test(original[k])) {
+    return null;
+  }
+  const wordStart = k;
+  while (k < original.length && /[a-zA-Z]/.test(original[k])) {
+    k += 1;
+  }
+  if (isWordChar(original[k])) {
+    return null;
+  }
+  return original.slice(wordStart, k).toLowerCase();
+}
 
 function isWordChar(ch: string | undefined): boolean {
   return ch !== undefined && /[a-zA-Z0-9_]/.test(ch);
@@ -78,7 +165,16 @@ function normaliseWithBounds(original: string): NormalisedWithBounds {
       }
       if (!isWordChar(original[j])) {
         const wordLower = original.slice(i, j).toLowerCase();
-        const digits = NUMBER_WORDS[wordLower];
+        let digits = NUMBER_WORDS[wordLower];
+        if (digits === undefined) {
+          const gatedDigits = UNIT_GATED_NUMBER_WORDS[wordLower];
+          if (gatedDigits !== undefined) {
+            const nextWord = peekNextUnitWord(original, j);
+            if (nextWord !== null && UNIT_WORDS.has(nextWord)) {
+              digits = gatedDigits;
+            }
+          }
+        }
         if (digits !== undefined) {
           for (const digit of digits) {
             outChars.push(digit);
@@ -119,7 +215,8 @@ function normaliseWithBounds(original: string): NormalisedWithBounds {
  * - Lowercase
  * - Curly quotes -> straight quotes, en/em dashes -> "-"
  * - Runs of whitespace collapse to a single " " mapped to the first whitespace char
- * - Whole-word number words (one..twenty, thirty, forty, fifty, hundred) -> digits
+ * - Whole-word number words (English one..twenty/thirty/forty/fifty/hundred,
+ *   plus Hindi/Hinglish ek..das with unit-word gating for "do" and "char") -> digits
  */
 export function normalise(original: string): Normalised {
   const { text, toOriginal } = normaliseWithBounds(original);

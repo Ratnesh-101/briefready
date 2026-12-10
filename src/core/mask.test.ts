@@ -82,4 +82,68 @@ describe("maskPersonalInfo", () => {
     expect(safeResult.masked).toBe(safe);
     expect(safeResult.items).toEqual([]);
   });
+
+  it("masks Aadhaar (4-4-4 grouped and valid 12-digit), PAN, GSTIN, IFSC, bank account, and PIN code", () => {
+    const input = [
+      "Aadhaar: 2345 6789 0123, 3456-7890-1234, and 456789012345.",
+      "PAN ABCDE1234F, GSTIN 27AAPFU0939F1ZV, IFSC SBIN0001234.",
+      "Bank account 123456789012, a/c: 98765432109876, acct 112233445566.",
+      "PIN code 400001, pincode: 560001, pin 110001.",
+    ].join(" ");
+
+    const result = maskPersonalInfo(input);
+    expect(result.masked).toBe(
+      [
+        "Aadhaar: [aadhaar], [aadhaar], and [aadhaar].",
+        "PAN [pan], GSTIN [gstin], IFSC [ifsc].",
+        "Bank account [account], a/c: [account], acct [account].",
+        "PIN code [pin], pincode: [pin], pin [pin].",
+      ].join(" "),
+    );
+    expect(result.sensitiveItems?.map((item) => item.kind)).toEqual([
+      "gstin",
+      "pan",
+      "ifsc",
+      "account",
+      "account",
+      "account",
+      "aadhaar",
+      "aadhaar",
+      "aadhaar",
+      "pin",
+      "pin",
+      "pin",
+    ]);
+  });
+
+  it("masks GSTIN as [gstin] without splitting embedded PAN, and masks Aadhaar starting with 91 when grouped or triggered", () => {
+    const result = maskPersonalInfo(
+      "GSTIN 27ABCDE1234F1Z5, Aadhaar 9198 7654 3210, UID 919876543210, call 919876543210. Account 123456789012, call 9876543210.",
+    );
+    expect(result.masked).toBe(
+      "GSTIN [gstin], Aadhaar [aadhaar], UID [aadhaar], call [phone]. Account [account], call [phone].",
+    );
+  });
+
+  it("does NOT mask amounts, years, dates, page counts, order numbers, invalid Aadhaar (0/1 start), or untriggered PIN/account numbers", () => {
+    const negativeCases = [
+      "Budget is ₹20000 or 20000 rupees, max budget 30000.",
+      "Large amounts: ₹234567890123, ₹ 234567890123, Rs. 234567890123, INR 234567890123, 234567890123 rupees.",
+      "Delivery by 2026-12-10 or 15/01/2026 in 2026 with 5 pages.",
+      "Order #123456, order 400001, order 123456789, order 12345678901234.",
+      "Invalid plain Aadhaar starting with 0 or 1: 012345678901 and 123456789012.",
+      "Account balance ₹100000000 and account limit 100000000 rupees.",
+      "Account details are stored in our main branch office: 1234567890123.",
+      "Short 8-digit ref account 12345678 and 19-digit ref account 1234567890123456789.",
+      "Mumbai 400001 and 6-digit code 560001 without pin trigger.",
+      "Contact Rahul Sharma at 42 MG Road, Indiranagar, Bengaluru.",
+    ];
+
+    for (const text of negativeCases) {
+      const result = maskPersonalInfo(text);
+      expect(result.masked).toBe(text);
+      expect(result.items).toEqual([]);
+      expect(result.sensitiveItems).toEqual([]);
+    }
+  });
 });

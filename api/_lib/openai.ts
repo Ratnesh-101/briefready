@@ -4,11 +4,16 @@ import { ANALYSE_SCHEMA, type AnalysePoint } from "./schema.js";
 const OPENAI_CHAT_COMPLETIONS_URL =
   "https://api.openai.com/v1/chat/completions";
 const REQUEST_TIMEOUT_MS = 20_000;
+const DEFAULT_PASSES = 2;
+const MIN_PASSES = 1;
+const MAX_PASSES = 3;
+const MAX_MERGED_POINTS = 40;
 
 export interface OpenAIEnv {
   apiKey?: string;
   model?: string;
   temperature?: string;
+  passes?: string;
 }
 
 export type CallOpenAIResult =
@@ -59,14 +64,86 @@ function parseOptionalTemperature(rawValue: string | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-/**
- * Calls the OpenAI Chat Completions API with strict JSON schema output and
- * returns validated brief points or a short, safe error message.
- */
-export async function callOpenAI(
+function parsePassCount(rawValue: string | undefined): number {
+  if (rawValue === undefined || rawValue.trim() === "") {
+    return DEFAULT_PASSES;
+  }
+  const parsed = Number(rawValue.trim());
+  if (!Number.isInteger(parsed)) {
+    return DEFAULT_PASSES;
+  }
+  return Math.min(MAX_PASSES, Math.max(MIN_PASSES, parsed));
+}
+
+function normaliseText(text: string): string {
+  return text
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normaliseQuoteText(quotes: string[]): string {
+  return normaliseText(quotes.join(" "));
+}
+
+interface NormalisedPointEntry {
+  point: AnalysePoint;
+  normValue: string;
+  normQuote: string;
+}
+
+function isDuplicatePoint(
+  candidate: NormalisedPointEntry,
+  kept: NormalisedPointEntry,
+): boolean {
+  if (candidate.point.decision !== kept.point.decision) {
+    return false;
+  }
+  if (candidate.normValue === kept.normValue) {
+    return true;
+  }
+  return (
+    candidate.normQuote.length > 0 &&
+    kept.normQuote.length > 0 &&
+    (candidate.normQuote.includes(kept.normQuote) ||
+      kept.normQuote.includes(candidate.normQuote))
+  );
+}
+
+function mergePassPoints(passResults: CallOpenAIResult[]): AnalysePoint[] {
+  const kept: NormalisedPointEntry[] = [];
+
+  for (const result of passResults) {
+    if (!result.ok) {
+      continue;
+    }
+    for (const point of result.points) {
+      const entry: NormalisedPointEntry = {
+        point,
+        normValue: normaliseText(point.value),
+        normQuote: normaliseQuoteText(point.quotes),
+      };
+      if (kept.some((existing) => isDuplicatePoint(entry, existing))) {
+        continue;
+      }
+      kept.push(entry);
+      if (kept.length >= MAX_MERGED_POINTS) {
+        return kept.map((item) => item.point);
+      }
+    }
+  }
+
+  return kept.map((item) => item.point);
+}
+
+async function callOpenAISinglePass(
   request: string,
   env: OpenAIEnv,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: typeof fetch,
+  pass: number,
 ): Promise<CallOpenAIResult> {
   const apiKey = env.apiKey?.trim();
   if (!apiKey) {
@@ -80,7 +157,7 @@ export async function callOpenAI(
 
   const payload: Record<string, unknown> = {
     model,
-    messages: buildMessages(request),
+    messages: buildMessages(request, pass),
     response_format: {
       type: "json_schema",
       json_schema: {
@@ -173,4 +250,56 @@ export async function callOpenAI(
   }
 
   return { ok: true, points };
+}
+
+/**
+ * Calls the OpenAI Chat Completions API with strict JSON schema output and
+ * returns validated brief points or a short, safe error message.
+ */
+export async function callOpenAI(
+  request: string,
+  env: OpenAIEnv,
+  fetchImpl: typeof fetch = fetch,
+): Promise<CallOpenAIResult> {
+  return callOpenAISinglePass(request, env, fetchImpl, 1);
+}
+
+/**
+ * Runs N parallel extraction passes (default 2, min 1, max 3 from OPENAI_PASSES)
+ * with recall-focused instructions on passes 2 and 3, then union-merges and
+ * deduplicates points from successful passes (capped at 40 points).
+ */
+export async function callOpenAIMultiPass(
+  request: string,
+  env: OpenAIEnv,
+  fetchImpl: typeof fetch = fetch,
+): Promise<CallOpenAIResult> {
+  const apiKey = env.apiKey?.trim();
+  if (!apiKey) {
+    return { ok: false, error: "OpenAI API key is not configured." };
+  }
+
+  const model = env.model?.trim();
+  if (!model) {
+    return { ok: false, error: "OpenAI model is not configured." };
+  }
+
+  const passCount = parsePassCount(env.passes ?? process.env.OPENAI_PASSES);
+  const results = await Promise.all(
+    Array.from({ length: passCount }, (_, index) =>
+      callOpenAISinglePass(
+        request,
+        { ...env, apiKey, model },
+        fetchImpl,
+        index + 1,
+      ),
+    ),
+  );
+
+  if (results.some((result) => result.ok)) {
+    return { ok: true, points: mergePassPoints(results) };
+  }
+
+  const firstFailure = results.find((result) => !result.ok);
+  return firstFailure ?? { ok: false, error: "AI request failed." };
 }

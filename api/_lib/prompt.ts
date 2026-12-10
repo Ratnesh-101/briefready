@@ -1,6 +1,12 @@
 export const REQUEST_START_DELIMITER = "<<<REQUEST";
 export const REQUEST_END_DELIMITER = "REQUEST>>>";
 
+export const PASS_2_RECALL_PROMPT =
+  "Re-read the request clause by clause. Include EVERY explicit requirement, exclusion (e.g. 'no need for X', 'don't add Y'), constraint, date, number, budget, and who-provides-what, even if you think it is minor.";
+
+export const PASS_3_RECALL_PROMPT =
+  "List only points a careless reader would overlook: exclusions, hedged items, conditions, and one-word requirements.";
+
 export interface ChatMessage {
   role: "system" | "user";
   content: string;
@@ -37,13 +43,21 @@ function stripDelimiters(input: string): string {
 
 /**
  * Builds the system and user chat messages with delimiter-isolated request data.
+ * Passes 2 and 3 append recall instructions to the same base system prompt.
  */
-export function buildMessages(request: string): ChatMessage[] {
+export function buildMessages(request: string, pass = 1): ChatMessage[] {
   const safeRequest = stripDelimiters(request);
+  let systemContent = SYSTEM_PROMPT;
+  if (pass === 2) {
+    systemContent = `${SYSTEM_PROMPT}\n${PASS_2_RECALL_PROMPT}`;
+  } else if (pass === 3) {
+    systemContent = `${SYSTEM_PROMPT}\n${PASS_3_RECALL_PROMPT}`;
+  }
+
   return [
     {
       role: "system",
-      content: SYSTEM_PROMPT,
+      content: systemContent,
     },
     {
       role: "user",

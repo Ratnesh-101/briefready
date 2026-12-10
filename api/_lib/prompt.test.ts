@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildMessages,
+  PASS_2_RECALL_PROMPT,
+  PASS_3_RECALL_PROMPT,
   REQUEST_END_DELIMITER,
   REQUEST_START_DELIMITER,
 } from "./prompt.js";
@@ -62,6 +64,34 @@ describe("buildMessages", () => {
     expect(systemPrompt).toContain("text and photos");
     expect(systemPrompt).toContain("Do not use synonyms");
     expect(systemPrompt).toContain('subjects like "client"');
+  });
+
+  it("appends recall prompts on passes 2 and 3 while keeping base rules and delimiters", () => {
+    expect(PASS_2_RECALL_PROMPT).toBe(
+      "Re-read the request clause by clause. Include EVERY explicit requirement, exclusion (e.g. 'no need for X', 'don't add Y'), constraint, date, number, budget, and who-provides-what, even if you think it is minor.",
+    );
+    expect(PASS_3_RECALL_PROMPT).toBe(
+      "List only points a careless reader would overlook: exclusions, hedged items, conditions, and one-word requirements.",
+    );
+
+    const pass1 = buildMessages("No need for a mobile app.", 1);
+    const pass2 = buildMessages("No need for a mobile app.", 2);
+    const pass3 = buildMessages("No need for a mobile app.", 3);
+
+    expect(pass1[0]?.content).not.toContain(PASS_2_RECALL_PROMPT);
+    expect(pass1[0]?.content).not.toContain(PASS_3_RECALL_PROMPT);
+
+    expect(pass2[0]?.content.startsWith(pass1[0]?.content ?? "")).toBe(true);
+    expect(pass2[0]?.content).toContain(PASS_2_RECALL_PROMPT);
+    expect(pass2[0]?.content).toContain(REQUEST_START_DELIMITER);
+    expect(pass2[0]?.content).toContain("verbatim");
+    expect(pass2[1]).toEqual(pass1[1]);
+
+    expect(pass3[0]?.content.startsWith(pass1[0]?.content ?? "")).toBe(true);
+    expect(pass3[0]?.content).toContain(PASS_3_RECALL_PROMPT);
+    expect(pass3[0]?.content).toContain(REQUEST_START_DELIMITER);
+    expect(pass3[0]?.content).toContain("verbatim");
+    expect(pass3[1]).toEqual(pass1[1]);
   });
 });
 

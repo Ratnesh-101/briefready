@@ -19,6 +19,24 @@ describe("normalise", () => {
     expect(result.text).toBe("someone needs anyone on the hundredth day");
     expect(result.toOriginal.length).toBe(result.text.length);
   });
+
+  it("converts Hindi/Hinglish number words ek..das and guards 'do' and 'char' on unit words", () => {
+    const result = normalise(
+      "Ek website, do pages, teen sections, char rounds, paanch din, chhe mahine, chhah weeks, saat hours, aath screens, nau items, das products",
+    );
+    expect(result.text).toBe(
+      "1 website, 2 pages, 3 sections, 4 rounds, 5 din, 6 mahine, 6 weeks, 7 hours, 8 screens, 9 items, 10 products",
+    );
+    expect(result.toOriginal.length).toBe(result.text.length);
+  });
+
+  it("does NOT convert English 'do' or non-unit 'char', or substrings like domain/charcoal/ekdum", () => {
+    const input =
+      "What do you do? Do not do it. Max char limit on charcoal domain is ekdum clear.";
+    const result = normalise(input);
+    expect(result.text).toBe(input.toLowerCase());
+    expect(result.toOriginal.length).toBe(result.text.length);
+  });
 });
 
 describe("findInOriginal", () => {
@@ -80,5 +98,27 @@ describe("findInOriginal", () => {
     const unicodeHit = findInOriginal("İstanbul bakery", "i");
     expect(unicodeHit).not.toBeNull();
     expect(unicodeHit!.span).toEqual({ start: 0, end: 1 });
+  });
+
+  it("matches Hinglish number words like 'do pages', 'char din', and 'paanch rounds' against digits", () => {
+    const request = "Mujhe  do   pages aur char din mein paanch rounds chahiye";
+    const foundPages = findInOriginal(request, "2 pages");
+    expect(foundPages).not.toBeNull();
+    expect(foundPages!.snapped).toBe(false);
+    expect(request.slice(foundPages!.span.start, foundPages!.span.end)).toBe(
+      "do   pages",
+    );
+
+    const foundDays = findInOriginal(request, "4 din");
+    expect(foundDays).not.toBeNull();
+    expect(request.slice(foundDays!.span.start, foundDays!.span.end)).toBe(
+      "char din",
+    );
+
+    const foundRounds = findInOriginal(request, "5 rounds");
+    expect(foundRounds).not.toBeNull();
+    expect(request.slice(foundRounds!.span.start, foundRounds!.span.end)).toBe(
+      "paanch rounds",
+    );
   });
 });

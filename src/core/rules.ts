@@ -35,12 +35,22 @@ export const VAGUE_TERMS: string[] = [
   "smooth",
   "etc",
   // Hindi-English vague words
+  "jaldi-se",
+  "jaldi se",
   "jaldi",
   "achha",
   "accha",
   "mast",
   "sundar",
   "badhiya",
+  "badiya",
+  "thoda",
+  "ekdum",
+  "ekdam",
+  "kuch aisa",
+  "simple sa",
+  "professional wala",
+  "fatafat",
 ];
 
 export type VagueHit = { term: string; span: Span };
@@ -76,6 +86,15 @@ export const NEGATION_CUES: string[] = [
  */
 export const HINDI_NEGATION_CUES: string[] = [
   "nahi chahiye",
+  "nahin chahiye",
+  "zaroorat nahi",
+  "zaroorat nahin",
+  "zarurat nahi",
+  "zarurat nahin",
+  "mat banao",
+  "nahi karna",
+  "nahin karna",
+  "chhod do",
   "nahi",
   "nahin",
   "mat",
@@ -105,8 +124,15 @@ export const HEDGE_CUES: string[] = [
   "we'll see",
   // Hindi-English hedge cues (extension to the English rule)
   "shayad",
+  "ho sakta hai",
+  "dekhte hain",
+  "dekhte hai",
   "baad mein",
   "baad me",
+  "abhi nahi",
+  "agar budget ho",
+  "pata nahi",
+  "nahi pata",
   "kabhi",
   "agar ho sake",
 ];
@@ -261,21 +287,59 @@ export function hasNegationBefore(
   return false;
 }
 
+/** Phrases where bare "nahi"/"nahin" signals uncertainty/deferral rather than exclusion. */
+const HINDI_NON_EXCLUSION_NAHI_PHRASES: string[] = [
+  "pata nahi",
+  "pata nahin",
+  "nahi pata",
+  "nahin pata",
+  "abhi nahi",
+  "abhi nahin",
+];
+
 /**
  * Extension to the English `hasNegationBefore` rule for Hindi-English (Hinglish) clauses.
  * Because Hindi-English word order puts negation AFTER the value (e.g. "online payment nahi chahiye"),
- * any `HINDI_NEGATION_CUES` match anywhere in `clause` counts (ignoring `NEGATION_EXCEPTIONS` and any
- * match overlapping `valueSpanInClause` so a value like "zyada nahi" is not self-negated).
+ * any `HINDI_NEGATION_CUES` match anywhere in `clause` counts (ignoring `NEGATION_EXCEPTIONS`,
+ * epistemic/deferred phrases like "pata nahi" / "abhi nahi" when only bare "nahi"/"nahin" matched,
+ * and any match overlapping `valueSpanInClause` so a value like "zyada nahi" is not self-negated).
  */
 export function hasHindiNegation(
   clause: string,
   valueSpanInClause?: Span,
 ): boolean {
   const exceptionSpans = findPhraseSpans(clause, NEGATION_EXCEPTIONS, true);
-  const hindiNegationSpans = findPhraseSpans(clause, HINDI_NEGATION_CUES, true);
+  const nonExclusionNahiSpans = findPhraseSpans(
+    clause,
+    HINDI_NON_EXCLUSION_NAHI_PHRASES,
+    true,
+  );
+  const safeClause = normaliseQuotes(clause);
+  const sortedCues = [...HINDI_NEGATION_CUES].sort(
+    (a, b) => b.length - a.length,
+  );
 
-  return hindiNegationSpans.some((cueSpan) => {
+  // Pick longest-first non-overlapping cue spans so "nahi chahiye" beats bare "nahi" inside "abhi nahi chahiye".
+  const matchedCues: { cue: string; span: Span }[] = [];
+  for (const cue of sortedCues) {
+    const regex = buildPhraseRegex(cue, true);
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(safeClause)) !== null) {
+      const span = { start: match.index, end: match.index + match[0].length };
+      if (!matchedCues.some((m) => spansOverlap(m.span, span))) {
+        matchedCues.push({ cue, span });
+      }
+    }
+  }
+
+  return matchedCues.some(({ cue, span: cueSpan }) => {
     if (exceptionSpans.some((exSpan) => spansOverlap(cueSpan, exSpan))) {
+      return false;
+    }
+    if (
+      (cue === "nahi" || cue === "nahin") &&
+      nonExclusionNahiSpans.some((nonEx) => spansOverlap(cueSpan, nonEx))
+    ) {
       return false;
     }
     if (valueSpanInClause && spansOverlap(cueSpan, valueSpanInClause)) {
@@ -302,7 +366,9 @@ export function hasHedge(clause: string): boolean {
 /**
  * Extracts date mentions using chrono-node plus unambiguous Hindi-English cues:
  * - "aaj" -> today (relative to `now`)
+ * - "parso" -> day after tomorrow (+2 days relative to `now`)
  * - "agle hafte" -> next week (+7 days relative to `now`)
+ * - "agle mahine" -> next month (+1 month clamped to month-end relative to `now`)
  * - "kal" is deliberately ignored because it can mean either yesterday or tomorrow.
  */
 export function findDates(
@@ -325,11 +391,20 @@ export function findDates(
   }
 
   // 2. Unambiguous Hindi-English date expressions.
-  const hindiRules: { regex: RegExp; offsetDays: number }[] = [
+  const hindiRules: {
+    regex: RegExp;
+    offsetDays?: number;
+    offsetMonths?: number;
+  }[] = [
     { regex: /(?<![a-zA-Z0-9])aaj(?![a-zA-Z0-9])/gi, offsetDays: 0 },
+    { regex: /(?<![a-zA-Z0-9])parso(?![a-zA-Z0-9])/gi, offsetDays: 2 },
     {
       regex: /(?<![a-zA-Z0-9])agle\s+hafte(?![a-zA-Z0-9])/gi,
       offsetDays: 7,
+    },
+    {
+      regex: /(?<![a-zA-Z0-9])agle\s+mahine(?![a-zA-Z0-9])/gi,
+      offsetMonths: 1,
     },
   ];
 
@@ -345,8 +420,23 @@ export function findDates(
         continue;
       }
 
-      const targetDate = new Date(now);
-      targetDate.setDate(targetDate.getDate() + rule.offsetDays);
+      let targetDate: Date;
+      if (rule.offsetMonths !== undefined) {
+        targetDate = new Date(
+          now.getFullYear(),
+          now.getMonth() + rule.offsetMonths,
+          1,
+        );
+        const daysInTargetMonth = new Date(
+          targetDate.getFullYear(),
+          targetDate.getMonth() + 1,
+          0,
+        ).getDate();
+        targetDate.setDate(Math.min(now.getDate(), daysInTargetMonth));
+      } else {
+        targetDate = new Date(now);
+        targetDate.setDate(targetDate.getDate() + (rule.offsetDays ?? 0));
+      }
 
       results.push({
         text: match[0],

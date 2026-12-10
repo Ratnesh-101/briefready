@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { callOpenAI } from "./_lib/openai.js";
+import { callOpenAIMultiPass } from "./_lib/openai.js";
 import { checkRateAsync } from "./_lib/ratelimit.js";
 
 const MAX_REQUEST_CHARS = 6000;
@@ -67,10 +67,11 @@ export default async function handler(
     return;
   }
 
-  const result = await callOpenAI(requestText, {
+  const result = await callOpenAIMultiPass(requestText, {
     apiKey: process.env.OPENAI_API_KEY,
     model: process.env.OPENAI_MODEL,
     temperature: process.env.OPENAI_TEMPERATURE,
+    passes: process.env.OPENAI_PASSES,
   });
 
   res.status(200).json(result);
