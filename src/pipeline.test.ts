@@ -162,14 +162,21 @@ describe("runPipeline", () => {
     expect(result.vague.map((v) => v.term)).toEqual(["modern", "quickly"]);
   });
 
-  it("marks non-deadline checklist items not_checked and still detects dates and vague terms on bakery when ai.ok is false", () => {
+  it("marks non-deadline checklist items not_checked and still detects dates, vague terms, and rule exclusions on bakery when ai.ok is false", () => {
     const result = runPipeline(BAKERY_REQUEST, {
       ok: false,
       error: "Network error",
     });
 
     expect(result.aiAvailable).toBe(false);
-    expect(result.verified.points).toEqual([]);
+    expect(result.verified.points).toHaveLength(1);
+    expect(result.verified.points[0]).toMatchObject({
+      decision: "platform",
+      value: "mobile app",
+      label: "confirmed",
+      subLabel: "excluded",
+      source: "rules",
+    });
 
     const nonDeadline = result.checklist.filter(
       (item) => item.decision !== "deadline",
@@ -837,5 +844,97 @@ describe("label override reasons, masked summary, tab navigation, and XSS output
     );
     expect(briefHtml).not.toContain("<script>");
     expect(briefHtml).toContain("&lt;script&gt;");
+  });
+});
+
+describe("rule-based exclusion safety net", () => {
+  it("appends excluded 'mobile app' with source 'rules' when AI omits it on bakery", () => {
+    const aiPointsWithoutMobileApp = BAKERY_AI_POINTS.filter(
+      (p) => p.value !== "mobile app",
+    );
+    const result = runPipeline(BAKERY_REQUEST, {
+      ok: true,
+      points: aiPointsWithoutMobileApp,
+    });
+
+    const mobileApps = result.verified.points.filter(
+      (p) => p.value === "mobile app",
+    );
+    expect(mobileApps).toHaveLength(1);
+    expect(mobileApps[0]).toMatchObject({
+      decision: "platform",
+      value: "mobile app",
+      label: "confirmed",
+      subLabel: "excluded",
+      source: "rules",
+    });
+
+    const outOfScope = result.brief.sections.find(
+      (s) => s.heading === "Out of scope",
+    );
+    expect(outOfScope?.lines).toContain("Not included: mobile app");
+  });
+
+  it("does not duplicate 'mobile app' when AI already includes it", () => {
+    const result = runPipeline(BAKERY_REQUEST, {
+      ok: true,
+      points: BAKERY_AI_POINTS,
+    });
+
+    const mobileApps = result.verified.points.filter(
+      (p) => p.value === "mobile app",
+    );
+    expect(mobileApps).toHaveLength(1);
+    expect(mobileApps[0]?.source).toBe("ai");
+    expect(mobileApps[0]?.subLabel).toBe("excluded");
+  });
+
+  it("finds excluded 'mobile app' in rules-only mode (ai.ok false) and shows it under Out of scope", () => {
+    const result = runPipeline(BAKERY_REQUEST, {
+      ok: false,
+      error: "AI unavailable",
+    });
+
+    expect(result.aiAvailable).toBe(false);
+    const mobileApp = result.verified.points.find(
+      (p) => p.value === "mobile app",
+    );
+    expect(mobileApp).toMatchObject({
+      decision: "platform",
+      value: "mobile app",
+      label: "confirmed",
+      subLabel: "excluded",
+      source: "rules",
+    });
+
+    const outOfScope = result.brief.sections.find(
+      (s) => s.heading === "Out of scope",
+    );
+    expect(outOfScope?.lines).toEqual(["Not included: mobile app"]);
+  });
+
+  it("renders a 'found by rules' text badge on rule-detected points in PointsPane", () => {
+    const result = runPipeline(BAKERY_REQUEST, {
+      ok: false,
+      error: "AI unavailable",
+    });
+    const html = renderToStaticMarkup(
+      createElement(PointsPane, {
+        text: BAKERY_REQUEST,
+        points: result.verified.points,
+        droppedCount: result.verified.dropped.length,
+        checklist: result.checklist,
+        vagueHits: result.vague,
+        aiAvailable: result.aiAvailable,
+        labelOverrides: {},
+        selectedPointId: null,
+        onSelectPoint: () => {},
+        onToggleOverride: () => {},
+        onChangeOverrideReason: () => {},
+      }),
+    );
+
+    expect(html).toContain("found by rules");
+    expect(html).toContain("Excluded");
   });
 });

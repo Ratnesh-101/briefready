@@ -2,7 +2,7 @@
 
 BriefReady takes a messy client message (from WhatsApp, email, or call notes), masks personal contact details in the browser, extracts scope claims through an AI proposal step, and verifies every claim against the client's exact words before generating a structured brief and follow-up questions.
 
-**Live app:** `LIVE_URL_HERE`
+**Live app:** https://briefready-flame.vercel.app
 
 ## What It Produces (6 Outputs + Optional Scope Spread)
 
@@ -74,6 +74,10 @@ In `src/core/verifier.ts` (`verify()`), every AI-proposed point goes through det
 6. **AI `unclear` stays `unclear`**: If the AI marked `suggested_label: "unclear"`, the verifier never promotes it to `Confirmed`.
 7. **Conflict detection (`markConflicts`)**: For 8 single-value decisions (`deadline`, `budget`, `pages`, `revisions`, `content_provider`, `hosting_domain`, `payment_terms`, `design_style`), if two or more non-excluded `Confirmed` points have differing normalised values, all of them are marked `Unclear` with sub-label **`Conflict`** (`two statements disagree`).
 
+### Missed-exclusion safety net
+
+Because live LLM extraction can occasionally skip an explicit client exclusion, `src/core/exclusions.ts` (`detectExclusions`, wired into `src/pipeline.ts`) runs a deterministic rule-based pass over the request clauses to catch explicit English and Hindi-English exclusions. Any exclusion not already covered by an AI point in the same clause is passed through the exact same `verify()` checks in `src/core/verifier.ts` (never bypassing quote grounding or verification)—including in rules-only fallback mode when AI is unavailable—and is tagged with a **`found by rules`** badge in the UI.
+
 ## Labels & Statuses
 
 - **Point labels**:
@@ -130,7 +134,7 @@ Create `.env.local` in the project root with your OpenAI configuration (never co
 
 ```bash
 OPENAI_API_KEY=your_openai_api_key
-OPENAI_MODEL=MODEL_HERE
+OPENAI_MODEL=gpt-6-luna
 # Optional:
 # OPENAI_TEMPERATURE=0
 ```
@@ -146,7 +150,7 @@ npx vercel dev
 | Variable | Required | Where Used | Notes |
 | --- | --- | --- | --- |
 | `OPENAI_API_KEY` | Yes (for AI mode & live eval) | `api/analyse.ts`, `api/_lib/openai.ts`, `eval/eval.test.ts` | OpenAI API key. Without it, `/api/analyse` returns an error and the UI falls back to rules-only mode. |
-| `OPENAI_MODEL` | Yes (for AI mode & live eval) | `api/analyse.ts`, `api/_lib/openai.ts`, `eval/eval.test.ts` | OpenAI model ID used in Chat Completions (set to `MODEL_HERE` in deployment). |
+| `OPENAI_MODEL` | Yes (for AI mode & live eval) | `api/analyse.ts`, `api/_lib/openai.ts`, `eval/eval.test.ts` | OpenAI model ID used in Chat Completions (set to `gpt-6-luna` via `OPENAI_MODEL` in the live deployment and live eval). |
 | `OPENAI_TEMPERATURE` | No | `api/analyse.ts`, `api/_lib/openai.ts` | Optional numeric temperature; omitted from the API payload if unset or non-numeric. |
 
 ## Tests & Evaluation
@@ -169,7 +173,7 @@ Runs `vitest run eval` (`eval/eval.test.ts`), evaluates the datasets below, and 
 
 ### Latest Evaluation Numbers (`eval/results.md`, generated 2026-12-10)
 
-> **Important caveat:** Both `eval/requests.json` and `eval/tricky.json` use hand-written **simulated AI outputs** (`simulatedAi`), not live LLM calls. The live OpenAI suite was **not run** because `OPENAI_API_KEY` and `OPENAI_MODEL` were not set.
+> **Important caveat:** Both `eval/requests.json` and `eval/tricky.json` use hand-written **simulated AI outputs** (`simulatedAi`), not live LLM calls. In the current `eval/results.md`, the live OpenAI suite is **not run (no key)** because `OPENAI_API_KEY` and `OPENAI_MODEL` were not set in that run (a prior 5-request `gpt-6-luna` trace is in `eval/live-trace.md`). When live-model rows are present, each reflects a single run and results vary between runs due to model non-determinism.
 
 | Suite | Mode / Source | Result | Invented-Confirmed (target 0) | Notes |
 | --- | --- | --- | --- | --- |
@@ -190,7 +194,7 @@ Runs `vitest run eval` (`eval/eval.test.ts`), evaluates the datasets below, and 
 
 ## Disclosure
 
-- **Model**: The OpenAI model used in production is controlled by the `OPENAI_MODEL` environment variable in deployment (`MODEL_HERE`).
+- **Model**: The OpenAI model used in the live deployment and by the live eval is `gpt-6-luna`, configured via the `OPENAI_MODEL` environment variable.
 - **AI coding assistance**: Code in this repository was written with AI coding assistance (Claude Code orchestrating, Google Antigravity `agy` agents writing code) and reviewed and tested by the owner/orchestrator.
 - **Open-source libraries** (from `package.json`):
   - `react` / `react-dom` — MIT

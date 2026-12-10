@@ -226,7 +226,15 @@ describe("pipeline end-to-end across all 4 examples", () => {
       });
 
       expect(result.aiAvailable).toBe(false);
-      expect(result.verified.points).toHaveLength(0);
+      for (const point of result.verified.points) {
+        expect(point.source).toBe("rules");
+        expect(point.subLabel).toBe("excluded");
+      }
+      if (example.id === "bakery") {
+        expect(result.verified.points.length).toBeGreaterThan(0);
+      } else {
+        expect(result.verified.points).toHaveLength(0);
+      }
       expect(result.checklist).toHaveLength(10);
       expect(result.questions.length).toBeLessThanOrEqual(6);
 

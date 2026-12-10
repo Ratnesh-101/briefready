@@ -126,6 +126,11 @@ export function PointsPane({
                           {SUB_LABEL_TEXT[point.subLabel]}
                         </span>
                       )}
+                      {point.source === "rules" && (
+                        <span className="badge badge-not-checked badge-rules">
+                          found by rules
+                        </span>
+                      )}
                       {point.snapped && (
                         <span
                           className="badge badge-snapped"

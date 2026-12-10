@@ -27,12 +27,15 @@ export type Decision =
   | "platform"
   | "other";
 
+export type PointSource = "ai" | "rules";
+
 export type AiPoint = {
   decision: Decision;
   value: string;
   suggested_label: "confirmed" | "unclear";
   quotes: string[];
   note?: string;
+  source?: PointSource;
 };
 
 export type Label = "confirmed" | "unclear";
@@ -48,6 +51,7 @@ export type VerifiedPoint = {
   quotes: string[];
   spans: Span[];
   snapped: boolean;
+  source?: PointSource;
 };
 
 export type VerifyResult = {
@@ -127,7 +131,7 @@ function hasDigit(text: string): boolean {
 }
 
 // Light suffix stemming for word matching when stem stays >= 3 letters.
-function stemVariants(word: string): string[] {
+export function stemVariants(word: string): string[] {
   const variants = [word];
   if (word.length > 4 && word.endsWith("ies")) {
     variants.push(`${word.slice(0, -3)}y`);
@@ -154,7 +158,7 @@ function isFillerWord(word: string): boolean {
   return stemVariants(word).some((variant) => VALUE_FILLER_WORDS.has(variant));
 }
 
-function stripLeadingNegation(rawValue: string): {
+export function stripLeadingNegation(rawValue: string): {
   coreValue: string;
   strippedNegation: boolean;
 } {
@@ -201,7 +205,7 @@ function stripLeadingNegation(rawValue: string): {
   return { coreValue: rawValue, strippedNegation: false };
 }
 
-function extractContentWords(text: string): string[] {
+export function extractContentWords(text: string): string[] {
   const norm = normalise(text).text
     .replace(/(?<=\d),(?=\d)/g, "")
     .replace(/'s(?![a-z0-9])/g, "");
@@ -494,6 +498,7 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
       quotes: matchedQuotes,
       spans,
       snapped,
+      source: point.source ?? "ai",
     });
   }
 

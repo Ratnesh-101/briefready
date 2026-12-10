@@ -16,13 +16,19 @@ import {
   type ParsedAnswer,
   type ParseResult,
 } from "./core/replyparser";
-import { findDates, findVagueTerms, type VagueHit } from "./core/rules";
+import { findDates, findVagueTerms, splitClauses, type VagueHit } from "./core/rules";
+import { detectExclusions } from "./core/exclusions";
+import { findInOriginal } from "./core/normalise";
+import type { Span } from "./core/types";
 import {
   rankQuestionsBySpread,
   type RatePreset,
   type SpreadInput,
 } from "./core/spread";
 import {
+  extractContentWords,
+  stemVariants,
+  stripLeadingNegation,
   verify,
   type AiPoint,
   type Decision,
@@ -316,15 +322,107 @@ export function applyLabelOverrides(
   });
 }
 
+const EXTRA_NON_CONTENT_WORDS = new Set([
+  "in",
+  "on",
+  "at",
+  "by",
+  "or",
+  "is",
+  "are",
+  "was",
+  "were",
+  "be",
+  "it",
+  "this",
+  "that",
+  "no",
+  "not",
+  "any",
+]);
+
+function spansOverlap(a: Span, b: Span): boolean {
+  return a.start < b.end && a.end > b.start;
+}
+
+function getCoreContentWords(rawValue: string): string[] {
+  const { coreValue } = stripLeadingNegation(rawValue);
+  const words = extractContentWords(coreValue);
+  const filtered = words.filter((w) => !EXTRA_NON_CONTENT_WORDS.has(w));
+  return filtered.length > 0 ? filtered : words;
+}
+
+function filterUncoveredRuleExclusions(
+  request: string,
+  aiPoints: AiPoint[],
+  rulePoints: AiPoint[],
+): AiPoint[] {
+  if (rulePoints.length === 0) {
+    return [];
+  }
+  if (aiPoints.length === 0) {
+    return rulePoints;
+  }
+
+  const clauses = splitClauses(request);
+  const aiCoverage = aiPoints.map((point) => {
+    const quoteSpans: Span[] = [];
+    for (const quote of point.quotes) {
+      const found = findInOriginal(request, quote);
+      if (found) {
+        quoteSpans.push(found.span);
+      }
+    }
+    const wordSet = new Set<string>();
+    for (const word of getCoreContentWords(point.value)) {
+      for (const variant of stemVariants(word)) {
+        wordSet.add(variant);
+      }
+    }
+    return { quoteSpans, wordSet };
+  });
+
+  return rulePoints.filter((rulePoint) => {
+    const clauseText = rulePoint.quotes[0];
+    const matchingClauses = clauseText
+      ? clauses.filter((c) => request.slice(c.start, c.end) === clauseText)
+      : [];
+    const ruleWords = getCoreContentWords(rulePoint.value);
+
+    const isCovered = aiCoverage.some((aiEntry) => {
+      const overlapsSameClause = aiEntry.quoteSpans.some((qs) =>
+        matchingClauses.some((cs) => spansOverlap(qs, cs)),
+      );
+      if (!overlapsSameClause) {
+        return false;
+      }
+      return ruleWords.some((rw) =>
+        stemVariants(rw).some((variant) => aiEntry.wordSet.has(variant)),
+      );
+    });
+
+    return !isCovered;
+  });
+}
+
 /**
  * Runs the full deterministic BriefReady pipeline over a (masked) client request
  * and the AI extraction result. When `ai.ok` is false, zero AI points are used
- * and rule-based checks (vague terms, date detection) still run.
+ * and rule-based checks (vague terms, date detection, rule exclusions) still run.
  */
 export function runPipeline(request: string, ai: AiInput): PipelineResult {
   const aiAvailable = ai.ok;
   const aiPoints = ai.ok ? ai.points : [];
-  const verified = verify(request, aiPoints);
+  const ruleExclusions = filterUncoveredRuleExclusions(
+    request,
+    aiPoints,
+    detectExclusions(request),
+  );
+  const combinedPoints: AiPoint[] = [
+    ...aiPoints,
+    ...ruleExclusions.map((p) => ({ ...p, source: "rules" as const })),
+  ];
+  const verified = verify(request, combinedPoints);
   const { checklist, brief, questions, vague } = recomputeFromPoints(
     request,
     verified.points,
