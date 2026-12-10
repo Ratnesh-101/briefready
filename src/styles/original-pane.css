@@ -9,8 +9,10 @@
 }
 
 .original-text-box {
+  min-width: 0;
   white-space: pre-wrap;
   word-break: break-word;
+  overflow-wrap: anywhere;
   padding: var(--space-3);
   background: var(--paper);
   border: var(--border-hairline) solid var(--rule);
@@ -23,20 +25,6 @@
   color: var(--ink);
 }
 
-@keyframes hl-sweep {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-.original-text-box .hl {
-  animation: hl-sweep var(--duration-hl) var(--ease-out) both;
-  animation-delay: calc(var(--hl-index, 0) * var(--stagger-hl));
-}
-
 .original-legend {
   padding-top: var(--space-2);
   border-top: var(--border-hairline) solid var(--rule);
@@ -45,12 +33,5 @@
 @media (max-width: 719px) {
   .original-text-box {
     font-size: var(--text-doc-mobile);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .original-text-box .hl {
-    animation: none;
-    clip-path: none;
   }
 }

@@ -16,6 +16,37 @@
   display: block;
 }
 
+.mark-glyph-excluded {
+  display: none;
+}
+
+.mark-compact {
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-size: var(--text-mark-compact);
+  line-height: var(--leading-mark-compact);
+  max-width: 100%;
+}
+
+@media (max-width: 719px) {
+  .mark-compact .mark-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .mark-compact.mark-excluded .mark-glyph-excluded {
+    display: block;
+  }
+}
+
 .mark-confirmed {
   color: var(--confirmed-text);
 }
@@ -57,6 +88,9 @@
     var(--hl-bg) 0.9em,
     transparent 0.9em
   );
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 100% 100%;
   border-radius: var(--radius-highlight);
   padding: 0;
   color: var(--ink);

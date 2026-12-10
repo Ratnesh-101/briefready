@@ -87,15 +87,17 @@
     gap: var(--space-1);
     border-bottom: var(--border-emphasis) solid var(--pen);
     padding-bottom: 0;
+    max-width: 100%;
   }
 
   .results-tab-btn {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-height: var(--touch-target);
     min-width: var(--touch-target);
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    white-space: nowrap;
     font-family: var(--font-ui);
     font-size: var(--text-mark);
     font-weight: 700;
@@ -118,6 +120,14 @@
 
   .results-sheet-col {
     display: contents;
+  }
+
+  .results-panel-original,
+  .results-panel-questions {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+    padding-bottom: 0;
   }
 
   .results-panel[data-panel-hidden="true"] {

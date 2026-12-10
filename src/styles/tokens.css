@@ -65,7 +65,9 @@
 
   /* Typography scale */
   --text-mark: 13px;
+  --text-mark-compact: 10.5px;
   --leading-mark: 1.4;
+  --leading-mark-compact: 1.15;
   --text-ui: 15px;
   --leading-ui: 1.5;
   --text-doc: 17px;

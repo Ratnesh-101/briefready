@@ -5,6 +5,7 @@ import {
   type Brief,
 } from "../core/brief";
 import { getChangedBriefLineKeys } from "../pipeline";
+import { Mark, type MarkKind } from "./marks";
 
 type BriefEditorProps = {
   brief: Brief;
@@ -16,30 +17,28 @@ type BriefEditorProps = {
   onResetEdits: () => void;
 };
 
-type LineStatus = "missing" | "unclear" | "excluded" | "confirmed" | "note";
-
-function getLineStatus(heading: string, line: string): LineStatus {
-  if (/to be confirmed/i.test(line)) {
+function getLineMarkKind(heading: string, line: string): MarkKind | null {
+  if (/to be confirmed/i.test(line) || line.startsWith("[ ]")) {
     return "missing";
+  }
+  if (/hedged/i.test(line)) {
+    return "hedged";
+  }
+  if (heading === "Out of scope" || line.startsWith("Not included:")) {
+    return "excluded";
   }
   if (heading === "Open questions") {
     return "unclear";
   }
-  if (heading === "Out of scope") {
-    return "excluded";
-  }
-  if (line.startsWith("[ ] ")) {
-    return "unclear";
-  }
   if (
-    line.startsWith("[x] ") ||
+    line.startsWith("[x]") ||
     heading === "Project" ||
     heading === "Deadline" ||
     heading === "Confirmed requirements"
   ) {
     return "confirmed";
   }
-  return "note";
+  return null;
 }
 
 export function BriefEditor({
@@ -91,13 +90,8 @@ export function BriefEditor({
     for (const [lineIndex, line] of section.lines.entries()) {
       const key = `${sectionIndex}:${lineIndex}`;
       const isChanged = changedKeys.has(key);
-      const status = getLineStatus(section.heading, line);
-      if (
-        isChanged ||
-        status === "missing" ||
-        status === "unclear" ||
-        status === "confirmed"
-      ) {
+      const markKind = getLineMarkKind(section.heading, line);
+      if (isChanged || markKind !== null) {
         marginIndexByKey.set(key, nextMarginIndex++);
       }
     }
@@ -239,21 +233,11 @@ export function BriefEditor({
                 {section.lines.map((line, lineIndex) => {
                   const key = `${sectionIndex}:${lineIndex}`;
                   const isChanged = changedKeys.has(key);
-                  const status = getLineStatus(section.heading, line);
-                  const isMissing = status === "missing";
-                  const isUnclear = status === "unclear";
-                  const isExcluded = status === "excluded";
-
-                  const marginSymbol = isChanged
-                    ? "v2"
-                    : isMissing
-                      ? "^"
-                      : isUnclear
-                        ? "?"
-                        : status === "confirmed"
-                          ? "✓"
-                          : null;
-
+                  const markKind = getLineMarkKind(section.heading, line);
+                  const isMissing = markKind === "missing";
+                  const isUnclear = markKind === "unclear";
+                  const isHedged = markKind === "hedged";
+                  const isExcluded = markKind === "excluded";
                   const marginIndex = marginIndexByKey.get(key);
 
                   return (
@@ -261,17 +245,20 @@ export function BriefEditor({
                       key={key}
                       className={`brief-line-row${isChanged ? " brief-line-changed" : ""}${isMissing ? " brief-line-missing" : ""}`}
                     >
-                      {marginSymbol && (
+                      {(isChanged || markKind !== null) && (
                         <span
-                          className={`brief-line-margin brief-line-margin-${isChanged ? "v2" : status}`}
+                          className={`brief-line-margin brief-line-margin-${isChanged ? "v2" : markKind}`}
                           style={
                             marginIndex !== undefined
                               ? ({ "--i": marginIndex } as CSSProperties)
                               : undefined
                           }
-                          aria-hidden="true"
                         >
-                          {marginSymbol}
+                          {isChanged ? (
+                            <span className="brief-margin-v2-word">v2</span>
+                          ) : (
+                            markKind !== null && <Mark kind={markKind} compact />
+                          )}
                         </span>
                       )}
                       {isMissing && (
@@ -282,18 +269,23 @@ export function BriefEditor({
                           ^
                         </span>
                       )}
-                      <input
-                        type="text"
-                        readOnly={showingV1}
-                        className={`brief-line-input${isChanged ? " brief-line-input-changed" : ""}${isMissing ? " brief-line-input-missing" : ""}${isUnclear ? " brief-line-input-unclear" : ""}${isExcluded ? " brief-line-input-excluded" : ""}`}
-                        value={line}
-                        aria-label={`${section.heading} line ${lineIndex + 1}${isMissing ? " (missing)" : ""}${isChanged ? " (updated)" : ""}`}
-                        onChange={(e) => {
-                          if (!showingV1) {
-                            onEditLine(key, e.target.value);
-                          }
-                        }}
-                      />
+                      <div className="brief-line-control">
+                        <span className="brief-line-mirror" aria-hidden="true">
+                          {line.length > 0 ? `${line}\u200b` : "\u00a0"}
+                        </span>
+                        <textarea
+                          rows={1}
+                          readOnly={showingV1}
+                          className={`brief-line-input${isChanged ? " brief-line-input-changed" : ""}${isMissing ? " brief-line-input-missing" : ""}${isUnclear ? " brief-line-input-unclear" : ""}${isHedged ? " brief-line-input-hedged" : ""}${isExcluded ? " brief-line-input-excluded" : ""}`}
+                          value={line}
+                          aria-label={`${section.heading} line ${lineIndex + 1}${isMissing ? " (missing)" : ""}${isChanged ? " (updated)" : ""}`}
+                          onChange={(e) => {
+                            if (!showingV1) {
+                              onEditLine(key, e.target.value);
+                            }
+                          }}
+                        />
+                      </div>
                       {isChanged && (
                         <span className="brief-updated-marker">(updated)</span>
                       )}

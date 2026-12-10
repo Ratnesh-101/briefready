@@ -14,6 +14,7 @@ type MarkProps = {
   kind: MarkKind;
   className?: string;
   style?: CSSProperties;
+  compact?: boolean;
 };
 
 const MARK_WORDS: Record<MarkKind, string> = {
@@ -136,18 +137,40 @@ function MarkGlyph({ kind }: { kind: MarkKind }) {
         </svg>
       );
     case "excluded":
-      return null;
+      return (
+        <svg
+          className="mark-glyph mark-glyph-excluded"
+          width="14"
+          height="14"
+          viewBox="0 0 14 14"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M2.5 7H11.5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
   }
 }
 
 /**
  * Renders a proofreader mark glyph (aria-hidden) alongside its visible word.
  */
-export function Mark({ kind, className, style }: MarkProps) {
+export function Mark({
+  kind,
+  className,
+  style,
+  compact = false,
+}: MarkProps) {
   return (
     <span
-      className={`mark mark-${kind}${className ? ` ${className}` : ""}`}
+      className={`mark mark-${kind}${compact ? " mark-compact" : ""}${className ? ` ${className}` : ""}`}
       style={style}
+      title={compact ? MARK_WORDS[kind] : undefined}
     >
       <MarkGlyph kind={kind} />
       <span className="mark-word">{MARK_WORDS[kind]}</span>

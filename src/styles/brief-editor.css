@@ -107,45 +107,36 @@ section[aria-labelledby="brief-heading"]::before {
 .brief-line-row {
   position: relative;
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: var(--space-2);
 }
 
 .brief-line-margin {
   position: absolute;
   right: calc(100% + var(--space-4) + var(--space-1));
-  width: calc(var(--margin-col-desktop) - var(--space-4));
-  text-align: right;
-  font-family: var(--font-ui);
-  font-size: var(--text-mark);
-  font-weight: 700;
-  line-height: var(--leading-doc);
+  width: calc(var(--margin-col-desktop) - var(--space-2));
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding-top: var(--space-1);
   user-select: none;
   pointer-events: none;
-}
-
-.brief-line-margin-confirmed {
-  color: var(--confirmed-text);
-}
-
-.brief-line-margin-unclear {
-  color: var(--unclear-text);
-}
-
-.brief-line-margin-missing {
-  color: var(--missing-text);
-}
-
-.brief-line-margin-excluded {
-  color: var(--excluded-text);
 }
 
 .brief-line-margin-v2 {
   color: var(--pen);
 }
 
+.brief-margin-v2-word {
+  font-family: var(--font-ui);
+  font-size: var(--text-mark);
+  font-weight: 700;
+  line-height: var(--leading-mark);
+}
+
 .brief-missing-caret {
   flex: 0 0 auto;
+  padding-top: var(--space-1);
   font-family: var(--font-ui);
   font-size: var(--text-ui);
   font-weight: 700;
@@ -153,19 +144,45 @@ section[aria-labelledby="brief-heading"]::before {
   line-height: var(--leading-doc);
 }
 
-/* Override base input box styles so lines look like document text */
+.brief-line-control {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+}
+
+/* Auto-growing wrapped textarea + hidden mirror twin so lines never clip */
+.brief-line-mirror,
 .brief-sheet .brief-line-input {
-  flex: 1 1 auto;
+  grid-area: 1 / 1;
   width: 100%;
+  min-width: 0;
+  margin: 0;
   font-family: var(--font-doc);
   font-size: var(--text-doc);
   line-height: var(--leading-doc);
-  color: var(--ink);
-  background: transparent;
+  padding: var(--space-1) 0;
   border: 0;
   border-bottom: var(--border-hairline) dashed transparent;
   border-radius: 0;
-  padding: var(--space-1) 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.brief-line-mirror {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Override base textarea box styles so lines look like document text */
+.brief-sheet .brief-line-input {
+  height: 100%;
+  color: var(--ink);
+  background: transparent;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
   transition: border-color var(--duration-override) var(--ease-out);
 }
 
@@ -185,18 +202,23 @@ section[aria-labelledby="brief-heading"]::before {
   color: var(--unclear-text);
 }
 
+.brief-sheet .brief-line-input-hedged {
+  color: var(--hedged-text);
+}
+
 .brief-sheet .brief-line-input-excluded {
   color: var(--excluded-text);
 }
 
 .brief-line-changed {
   background: var(--pen-tint);
-  border-left: var(--focus-ring-width) solid var(--pen);
+  box-shadow: inset var(--focus-ring-width) 0 0 var(--pen);
   border-radius: var(--radius-sheet);
   padding: var(--space-1) var(--space-2);
   animation: brief-line-pulse var(--duration-pulse) var(--ease-out) 1;
 }
 
+.brief-line-changed .brief-line-mirror,
 .brief-sheet .brief-line-input-changed {
   background: transparent;
   font-weight: 600;
@@ -204,6 +226,7 @@ section[aria-labelledby="brief-heading"]::before {
 
 .brief-updated-marker {
   flex: 0 0 auto;
+  padding-top: var(--space-1);
   font-family: var(--font-ui);
   font-size: var(--text-mark);
   font-weight: 700;
@@ -222,15 +245,18 @@ section[aria-labelledby="brief-heading"]::before {
   }
 
   .brief-line-margin {
-    right: calc(100% + var(--space-4));
+    right: calc(100% + var(--space-3) + var(--space-1));
     width: calc(var(--margin-col-mobile) - var(--space-2));
+    justify-content: center;
   }
 
   .brief-section-summary,
+  .brief-line-mirror,
   .brief-sheet .brief-line-input {
     min-height: var(--touch-target);
   }
 
+  .brief-line-mirror,
   .brief-sheet .brief-line-input {
     font-size: var(--text-doc-mobile);
   }
