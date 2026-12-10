@@ -223,10 +223,17 @@ export function hasNegationBefore(
 }
 
 /**
- * Returns true if any hedge cue appears in `clause` (whole-word/phrase, case-insensitive).
+ * Returns true if any hedge cue appears in `clause` (whole-word/phrase, case-insensitive),
+ * ignoring matches that fall inside a `NEGATION_EXCEPTIONS` phrase (like "later" in "no later than").
  */
 export function hasHedge(clause: string): boolean {
-  return findPhraseSpans(clause, HEDGE_CUES, true).length > 0;
+  const exceptionSpans = findPhraseSpans(clause, NEGATION_EXCEPTIONS, true);
+  const hedgeSpans = findPhraseSpans(clause, HEDGE_CUES, true);
+
+  return hedgeSpans.some(
+    (hedgeSpan) =>
+      !exceptionSpans.some((exSpan) => spansOverlap(hedgeSpan, exSpan)),
+  );
 }
 
 /**

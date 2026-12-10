@@ -1,0 +1,146 @@
+import { describe, it, expect } from "vitest";
+import { CHECKLIST_DECISIONS, buildChecklist } from "./checklist";
+import type { Decision, Label, SubLabel, VerifiedPoint } from "./verifier";
+
+function makePoint(
+  overrides: Partial<VerifiedPoint> & {
+    decision: Decision;
+    value: string;
+    label: Label;
+    subLabel?: SubLabel;
+  },
+): VerifiedPoint {
+  return {
+    id: "p1",
+    quotes: [overrides.value],
+    spans: [{ start: 0, end: overrides.value.length }],
+    snapped: false,
+    ...overrides,
+  };
+}
+
+describe("CHECKLIST_DECISIONS", () => {
+  it("lists the 10 fixed website decisions in order", () => {
+    expect(CHECKLIST_DECISIONS).toEqual([
+      { decision: "pages", title: "Pages / size" },
+      { decision: "features", title: "Features (e.g. orders, payments)" },
+      { decision: "deadline", title: "Deadline" },
+      { decision: "budget", title: "Budget" },
+      { decision: "content_provider", title: "Who provides the content" },
+      { decision: "revisions", title: "Rounds of revisions" },
+      { decision: "hosting_domain", title: "Hosting and domain" },
+      { decision: "maintenance", title: "Maintenance after launch" },
+      { decision: "payment_terms", title: "Payment terms" },
+      { decision: "design_style", title: "Design style" },
+    ]);
+  });
+});
+
+describe("buildChecklist", () => {
+  it("marks empty decisions as missing when AI is available", () => {
+    const checklist = buildChecklist([], true, false);
+    expect(checklist).toHaveLength(10);
+    expect(checklist.every((item) => item.status === "missing")).toBe(true);
+    expect(checklist.every((item) => item.points.length === 0)).toBe(true);
+  });
+
+  it("marks confirmed, mixed confirmed+unclear, and excluded-only decisions accurately", () => {
+    const points: VerifiedPoint[] = [
+      makePoint({
+        id: "p1",
+        decision: "deadline",
+        value: "15 Jan",
+        label: "confirmed",
+      }),
+      // Mix of confirmed and unclear features -> overall decision must be unclear.
+      makePoint({
+        id: "p2",
+        decision: "features",
+        value: "menu",
+        label: "confirmed",
+      }),
+      makePoint({
+        id: "p3",
+        decision: "features",
+        value: "blog",
+        label: "unclear",
+        subLabel: "hedged",
+      }),
+      // An excluded point alone does not confirm a decision.
+      makePoint({
+        id: "p4",
+        decision: "hosting_domain",
+        value: "hosting",
+        label: "confirmed",
+        subLabel: "excluded",
+      }),
+      makePoint({
+        id: "p5",
+        decision: "budget",
+        value: "flexible",
+        label: "unclear",
+        reason: "no amount given",
+      }),
+    ];
+
+    const checklist = buildChecklist(points, true, false);
+    const byDecision = new Map(checklist.map((item) => [item.decision, item]));
+
+    expect(byDecision.get("deadline")?.status).toBe("confirmed");
+    expect(byDecision.get("features")?.status).toBe("unclear");
+    expect(byDecision.get("features")?.points).toHaveLength(2);
+    expect(byDecision.get("hosting_domain")?.status).toBe("unclear");
+    expect(byDecision.get("budget")?.status).toBe("unclear");
+    expect(byDecision.get("pages")?.status).toBe("missing");
+  });
+
+  it("treats confirmed + excluded points together as confirmed", () => {
+    const points: VerifiedPoint[] = [
+      makePoint({
+        id: "p1",
+        decision: "features",
+        value: "menu",
+        label: "confirmed",
+      }),
+      makePoint({
+        id: "p2",
+        decision: "features",
+        value: "chat",
+        label: "confirmed",
+        subLabel: "excluded",
+      }),
+    ];
+
+    const checklist = buildChecklist(points, true, false);
+    const features = checklist.find((item) => item.decision === "features");
+    expect(features?.status).toBe("confirmed");
+  });
+
+  it("marks everything not_checked when aiAvailable is false and no rule deadline", () => {
+    const checklist = buildChecklist([], false, false);
+    expect(checklist.every((item) => item.status === "not_checked")).toBe(true);
+  });
+
+  it("keeps deadline checked when aiAvailable is false and ruleFoundDeadline is true", () => {
+    const points: VerifiedPoint[] = [
+      makePoint({
+        id: "p1",
+        decision: "deadline",
+        value: "15 Jan",
+        label: "confirmed",
+      }),
+    ];
+
+    const checklist = buildChecklist(points, false, true);
+    const byDecision = new Map(checklist.map((item) => [item.decision, item]));
+
+    expect(byDecision.get("deadline")?.status).toBe("confirmed");
+    expect(byDecision.get("deadline")?.points).toHaveLength(1);
+
+    for (const item of checklist) {
+      if (item.decision !== "deadline") {
+        expect(item.status).toBe("not_checked");
+      }
+    }
+  });
+});

@@ -90,6 +90,12 @@ describe("hasHedge", () => {
     expect(hasHedge("We’ll see about animations")).toBe(true);
     expect(hasHedge("Need a 4 page website")).toBe(false);
   });
+
+  it("ignores hedge words inside NEGATION_EXCEPTIONS phrases", () => {
+    expect(hasHedge("Deliver no later than Friday")).toBe(false);
+    expect(hasHedge("Not later than 15 Jan")).toBe(false);
+    expect(hasHedge("Deliver no later than Friday, maybe")).toBe(true);
+  });
 });
 
 describe("findDates", () => {
