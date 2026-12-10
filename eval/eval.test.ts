@@ -14,6 +14,7 @@ import {
 import {
   parseAnalyseResponse,
   runPipeline,
+  type AiInput,
   type PipelineResult,
 } from "../src/pipeline";
 
@@ -23,6 +24,7 @@ const TRICKY_PATH = resolve(EVAL_DIR, "tricky.json");
 const REPLIES_PATH = resolve(EVAL_DIR, "replies.json");
 const STIMULI_PATH = resolve(EVAL_DIR, "stimuli.json");
 const RESULTS_PATH = resolve(EVAL_DIR, "results.md");
+const LIVE_TRACE_PATH = resolve(EVAL_DIR, "live-trace.md");
 
 interface RequestCase {
   id: string;
@@ -106,6 +108,31 @@ interface ReplyEvalRow {
   passed: boolean;
   expectedSummary: string;
   actualSummary: string;
+}
+
+interface LiveTracePointRow {
+  decision: string;
+  value: string;
+  suggestedLabel: string;
+  quotes: string[];
+  note: string;
+  outcome: string;
+  subLabel: string;
+  reason: string;
+  snapped: string;
+}
+
+interface LiveTraceEntry {
+  id: string;
+  label: string;
+  request: string;
+  error?: string;
+  pointRows: LiveTracePointRow[];
+  checklist: {
+    decision: string;
+    title: string;
+    status: string;
+  }[];
 }
 
 function readJsonFile<T>(filePath: string): T {
@@ -326,6 +353,137 @@ function escapeCell(text: string): string {
     .replace(/\|/g, "\\|");
 }
 
+function formatBlockquote(text: string): string {
+  return text
+    .split(/\r?\n/)
+    .map((line) => (line.length > 0 ? `> ${line}` : ">"))
+    .join("\n");
+}
+
+function formatQuotes(quotes: string[]): string {
+  if (quotes.length === 0) {
+    return "—";
+  }
+  return escapeCell(quotes.map((quote) => `"${quote}"`).join("; "));
+}
+
+function buildLiveTraceEntry(
+  item: RequestCase,
+  aiInput: AiInput,
+  result: PipelineResult,
+): LiveTraceEntry {
+  const pointRows: LiveTracePointRow[] = [];
+
+  if (aiInput.ok) {
+    let keptIdx = 0;
+    let droppedIdx = 0;
+
+    for (const aiPoint of aiInput.points) {
+      const nextDropped = result.verified.dropped[droppedIdx];
+      if (nextDropped && nextDropped.point === aiPoint) {
+        pointRows.push({
+          decision: aiPoint.decision,
+          value: aiPoint.value,
+          suggestedLabel: aiPoint.suggested_label,
+          quotes: aiPoint.quotes,
+          note: aiPoint.note ?? "",
+          outcome: "DROPPED",
+          subLabel: "—",
+          reason: nextDropped.reason,
+          snapped: "—",
+        });
+        droppedIdx += 1;
+      } else {
+        const verifiedPoint = result.verified.points[keptIdx];
+        keptIdx += 1;
+        pointRows.push({
+          decision: aiPoint.decision,
+          value: aiPoint.value,
+          suggestedLabel: aiPoint.suggested_label,
+          quotes: aiPoint.quotes,
+          note: aiPoint.note ?? "",
+          outcome: verifiedPoint ? verifiedPoint.label : "DROPPED",
+          subLabel: verifiedPoint?.subLabel ?? "—",
+          reason: verifiedPoint?.reason ?? "—",
+          snapped: verifiedPoint ? String(verifiedPoint.snapped) : "—",
+        });
+      }
+    }
+  }
+
+  return {
+    id: item.id,
+    label: item.label,
+    request: item.request,
+    ...(aiInput.ok ? {} : { error: aiInput.error }),
+    pointRows,
+    checklist: result.checklist.map((c) => ({
+      decision: c.decision,
+      title: c.title,
+      status: c.status,
+    })),
+  };
+}
+
+function renderLiveTraceMarkdown(
+  today: string,
+  modelName: string,
+  entries: LiveTraceEntry[],
+): string {
+  const lines: string[] = [
+    "# BriefReady Live Model Trace",
+    "",
+    `Generated on ${today}.`,
+    "",
+    `- Model: \`${modelName}\``,
+    `- Requests run: ${entries.length}`,
+    "",
+  ];
+
+  entries.forEach((entry, index) => {
+    lines.push(
+      `## ${index + 1}. \`${entry.id}\` — ${entry.label}`,
+      "",
+      "### Request",
+      "",
+      formatBlockquote(entry.request),
+      "",
+      "### AI Points vs. Verifier",
+      "",
+    );
+
+    if (entry.error) {
+      lines.push(`AI error: ${escapeCell(entry.error)}`, "");
+    } else if (entry.pointRows.length === 0) {
+      lines.push("_No AI points returned._", "");
+    } else {
+      lines.push(
+        "| # | Decision | Value | Suggested Label | Quotes | Note | Final Label | SubLabel | Reason | Snapped |",
+        "| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        ...entry.pointRows.map(
+          (p, idx) =>
+            `| ${idx + 1} | ${escapeCell(p.decision)} | ${escapeCell(p.value)} | ${escapeCell(p.suggestedLabel)} | ${formatQuotes(p.quotes)} | ${p.note.trim().length > 0 ? escapeCell(p.note) : "—"} | ${escapeCell(p.outcome)} | ${escapeCell(p.subLabel)} | ${escapeCell(p.reason)} | ${escapeCell(p.snapped)} |`,
+        ),
+        "",
+      );
+    }
+
+    lines.push(
+      "### Checklist Status",
+      "",
+      "| Decision | Title | Status |",
+      "| --- | --- | --- |",
+      ...entry.checklist.map(
+        (c) =>
+          `| ${escapeCell(c.decision)} | ${escapeCell(c.title)} | ${escapeCell(c.status)} |`,
+      ),
+      "",
+    );
+  });
+
+  return lines.join("\n");
+}
+
 describe("BriefReady evaluation harness", () => {
   let requestRows: RequestEvalRow[] = [];
   let stimuliRows: RequestEvalRow[] = [];
@@ -335,6 +493,7 @@ describe("BriefReady evaluation harness", () => {
   let liveRan = false;
   let liveModelName = "";
   let liveRows: RequestEvalRow[] = [];
+  let liveTraceEntries: LiveTraceEntry[] = [];
 
   it("evaluates requests.json (simulated AI) with zero invented-Confirmed points", () => {
     const requests = readJsonFile<RequestCase[]>(REQUESTS_PATH);
@@ -462,6 +621,7 @@ describe("BriefReady evaluation harness", () => {
         liveRan = false;
         liveModelName = "";
         liveRows = [];
+        liveTraceEntries = [];
         return;
       }
 
@@ -470,6 +630,7 @@ describe("BriefReady evaluation harness", () => {
 
       const requests = readJsonFile<RequestCase[]>(REQUESTS_PATH);
       const rows: RequestEvalRow[] = [];
+      const traceEntries: LiveTraceEntry[] = [];
 
       for (const item of requests) {
         const rawLive = await callOpenAI(item.request, { apiKey, model });
@@ -484,9 +645,11 @@ describe("BriefReady evaluation harness", () => {
             aiInput.ok ? undefined : aiInput.error,
           ),
         );
+        traceEntries.push(buildLiveTraceEntry(item, aiInput, result));
       }
 
       liveRows = rows;
+      liveTraceEntries = traceEntries;
       const liveInvented = liveRows.reduce(
         (sum, row) => sum + row.inventedConfirmed,
         0,
@@ -498,6 +661,15 @@ describe("BriefReady evaluation harness", () => {
 
   afterAll(() => {
     const today = new Date().toISOString().slice(0, 10);
+
+    if (liveRan) {
+      const liveTraceMarkdown = renderLiveTraceMarkdown(
+        today,
+        liveModelName,
+        liveTraceEntries,
+      );
+      writeFileSync(LIVE_TRACE_PATH, liveTraceMarkdown, "utf8");
+    }
 
     const reqInvented = requestRows.reduce(
       (sum, row) => sum + row.inventedConfirmed,
@@ -651,6 +823,10 @@ describe("BriefReady evaluation harness", () => {
             `| ${r.id} | ${escapeCell(r.label)} | ${r.confirmed} | ${r.unclear} | ${r.excluded} | ${r.dropped} | ${r.inventedConfirmed} | ${r.checklistCovered}/${r.checklistTotal} | ${r.error ? escapeCell(r.error) : "—"} |`,
         ),
       );
+    }
+
+    if (existsSync(LIVE_TRACE_PATH)) {
+      lines.push("", "Live trace: [`eval/live-trace.md`](live-trace.md)");
     }
 
     lines.push("");
