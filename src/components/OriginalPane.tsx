@@ -1,7 +1,8 @@
-import { Fragment } from "react";
+import { Fragment, type CSSProperties } from "react";
 import type { VagueHit } from "../core/rules";
 import type { Span } from "../core/types";
 import type { VerifiedPoint } from "../core/verifier";
+import { Highlight, MarkLegend } from "./marks";
 
 type OriginalPaneProps = {
   text: string;
@@ -19,6 +20,7 @@ type TextSegment = {
   text: string;
   kind: SegmentKind;
   pointId: string | null;
+  highlightIndex: number | null;
 };
 
 function spanCovers(span: Span, start: number, end: number): boolean {
@@ -59,6 +61,7 @@ function buildTextSegments(
     : undefined;
 
   const segments: TextSegment[] = [];
+  let nextHighlightIndex = 0;
 
   for (let i = 0; i < sorted.length - 1; i += 1) {
     const start = sorted[i];
@@ -102,19 +105,12 @@ function buildTextSegments(
       text: text.slice(start, end),
       kind,
       pointId,
+      highlightIndex: kind === "plain" ? null : nextHighlightIndex++,
     });
   }
 
   return segments;
 }
-
-const KIND_CLASS: Record<Exclude<SegmentKind, "plain">, string> = {
-  selected: "hl hl-selected",
-  confirmed: "hl hl-confirmed",
-  unclear: "hl hl-unclear",
-  excluded: "hl hl-excluded",
-  vague: "hl hl-vague",
-};
 
 export function OriginalPane({
   text,
@@ -126,9 +122,9 @@ export function OriginalPane({
   const segments = buildTextSegments(text, points, vagueHits, selectedPointId);
 
   return (
-    <section className="card pane" aria-labelledby="original-heading">
+    <section className="card pane original-pane" aria-labelledby="original-heading">
       <div className="pane-header">
-        <h2 id="original-heading">Sent request (masked)</h2>
+        <h2 id="original-heading">Client message</h2>
         {selectedPointId !== null && (
           <button
             type="button"
@@ -140,42 +136,45 @@ export function OriginalPane({
         )}
       </div>
 
-      <div className="legend" aria-label="Highlight legend">
-        <span className="legend-item">
-          <mark className="hl hl-selected">Selected</mark>
-        </span>
-        <span className="legend-item">
-          <mark className="hl hl-confirmed">Confirmed</mark>
-        </span>
-        <span className="legend-item">
-          <mark className="hl hl-unclear">Unclear</mark>
-        </span>
-        <span className="legend-item">
-          <mark className="hl hl-excluded">Excluded</mark>
-        </span>
-        <span className="legend-item">
-          <mark className="hl hl-vague">Vague term</mark>
-        </span>
-      </div>
-
-      <div className="original-text-box" role="region" aria-label="Masked request text with highlights">
+      <div
+        className="original-text-box"
+        role="region"
+        aria-label="Masked request text with highlights"
+      >
         {segments.map((seg) => {
           const key = `${seg.start}-${seg.end}`;
           if (seg.kind === "plain") {
             return <Fragment key={key}>{seg.text}</Fragment>;
           }
 
+          const hlStyle = {
+            "--hl-index": seg.highlightIndex ?? 0,
+          } as CSSProperties;
+
+          const pointId = seg.pointId;
           return (
-            <mark
+            <Highlight
               key={key}
-              className={KIND_CLASS[seg.kind]}
-              data-point-id={seg.pointId ?? undefined}
+              kind={seg.kind}
+              pointId={pointId}
+              style={hlStyle}
+              onSelect={
+                pointId !== null
+                  ? () => onSelectPoint(selectedPointId === pointId ? null : pointId)
+                  : undefined
+              }
             >
               {seg.text}
-            </mark>
+            </Highlight>
           );
         })}
       </div>
+
+      <MarkLegend
+        className="original-legend"
+        showVague
+        showSelected={selectedPointId !== null}
+      />
     </section>
   );
 }

@@ -1,0 +1,162 @@
+/* Proofreader marks (always glyph + visible word, never colour alone) */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-ui);
+  font-size: var(--text-mark);
+  font-weight: 700;
+  line-height: var(--leading-mark);
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.mark-glyph {
+  flex: 0 0 auto;
+  display: block;
+}
+
+.mark-confirmed {
+  color: var(--confirmed-text);
+}
+
+.mark-unclear {
+  color: var(--unclear-text);
+}
+
+.mark-missing {
+  color: var(--missing-text);
+}
+
+.mark-hedged {
+  color: var(--hedged-text);
+}
+
+.mark-conflict {
+  color: var(--conflict-text);
+}
+
+.mark-excluded {
+  color: var(--excluded-text);
+}
+
+.mark-excluded .mark-word {
+  text-decoration: line-through;
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: var(--border-emphasis);
+}
+
+/* Highlighter band covering ~0.15em-0.9em of text height, angled ends via -6deg skew */
+.hl {
+  --hl-bg: transparent;
+  background-color: transparent;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0.15em,
+    var(--hl-bg) 0.15em,
+    var(--hl-bg) 0.9em,
+    transparent 0.9em
+  );
+  border-radius: var(--radius-highlight);
+  padding: 0;
+  color: var(--ink);
+  font-style: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.hl::before,
+.hl::after {
+  content: "";
+  display: inline-block;
+  width: 0.22em;
+  height: 0.75em;
+  vertical-align: -0.08em;
+  background: var(--hl-bg);
+  transform: skewX(-6deg);
+  pointer-events: none;
+}
+
+.hl::before {
+  margin-right: -0.05em;
+}
+
+.hl::after {
+  margin-left: -0.05em;
+}
+
+.hl-interactive {
+  cursor: pointer;
+}
+
+.hl-selected {
+  --hl-bg: var(--selected-hl);
+  color: var(--ink);
+  outline: var(--border-emphasis) solid var(--pen);
+}
+
+.hl-confirmed {
+  --hl-bg: var(--confirmed-hl);
+  color: var(--confirmed-text);
+}
+
+.hl-unclear {
+  --hl-bg: var(--unclear-hl);
+  color: var(--unclear-text);
+  text-decoration: underline wavy var(--unclear-text);
+  text-underline-offset: var(--space-1);
+}
+
+.hl-missing {
+  --hl-bg: var(--missing-hl);
+  color: var(--missing-text);
+}
+
+.hl-hedged {
+  --hl-bg: var(--hedged-hl);
+  color: var(--hedged-text);
+}
+
+.hl-conflict {
+  --hl-bg: var(--conflict-hl);
+  color: var(--conflict-text);
+  text-decoration: underline wavy var(--conflict-text);
+  text-underline-offset: var(--space-1);
+}
+
+.hl-excluded {
+  --hl-bg: transparent;
+  background-image: none;
+  color: var(--excluded-text);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: var(--border-emphasis);
+}
+
+.hl-excluded::before,
+.hl-excluded::after {
+  display: none;
+}
+
+.hl-vague {
+  --hl-bg: var(--vague-hl);
+  color: var(--vague-text);
+  text-decoration: underline wavy var(--vague-underline);
+  text-underline-offset: var(--space-1);
+}
+
+/* Legend */
+.mark-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--text-mark);
+  line-height: var(--leading-mark);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+}

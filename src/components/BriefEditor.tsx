@@ -16,6 +16,32 @@ type BriefEditorProps = {
   onResetEdits: () => void;
 };
 
+type LineStatus = "missing" | "unclear" | "excluded" | "confirmed" | "note";
+
+function getLineStatus(heading: string, line: string): LineStatus {
+  if (/to be confirmed/i.test(line)) {
+    return "missing";
+  }
+  if (heading === "Open questions") {
+    return "unclear";
+  }
+  if (heading === "Out of scope") {
+    return "excluded";
+  }
+  if (line.startsWith("[ ] ")) {
+    return "unclear";
+  }
+  if (
+    line.startsWith("[x] ") ||
+    heading === "Project" ||
+    heading === "Deadline" ||
+    heading === "Confirmed requirements"
+  ) {
+    return "confirmed";
+  }
+  return "note";
+}
+
 export function BriefEditor({
   brief,
   v1Brief,
@@ -72,12 +98,12 @@ export function BriefEditor({
   const hasEdits = Object.keys(edits).length > 0;
 
   return (
-    <section className="card" aria-labelledby="brief-heading">
+    <section className="card brief-sheet" aria-labelledby="brief-heading">
       <div className="pane-header">
         <div className="brief-title-group">
           <h2 id="brief-heading">Verified brief</h2>
           {hasV2 && (
-            <span className="badge badge-version">{briefVersion}</span>
+            <span className="brief-version-label">{briefVersion}</span>
           )}
         </div>
         <div className="button-group">
@@ -158,27 +184,58 @@ export function BriefEditor({
       )}
 
       <div className="brief-sections">
-        {displayedBrief.sections.map((section, sectionIndex) => (
-          <div key={section.heading} className="brief-section">
-            <h3>{section.heading}</h3>
-            {section.lines.length === 0 ? (
+        {displayedBrief.sections.map((section, sectionIndex) => {
+          const isTermsSection = section.heading === "Your terms";
+          const sectionBody =
+            section.lines.length === 0 ? (
               <p className="muted-note">None</p>
             ) : (
               <ul className="brief-lines">
                 {section.lines.map((line, lineIndex) => {
                   const key = `${sectionIndex}:${lineIndex}`;
                   const isChanged = changedKeys.has(key);
+                  const status = getLineStatus(section.heading, line);
+                  const isMissing = status === "missing";
+                  const isUnclear = status === "unclear";
+                  const isExcluded = status === "excluded";
+
+                  const marginSymbol = isChanged
+                    ? "v2"
+                    : isMissing
+                      ? "^"
+                      : isUnclear
+                        ? "?"
+                        : status === "confirmed"
+                          ? "✓"
+                          : null;
+
                   return (
                     <li
                       key={key}
-                      className={`brief-line-row ${isChanged ? "brief-line-changed" : ""}`}
+                      className={`brief-line-row${isChanged ? " brief-line-changed" : ""}${isMissing ? " brief-line-missing" : ""}`}
                     >
+                      {marginSymbol && (
+                        <span
+                          className={`brief-line-margin brief-line-margin-${isChanged ? "v2" : status}`}
+                          aria-hidden="true"
+                        >
+                          {marginSymbol}
+                        </span>
+                      )}
+                      {isMissing && (
+                        <span
+                          className="brief-missing-caret"
+                          aria-hidden="true"
+                        >
+                          ^
+                        </span>
+                      )}
                       <input
                         type="text"
                         readOnly={showingV1}
-                        className={`brief-line-input ${isChanged ? "brief-line-input-changed" : ""}`}
+                        className={`brief-line-input${isChanged ? " brief-line-input-changed" : ""}${isMissing ? " brief-line-input-missing" : ""}${isUnclear ? " brief-line-input-unclear" : ""}${isExcluded ? " brief-line-input-excluded" : ""}`}
                         value={line}
-                        aria-label={`${section.heading} line ${lineIndex + 1}${isChanged ? " (updated)" : ""}`}
+                        aria-label={`${section.heading} line ${lineIndex + 1}${isMissing ? " (missing)" : ""}${isChanged ? " (updated)" : ""}`}
                         onChange={(e) => {
                           if (!showingV1) {
                             onEditLine(key, e.target.value);
@@ -192,9 +249,29 @@ export function BriefEditor({
                   );
                 })}
               </ul>
-            )}
-          </div>
-        ))}
+            );
+
+          if (isTermsSection) {
+            return (
+              <details
+                key={section.heading}
+                className="brief-section brief-section-terms"
+              >
+                <summary className="brief-section-summary">
+                  <h3>{section.heading}</h3>
+                </summary>
+                <div className="brief-terms-body">{sectionBody}</div>
+              </details>
+            );
+          }
+
+          return (
+            <div key={section.heading} className="brief-section">
+              <h3>{section.heading}</h3>
+              {sectionBody}
+            </div>
+          );
+        })}
       </div>
     </section>
   );

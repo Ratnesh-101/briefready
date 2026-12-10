@@ -1,5 +1,35 @@
-/* Incoming client reply bubble */
-.reply-textarea {
+.reply-box-card .pane-header {
+  margin-bottom: var(--space-2);
+}
+
+.reply-amber-note {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--warning-bg);
+  border: var(--border-hairline) solid var(--warning-border);
+  border-radius: var(--radius-sheet);
+  color: var(--warning-text);
+  font-family: var(--font-ui);
+  font-size: var(--text-mark);
+  line-height: var(--leading-mark);
+}
+
+/* Incoming white client reply bubble: 14px radius with 4px top-left tail corner */
+.wa-bubble-incoming {
+  background: var(--bubble-in);
+  color: var(--bubble-in-text);
+  border: var(--border-hairline) solid var(--rule);
+  border-radius: var(--radius-bubble-tail) var(--radius-bubble) var(--radius-bubble) var(--radius-bubble);
+  padding: var(--space-3) var(--space-4);
+}
+
+.wa-bubble-incoming .field-label {
+  font-size: var(--text-mark);
+  color: var(--pencil);
+  margin-bottom: var(--space-1);
+}
+
+.wa-bubble-incoming .reply-textarea {
   resize: vertical;
   font-family: var(--font-ui);
   font-size: var(--text-ui);
@@ -7,8 +37,13 @@
   background: var(--bubble-in);
   color: var(--bubble-in-text);
   border: var(--border-hairline) solid var(--rule);
-  border-radius: var(--radius-bubble-tail) var(--radius-bubble) var(--radius-bubble) var(--radius-bubble);
-  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+}
+
+.wa-bubble-incoming .reply-textarea:disabled {
+  background: var(--paper-muted);
+  color: var(--pencil);
 }
 
 .reply-done-note {
@@ -58,4 +93,10 @@
 
 .unresolved-reason {
   color: var(--pencil);
+}
+
+@media (max-width: 719px) {
+  .wa-bubble-incoming .reply-textarea {
+    min-height: var(--touch-target);
+  }
 }

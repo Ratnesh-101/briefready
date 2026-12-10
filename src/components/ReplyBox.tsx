@@ -13,6 +13,8 @@ type ReplyBoxProps = {
   onApplyReply: (replyText: string) => void;
 };
 
+const SAMPLE_REPLY = "1b 2b 3a 4b 5b 6b";
+
 export function ReplyBox({
   questions,
   replyText,
@@ -24,25 +26,40 @@ export function ReplyBox({
   const statusText = feedback
     ? `Applied ${feedback.appliedCount} ${feedback.appliedCount === 1 ? "answer" : "answers"}, ${feedback.unresolved.length} still open`
     : "";
+  const hasUnresolved = Boolean(feedback && feedback.unresolved.length > 0);
+  const unresolvedSummary =
+    feedback && feedback.unresolved.length > 0
+      ? feedback.unresolved
+          .map((item) => (item.token ? `"${item.token}"` : "(empty reply)"))
+          .join(", ")
+      : "";
 
   return (
-    <section className="card" aria-labelledby="reply-heading">
+    <section className="card reply-box-card" aria-labelledby="reply-heading">
       <div className="pane-header">
-        <h2 id="reply-heading">Paste client reply</h2>
+        <h2 id="reply-heading">Client reply</h2>
       </div>
 
-      <label htmlFor="reply-textarea" className="field-label">
-        Paste the client&rsquo;s reply (e.g. 1b 2a 3c)
-      </label>
-      <textarea
-        id="reply-textarea"
-        className="reply-textarea"
-        rows={3}
-        value={replyText}
-        placeholder="e.g. 1b 2a 3c"
-        disabled={noOpenQuestions}
-        onChange={(e) => onChangeReplyText(e.target.value)}
-      />
+      {hasUnresolved && feedback && (
+        <p className="reply-amber-note" role="note">
+          {`Applied ${feedback.appliedCount}. Not understood: ${unresolvedSummary}. These stay open; nothing is guessed.`}
+        </p>
+      )}
+
+      <div className="wa-bubble-incoming">
+        <label htmlFor="reply-textarea" className="field-label">
+          Paste the client&rsquo;s reply
+        </label>
+        <textarea
+          id="reply-textarea"
+          className="reply-textarea"
+          rows={3}
+          value={replyText}
+          placeholder="1b 2a 3c"
+          disabled={noOpenQuestions}
+          onChange={(e) => onChangeReplyText(e.target.value)}
+        />
+      </div>
 
       <div className="input-actions">
         <button
@@ -52,6 +69,14 @@ export function ReplyBox({
           onClick={() => onApplyReply(replyText)}
         >
           Apply reply
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={noOpenQuestions}
+          onClick={() => onChangeReplyText(SAMPLE_REPLY)}
+        >
+          Try a sample reply
         </button>
       </div>
 
@@ -67,7 +92,7 @@ export function ReplyBox({
         {statusText}
       </p>
 
-      {feedback && feedback.unresolved.length > 0 && (
+      {hasUnresolved && feedback && (
         <div
           className="unresolved-box"
           role="region"

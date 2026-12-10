@@ -1,4 +1,36 @@
-/* Outgoing WhatsApp-style bubble */
+.questions-pane .pane-header {
+  margin-bottom: var(--space-2);
+}
+
+/* Outgoing WhatsApp-style bubble: 14px radius with 4px bottom-right tail corner */
+.wa-bubble-outgoing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
+  line-height: var(--leading-ui);
+  background: var(--bubble-out);
+  color: var(--bubble-out-text);
+  border: var(--border-hairline) solid var(--rule);
+  border-radius: var(--radius-bubble) var(--radius-bubble) var(--radius-bubble-tail) var(--radius-bubble);
+  padding: var(--space-3) var(--space-4);
+}
+
+.wa-bubble-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.wa-bubble-line {
+  margin: 0;
+  word-break: break-word;
+}
+
+.questions-fallback {
+  margin-top: var(--space-3);
+}
+
 .questions-textarea {
   resize: vertical;
   font-family: var(--font-ui);
