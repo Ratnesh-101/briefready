@@ -1,0 +1,436 @@
+import { describe, it, expect } from "vitest";
+import type { Question } from "./questions";
+import { answerToPoint, parseReply } from "./replyparser";
+
+/**
+ * Fixed list of 6 hand-written questions matching `buildQuestions` output
+ * (pages, features, content_provider, budget, revisions, hosting_domain).
+ */
+const QUESTIONS: Question[] = [
+  {
+    decision: "pages",
+    text: "How many pages?",
+    options: [
+      { letter: "a", label: "1–2" },
+      { letter: "b", label: "3–5" },
+      { letter: "c", label: "6–8" },
+      { letter: "d", label: "More" },
+    ],
+  },
+  {
+    decision: "features",
+    text: "How should people order or pay?",
+    options: [
+      { letter: "a", label: "WhatsApp button" },
+      { letter: "b", label: "Order request form" },
+      { letter: "c", label: "Online payment" },
+      { letter: "d", label: "Other" },
+    ],
+  },
+  {
+    decision: "content_provider",
+    text: "Who will provide the text and photos?",
+    options: [
+      { letter: "a", label: "You'll send them" },
+      { letter: "b", label: "I write them" },
+      { letter: "c", label: "A mix" },
+    ],
+  },
+  {
+    decision: "budget",
+    text: "What budget range?",
+    options: [
+      { letter: "a", label: "under ₹10k" },
+      { letter: "b", label: "₹10–20k" },
+      { letter: "c", label: "₹20–40k" },
+      { letter: "d", label: "above ₹40k" },
+    ],
+  },
+  {
+    decision: "revisions",
+    text: "How many rounds of changes?",
+    options: [
+      { letter: "a", label: "1" },
+      { letter: "b", label: "2" },
+      { letter: "c", label: "3 or more" },
+    ],
+  },
+  {
+    decision: "hosting_domain",
+    text: "Hosting and domain?",
+    options: [
+      { letter: "a", label: "I already have them" },
+      { letter: "b", label: "Please set them up" },
+    ],
+  },
+];
+
+type CleanExpectation = {
+  questionNumber: number;
+  letter: string;
+  optionLabel: string;
+  decision: Question["decision"];
+};
+
+const ans = (
+  questionNumber: number,
+  letter: string,
+): CleanExpectation => {
+  const question = QUESTIONS[questionNumber - 1];
+  const option = question.options.find((opt) => opt.letter === letter);
+  if (!option) {
+    throw new Error(`Invalid test expectation Q${questionNumber}${letter}`);
+  }
+  return {
+    questionNumber,
+    letter,
+    optionLabel: option.label,
+    decision: question.decision,
+  };
+};
+
+describe("parseReply — clean formats", () => {
+  const cleanCases: {
+    name: string;
+    reply: string;
+    expected: CleanExpectation[];
+  }[] = [
+    {
+      name: "1. compact space-separated (1b 2a 3c)",
+      reply: "1b 2a 3c",
+      expected: [ans(1, "b"), ans(2, "a"), ans(3, "c")],
+    },
+    {
+      name: "2. hyphenated with commas (1-b, 2-a)",
+      reply: "1-b, 2-a",
+      expected: [ans(1, "b"), ans(2, "a")],
+    },
+    {
+      name: "3. closing parenthesis with space (1) b 2) a)",
+      reply: "1) b 2) a",
+      expected: [ans(1, "b"), ans(2, "a")],
+    },
+    {
+      name: "4. dot without space (1.b 2.a)",
+      reply: "1.b 2.a",
+      expected: [ans(1, "b"), ans(2, "a")],
+    },
+    {
+      name: "5. dot with space (1. b, 2. a)",
+      reply: "1. b, 2. a",
+      expected: [ans(1, "b"), ans(2, "a")],
+    },
+    {
+      name: "6. colon without space (1:b 2:a)",
+      reply: "1:b 2:a",
+      expected: [ans(1, "b"), ans(2, "a")],
+    },
+    {
+      name: "7. colon with space (1: b, 2: a)",
+      reply: "1: b, 2: a",
+      expected: [ans(1, "b"), ans(2, "a")],
+    },
+    {
+      name: "8. Q prefix uppercase with space (Q1 b Q2 a)",
+      reply: "Q1 b Q2 a",
+      expected: [ans(1, "b"), ans(2, "a")],
+    },
+    {
+      name: "9. Q prefix lowercase compact (q1b q2a q3c)",
+      reply: "q1b q2a q3c",
+      expected: [ans(1, "b"), ans(2, "a"), ans(3, "c")],
+    },
+    {
+      name: "10. spaces around hyphen (1 - b, 2 - a)",
+      reply: "1 - b, 2 - a",
+      expected: [ans(1, "b"), ans(2, "a")],
+    },
+    {
+      name: "11. uppercase letters (1B 2A)",
+      reply: "1B 2A",
+      expected: [ans(1, "b"), ans(2, "a")],
+    },
+    {
+      name: "12. comma-separated no spaces (1b,2a,3c)",
+      reply: "1b,2a,3c",
+      expected: [ans(1, "b"), ans(2, "a"), ans(3, "c")],
+    },
+    {
+      name: "13. one per line compact",
+      reply: "1b\n2a\n3c",
+      expected: [ans(1, "b"), ans(2, "a"), ans(3, "c")],
+    },
+    {
+      name: "14. one per line all 6 with dots",
+      reply: "1. b\n2. a\n3. c\n4. b\n5. a\n6. b",
+      expected: [
+        ans(1, "b"),
+        ans(2, "a"),
+        ans(3, "c"),
+        ans(4, "b"),
+        ans(5, "a"),
+        ans(6, "b"),
+      ],
+    },
+    {
+      name: "15. emojis and filler words (ok 1b thanks 2a 👍)",
+      reply: "ok 1b thanks 2a 👍",
+      expected: [ans(1, "b"), ans(2, "a")],
+    },
+    {
+      name: "16. greeting, mixed punctuation, and emoji",
+      reply: "Hi please 1) b, 2: a, sure 6a 🙏",
+      expected: [ans(1, "b"), ans(2, "a"), ans(6, "a")],
+    },
+    {
+      name: "17. same question answered twice with same letter accepted once",
+      reply: "1b 2a 1b",
+      expected: [ans(1, "b"), ans(2, "a")],
+    },
+    {
+      name: "18. same question twice with different case accepted once",
+      reply: "1b 2a 1B",
+      expected: [ans(1, "b"), ans(2, "a")],
+    },
+    {
+      name: "19. positional letters separated by spaces",
+      reply: "b a c d a b",
+      expected: [
+        ans(1, "b"),
+        ans(2, "a"),
+        ans(3, "c"),
+        ans(4, "d"),
+        ans(5, "a"),
+        ans(6, "b"),
+      ],
+    },
+    {
+      name: "20. positional letters separated by commas",
+      reply: "b, a, c, d, a, b",
+      expected: [
+        ans(1, "b"),
+        ans(2, "a"),
+        ans(3, "c"),
+        ans(4, "d"),
+        ans(5, "a"),
+        ans(6, "b"),
+      ],
+    },
+    {
+      name: "21. positional compact string of letters (bacdab)",
+      reply: "bacdab",
+      expected: [
+        ans(1, "b"),
+        ans(2, "a"),
+        ans(3, "c"),
+        ans(4, "d"),
+        ans(5, "a"),
+        ans(6, "b"),
+      ],
+    },
+    {
+      name: "22. positional with fillers, punctuation, and emoji",
+      reply: "ok b, a, c, d, a, b thanks 👍",
+      expected: [
+        ans(1, "b"),
+        ans(2, "a"),
+        ans(3, "c"),
+        ans(4, "d"),
+        ans(5, "a"),
+        ans(6, "b"),
+      ],
+    },
+    {
+      name: "23. positional uppercase letters",
+      reply: "B A C D A B",
+      expected: [
+        ans(1, "b"),
+        ans(2, "a"),
+        ans(3, "c"),
+        ans(4, "d"),
+        ans(5, "a"),
+        ans(6, "b"),
+      ],
+    },
+    {
+      name: "24. numbered answers out of order (6b 1a)",
+      reply: "6b 1a",
+      expected: [ans(6, "b"), ans(1, "a")],
+    },
+  ];
+
+  it.each(cleanCases)("$name", ({ reply, expected }) => {
+    const result = parseReply(reply, QUESTIONS);
+    expect(result.unresolved).toEqual([]);
+    expect(result.answers).toHaveLength(expected.length);
+    expect(
+      result.answers.map((a) => ({
+        questionNumber: a.questionNumber,
+        letter: a.letter,
+        optionLabel: a.optionLabel,
+        decision: a.decision,
+      })),
+    ).toEqual(expected);
+  });
+});
+
+describe("parseReply — ambiguous and unresolved replies (never guess)", () => {
+  const ambiguousCases: {
+    name: string;
+    reply: string;
+    expectedConfirmedQuestions: number[];
+    expectedUnresolvedTokens: string[];
+    expectedReasonSubstring: string;
+  }[] = [
+    {
+      name: "1. hedge word between two answers without punctuation (1b maybe 2c)",
+      reply: "1b maybe 2c",
+      expectedConfirmedQuestions: [],
+      expectedUnresolvedTokens: ["1b", "2c"],
+      expectedReasonSubstring: "hedged",
+    },
+    {
+      name: "2. hedge word after comma only affects the hedged clause (1b, maybe 2c)",
+      reply: "1b, maybe 2c",
+      expectedConfirmedQuestions: [1],
+      expectedUnresolvedTokens: ["2c"],
+      expectedReasonSubstring: "hedged",
+    },
+    {
+      name: "3. hedge word before comma only affects the hedged clause (1b maybe, 2c)",
+      reply: "1b maybe, 2c",
+      expectedConfirmedQuestions: [2],
+      expectedUnresolvedTokens: ["1b"],
+      expectedReasonSubstring: "hedged",
+    },
+    {
+      name: "4. two letters with 'and' for one question (2 a and b)",
+      reply: "2 a and b",
+      expectedConfirmedQuestions: [],
+      expectedUnresolvedTokens: ["2 a and b"],
+      expectedReasonSubstring: "multiple",
+    },
+    {
+      name: "5. two letters with 'or' between valid neighbours (1b 2 a or b 3c)",
+      reply: "1b 2 a or b 3c",
+      expectedConfirmedQuestions: [1, 3],
+      expectedUnresolvedTokens: ["2 a or b"],
+      expectedReasonSubstring: "multiple",
+    },
+    {
+      name: "6. two letters with slash (2 a/b)",
+      reply: "2 a/b",
+      expectedConfirmedQuestions: [],
+      expectedUnresolvedTokens: ["2 a/b"],
+      expectedReasonSubstring: "multiple",
+    },
+    {
+      name: "7. same question answered twice with different letters (1b 2a 1c)",
+      reply: "1b 2a 1c",
+      expectedConfirmedQuestions: [2],
+      expectedUnresolvedTokens: ["1b", "1c"],
+      expectedReasonSubstring: "conflicting",
+    },
+    {
+      name: "8. question number above range (7a)",
+      reply: "7a",
+      expectedConfirmedQuestions: [],
+      expectedUnresolvedTokens: ["7a"],
+      expectedReasonSubstring: "out of range",
+    },
+    {
+      name: "9. question number 0 out of range alongside valid answer (0a 2b)",
+      reply: "0a 2b",
+      expectedConfirmedQuestions: [2],
+      expectedUnresolvedTokens: ["0a"],
+      expectedReasonSubstring: "out of range",
+    },
+    {
+      name: "10. number with no letter (1 2a 3c)",
+      reply: "1 2a 3c",
+      expectedConfirmedQuestions: [2, 3],
+      expectedUnresolvedTokens: ["1"],
+      expectedReasonSubstring: "number with no letter",
+    },
+    {
+      name: "11. Q-number with no letter (Q1, 2a)",
+      reply: "Q1, 2a",
+      expectedConfirmedQuestions: [2],
+      expectedUnresolvedTokens: ["Q1"],
+      expectedReasonSubstring: "number with no letter",
+    },
+    {
+      name: "12. invalid option letter for that question (6c — Q6 only has a, b)",
+      reply: "6c",
+      expectedConfirmedQuestions: [],
+      expectedUnresolvedTokens: ["6c"],
+      expectedReasonSubstring: "no such option",
+    },
+    {
+      name: "13. positional count mismatch with spaces (b a a)",
+      reply: "b a a",
+      expectedConfirmedQuestions: [],
+      expectedUnresolvedTokens: ["b a a"],
+      expectedReasonSubstring: "letter count does not match",
+    },
+    {
+      name: "14. positional count mismatch compact (bac)",
+      reply: "bac",
+      expectedConfirmedQuestions: [],
+      expectedUnresolvedTokens: ["bac"],
+      expectedReasonSubstring: "letter count does not match",
+    },
+    {
+      name: "15. free text with no answer tokens",
+      reply: "Let's discuss this on a quick call tomorrow",
+      expectedConfirmedQuestions: [],
+      expectedUnresolvedTokens: [
+        "Let's discuss this on a quick call tomorrow",
+      ],
+      expectedReasonSubstring: "no answer found",
+    },
+  ];
+
+  it.each(ambiguousCases)(
+    "$name",
+    ({
+      reply,
+      expectedConfirmedQuestions,
+      expectedUnresolvedTokens,
+      expectedReasonSubstring,
+    }) => {
+      const result = parseReply(reply, QUESTIONS);
+      expect(result.answers.map((a) => a.questionNumber)).toEqual(
+        expectedConfirmedQuestions,
+      );
+      expect(result.unresolved.map((u) => u.token)).toEqual(
+        expectedUnresolvedTokens,
+      );
+      expect(
+        result.unresolved.some((u) =>
+          u.reason.includes(expectedReasonSubstring),
+        ),
+      ).toBe(true);
+    },
+  );
+});
+
+describe("answerToPoint", () => {
+  it("builds a confirmed VerifiedPoint with reply evidence and empty spans", () => {
+    const replyText = "1b 2a";
+    const parsed = parseReply(replyText, QUESTIONS);
+    expect(parsed.answers).toHaveLength(2);
+
+    const point = answerToPoint(parsed.answers[0], replyText);
+    expect(point).toEqual({
+      id: "reply-q1",
+      decision: "pages",
+      value: "3–5",
+      label: "confirmed",
+      reason: 'Client reply "1b" = 3–5',
+      quotes: ["1b"],
+      spans: [],
+      snapped: false,
+    });
+  });
+});
