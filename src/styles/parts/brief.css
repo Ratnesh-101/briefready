@@ -362,6 +362,12 @@ section[aria-labelledby="brief-heading"]::before,
   box-shadow: var(--shadow-sm);
 }
 
+.wa-bubble-outgoing:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
 .wa-bubble-block {
   margin: 0;
   display: flex;

@@ -100,6 +100,7 @@ export function QuestionsView({
             className="wa-bubble-outgoing"
             role="region"
             aria-label="WhatsApp follow-up questions message"
+            tabIndex={0}
           >
             {blocks.map((block, blockIdx) => {
               const isGreeting = blockIdx === 0;
