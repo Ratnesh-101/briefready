@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { callOpenAI } from "./_lib/openai.js";
-import { checkRate } from "./_lib/ratelimit.js";
+import { checkRateAsync } from "./_lib/ratelimit.js";
 
 const MAX_REQUEST_CHARS = 6000;
 
@@ -60,7 +60,7 @@ export default async function handler(
   }
 
   const ip = getClientIp(req);
-  const rate = checkRate(ip);
+  const rate = await checkRateAsync(ip);
   if (!rate.allowed) {
     res.setHeader("Retry-After", String(rate.retryAfterSeconds));
     res.status(429).json({ ok: false, error: "Too many requests." });

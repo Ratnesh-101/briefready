@@ -165,4 +165,38 @@ describe("POST /api/analyse", () => {
     expect(blockedMock.getStatus()).toBe(429);
     expect(Number(blockedMock.getHeader("retry-after"))).toBeGreaterThan(0);
   });
+
+  it("blocks with 429 when Upstash reports count over 15 and fails open on 500", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("OPENAI_MODEL", "gpt-4o-mini");
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.example.upstash.io");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "upstash-handler-token");
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify([{ result: 16 }, { result: 1 }]), {
+          status: 200,
+        }),
+      )
+      .mockResolvedValueOnce(new Response("Server error", { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const blockedReq = createMockReq({
+      body: { request: "Need a site." },
+      headers: { "x-forwarded-for": "192.0.2.100" },
+    });
+    const blockedMock = createMockRes();
+    await handler(blockedReq, blockedMock.res);
+    expect(blockedMock.getStatus()).toBe(429);
+    expect(Number(blockedMock.getHeader("retry-after"))).toBeGreaterThan(0);
+
+    const failOpenReq = createMockReq({
+      body: { request: "Need a site." },
+      headers: { "x-forwarded-for": "192.0.2.101" },
+    });
+    const failOpenMock = createMockRes();
+    await handler(failOpenReq, failOpenMock.res);
+    expect(failOpenMock.getStatus()).toBe(200);
+  });
 });
