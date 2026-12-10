@@ -487,4 +487,175 @@ describe("verify", () => {
     expect(mobileRes.points[0].label).toBe("confirmed");
     expect(mobileRes.points[0].subLabel).toBe("excluded");
   });
+
+  it("17. strips leading negation cues from AI values and marks them excluded with core value", () => {
+    const request =
+      "Build a website. No need for a mobile app. Without online payment. Don't need live chat. Skip gallery. Nahi push notifications.";
+    const aiPoints: AiPoint[] = [
+      {
+        decision: "platform",
+        value: "no mobile app",
+        suggested_label: "confirmed",
+        quotes: ["No need for a mobile app."],
+      },
+      {
+        decision: "features",
+        value: "without online payment",
+        suggested_label: "confirmed",
+        quotes: ["Without online payment."],
+      },
+      {
+        decision: "features",
+        value: "don't need live chat",
+        suggested_label: "confirmed",
+        quotes: ["Don't need live chat."],
+      },
+      {
+        decision: "features",
+        value: "skip gallery",
+        suggested_label: "confirmed",
+        quotes: ["Skip gallery."],
+      },
+      {
+        decision: "features",
+        value: "nahi push notifications",
+        suggested_label: "confirmed",
+        quotes: ["Nahi push notifications."],
+      },
+      {
+        decision: "platform",
+        value: "no need for a mobile app",
+        suggested_label: "confirmed",
+        quotes: ["No need for a mobile app."],
+      },
+    ];
+
+    const result = verify(request, aiPoints);
+    expect(result.points).toHaveLength(6);
+    expect(result.points.map((p) => p.value)).toEqual([
+      "mobile app",
+      "online payment",
+      "live chat",
+      "gallery",
+      "push notifications",
+      "mobile app",
+    ]);
+    for (const point of result.points) {
+      expect(point.label).toBe("confirmed");
+      expect(point.subLabel).toBe("excluded");
+    }
+  });
+
+  it("18. does NOT strip negation exceptions ('no later than', 'not only', 'no more than') or words like 'notes'", () => {
+    const request =
+      "Deliver no later than Friday, not only contact form, no more than 5 pages, and download PDF notes.";
+    const aiPoints: AiPoint[] = [
+      {
+        decision: "deadline",
+        value: "no later than Friday",
+        suggested_label: "confirmed",
+        quotes: ["no later than Friday"],
+      },
+      {
+        decision: "features",
+        value: "not only contact form",
+        suggested_label: "confirmed",
+        quotes: ["not only contact form"],
+      },
+      {
+        decision: "pages",
+        value: "no more than 5 pages",
+        suggested_label: "confirmed",
+        quotes: ["no more than 5 pages"],
+      },
+      {
+        decision: "features",
+        value: "notes",
+        suggested_label: "confirmed",
+        quotes: ["download PDF notes"],
+      },
+    ];
+
+    const result = verify(request, aiPoints);
+    expect(result.points).toHaveLength(4);
+    expect(result.points.map((p) => p.value)).toEqual([
+      "no later than Friday",
+      "not only contact form",
+      "no more than 5 pages",
+      "notes",
+    ]);
+    for (const point of result.points) {
+      expect(point.label).toBe("confirmed");
+      expect(point.subLabel).toBeUndefined();
+    }
+  });
+
+  it("19. confirms lightly stemmed values and filler-stripped values when remaining content words match", () => {
+    const request =
+      "Should have a way for people to order cakes. Students should see batch timings. Text and photos I will send.";
+    const aiPoints: AiPoint[] = [
+      {
+        decision: "features",
+        value: "cake ordering",
+        suggested_label: "confirmed",
+        quotes: ["a way for people to order cakes"],
+      },
+      {
+        decision: "features",
+        value: "view batch timings",
+        suggested_label: "confirmed",
+        quotes: ["Students should see batch timings"],
+      },
+      {
+        decision: "content_provider",
+        value: "client provides text and photos",
+        suggested_label: "confirmed",
+        quotes: ["Text and photos I will send"],
+      },
+    ];
+
+    const result = verify(request, aiPoints);
+    expect(result.points).toHaveLength(3);
+    for (const point of result.points) {
+      expect(point.label).toBe("confirmed");
+    }
+  });
+
+  it("20. still downgrades values with missing numbers, invented content words, or standalone filler words", () => {
+    const request =
+      "Something modern and simple, a way for people to order cakes, Text and photos I will send.";
+    const aiPoints: AiPoint[] = [
+      {
+        decision: "pages",
+        value: "4 pages",
+        suggested_label: "confirmed",
+        quotes: ["modern and simple"],
+      },
+      {
+        decision: "features",
+        value: "cake delivery",
+        suggested_label: "confirmed",
+        quotes: ["a way for people to order cakes"],
+      },
+      {
+        decision: "content_provider",
+        value: "client",
+        suggested_label: "confirmed",
+        quotes: ["Text and photos I will send"],
+      },
+      {
+        decision: "features",
+        value: "client provides unicorn",
+        suggested_label: "confirmed",
+        quotes: ["Text and photos I will send"],
+      },
+    ];
+
+    const result = verify(request, aiPoints);
+    expect(result.points).toHaveLength(4);
+    for (const point of result.points) {
+      expect(point.label).toBe("unclear");
+      expect(point.reason).toBe("value goes beyond the quote");
+    }
+  });
 });

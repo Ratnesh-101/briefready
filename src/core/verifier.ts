@@ -7,6 +7,8 @@ import {
   hasNegationBefore,
   hasHindiNegation,
   hasHedge,
+  NEGATION_CUES,
+  HINDI_NEGATION_CUES,
   NEGATION_EXCEPTIONS,
 } from "./rules";
 
@@ -82,8 +84,38 @@ const SINGLE_VALUE_DECISIONS: ReadonlySet<Decision> = new Set([
   "design_style",
 ]);
 
+// Filler/verb words in AI values that carry no content on their own and may be ignored
+// when at least one other content word remains and all remaining words match.
+const VALUE_FILLER_WORDS = new Set([
+  "provides",
+  "provide",
+  "view",
+  "see",
+  "show",
+  "have",
+  "need",
+  "want",
+  "client",
+  "customer",
+]);
+
+const LEADING_NEGATION_CUES: string[] = Array.from(
+  new Set([
+    ...NEGATION_CUES,
+    ...HINDI_NEGATION_CUES,
+    "no need of",
+    "dont need",
+    "do not",
+    "dont",
+  ]),
+).sort((a, b) => b.length - a.length);
+
 // Fixed leap-year reference date so relative dates ("Friday") and "29 Feb" parse consistently.
 const CHRONO_REF_DATE = new Date(2024, 0, 1);
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 function extractNumbers(normText: string): string[] {
   const withoutThousandsCommas = normText.replace(/(?<=\d),(?=\d)/g, "");
@@ -94,15 +126,79 @@ function hasDigit(text: string): boolean {
   return /\d/.test(normalise(text).text);
 }
 
-// Light plural tolerance: "cakes" ~ "cake", "bakeries" ~ "bakery".
-function stemLightPlural(word: string): string {
+// Light suffix stemming for word matching when stem stays >= 3 letters.
+function stemVariants(word: string): string[] {
+  const variants = [word];
   if (word.length > 4 && word.endsWith("ies")) {
-    return `${word.slice(0, -3)}y`;
+    variants.push(`${word.slice(0, -3)}y`);
   }
-  if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) {
-    return word.slice(0, -1);
+  if (word.length - 3 >= 3 && word.endsWith("ing")) {
+    variants.push(word.slice(0, -3));
   }
-  return word;
+  if (word.length - 2 >= 3 && word.endsWith("ed")) {
+    variants.push(word.slice(0, -2));
+  }
+  if (word.length - 2 >= 3 && word.endsWith("ly")) {
+    variants.push(word.slice(0, -2));
+  }
+  if (word.length - 2 >= 3 && word.endsWith("es")) {
+    variants.push(word.slice(0, -2));
+  }
+  if (word.length - 1 >= 3 && word.endsWith("s") && !word.endsWith("ss")) {
+    variants.push(word.slice(0, -1));
+  }
+  return variants;
+}
+
+function isFillerWord(word: string): boolean {
+  return stemVariants(word).some((variant) => VALUE_FILLER_WORDS.has(variant));
+}
+
+function stripLeadingNegation(rawValue: string): {
+  coreValue: string;
+  strippedNegation: boolean;
+} {
+  const trimmed = rawValue.trim();
+  if (!trimmed) {
+    return { coreValue: rawValue, strippedNegation: false };
+  }
+
+  // 1-to-1 quote normalisation so sliced lengths map directly back to `trimmed`.
+  const quoteNorm = trimmed
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"');
+
+  for (const exception of NEGATION_EXCEPTIONS) {
+    const escaped = escapeRegExp(exception).replace(/\s+/g, "\\s+");
+    const exceptionRegex = new RegExp(
+      `^${escaped}(?=$|[^a-zA-Z0-9'])`,
+      "i",
+    );
+    if (exceptionRegex.test(quoteNorm)) {
+      return { coreValue: rawValue, strippedNegation: false };
+    }
+  }
+
+  for (const cue of LEADING_NEGATION_CUES) {
+    const escaped = escapeRegExp(cue).replace(/\s+/g, "\\s+");
+    const cueRegex = new RegExp(`^${escaped}(?:\\s+|\\s*:\\s*)(.+)$`, "i");
+    const match = cueRegex.exec(quoteNorm);
+    if (match) {
+      let core = match[1].trim();
+      const articleMatch = /^(?:a|an|the)\s+(.+)$/i.exec(core);
+      if (articleMatch) {
+        core = articleMatch[1].trim();
+      }
+      if (core.length > 0) {
+        return {
+          coreValue: trimmed.slice(trimmed.length - core.length),
+          strippedNegation: true,
+        };
+      }
+    }
+  }
+
+  return { coreValue: rawValue, strippedNegation: false };
 }
 
 function extractContentWords(text: string): string[] {
@@ -129,7 +225,8 @@ function getParsedDayMonth(item: chrono.ParsedResult): {
  * - For `deadline`, compares day and month via chrono-node (falling back to text if unparseable).
  * - If the normalised value contains digits, every number in `value` must appear as a number in `spanText`.
  * - Otherwise (and after the number check), every non-stopword content word in `value`
- *   must appear in `spanText` with light plural tolerance.
+ *   (ignoring filler verbs/subjects when at least one other content word remains)
+ *   must appear in `spanText` with light suffix stemming.
  */
 export function valueInSpans(
   value: string,
@@ -169,21 +266,25 @@ export function valueInSpans(
     }
   }
 
-  // Every content word (after dropping stopwords and possessive 's) must appear in the span text.
+  // Every content word (after dropping stopwords, possessive 's, and optional filler words)
+  // must appear in the span text with light suffix stemming.
   const valueWords = extractContentWords(value);
   if (valueWords.length === 0) {
     return false;
   }
 
+  const nonFillerWords = valueWords.filter((word) => !isFillerWord(word));
+  const wordsToCheck = nonFillerWords.length > 0 ? nonFillerWords : valueWords;
+
   const spanWordSet = new Set<string>();
   for (const word of extractContentWords(spanText)) {
-    spanWordSet.add(word);
-    spanWordSet.add(stemLightPlural(word));
+    for (const variant of stemVariants(word)) {
+      spanWordSet.add(variant);
+    }
   }
 
-  return valueWords.every(
-    (word) =>
-      spanWordSet.has(word) || spanWordSet.has(stemLightPlural(word)),
+  return wordsToCheck.every((word) =>
+    stemVariants(word).some((variant) => spanWordSet.has(variant)),
   );
 }
 
@@ -192,9 +293,7 @@ export function valueInSpans(
 function stripNegationExceptions(clause: string): string {
   let cleaned = clause;
   for (const phrase of NEGATION_EXCEPTIONS) {
-    const escaped = phrase
-      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-      .replace(/\s+/g, "\\s+");
+    const escaped = escapeRegExp(phrase).replace(/\s+/g, "\\s+");
     const regex = new RegExp(
       `(?<![a-zA-Z0-9'])${escaped}(?![a-zA-Z0-9'])`,
       "gi",
@@ -321,42 +420,50 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
       .map((span) => request.slice(span.start, span.end))
       .join(" ");
 
+    const { coreValue, strippedNegation } = stripLeadingNegation(point.value);
+    const effectiveValue = strippedNegation ? coreValue : point.value;
+
     let label: Label = "confirmed";
     let subLabel: SubLabel | undefined;
     let reason: string | undefined;
 
-    if (!valueInSpans(point.value, spansText, point.decision)) {
+    if (!valueInSpans(effectiveValue, spansText, point.decision)) {
       label = "unclear";
       reason = "value goes beyond the quote";
     } else {
-      const firstSpan = spans[0];
-      const clause = findContainingClause(clauses, firstSpan);
+      if (strippedNegation) {
+        // Leading negation cue inside the AI value means the item was excluded.
+        subLabel = "excluded";
+      } else {
+        const firstSpan = spans[0];
+        const clause = findContainingClause(clauses, firstSpan);
 
-      if (clause) {
-        const clauseText = request.slice(clause.start, clause.end);
-        const target = findTargetInClause(
-          clause,
-          clauseText,
-          firstSpan,
-          point.value,
-        );
+        if (clause) {
+          const clauseText = request.slice(clause.start, clause.end);
+          const target = findTargetInClause(
+            clause,
+            clauseText,
+            firstSpan,
+            effectiveValue,
+          );
 
-        if (
-          hasNegationBefore(clauseText, target.index) ||
-          hasHindiNegation(clauseText, target.exactSpan)
-        ) {
-          // Excluded points stay excluded; do not apply hedged on top of a negation clause.
-          subLabel = "excluded";
-        } else if (hasHedge(stripNegationExceptions(clauseText))) {
-          label = "unclear";
-          subLabel = "hedged";
-          reason = "hedged wording";
+          if (
+            hasNegationBefore(clauseText, target.index) ||
+            hasHindiNegation(clauseText, target.exactSpan)
+          ) {
+            // Excluded points stay excluded; do not apply hedged on top of a negation clause.
+            subLabel = "excluded";
+          } else if (hasHedge(stripNegationExceptions(clauseText))) {
+            label = "unclear";
+            subLabel = "hedged";
+            reason = "hedged wording";
+          }
         }
       }
 
       // Check VAGUE_TERMS (via findVagueTerms) for design_style and digits for budget.
       if (label === "confirmed" && subLabel !== "excluded") {
-        if (point.decision === "budget" && !hasDigit(point.value)) {
+        if (point.decision === "budget" && !hasDigit(effectiveValue)) {
           label = "unclear";
           reason = "no amount given";
         } else if (
@@ -380,7 +487,7 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
     points.push({
       id: `p${points.length + 1}`,
       decision: point.decision,
-      value: point.value,
+      value: effectiveValue,
       label,
       ...(subLabel !== undefined ? { subLabel } : {}),
       ...(reason !== undefined ? { reason } : {}),

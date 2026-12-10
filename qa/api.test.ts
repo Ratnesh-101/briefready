@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import handler from "../api/analyse.js";
 import { callOpenAI } from "../api/_lib/openai.js";
+import { runPipeline } from "../src/pipeline.js";
 
 function createMockReq(options: {
   method?: string;
@@ -415,6 +416,95 @@ describe("api/analyse handler adversarial QA", () => {
     expect(parsedBody.response_format).toMatchObject({
       type: "json_schema",
       json_schema: { strict: true },
+    });
+  });
+
+  it("sends prompt rules forbidding negation/hedge words in value and requiring quote-derived wording", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: JSON.stringify({ points: [] }) } }],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    await callOpenAI(
+      "No need for a mobile app. Text and photos I will send.",
+      { apiKey: SECRET_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    const [, init] = fetchMock.mock.calls[0];
+    const parsedBody = JSON.parse(String(init?.body)) as {
+      messages: Array<{ role: string; content: string }>;
+    };
+    const systemMessage = parsedBody.messages.find((m) => m.role === "system")?.content ?? "";
+
+    expect(systemMessage).toContain("NEVER contain a negation or hedge word");
+    expect(systemMessage).toContain("Build value ONLY from words that appear in its quote(s)");
+    expect(systemMessage).toContain('subjects like "client"');
+  });
+
+  it("pipeline excludes 'no mobile app', confirms stemmed/filler-stripped values, and blocks invented words", () => {
+    const request =
+      "Website for bakery, something modern and simple, a way for people to order cakes. No need for a mobile app. Text and photos I will send.";
+    const result = runPipeline(request, {
+      ok: true,
+      points: [
+        {
+          decision: "platform",
+          value: "no mobile app",
+          suggested_label: "confirmed",
+          quotes: ["No need for a mobile app."],
+        },
+        {
+          decision: "features",
+          value: "cake ordering",
+          suggested_label: "confirmed",
+          quotes: ["a way for people to order cakes"],
+        },
+        {
+          decision: "content_provider",
+          value: "client provides text and photos",
+          suggested_label: "confirmed",
+          quotes: ["Text and photos I will send."],
+        },
+        {
+          decision: "pages",
+          value: "4 pages",
+          suggested_label: "confirmed",
+          quotes: ["something modern and simple"],
+        },
+        {
+          decision: "features",
+          value: "cake delivery",
+          suggested_label: "confirmed",
+          quotes: ["a way for people to order cakes"],
+        },
+      ],
+    });
+
+    const [mobile, cakes, content, pages, delivery] = result.verified.points;
+    expect(mobile).toMatchObject({
+      value: "mobile app",
+      label: "confirmed",
+      subLabel: "excluded",
+    });
+    expect(cakes).toMatchObject({ value: "cake ordering", label: "confirmed" });
+    expect(content).toMatchObject({
+      value: "client provides text and photos",
+      label: "confirmed",
+    });
+    expect(pages).toMatchObject({
+      value: "4 pages",
+      label: "unclear",
+      reason: "value goes beyond the quote",
+    });
+    expect(delivery).toMatchObject({
+      value: "cake delivery",
+      label: "unclear",
+      reason: "value goes beyond the quote",
     });
   });
 });

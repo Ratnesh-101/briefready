@@ -14,7 +14,10 @@ const SYSTEM_PROMPT = [
   "Never add or infer requirements that the request does not state.",
   "If something is not stated in the request, do not create a point for it.",
   "suggested_label (\"confirmed\" or \"unclear\") is only a suggestion for the freelancer to review.",
-  "value must be a short canonical value (for example: \"menu\", \"15 Jan\", \"4\", \"online payment\").",
+  "Build value ONLY from words that appear in its quote(s), in a short form (for example: \"order cakes\", \"batch timings\", \"text and photos\", \"menu\", \"15 Jan\", \"4\", \"online payment\").",
+  "Do not use synonyms or paraphrased words not in the quote, and do not add subjects like \"client\".",
+  "value must NEVER contain a negation or hedge word (no, not, without, skip, don't, nahi, maybe, later, possibly): value names only the thing, while the negation or hedge stays only in the quote.",
+  "Example: for quote \"No need for a mobile app.\", set value to \"mobile app\" (not \"no mobile app\"); for quote \"Maybe a blog later.\", set value to \"blog\" (not \"maybe blog\").",
   "Set note to \"\" when no additional note is needed.",
 ].join("\n");
 

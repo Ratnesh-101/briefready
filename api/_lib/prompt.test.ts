@@ -46,6 +46,23 @@ describe("buildMessages", () => {
     expect(inner).not.toContain(REQUEST_END_DELIMITER);
     expect(inner).toBe("hello");
   });
+
+  it("instructs the model to omit negation/hedge words from value and use only words from quotes", () => {
+    const messages = buildMessages("No need for a mobile app.");
+    const systemPrompt = messages[0]?.content ?? "";
+
+    expect(systemPrompt).toContain("NEVER contain a negation or hedge word");
+    expect(systemPrompt).toContain("no, not, without");
+    expect(systemPrompt).toContain("maybe, later");
+    expect(systemPrompt).toContain("No need for a mobile app.");
+    expect(systemPrompt).toContain("mobile app");
+    expect(systemPrompt).toContain("Build value ONLY from words that appear in its quote(s)");
+    expect(systemPrompt).toContain("order cakes");
+    expect(systemPrompt).toContain("batch timings");
+    expect(systemPrompt).toContain("text and photos");
+    expect(systemPrompt).toContain("Do not use synonyms");
+    expect(systemPrompt).toContain('subjects like "client"');
+  });
 });
 
 describe("ANALYSE_SCHEMA", () => {
