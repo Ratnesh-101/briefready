@@ -1,109 +1,260 @@
 :root {
-  /* Palette — "The marked-up brief" */
-  --paper: #F1F3F8;
-  --sheet: #FFFFFF;
-  --ink: #1B2559;
-  --pen: #2F44C8;
-  --pen-hover: #2436A6;
-  --pen-tint: #EEF1FB;
-  --pencil: #4F5878;
-  --rule: #C9CEDD;
-  --on-pen: #FFFFFF;
-  --paper-muted: #E6E9F2;
+  color-scheme: light;
 
-  /* Semantic mark & highlight colours */
-  --confirmed-text: #0E5A3A;
-  --confirmed-hl: #C9F2D9;
-  --unclear-text: #7A4A00;
-  --unclear-hl: #FFE98A;
-  --missing-text: #9B1450;
-  --missing-hl: #FFD3E6;
-  --hedged-text: #8A3B00;
-  --hedged-hl: #FFDCC2;
-  --excluded-text: #5B6178;
-  --conflict-text: #9B1450;
-  --conflict-hl: #FFD3E6;
-  --selected-hl: #DCE4FF;
-  --vague-text: #7A4A00;
-  --vague-hl: #FFE98A;
-  --vague-underline: #B86B00;
+  /* Surfaces, borders & text */
+  --bg: #FFFFFF;
+  --bg-subtle: #FAFAFA;
+  --surface: #FFFFFF;
+  --border: #EAEAEA;
+  --border-strong: #D4D4D8;
+  --text: #0A0A0A;
+  --text-muted: #52525B;
+  --text-subtle: #71717A;
 
-  /* Notice & feedback surfaces */
-  --warning-text: #7A4A00;
-  --warning-bg: #FFF7D6;
-  --warning-border: #C48A1A;
-  --error-text: #9B1450;
-  --error-bg: #FFF0F6;
-  --error-border: #9B1450;
+  /* Brand */
+  --brand: #4F46E5;
+  --brand-hover: #4338CA;
+  --brand-soft: #EEF2FF;
+  --brand-contrast: #FFFFFF;
 
-  /* WhatsApp bubbles */
-  --bubble-out: #D9FDD3;
+  /* Semantic label sets (conflict uses hedged) */
+  --confirmed-text: #047857;
+  --confirmed-bg: #ECFDF5;
+  --confirmed-border: #A7F3D0;
+
+  --unclear-text: #B45309;
+  --unclear-bg: #FFFBEB;
+  --unclear-border: #FDE68A;
+
+  --missing-text: #BE123C;
+  --missing-bg: #FFF1F2;
+  --missing-border: #FECDD3;
+
+  --excluded-text: #52525B;
+  --excluded-bg: #F4F4F5;
+  --excluded-border: #E4E4E7;
+
+  --hedged-text: #7C3AED;
+  --hedged-bg: #F5F3FF;
+  --hedged-border: #DDD6FE;
+
+  /* WhatsApp bubble */
+  --bubble-out: #DCF8C6;
   --bubble-out-text: #111B21;
-  --bubble-in: #FFFFFF;
-  --bubble-in-text: #1B2559;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.08);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent);
 
   /* Spacing scale */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --space-8: 72px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 56px;
+  --space-10: 80px;
+  --space-11: 120px;
 
-  /* Radii */
-  --radius-sheet: 2px;
-  --radius-control: 6px;
-  --radius-bubble: 14px;
+  /* Containers */
+  --container: 1200px;
+  --container-wide: 1360px;
+
+  /* Typography */
+  --font-sans: 'Geist Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur: 200ms;
+
+  /* =========================================================
+   * LEGACY ALIASES (remove in final merge)
+   * Maps old "marked-up paper" tokens to the new design system
+   * so existing CSS and components keep rendering cleanly.
+   * ========================================================= */
+  --paper: var(--bg-subtle);
+  --sheet: var(--surface);
+  --ink: var(--text);
+  --pen: var(--brand);
+  --pen-hover: var(--brand-hover);
+  --pen-tint: var(--brand-soft);
+  --pencil: var(--text-muted);
+  --rule: var(--border);
+  --on-pen: var(--brand-contrast);
+  --paper-muted: var(--border);
+
+  --confirmed-hl: var(--confirmed-bg);
+  --unclear-hl: var(--unclear-bg);
+  --missing-hl: var(--missing-bg);
+  --hedged-hl: var(--hedged-bg);
+  --conflict-text: var(--hedged-text);
+  --conflict-hl: var(--hedged-bg);
+  --selected-hl: var(--brand-soft);
+  --vague-text: var(--unclear-text);
+  --vague-hl: var(--unclear-bg);
+  --vague-underline: var(--unclear-text);
+
+  --warning-text: var(--unclear-text);
+  --warning-bg: var(--unclear-bg);
+  --warning-border: var(--unclear-border);
+  --error-text: var(--missing-text);
+  --error-bg: var(--missing-bg);
+  --error-border: var(--missing-border);
+
+  --bubble-in: var(--surface);
+  --bubble-in-text: var(--text);
+
+  --radius-sheet: var(--radius-md);
+  --radius-control: var(--radius-sm);
+  --radius-bubble: var(--radius-md);
   --radius-bubble-tail: 4px;
-  --radius-highlight: 0;
+  --radius-highlight: 4px;
 
-  /* Typography stacks */
-  --font-doc: 'Literata Variable', Georgia, 'Times New Roman', serif;
-  --font-ui: 'Hanken Grotesk Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-doc: var(--font-sans);
+  --font-ui: var(--font-sans);
 
-  /* Typography scale */
   --text-mark: 13px;
-  --text-mark-compact: 10.5px;
+  --text-mark-compact: 11px;
   --leading-mark: 1.4;
   --leading-mark-compact: 1.15;
   --text-ui: 15px;
-  --leading-ui: 1.5;
-  --text-doc: 17px;
-  --text-doc-mobile: 16px;
-  --leading-doc: 1.65;
-  --text-subheading: 17px;
-  --text-heading: 21px;
+  --leading-ui: 1.6;
+  --text-doc: 15px;
+  --text-doc-mobile: 15px;
+  --leading-doc: 1.6;
+  --text-subheading: 18px;
+  --text-heading: 20px;
   --leading-heading: 1.3;
-  --text-title: 28px;
+  --text-title: 30px;
   --text-title-mobile: 24px;
   --leading-title: 1.2;
-  --measure-doc: 68ch;
+  --measure-doc: 65ch;
 
-  /* Elevation — only the brief sheet casts a shadow */
-  --shadow-sheet: 0 1px 0 rgb(27 37 89 / 0.08), 0 8px 24px rgb(27 37 89 / 0.06);
+  --shadow-sheet: var(--shadow-md);
   --shadow-none: none;
 
-  /* Borders, notebook margin & sizing */
   --border-hairline: 1px;
   --border-emphasis: 1.5px;
   --focus-ring-width: 3px;
   --focus-ring-offset: 2px;
-  --control-height: 44px;
+  --control-height: 36px;
   --touch-target: 44px;
-  --container-max: 1280px;
+  --container-max: var(--container);
   --margin-col-desktop: 64px;
   --margin-col-mobile: 40px;
   --margin-double-width: 6px;
   --spread-track-height: 14px;
   --spread-rate-min-col: 170px;
 
-  /* Motion */
   --duration-hl: 280ms;
   --stagger-hl: 70ms;
-  --duration-mark: 150ms;
-  --duration-override: 120ms;
+  --duration-mark: var(--dur-fast);
+  --duration-override: var(--dur-fast);
   --duration-pulse: 600ms;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: var(--ease);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #09090B;
+  --bg-subtle: #0F0F12;
+  --surface: #111114;
+  --border: #27272A;
+  --border-strong: #3F3F46;
+  --text: #FAFAFA;
+  --text-muted: #A1A1AA;
+  --text-subtle: #91919B;
+
+  --brand: #818CF8;
+  --brand-hover: #A5B4FC;
+  --brand-soft: rgb(129 140 248 / 0.14);
+  --brand-contrast: #09090B;
+
+  --confirmed-text: #34D399;
+  --confirmed-bg: rgb(16 185 129 / 0.14);
+  --confirmed-border: rgb(52 211 153 / 0.32);
+
+  --unclear-text: #FBBF24;
+  --unclear-bg: rgb(245 158 11 / 0.14);
+  --unclear-border: rgb(251 191 36 / 0.32);
+
+  --missing-text: #FB7185;
+  --missing-bg: rgb(244 63 94 / 0.14);
+  --missing-border: rgb(251 113 133 / 0.32);
+
+  --excluded-text: #A1A1AA;
+  --excluded-bg: rgb(161 161 170 / 0.12);
+  --excluded-border: rgb(161 161 170 / 0.28);
+
+  --hedged-text: #C4B5FD;
+  --hedged-bg: rgb(139 92 246 / 0.16);
+  --hedged-border: rgb(196 181 253 / 0.32);
+
+  --bubble-out: #005C4B;
+  --bubble-out-text: #FFFFFF;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg: #09090B;
+    --bg-subtle: #0F0F12;
+    --surface: #111114;
+    --border: #27272A;
+    --border-strong: #3F3F46;
+    --text: #FAFAFA;
+    --text-muted: #A1A1AA;
+    --text-subtle: #91919B;
+
+    --brand: #818CF8;
+    --brand-hover: #A5B4FC;
+    --brand-soft: rgb(129 140 248 / 0.14);
+    --brand-contrast: #09090B;
+
+    --confirmed-text: #34D399;
+    --confirmed-bg: rgb(16 185 129 / 0.14);
+    --confirmed-border: rgb(52 211 153 / 0.32);
+
+    --unclear-text: #FBBF24;
+    --unclear-bg: rgb(245 158 11 / 0.14);
+    --unclear-border: rgb(251 191 36 / 0.32);
+
+    --missing-text: #FB7185;
+    --missing-bg: rgb(244 63 94 / 0.14);
+    --missing-border: rgb(251 113 133 / 0.32);
+
+    --excluded-text: #A1A1AA;
+    --excluded-bg: rgb(161 161 170 / 0.12);
+    --excluded-border: rgb(161 161 170 / 0.28);
+
+    --hedged-text: #C4B5FD;
+    --hedged-bg: rgb(139 92 246 / 0.16);
+    --hedged-border: rgb(196 181 253 / 0.32);
+
+    --bubble-out: #005C4B;
+    --bubble-out-text: #FFFFFF;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.45);
+  }
 }

@@ -4,7 +4,29 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>briefready</title>
+    <script>
+      (function () {
+        var t = null;
+        try {
+          var s = localStorage.getItem("briefready:theme");
+          if (s === "light" || s === "dark") t = s;
+        } catch (e) {}
+        if (!t) {
+          try {
+            t =
+              window.matchMedia &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          } catch (e) {
+            t = "light";
+          }
+        }
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

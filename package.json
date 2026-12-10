@@ -12,6 +12,8 @@
     "eval": "vitest run eval"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "@fontsource-variable/literata": "^5.3.1",
     "chrono-node": "^2.10.3",
