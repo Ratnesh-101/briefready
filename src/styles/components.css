@@ -419,84 +419,8 @@
   }
 }
 
-/* =========================================================
- * LEGACY PRIMITIVE VARIANTS (remove in final merge)
- * Preserved until component/lane CSS migration completes.
- * ========================================================= */
-.btn-chip {
-  font-size: 13px;
-  font-weight: 500;
-  min-height: auto;
-  padding: var(--space-1) var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-}
-
-.btn-chip-active {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--brand-contrast);
-  font-weight: 600;
-}
-
-.btn-chip-active:hover:not(:disabled) {
-  background: var(--brand-hover);
-  border-color: var(--brand-hover);
-}
-
-.btn-small {
-  font-size: 13px;
-  font-weight: 500;
-  min-height: auto;
-  padding: var(--space-1) var(--space-3);
-  border-width: 1px;
-  border-color: var(--border);
-}
-
-.badge-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
 .badge-not-checked {
   background: var(--bg-subtle);
   color: var(--text-muted);
   border-color: var(--border);
-}
-
-.badge-snapped,
-.badge-reply,
-.badge-version {
-  background: var(--brand-soft);
-  color: var(--brand);
-  border-color: var(--brand);
-}
-
-.badge-overridden {
-  background: var(--surface);
-  color: var(--text);
-  border-color: var(--border-strong);
-}
-
-.badge-vague {
-  background: var(--unclear-bg);
-  color: var(--unclear-text);
-  border-color: var(--unclear-border);
-}
-
-.badge-superseded {
-  background: var(--bg-subtle);
-  color: var(--text-muted);
-  border-color: var(--border);
-}
-
-@media (max-width: 719px) {
-  .btn-chip,
-  .btn-small {
-    min-height: 44px;
-    min-width: 44px;
-  }
 }

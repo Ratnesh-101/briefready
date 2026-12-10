@@ -17,19 +17,19 @@ Generated on 2026-12-10.
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | deliverable | website | confirmed | "I need a website for my bakery" | — | confirmed | — | — | false |
 | 2 | design_style | modern and simple | confirmed | "something modern and simple" | — | unclear | — | vague style words | false |
-| 3 | pages | menu | confirmed | "Should have our menu" | — | confirmed | — | — | false |
+| 3 | features | menu | confirmed | "Should have our menu" | — | confirmed | — | — | false |
 | 4 | features | order cakes | confirmed | "a way for people to order cakes" | — | confirmed | — | — | false |
-| 5 | pages | blog | unclear | "Maybe a blog later." | — | unclear | hedged | hedged wording | false |
-| 6 | other | mobile app | confirmed | "No need for a mobile app." | — | confirmed | excluded | — | false |
-| 7 | deadline | 15 Jan | confirmed | "Can you finish before our launch on 15 Jan?" | — | confirmed | — | — | false |
-| 8 | budget | Budget | confirmed | "Budget is flexible." | flexible | unclear | — | no amount given | false |
+| 5 | features | blog | unclear | "Maybe a blog later." | — | unclear | hedged | hedged wording | false |
+| 6 | deadline | 15 Jan | confirmed | "Can you finish before our launch on 15 Jan?" | — | confirmed | — | — | false |
+| 7 | budget | flexible | unclear | "Budget is flexible." | — | unclear | — | no amount given | false |
+| 8 | features | mobile app | confirmed | "No need for a mobile app." | — | confirmed | excluded | — | false |
 
 ### Checklist Status
 
 | Decision | Title | Status |
 | --- | --- | --- |
-| pages | Pages / size | unclear |
-| features | Features (e.g. orders, payments) | confirmed |
+| pages | Pages / size | missing |
+| features | Features (e.g. orders, payments) | unclear |
 | deadline | Deadline | confirmed |
 | budget | Budget | unclear |
 | content_provider | Who provides the content | missing |
@@ -49,14 +49,13 @@ Generated on 2026-12-10.
 
 | # | Decision | Value | Suggested Label | Quotes | Note | Final Label | SubLabel | Reason | Snapped |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | deliverable | website | confirmed | "website" | — | confirmed | — | — | false |
-| 2 | design_style | clean, user-friendly | confirmed | "clean, user-friendly" | — | unclear | — | vague style words | false |
-| 3 | deadline | asap | confirmed | "asap" | — | confirmed | — | — | false |
-| 4 | features | batch timings | confirmed | "batch timings" | — | confirmed | — | — | false |
-| 5 | features | download PDF notes | confirmed | "download PDF notes" | — | confirmed | — | — | false |
-| 6 | features | online test series | unclear | "Maybe an online test series later." | — | unclear | hedged | hedged wording | false |
-| 7 | content_provider | Text and photos | confirmed | "Text and photos I will send." | — | confirmed | — | — | false |
-| 8 | budget | features | unclear | "Budget depends on features." | Budget depends on features. | unclear | hedged | hedged wording | false |
+| 1 | deliverable | website | confirmed | "want a clean, user-friendly website asap." | — | confirmed | — | — | false |
+| 2 | design_style | clean, user-friendly | confirmed | "want a clean, user-friendly website asap." | — | unclear | — | vague style words | false |
+| 3 | deadline | asap | unclear | "want a clean, user-friendly website asap." | — | unclear | — | — | false |
+| 4 | features | batch timings | confirmed | "Students should see batch timings and download PDF notes." | — | confirmed | — | — | false |
+| 5 | features | online test series | unclear | "Maybe an online test series later." | — | unclear | hedged | hedged wording | false |
+| 6 | content_provider | Text and photos | confirmed | "Text and photos I will send." | — | confirmed | — | — | false |
+| 7 | budget | features | unclear | "Budget depends on features." | — | unclear | hedged | hedged wording | false |
 
 ### Checklist Status
 
@@ -64,7 +63,7 @@ Generated on 2026-12-10.
 | --- | --- | --- |
 | pages | Pages / size | missing |
 | features | Features (e.g. orders, payments) | unclear |
-| deadline | Deadline | confirmed |
+| deadline | Deadline | unclear |
 | budget | Budget | unclear |
 | content_provider | Who provides the content | confirmed |
 | revisions | Rounds of revisions | missing |
@@ -83,13 +82,14 @@ Generated on 2026-12-10.
 
 | # | Decision | Value | Suggested Label | Quotes | Note | Final Label | SubLabel | Reason | Snapped |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | deliverable | e-commerce website for a clothing store | confirmed | "We need an e-commerce website for a clothing store" | — | confirmed | — | — | false |
+| 1 | deliverable | e-commerce website | confirmed | "e-commerce website for a clothing store" | — | confirmed | — | — | false |
 | 2 | features | online payments | confirmed | "online payments" | — | confirmed | — | — | false |
-| 3 | features | 20 products | confirmed | "20 products" | — | confirmed | — | — | false |
+| 3 | other | 20 products | confirmed | "20 products" | — | confirmed | — | — | false |
 | 4 | pages | 5 pages | unclear | "around 5 pages" | — | unclear | — | — | false |
 | 5 | deadline | 30 March | confirmed | "Deadline is 30 March" | — | confirmed | — | — | false |
 | 6 | budget | 30000 | confirmed | "budget is 30000" | — | confirmed | — | — | false |
 | 7 | hosting_domain | domain | confirmed | "We already have the domain." | — | confirmed | — | — | false |
+| 8 | features | 20 products | confirmed | "and 20 products" | — | confirmed | — | — | false |
 
 ### Checklist Status
 
@@ -116,10 +116,12 @@ Generated on 2026-12-10.
 
 | # | Decision | Value | Suggested Label | Quotes | Note | Final Label | SubLabel | Reason | Snapped |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | deliverable | simple website | confirmed | "ek simple website chahiye jaldi, mera gym ka" | — | confirmed | — | — | false |
+| 1 | deliverable | simple website | confirmed | "ek simple website chahiye" | — | confirmed | — | — | false |
 | 2 | features | timings aur fees | confirmed | "timings aur fees dikhane ke liye" | — | confirmed | — | — | false |
 | 3 | deadline | Kal tak | unclear | "Kal tak ho jaye toh best." | — | unclear | — | — | false |
 | 4 | budget | Budget | unclear | "Budget zyada nahi hai." | — | unclear | excluded | — | false |
+| 5 | other | gym | confirmed | "mera gym ka" | — | confirmed | — | — | false |
+| 6 | deadline | jaldi | confirmed | "jaldi" | — | confirmed | — | — | false |
 
 ### Checklist Status
 
@@ -146,11 +148,13 @@ Generated on 2026-12-10.
 
 | # | Decision | Value | Suggested Label | Quotes | Note | Final Label | SubLabel | Reason | Snapped |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | design_style | minimal, professional | confirmed | "minimal, professional portfolio site" | — | unclear | — | vague style words | false |
-| 2 | pages | 4 pages | confirmed | "4 pages" | — | confirmed | — | — | false |
-| 3 | features | contact form | confirmed | "a contact form" | — | confirmed | — | — | false |
-| 4 | revisions | 2 rounds | confirmed | "2 rounds of revisions included" | — | confirmed | — | — | false |
-| 5 | features | blog | confirmed | "No blog needed." | — | confirmed | excluded | — | false |
+| 1 | deliverable | portfolio site | confirmed | "Looking for a minimal, professional portfolio site" | — | confirmed | — | — | false |
+| 2 | design_style | minimal, professional | confirmed | "minimal, professional" | — | unclear | — | vague style words | false |
+| 3 | pages | 4 pages | confirmed | "4 pages" | — | confirmed | — | — | false |
+| 4 | features | contact form | confirmed | "a contact form" | — | confirmed | — | — | false |
+| 5 | revisions | 2 rounds of revisions | confirmed | "2 rounds of revisions included" | — | confirmed | — | — | false |
+| 6 | other | blog | confirmed | "No blog needed." | — | confirmed | excluded | — | false |
+| 7 | features | blog | confirmed | "No blog needed." | — | confirmed | excluded | — | false |
 
 ### Checklist Status
 

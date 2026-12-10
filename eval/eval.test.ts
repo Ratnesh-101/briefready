@@ -2,10 +2,11 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { callOpenAI } from "../api/_lib/openai";
+import { callOpenAIMultiPass, type CallOpenAIResult } from "../api/_lib/openai";
 import { normalise, findInOriginal } from "../src/core/normalise";
 import type { Question } from "../src/core/questions";
 import { parseReply } from "../src/core/replyparser";
+import { hasNegationBefore, splitClauses } from "../src/core/rules";
 import {
   valueInSpans,
   type AiPoint,
@@ -25,6 +26,43 @@ const REPLIES_PATH = resolve(EVAL_DIR, "replies.json");
 const STIMULI_PATH = resolve(EVAL_DIR, "stimuli.json");
 const RESULTS_PATH = resolve(EVAL_DIR, "results.md");
 const LIVE_TRACE_PATH = resolve(EVAL_DIR, "live-trace.md");
+const DEFAULT_LIVE_RUNS = 1;
+const MIN_LIVE_RUNS = 1;
+const MAX_LIVE_RUNS = 5;
+const LIVE_REQUEST_CONCURRENCY = 2;
+
+export type StabilityPoint = Pick<
+  VerifiedPoint,
+  "decision" | "value" | "label" | "subLabel"
+>;
+
+export interface RunCounts {
+  confirmed: number;
+  unclear: number;
+  excluded: number;
+}
+
+export interface StabilityResult {
+  runCount: number;
+  keysPerRun: Set<string>[];
+  distinctKeys: string[];
+  stableKeys: string[];
+  flakyKeys: string[];
+  stabilityPercent: number;
+  perRunCounts: RunCounts[];
+  hasNegationCue: boolean;
+  exclusionKeptCount: number;
+  allRunsKeptExclusion: boolean;
+  exclusionSummary: string;
+}
+
+interface LiveStabilityRow {
+  id: string;
+  label: string;
+  stability: StabilityResult;
+  failedRuns: number;
+  inventedConfirmed: number;
+}
 
 interface RequestCase {
   id: string;
@@ -138,6 +176,133 @@ interface LiveTraceEntry {
 function readJsonFile<T>(filePath: string): T {
   const raw = readFileSync(filePath, "utf8");
   return JSON.parse(raw) as T;
+}
+
+export function parseLiveRuns(rawValue: string | undefined): number {
+  if (rawValue === undefined || rawValue.trim() === "") {
+    return DEFAULT_LIVE_RUNS;
+  }
+  const parsed = Number(rawValue.trim());
+  if (!Number.isInteger(parsed)) {
+    return DEFAULT_LIVE_RUNS;
+  }
+  return Math.min(MAX_LIVE_RUNS, Math.max(MIN_LIVE_RUNS, parsed));
+}
+
+export function hasExplicitNegationCue(request: string): boolean {
+  return splitClauses(request).some((clause) => {
+    const clauseText = request.slice(clause.start, clause.end);
+    return hasNegationBefore(clauseText, clauseText.length);
+  });
+}
+
+/**
+ * Computes cross-run stability metrics from the verifier point outputs of N runs
+ * for a single request. Keys are `(decision, normalised value)`.
+ */
+export function computeRunStability(
+  runs: readonly (readonly StabilityPoint[])[],
+  request = "",
+): StabilityResult {
+  const runCount = runs.length;
+  const hasNegationCue = request.length > 0 && hasExplicitNegationCue(request);
+  const keysPerRun: Set<string>[] = [];
+  const perRunCounts: RunCounts[] = [];
+  const keyRunFrequency = new Map<string, number>();
+  let exclusionKeptCount = 0;
+
+  for (const runPoints of runs) {
+    const runKeys = new Set<string>();
+    let confirmed = 0;
+    let unclear = 0;
+    let excluded = 0;
+
+    for (const point of runPoints) {
+      const normValue = normalise(point.value).text.trim();
+      const key = `${point.decision}:${normValue}`;
+      runKeys.add(key);
+
+      if (point.label === "confirmed" && point.subLabel !== "excluded") {
+        confirmed += 1;
+      }
+      if (point.label === "unclear") {
+        unclear += 1;
+      }
+      if (point.subLabel === "excluded") {
+        excluded += 1;
+      }
+    }
+
+    for (const key of runKeys) {
+      keyRunFrequency.set(key, (keyRunFrequency.get(key) ?? 0) + 1);
+    }
+
+    if (excluded > 0) {
+      exclusionKeptCount += 1;
+    }
+
+    keysPerRun.push(runKeys);
+    perRunCounts.push({ confirmed, unclear, excluded });
+  }
+
+  const distinctKeys = Array.from(keyRunFrequency.keys());
+  const stableKeys: string[] = [];
+  const flakyKeys: string[] = [];
+
+  for (const key of distinctKeys) {
+    const freq = keyRunFrequency.get(key) ?? 0;
+    if (runCount > 0 && freq === runCount) {
+      stableKeys.push(key);
+    } else {
+      flakyKeys.push(key);
+    }
+  }
+
+  const stabilityPercent =
+    runCount === 0 || distinctKeys.length === 0
+      ? 0
+      : (stableKeys.length / distinctKeys.length) * 100;
+
+  const allRunsKeptExclusion =
+    hasNegationCue && runCount > 0 && exclusionKeptCount === runCount;
+  const exclusionSummary = hasNegationCue
+    ? `exclusion kept in ${exclusionKeptCount}/${runCount} runs`
+    : "n/a";
+
+  return {
+    runCount,
+    keysPerRun,
+    distinctKeys,
+    stableKeys,
+    flakyKeys,
+    stabilityPercent,
+    perRunCounts,
+    hasNegationCue,
+    exclusionKeptCount,
+    allRunsKeptExclusion,
+    exclusionSummary,
+  };
+}
+
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+
+  async function worker(): Promise<void> {
+    while (nextIndex < items.length) {
+      const currentIndex = nextIndex;
+      nextIndex += 1;
+      results[currentIndex] = await fn(items[currentIndex], currentIndex);
+    }
+  }
+
+  const workerCount = Math.min(Math.max(1, concurrency), items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return results;
 }
 
 function expandTrickyRequest(entry: TrickyCase): string {
@@ -492,8 +657,10 @@ describe("BriefReady evaluation harness", () => {
   let replyRows: ReplyEvalRow[] = [];
   let liveRan = false;
   let liveModelName = "";
+  const liveRuns = parseLiveRuns(process.env.LIVE_RUNS);
   let liveRows: RequestEvalRow[] = [];
   let liveTraceEntries: LiveTraceEntry[] = [];
+  let liveStabilityRows: LiveStabilityRow[] = [];
 
   it("evaluates requests.json (simulated AI) with zero invented-Confirmed points", () => {
     const requests = readJsonFile<RequestCase[]>(REQUESTS_PATH);
@@ -622,6 +789,7 @@ describe("BriefReady evaluation harness", () => {
         liveModelName = "";
         liveRows = [];
         liveTraceEntries = [];
+        liveStabilityRows = [];
         return;
       }
 
@@ -629,34 +797,85 @@ describe("BriefReady evaluation harness", () => {
       liveModelName = model;
 
       const requests = readJsonFile<RequestCase[]>(REQUESTS_PATH);
-      const rows: RequestEvalRow[] = [];
-      const traceEntries: LiveTraceEntry[] = [];
+      const perRequestOutcomes = await mapWithConcurrency(
+        requests,
+        LIVE_REQUEST_CONCURRENCY,
+        async (item) => {
+          const runVerifiedPoints: VerifiedPoint[][] = [];
+          let firstRow: RequestEvalRow | undefined;
+          let firstTraceEntry: LiveTraceEntry | undefined;
+          let failedRuns = 0;
+          let inventedConfirmed = 0;
 
-      for (const item of requests) {
-        const rawLive = await callOpenAI(item.request, { apiKey, model });
-        const aiInput = parseAnalyseResponse(rawLive);
-        const result = runPipeline(item.request, aiInput);
-        rows.push(
-          summariseRequestRun(
-            item.id,
-            item.label,
-            item.request,
-            result,
-            aiInput.ok ? undefined : aiInput.error,
-          ),
-        );
-        traceEntries.push(buildLiveTraceEntry(item, aiInput, result));
-      }
+          for (let runIdx = 0; runIdx < liveRuns; runIdx += 1) {
+            let rawLive: CallOpenAIResult;
+            try {
+              rawLive = await callOpenAIMultiPass(item.request, {
+                apiKey,
+                model,
+              });
+            } catch (error: unknown) {
+              rawLive = {
+                ok: false,
+                error:
+                  error instanceof Error ? error.message : "AI request failed.",
+              };
+            }
 
-      liveRows = rows;
-      liveTraceEntries = traceEntries;
+            const aiInput = parseAnalyseResponse(rawLive);
+            const result = runPipeline(item.request, aiInput);
+            const summary = summariseRequestRun(
+              item.id,
+              item.label,
+              item.request,
+              result,
+              aiInput.ok ? undefined : aiInput.error,
+            );
+
+            if (!aiInput.ok) {
+              failedRuns += 1;
+            }
+            inventedConfirmed += summary.inventedConfirmed;
+            runVerifiedPoints.push(result.verified.points);
+
+            if (runIdx === 0) {
+              firstRow = summary;
+              firstTraceEntry = buildLiveTraceEntry(item, aiInput, result);
+            }
+          }
+
+          const stability = computeRunStability(runVerifiedPoints, item.request);
+          return {
+            row: firstRow!,
+            traceEntry: firstTraceEntry!,
+            stabilityRow: {
+              id: item.id,
+              label: item.label,
+              stability,
+              failedRuns,
+              inventedConfirmed,
+            } satisfies LiveStabilityRow,
+          };
+        },
+      );
+
+      liveRows = perRequestOutcomes.map((entry) => entry.row);
+      liveTraceEntries = perRequestOutcomes.map((entry) => entry.traceEntry);
+      liveStabilityRows = perRequestOutcomes.map((entry) => entry.stabilityRow);
+
       const liveInvented = liveRows.reduce(
         (sum, row) => sum + row.inventedConfirmed,
         0,
       );
       expect(liveInvented).toBe(0);
+
+      const totalStabilityInvented = liveStabilityRows.reduce(
+        (sum, row) => sum + row.inventedConfirmed,
+        0,
+      );
+      expect(totalStabilityInvented).toBe(0);
     },
-    120_000,
+    Math.max(120_000, liveRuns * 120_000),
   );
 
   afterAll(() => {
@@ -829,6 +1048,49 @@ describe("BriefReady evaluation harness", () => {
       lines.push("", "Live trace: [`eval/live-trace.md`](live-trace.md)");
     }
 
+    lines.push("", `## Live model stability (${liveRuns} runs per request)`, "");
+
+    if (!liveRan) {
+      lines.push("Live stability: not run (no key)");
+    } else {
+      const meanStability =
+        liveStabilityRows.length > 0
+          ? liveStabilityRows.reduce(
+              (sum, row) => sum + row.stability.stabilityPercent,
+              0,
+            ) / liveStabilityRows.length
+          : 0;
+      const totalFailedRuns = liveStabilityRows.reduce(
+        (sum, row) => sum + row.failedRuns,
+        0,
+      );
+      const totalRuns = liveStabilityRows.reduce(
+        (sum, row) => sum + row.stability.runCount,
+        0,
+      );
+      const totalStabilityInvented = liveStabilityRows.reduce(
+        (sum, row) => sum + row.inventedConfirmed,
+        0,
+      );
+
+      lines.push(
+        `- Model: \`${liveModelName}\``,
+        `- Mean stability: **${meanStability.toFixed(1)}%**`,
+        `- Runs that failed: **${totalFailedRuns}/${totalRuns}**`,
+        `- Invented-Confirmed total: **${totalStabilityInvented}**`,
+        "",
+        "| ID | Label | Stable | Flaky | Distinct | Stability % | Per-run (C / U / E) | Negation Exclusion | Failed Runs | Invented-Confirmed |",
+        "| --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: |",
+        ...liveStabilityRows.map((row) => {
+          const perRunSummary = row.stability.perRunCounts
+            .map((c, idx) => `#${idx + 1}: ${c.confirmed}/${c.unclear}/${c.excluded}`)
+            .join("; ");
+          return `| ${row.id} | ${escapeCell(row.label)} | ${row.stability.stableKeys.length} | ${row.stability.flakyKeys.length} | ${row.stability.distinctKeys.length} | ${row.stability.stabilityPercent.toFixed(1)}% | ${escapeCell(perRunSummary)} | ${escapeCell(row.stability.exclusionSummary)} | ${row.failedRuns}/${row.stability.runCount} | ${row.inventedConfirmed} |`;
+        }),
+        `| **Total / Mean** | All requests (${liveStabilityRows.length}) | — | — | — | **${meanStability.toFixed(1)}%** | — | — | **${totalFailedRuns}/${totalRuns}** | **${totalStabilityInvented}** |`,
+      );
+    }
+
     lines.push("");
     const markdown = lines.join("\n");
     writeFileSync(RESULTS_PATH, markdown, "utf8");
@@ -837,5 +1099,135 @@ describe("BriefReady evaluation harness", () => {
     const detailStart = lines.indexOf("## 1. Requests (`eval/requests.json` — Simulated AI)");
     const printableSummary = lines.slice(summaryStart, detailStart).join("\n");
     console.log(`\n${printableSummary}`);
+  });
+});
+
+describe("live stability calculation", () => {
+  it("returns 100% stability for 3 identical runs (normalising values)", () => {
+    const run1: StabilityPoint[] = [
+      { decision: "deliverable", value: "Bakery Website", label: "confirmed" },
+      { decision: "pages", value: "4 pages", label: "confirmed" },
+      { decision: "budget", value: "flexible", label: "unclear" },
+    ];
+    const run2: StabilityPoint[] = [
+      { decision: "deliverable", value: "bakery  website", label: "confirmed" },
+      { decision: "pages", value: "four pages", label: "confirmed" },
+      { decision: "budget", value: "Flexible", label: "unclear" },
+    ];
+    const run3: StabilityPoint[] = [
+      { decision: "deliverable", value: "bakery website", label: "confirmed" },
+      { decision: "pages", value: "4 pages", label: "confirmed" },
+      { decision: "budget", value: "flexible", label: "unclear" },
+    ];
+
+    const result = computeRunStability([run1, run2, run3]);
+    expect(result.runCount).toBe(3);
+    expect(result.stabilityPercent).toBe(100);
+    expect(result.stableKeys).toEqual([
+      "deliverable:bakery website",
+      "pages:4 pages",
+      "budget:flexible",
+    ]);
+    expect(result.flakyKeys).toEqual([]);
+    expect(result.perRunCounts).toEqual([
+      { confirmed: 2, unclear: 1, excluded: 0 },
+      { confirmed: 2, unclear: 1, excluded: 0 },
+      { confirmed: 2, unclear: 1, excluded: 0 },
+    ]);
+  });
+
+  it("identifies a flaky key when one key is missing from a run", () => {
+    const base: StabilityPoint[] = [
+      { decision: "deliverable", value: "portfolio site", label: "confirmed" },
+      { decision: "features", value: "contact form", label: "confirmed" },
+    ];
+    const withFlaky: StabilityPoint[] = [
+      ...base,
+      { decision: "features", value: "blog", label: "unclear" },
+    ];
+
+    const result = computeRunStability([withFlaky, base, base]);
+    expect(result.runCount).toBe(3);
+    expect(result.distinctKeys).toEqual([
+      "deliverable:portfolio site",
+      "features:contact form",
+      "features:blog",
+    ]);
+    expect(result.stableKeys).toEqual([
+      "deliverable:portfolio site",
+      "features:contact form",
+    ]);
+    expect(result.flakyKeys).toEqual(["features:blog"]);
+    expect(result.stabilityPercent).toBeCloseTo((2 / 3) * 100, 5);
+  });
+
+  it("handles empty runs without NaN or errors", () => {
+    const empty = computeRunStability([]);
+    expect(empty.runCount).toBe(0);
+    expect(empty.distinctKeys).toEqual([]);
+    expect(empty.stableKeys).toEqual([]);
+    expect(empty.flakyKeys).toEqual([]);
+    expect(empty.perRunCounts).toEqual([]);
+    expect(empty.stabilityPercent).toBe(0);
+    expect(Number.isNaN(empty.stabilityPercent)).toBe(false);
+
+    const zeroPointRuns = computeRunStability([[], []]);
+    expect(zeroPointRuns.runCount).toBe(2);
+    expect(zeroPointRuns.stabilityPercent).toBe(0);
+    expect(zeroPointRuns.perRunCounts).toEqual([
+      { confirmed: 0, unclear: 0, excluded: 0 },
+      { confirmed: 0, unclear: 0, excluded: 0 },
+    ]);
+  });
+
+  it("tracks negation exclusions as 'exclusion kept in k/N runs' using rules.ts NEGATION cues", () => {
+    const excludedRun: StabilityPoint[] = [
+      {
+        decision: "platform",
+        value: "mobile app",
+        label: "confirmed",
+        subLabel: "excluded",
+      },
+    ];
+    const missedRun: StabilityPoint[] = [
+      { decision: "deliverable", value: "website", label: "confirmed" },
+    ];
+
+    const keptAll = computeRunStability(
+      [excludedRun, excludedRun, excludedRun],
+      "I need a website. No need for a mobile app.",
+    );
+    expect(keptAll.hasNegationCue).toBe(true);
+    expect(keptAll.exclusionKeptCount).toBe(3);
+    expect(keptAll.allRunsKeptExclusion).toBe(true);
+    expect(keptAll.exclusionSummary).toBe("exclusion kept in 3/3 runs");
+
+    const keptSome = computeRunStability(
+      [excludedRun, missedRun, excludedRun],
+      "Portfolio site without blog",
+    );
+    expect(keptSome.hasNegationCue).toBe(true);
+    expect(keptSome.exclusionKeptCount).toBe(2);
+    expect(keptSome.allRunsKeptExclusion).toBe(false);
+    expect(keptSome.exclusionSummary).toBe("exclusion kept in 2/3 runs");
+
+    const exceptionOnly = computeRunStability(
+      [missedRun, missedRun],
+      "Need website no later than 15 Jan.",
+    );
+    expect(exceptionOnly.hasNegationCue).toBe(false);
+    expect(exceptionOnly.exclusionSummary).toBe("n/a");
+  });
+
+  it("parses LIVE_RUNS with default 1 and max 5", () => {
+    expect(parseLiveRuns(undefined)).toBe(1);
+    expect(parseLiveRuns("")).toBe(1);
+    expect(parseLiveRuns("abc")).toBe(1);
+    expect(parseLiveRuns("2.5")).toBe(1);
+    expect(parseLiveRuns("0")).toBe(1);
+    expect(parseLiveRuns("-2")).toBe(1);
+    expect(parseLiveRuns("3")).toBe(3);
+    expect(parseLiveRuns("5")).toBe(5);
+    expect(parseLiveRuns("9")).toBe(5);
   });
 });
