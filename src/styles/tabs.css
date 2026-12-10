@@ -1,0 +1,41 @@
+.mobile-tabs {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  /* Index tabs along the sheet's top edge */
+  .mobile-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    border-bottom: var(--border-emphasis) solid var(--pen);
+    padding-bottom: 0;
+  }
+
+  .tab-btn {
+    flex: 1 1 0;
+    min-height: var(--touch-target);
+    min-width: var(--touch-target);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-ui);
+    font-size: var(--text-mark);
+    font-weight: 700;
+    line-height: var(--leading-mark);
+    padding: var(--space-2) var(--space-1);
+    border: var(--border-hairline) solid var(--rule);
+    border-bottom: 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    background: var(--paper);
+    color: var(--pencil);
+    cursor: pointer;
+  }
+
+  .tab-btn-active {
+    background: var(--sheet);
+    border-color: var(--pen);
+    border-top: var(--focus-ring-width) solid var(--pen);
+    color: var(--pen);
+  }
+}

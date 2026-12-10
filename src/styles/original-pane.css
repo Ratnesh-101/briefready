@@ -1,0 +1,108 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--text-mark);
+  line-height: var(--leading-mark);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+}
+
+.original-text-box {
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: var(--space-3);
+  background: var(--paper);
+  border: var(--border-hairline) solid var(--rule);
+  border-radius: var(--radius-sheet);
+  font-family: var(--font-doc);
+  font-style: italic;
+  font-size: var(--text-doc);
+  line-height: var(--leading-doc);
+  max-width: var(--measure-doc);
+  color: var(--ink);
+}
+
+@keyframes hl-sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Highlighter band covering ~0.15em-0.9em of text height with sharp ends */
+.hl {
+  --hl-bg: transparent;
+  background-color: transparent;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0.15em,
+    var(--hl-bg) 0.15em,
+    var(--hl-bg) 0.9em,
+    transparent 0.9em
+  );
+  border-radius: var(--radius-highlight);
+  padding: 0 var(--space-1);
+  color: var(--ink);
+  font-style: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.original-text-box .hl {
+  animation: hl-sweep var(--duration-hl) var(--ease-out) both;
+}
+
+.hl-selected {
+  --hl-bg: var(--selected-hl);
+  color: var(--ink);
+  outline: var(--border-emphasis) solid var(--pen);
+}
+
+.hl-confirmed {
+  --hl-bg: var(--confirmed-hl);
+  color: var(--confirmed-text);
+}
+
+.hl-unclear {
+  --hl-bg: var(--unclear-hl);
+  color: var(--unclear-text);
+  text-decoration: underline wavy var(--unclear-text);
+  text-underline-offset: var(--space-1);
+}
+
+.hl-excluded {
+  --hl-bg: transparent;
+  background-image: none;
+  color: var(--excluded-text);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: var(--border-emphasis);
+}
+
+.hl-vague {
+  --hl-bg: var(--vague-hl);
+  color: var(--vague-text);
+  text-decoration: underline wavy var(--vague-underline);
+  text-underline-offset: var(--space-1);
+}
+
+@media (max-width: 719px) {
+  .original-text-box {
+    font-size: var(--text-doc-mobile);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .original-text-box .hl {
+    animation: none;
+    clip-path: none;
+  }
+}

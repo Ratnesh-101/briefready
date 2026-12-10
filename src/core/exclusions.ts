@@ -22,6 +22,9 @@ const GENERAL_NEGATORS = new Set(["not", "don't", "never"]);
 const LEADING_INCLUSION_VERB_REGEX =
   /^(?:add|include|build|create|make|put|want|need|require|keep|use|show|display|enable|support)\s+(.+)$/i;
 
+const LEADING_CONCERN_PHRASE_REGEX =
+  /^(?:worry\s+about|bother\s+with|bother\s+about|concern\s+about)\s+(.+)$/i;
+
 const NON_EXCLUSION_START_WORDS = new Set([
   "know",
   "think",
@@ -115,6 +118,33 @@ const NON_EXCLUSION_START_WORDS = new Set([
 
 const NO_MODIFIER_PREFIX_REGEX =
   /^(?:fixed|specific|particular|exact|hard|strict)\s+/i;
+
+const NO_TRAILING_BOUNDARY_REGEX =
+  /\s+(?:if|when|unless|because|since|while|though|although|that|which|where|for|on|in|at|with|about|to|of|from|until|till|as|than)\b/i;
+
+const NO_TRAILING_NOUN_DENYLIST = new Set([
+  "limit",
+  "limits",
+  "cap",
+  "caps",
+  "rush",
+  "problem",
+  "problems",
+  "worries",
+  "worry",
+  "hurry",
+  "issue",
+  "issues",
+]);
+
+const NO_PHRASE_EXCEPTIONS: readonly string[] = [
+  "no problem",
+  "no rush",
+  "no hurry",
+  "no worries",
+  "no budget limit",
+  "no limit",
+];
 
 const HINDI_COPULA_OR_KNOW_REGEX =
   /^(?:hai|hain|ho|hoga|hogi|honge|tha|thi|the|pata|malum|maloom)\b/i;
@@ -346,7 +376,7 @@ function spansOverlap(a: Span, b: Span): boolean {
 function findExceptionSpans(clause: string): Span[] {
   const safe = normaliseQuotes(clause);
   const spans: Span[] = [];
-  for (const exception of NEGATION_EXCEPTIONS) {
+  for (const exception of [...NEGATION_EXCEPTIONS, ...NO_PHRASE_EXCEPTIONS]) {
     const regex = buildCueRegex(exception);
     let match: RegExpExecArray | null;
     while ((match = regex.exec(safe)) !== null) {
@@ -487,6 +517,11 @@ function cleanEnglishPhrase(raw: string, cueLower: string): string | null {
     cueLower === "do not need" ||
     GENERAL_NEGATORS.has(cueLower)
   ) {
+    const concernMatch = LEADING_CONCERN_PHRASE_REGEX.exec(text);
+    if (concernMatch) {
+      text = concernMatch[1];
+    }
+
     const verbMatch = LEADING_INCLUSION_VERB_REGEX.exec(text);
     if (verbMatch) {
       text = verbMatch[1];
@@ -511,6 +546,20 @@ function cleanEnglishPhrase(raw: string, cueLower: string): string | null {
   text = stripTrailingFiller(text, cueLower);
   text = stripLeadingArticles(text);
   text = stripTrailingFiller(text, cueLower);
+
+  if (cueLower === "no") {
+    const headPhrase = text.split(NO_TRAILING_BOUNDARY_REGEX)[0] ?? text;
+    const headWords = headPhrase.toLowerCase().match(/[a-z0-9']+/g) ?? [];
+    const firstHeadWord = headWords[0] ?? "";
+    const lastHeadWord = headWords[headWords.length - 1] ?? "";
+    if (
+      headWords.length > 0 &&
+      (NO_TRAILING_NOUN_DENYLIST.has(firstHeadWord) ||
+        NO_TRAILING_NOUN_DENYLIST.has(lastHeadWord))
+    ) {
+      return null;
+    }
+  }
 
   return isInvalidExtractedPhrase(text) ? null : text;
 }

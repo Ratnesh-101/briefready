@@ -1,0 +1,188 @@
+.points-list,
+.missing-list,
+.vague-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.points-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@keyframes mark-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.point-card {
+  border: var(--border-hairline) solid var(--rule);
+  border-radius: var(--radius-sheet);
+  background: var(--sheet);
+}
+
+.point-card .badge {
+  animation: mark-fade-in var(--duration-mark) var(--ease-out) both;
+}
+
+.point-card-selected {
+  border-color: var(--pen);
+  border-left: var(--focus-ring-width) solid var(--pen);
+  background: var(--pen-tint);
+}
+
+.point-card-superseded {
+  background: var(--paper);
+  border-style: dashed;
+  border-color: var(--rule);
+}
+
+.point-select-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sheet);
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.point-select-btn:hover {
+  background: var(--paper);
+}
+
+.point-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.point-decision {
+  font-family: var(--font-ui);
+  font-size: var(--text-mark);
+  font-weight: 500;
+  line-height: var(--leading-mark);
+  color: var(--pencil);
+}
+
+.point-value {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-doc);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.point-quote,
+.point-reason {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-doc);
+  font-style: italic;
+  font-size: var(--text-mark);
+  line-height: var(--leading-mark);
+  color: var(--pencil);
+}
+
+.point-override-reason {
+  color: var(--pen);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.point-actions {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top: var(--border-hairline) solid var(--rule);
+}
+
+.point-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.override-reason-row {
+  margin-top: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.override-reason-label {
+  font-family: var(--font-ui);
+  font-size: var(--text-mark);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.override-reason-input {
+  flex: 1 1 auto;
+  width: auto;
+  font-family: var(--font-ui);
+  font-size: var(--text-mark);
+  color: var(--ink);
+  background: var(--sheet);
+  border: var(--border-hairline) solid var(--rule);
+  border-radius: var(--radius-control);
+  padding: var(--space-1) var(--space-3);
+}
+
+.missing-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.missing-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-mark);
+  color: var(--ink);
+}
+
+.vague-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.vague-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-hairline) solid var(--rule);
+  border-radius: var(--radius-sheet);
+  background: var(--paper);
+  font-family: var(--font-doc);
+  font-style: italic;
+  font-size: var(--text-mark);
+  color: var(--ink);
+}
+
+@media (max-width: 719px) {
+  .override-reason-input,
+  .point-select-btn {
+    min-height: var(--touch-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .point-card .badge {
+    animation: none;
+  }
+}

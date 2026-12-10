@@ -1,0 +1,12 @@
+/* Outgoing WhatsApp-style bubble */
+.questions-textarea {
+  resize: vertical;
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
+  line-height: var(--leading-ui);
+  background: var(--bubble-out);
+  color: var(--bubble-out-text);
+  border: var(--border-hairline) solid var(--rule);
+  border-radius: var(--radius-bubble) var(--radius-bubble) var(--radius-bubble-tail) var(--radius-bubble);
+  padding: var(--space-3) var(--space-4);
+}

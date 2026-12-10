@@ -123,6 +123,39 @@ const EXCLUSION_CASES: ExclusionCase[] = [
     expected: [],
   },
   {
+    name: "strips leading 'worry about' / 'bother with' / 'bother about' / 'concern about' after negation cue",
+    request:
+      "Build a 5-page architecture website, don't worry about the logo, I have one.",
+    expected: [{ decision: "features", value: "logo" }],
+  },
+  {
+    name: "strips 'bother with', 'bother about', and 'concern about' after negation cues",
+    request:
+      "Don't bother with a newsletter. No need to bother about dark mode. Do not concern about the hosting.",
+    expected: [
+      { decision: "features", value: "newsletter" },
+      { decision: "features", value: "dark mode" },
+      { decision: "features", value: "hosting" },
+    ],
+  },
+  {
+    name: "negative: 'don't worry about' pronoun or non-exclusion noun returns empty",
+    request: "Don't worry about it, and don't worry about the delay.",
+    expected: [],
+  },
+  {
+    name: "negative: 'no budget limit if quality is great' and 'no X <trailing noun>' phrases",
+    request:
+      "Need a full online store for jewellery with custom filters, no budget limit if quality is great.",
+    expected: [],
+  },
+  {
+    name: "negative: 'no X limit/cap/rush/problem/worries/hurry/issue' and phrase deny-list",
+    request:
+      "No page cap on the site. No time limit if quality is high. No delivery rush. No major problem. No extra worries. No big hurry. No timeline issue. No limit.",
+    expected: [],
+  },
+  {
     name: "negative: skips empty, 1-char, pronouns, and stop words",
     request: "Skip it. Don't add a. Without any. Drop this.",
     expected: [],

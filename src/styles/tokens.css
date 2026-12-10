@@ -1,0 +1,107 @@
+:root {
+  /* Palette — "The marked-up brief" */
+  --paper: #F1F3F8;
+  --sheet: #FFFFFF;
+  --ink: #1B2559;
+  --pen: #2F44C8;
+  --pen-hover: #2436A6;
+  --pen-tint: #EEF1FB;
+  --pencil: #4F5878;
+  --rule: #C9CEDD;
+  --on-pen: #FFFFFF;
+  --paper-muted: #E6E9F2;
+
+  /* Semantic mark & highlight colours */
+  --confirmed-text: #0E5A3A;
+  --confirmed-hl: #C9F2D9;
+  --unclear-text: #7A4A00;
+  --unclear-hl: #FFE98A;
+  --missing-text: #9B1450;
+  --missing-hl: #FFD3E6;
+  --hedged-text: #8A3B00;
+  --hedged-hl: #FFDCC2;
+  --excluded-text: #5B6178;
+  --conflict-text: #9B1450;
+  --conflict-hl: #FFD3E6;
+  --selected-hl: #DCE4FF;
+  --vague-text: #7A4A00;
+  --vague-hl: #FFE98A;
+  --vague-underline: #B86B00;
+
+  /* Notice & feedback surfaces */
+  --warning-text: #7A4A00;
+  --warning-bg: #FFF7D6;
+  --warning-border: #C48A1A;
+  --error-text: #9B1450;
+  --error-bg: #FFF0F6;
+  --error-border: #9B1450;
+
+  /* WhatsApp bubbles */
+  --bubble-out: #D9FDD3;
+  --bubble-out-text: #111B21;
+  --bubble-in: #FFFFFF;
+  --bubble-in-text: #1B2559;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+
+  /* Radii */
+  --radius-sheet: 2px;
+  --radius-control: 6px;
+  --radius-bubble: 14px;
+  --radius-bubble-tail: 4px;
+  --radius-highlight: 0;
+
+  /* Typography stacks */
+  --font-doc: 'Literata Variable', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Hanken Grotesk Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Typography scale */
+  --text-mark: 13px;
+  --leading-mark: 1.4;
+  --text-ui: 15px;
+  --leading-ui: 1.5;
+  --text-doc: 17px;
+  --text-doc-mobile: 16px;
+  --leading-doc: 1.65;
+  --text-subheading: 17px;
+  --text-heading: 21px;
+  --leading-heading: 1.3;
+  --text-title: 28px;
+  --text-title-mobile: 24px;
+  --leading-title: 1.2;
+  --measure-doc: 68ch;
+
+  /* Elevation — only the brief sheet casts a shadow */
+  --shadow-sheet: 0 1px 0 rgb(27 37 89 / 0.08), 0 8px 24px rgb(27 37 89 / 0.06);
+  --shadow-none: none;
+
+  /* Borders, notebook margin & sizing */
+  --border-hairline: 1px;
+  --border-emphasis: 1.5px;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --control-height: 44px;
+  --touch-target: 44px;
+  --container-max: 1280px;
+  --margin-col-desktop: 64px;
+  --margin-col-mobile: 40px;
+  --margin-double-width: 6px;
+  --spread-track-height: 14px;
+  --spread-rate-min-col: 170px;
+
+  /* Motion */
+  --duration-hl: 280ms;
+  --stagger-hl: 70ms;
+  --duration-mark: 150ms;
+  --duration-override: 120ms;
+  --duration-pulse: 600ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

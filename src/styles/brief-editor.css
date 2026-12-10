@@ -1,0 +1,130 @@
+section[aria-labelledby="brief-heading"] {
+  position: relative;
+  box-shadow: var(--shadow-sheet);
+  padding-left: calc(var(--margin-col-desktop) + var(--space-4));
+}
+
+section[aria-labelledby="brief-heading"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--margin-col-desktop);
+  width: var(--margin-double-width);
+  border-left: var(--border-emphasis) solid var(--pen);
+  border-right: var(--border-emphasis) solid var(--pen);
+  pointer-events: none;
+}
+
+.brief-title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.version-toggle {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.brief-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--measure-doc);
+}
+
+.brief-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@keyframes brief-line-pulse {
+  0% {
+    background-color: var(--unclear-hl);
+  }
+  100% {
+    background-color: var(--pen-tint);
+  }
+}
+
+.brief-line-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.brief-line-input {
+  flex: 1 1 auto;
+  width: 100%;
+  font-family: var(--font-doc);
+  font-size: var(--text-doc);
+  line-height: var(--leading-doc);
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: var(--border-hairline) dashed transparent;
+  border-radius: 0;
+  padding: var(--space-1) 0;
+  transition: border-color var(--duration-override) var(--ease-out);
+}
+
+.brief-line-input:hover:not(:read-only) {
+  border-bottom-color: var(--rule);
+}
+
+.brief-line-input:focus {
+  border-bottom-color: var(--pen);
+}
+
+.brief-line-changed {
+  background: var(--pen-tint);
+  border-left: var(--focus-ring-width) solid var(--pen);
+  border-radius: var(--radius-sheet);
+  padding: var(--space-1) var(--space-2);
+  animation: brief-line-pulse var(--duration-pulse) var(--ease-out) 1;
+}
+
+.brief-line-input-changed {
+  background: transparent;
+  font-weight: 600;
+}
+
+.brief-updated-marker {
+  flex: 0 0 auto;
+  font-family: var(--font-ui);
+  font-size: var(--text-mark);
+  font-weight: 700;
+  line-height: var(--leading-mark);
+  color: var(--pen);
+  background: var(--sheet);
+  border: var(--border-hairline) solid var(--pen);
+  border-radius: var(--radius-sheet);
+  padding: 1px var(--space-2);
+  white-space: nowrap;
+}
+
+@media (max-width: 719px) {
+  section[aria-labelledby="brief-heading"] {
+    padding-left: calc(var(--margin-col-mobile) + var(--space-3));
+  }
+
+  section[aria-labelledby="brief-heading"]::before {
+    left: var(--margin-col-mobile);
+  }
+
+  .brief-line-input {
+    min-height: var(--touch-target);
+    font-size: var(--text-doc-mobile);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brief-line-changed {
+    animation: none;
+  }
+}
