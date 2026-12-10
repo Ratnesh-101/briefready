@@ -115,7 +115,9 @@ export function BriefEditor({
     <section className="card brief-sheet" aria-labelledby="brief-heading">
       <div className="pane-header brief-header">
         <div className="brief-title-group">
-          <h2 id="brief-heading">Verified brief</h2>
+          <h2 id="brief-heading" className="pane-title">
+            Verified brief
+          </h2>
           {hasV2 && (
             <span className="badge brief-version-badge">{briefVersion}</span>
           )}

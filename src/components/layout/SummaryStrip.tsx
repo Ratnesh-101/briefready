@@ -11,7 +11,6 @@ import {
   CheckCircle,
   ChevronDown,
   Copy,
-  Edit,
   HelpCircle,
   Lock,
   Wave,
@@ -59,7 +58,6 @@ export function SummaryStrip({
   onCopyPlain,
   onCopyMarkdown,
   onOpenEstimate,
-  onEditRequest,
 }: SummaryStripProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -83,8 +81,7 @@ export function SummaryStrip({
   }
 
   const hasCopyActions = menuItems.length > 0;
-  const hasAnyAction =
-    hasCopyActions || Boolean(onOpenEstimate) || Boolean(onEditRequest);
+  const hasAnyAction = hasCopyActions || Boolean(onOpenEstimate);
   const primaryCopyAction = onCopyPlain ?? onCopyMarkdown;
 
   useEffect(() => {
@@ -245,7 +242,7 @@ export function SummaryStrip({
       <div className="card summary-card">
         <div className="summary-card-main">
           <div className="summary-heading-group">
-            <h2 className="summary-title">{title}</h2>
+            <h2 className="pane-title summary-title">{title}</h2>
             <span className="summary-version-pill">{statusText}</span>
             <span className="summary-questions-count">
               {questionCount} {questionLabel}
@@ -347,17 +344,6 @@ export function SummaryStrip({
                   </div>
                 )}
               </div>
-            )}
-
-            {onEditRequest && (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={onEditRequest}
-              >
-                <Edit size={16} />
-                <span>Edit request</span>
-              </button>
             )}
           </div>
         )}

@@ -150,7 +150,10 @@ export function SiteHeader({
             </div>
           ) : (
             <nav className="site-header-nav" aria-label="Primary navigation">
-              <a href="#how-it-works" className="site-header-link">
+              <a
+                href="#how-it-works"
+                className="site-header-link site-header-how-it-works"
+              >
                 How it works
               </a>
               <a
@@ -158,6 +161,7 @@ export function SiteHeader({
                 target="_blank"
                 rel="noreferrer"
                 className="site-header-link site-header-github"
+                aria-label="GitHub"
               >
                 <Github size={16} />
                 <span>GitHub</span>

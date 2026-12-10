@@ -67,6 +67,11 @@ section[aria-labelledby="brief-heading"]::before,
 }
 
 .brief-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--space-2);
   padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--border);
   margin-bottom: var(--space-4);
@@ -86,7 +91,16 @@ section[aria-labelledby="brief-heading"]::before,
 }
 
 .brief-actions {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-1);
+}
+
+.brief-actions .btn-ghost {
+  min-height: 30px;
+  padding: var(--space-1) var(--space-2);
+  font-size: 13px;
 }
 
 .brief-v1-note {
@@ -379,6 +393,15 @@ section[aria-labelledby="brief-heading"]::before,
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.55;
+}
+
+@media (min-width: 1280px) {
+  .wa-bubble-outgoing {
+    max-height: min(42vh, 360px);
+    overflow-y: auto;
+    scroll-padding: var(--space-3);
+    scrollbar-width: thin;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -904,6 +927,10 @@ section[aria-labelledby="brief-heading"]::before,
   section[aria-labelledby="brief-heading"],
   .brief-sheet {
     padding: var(--space-4);
+  }
+
+  .brief-actions .btn-ghost {
+    min-height: 44px;
   }
 
   .brief-section-summary,

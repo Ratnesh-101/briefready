@@ -1,11 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BriefEditor } from "./components/BriefEditor";
 import { HowItWorks } from "./components/layout/HowItWorks";
 import { LoadingProgress } from "./components/layout/LoadingProgress";
-import {
-  MOBILE_ACTION_BAR_WRAPPER_CLASS,
-  MobileActionBar,
-} from "./components/layout/MobileActionBar";
+import { MOBILE_ACTION_BAR_WRAPPER_CLASS, MobileActionBar } from "./components/layout/MobileActionBar";
 import { PreviewBox } from "./components/layout/PreviewBox";
 import { RequestInput } from "./components/layout/RequestInput";
 import { ResultsLayout, type ResultsTab } from "./components/layout/ResultsLayout";
@@ -19,25 +16,19 @@ import { QuestionsView } from "./components/QuestionsView";
 import { ReplyBox } from "./components/ReplyBox";
 import { SpreadDrawer } from "./components/SpreadDrawer";
 import { SpreadPanel } from "./components/SpreadPanel";
-import { briefToPlainText } from "./core/brief";
+import { useToast } from "./components/Toast";
+import { briefToMarkdown, briefToPlainText } from "./core/brief";
 import { EXAMPLES } from "./examples";
 import { useAnalysis } from "./hooks/useAnalysis";
 import { useBriefState } from "./hooks/useBriefState";
 
 export default function App() {
   const brief = useBriefState();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<ResultsTab>("original");
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [questionsUsed, setQuestionsUsed] = useState(false);
-  const [copyLabel, setCopyLabel] = useState<string | undefined>(undefined);
+  const [editingRequest, setEditingRequest] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const copyTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
 
   const analysis = useAnalysis({
     requestText: brief.requestText,
@@ -48,25 +39,32 @@ export default function App() {
     onResetUi: () => {
       setActiveTab("original");
       setDrawerOpen(false);
-      setQuestionsUsed(false);
-      setCopyLabel(undefined);
+      setEditingRequest(false);
       setStatusMessage(null);
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-        copyTimerRef.current = null;
-      }
     },
   });
 
+  useEffect(() => {
+    if (!brief.replyFeedback) return;
+    const { appliedCount: answered, unresolved } = brief.replyFeedback;
+    const open = unresolved.length;
+    toast(`Reply applied: ${answered} answered, ${open} open`, {
+      kind: answered === 0 && open > 0 ? "warning" : "success",
+    });
+  }, [brief.replyFeedback, toast]);
+
   const { computedResult, analysedText } = brief;
   const resultsVisible = !analysis.isLoading && computedResult !== null && analysedText !== null;
-  const step: 1 | 2 | 3 | 4 = !resultsVisible
-    ? 1
-    : brief.hasReplyV2
-      ? 4
-      : questionsUsed || activeTab === "questions"
-        ? 3
-        : 2;
+  const isCompactRequest =
+    (resultsVisible || (analysis.isLoading && computedResult !== null && !analysis.showPreview)) &&
+    !editingRequest;
+  const step: 1 | 2 | 3 | 4 = !resultsVisible ? 1 : brief.hasReplyV2 ? 4 : activeTab === "questions" ? 3 : 2;
+  const questionNumbers = useMemo(
+    () => Object.fromEntries(brief.activeQuestions.map((q, i) => [q.decision, i + 1])),
+    [brief.activeQuestions],
+  );
+  const retryText =
+    analysedText && analysis.previewText.trim().length > 0 ? analysis.previewText : (analysedText ?? "");
 
   function handleChooseExample(text: string) {
     analysis.handleSelectExample(text);
@@ -74,38 +72,29 @@ export default function App() {
   }
 
   async function handleRunAnalysis(overrideText?: string) {
-    setQuestionsUsed(false);
-    setCopyLabel(undefined);
     setStatusMessage(null);
     await analysis.handleSendAndAnalyse(overrideText);
+    if ((overrideText ?? analysis.previewText).trim().length > 0) setEditingRequest(false);
   }
 
-  function handleChangeTab(tab: ResultsTab) {
-    setActiveTab(tab);
-    if (tab === "questions") setQuestionsUsed(true);
-  }
-
-  async function handleCopyBrief() {
+  async function handleCopyBrief(format: "plain" | "markdown") {
     if (!brief.displayedBrief) return;
+    const content =
+      format === "plain" ? briefToPlainText(brief.displayedBrief) : briefToMarkdown(brief.displayedBrief);
+    const label = format === "plain" ? "plain text" : "Markdown";
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
-      await navigator.clipboard.writeText(briefToPlainText(brief.displayedBrief));
-      setCopyLabel("Copied");
-      setStatusMessage("Copied brief as plain text.");
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopyLabel(undefined);
-        copyTimerRef.current = null;
-      }, 1500);
+      await navigator.clipboard.writeText(content);
+      setStatusMessage(`Copied brief as ${label}.`);
+      toast("Copied", { kind: "success" });
     } catch {
-      setCopyLabel(undefined);
-      setStatusMessage("Clipboard unavailable — use Copy as plain text in the Verified brief section.");
+      setStatusMessage(`Clipboard unavailable — use Copy as ${label} in the Verified brief section.`);
     }
   }
 
   function handleMobileAction() {
     if (activeTab !== "questions") {
-      handleChangeTab("questions");
+      setActiveTab("questions");
       return;
     }
     if (brief.replyText.trim().length > 0) {
@@ -117,16 +106,14 @@ export default function App() {
 
   return (
     <div className={`app-shell${resultsVisible ? ` ${MOBILE_ACTION_BAR_WRAPPER_CLASS}` : ""}`}>
-      <a href="#main-content" className="skip-link">
-        Skip to main content
-      </a>
+      <a href="#main-content" className="skip-link">Skip to main content</a>
 
       <SiteHeader
         step={step}
-        resultsVisible={resultsVisible}
+        resultsVisible={false}
+        compact={resultsVisible}
         onOpenEstimate={() => setDrawerOpen(true)}
-        onCopyBrief={() => void handleCopyBrief()}
-        copyLabel={copyLabel}
+        onCopyBrief={() => void handleCopyBrief("plain")}
       />
 
       <main id="main-content" tabIndex={-1}>
@@ -136,27 +123,25 @@ export default function App() {
           examples={EXAMPLES}
           onSelectExample={handleChooseExample}
           onCheck={() => analysis.handlePreparePreview()}
+          onClear={analysis.handleClear}
+          compact={isCompactRequest}
+          onEdit={() => setEditingRequest(true)}
           disabled={analysis.isLoading}
           error={!analysis.showPreview ? analysis.errorMsg : null}
-        />
-
-        <div className="request-utility-row">
-          <button type="button" className="btn btn-small" onClick={analysis.handleClear} disabled={analysis.isLoading}>
-            Clear
-          </button>
-        </div>
-
-        {analysis.showPreview && (
-          <PreviewBox
-            maskedText={analysis.previewText}
-            onChangeText={analysis.setPreviewText}
-            maskedItems={analysis.maskResult?.items ?? []}
-            onSend={() => void handleRunAnalysis()}
-            onEditOriginal={() => analysis.setShowPreview(false)}
-            disabled={analysis.isLoading}
-            error={analysis.errorMsg}
-          />
-        )}
+        >
+          {analysis.showPreview ? (
+            <PreviewBox
+              embedded
+              maskedText={analysis.previewText}
+              onChangeText={analysis.setPreviewText}
+              maskedItems={analysis.maskResult?.items ?? []}
+              onSend={() => void handleRunAnalysis()}
+              onEditOriginal={() => analysis.setShowPreview(false)}
+              disabled={analysis.isLoading}
+              error={analysis.errorMsg}
+            />
+          ) : null}
+        </RequestInput>
 
         <StatusRegion message={statusMessage} />
 
@@ -169,21 +154,22 @@ export default function App() {
         {resultsVisible && computedResult !== null && analysedText !== null && (
           <>
             <SummaryStrip
+              title="Brief"
               counts={brief.summaryCounts}
               questionCount={brief.activeQuestions.length}
               briefVersion={brief.effectiveBriefVersion}
               aiAvailable={computedResult.aiAvailable}
-              onTryAgain={() =>
-                void handleRunAnalysis(
-                  analysis.previewText.trim().length > 0 ? analysis.previewText : analysedText,
-                )
-              }
+              onTryAgain={() => void handleRunAnalysis(retryText)}
               replySummary={brief.replySummary}
+              onCopyPlain={() => void handleCopyBrief("plain")}
+              onCopyMarkdown={() => void handleCopyBrief("markdown")}
+              onOpenEstimate={() => setDrawerOpen(true)}
+              onEditRequest={() => setEditingRequest(true)}
             />
 
             <ResultsLayout
               activeTab={activeTab}
-              onChangeTab={handleChangeTab}
+              onChangeTab={setActiveTab}
               original={
                 <OriginalPane
                   text={analysedText}
@@ -206,8 +192,9 @@ export default function App() {
                   onSelectPoint={brief.setSelectedPointId}
                   onToggleOverride={brief.handleToggleOverride}
                   onChangeOverrideReason={brief.handleChangeOverrideReason}
-                  hideMissing
+                  hideMissing={false}
                   hideVague
+                  questionNumbers={questionNumbers}
                 />
               }
               brief={
@@ -222,18 +209,9 @@ export default function App() {
                 />
               }
               questions={
-                <div
-                  className="stack-gap"
-                  onClickCapture={() => setQuestionsUsed(true)}
-                  onFocusCapture={() => setQuestionsUsed(true)}
-                >
-                  {brief.spreadMode !== "off" && (
-                    <p className="questions-order-note">Ordered by effort impact</p>
-                  )}
-                  <QuestionsView
-                    questions={brief.activeQuestions}
-                    rulesOnly={!computedResult.aiAvailable}
-                  />
+                <div className="stack-gap">
+                  {brief.spreadMode !== "off" && <p className="questions-order-note">Ordered by effort impact</p>}
+                  <QuestionsView questions={brief.activeQuestions} rulesOnly={!computedResult.aiAvailable} />
                   <ReplyBox
                     questions={brief.activeQuestions}
                     replyText={brief.replyText}

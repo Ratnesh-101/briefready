@@ -21,10 +21,13 @@ import './styles/motion.css'
 import './styles/layout-index.css'
 import './styles/layout-index2.css'
 import './styles/parts/index.css'
+import { ToastProvider } from './components/Toast.tsx'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ToastProvider>
+      <App />
+    </ToastProvider>
   </StrictMode>,
 )

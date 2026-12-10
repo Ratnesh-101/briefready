@@ -62,7 +62,9 @@ export function QuestionsView({
       aria-labelledby="questions-heading"
     >
       <div className="pane-header">
-        <h2 id="questions-heading">Message to the client</h2>
+        <h2 id="questions-heading" className="pane-title">
+          Message to the client
+        </h2>
         {message.length > 0 && (
           <button
             type="button"

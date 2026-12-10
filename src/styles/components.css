@@ -199,6 +199,17 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* Pane / card title */
+.pane-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  color: var(--text);
+}
+
 /* Keyboard hint */
 .kbd {
   display: inline-flex;

@@ -1004,6 +1004,34 @@
   }
 }
 
+@media (max-width: 559px) {
+  .site-header-inner:not(:has(.header-steps-nav)) {
+    flex-wrap: nowrap;
+  }
+
+  .site-header-right {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .site-header-how-it-works {
+    display: none;
+  }
+
+  .site-header-github {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .site-header-github span {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-fade-up,
   .preview-box.preview-box-embedded {

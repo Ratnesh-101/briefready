@@ -42,7 +42,9 @@ export function ReplyBox({
       aria-labelledby="reply-heading"
     >
       <div className="pane-header">
-        <h2 id="reply-heading">Client reply</h2>
+        <h2 id="reply-heading" className="pane-title">
+          Client reply
+        </h2>
       </div>
 
       {hasUnresolved && feedback && (
