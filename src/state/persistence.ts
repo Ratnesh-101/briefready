@@ -1,0 +1,231 @@
+import type { SpreadMode } from "../components/SpreadPanel";
+import { PRESETS, type RatePreset } from "../core/spread";
+import {
+  isDecision,
+  parseAnalyseResponse,
+  type AiInput,
+  type LabelOverride,
+  type PipelinePoint,
+} from "../pipeline";
+
+export const STORAGE_KEY = "briefready:state:v1";
+
+export type PersistedState = {
+  requestText: string;
+  analysedText: string | null;
+  aiInput: AiInput | null;
+  labelOverrides: Record<string, LabelOverride>;
+  briefEdits: Record<string, string>;
+  replyPoints: PipelinePoint[];
+  spreadMode: SpreadMode;
+  spreadRates: RatePreset;
+};
+
+export function clonePreset(preset: RatePreset): RatePreset {
+  return {
+    ...preset,
+    orders: { ...preset.orders },
+  };
+}
+
+function isNonNegativeNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+export function parsePersistedSpreadMode(raw: unknown): SpreadMode {
+  if (
+    raw === "off" ||
+    raw === "student" ||
+    raw === "mid" ||
+    raw === "studio" ||
+    raw === "custom"
+  ) {
+    return raw;
+  }
+  return "off";
+}
+
+export function parsePersistedRates(raw: unknown): RatePreset {
+  const fallback = clonePreset(PRESETS.mid);
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return fallback;
+  }
+  const r = raw as Record<string, unknown>;
+  const ordersRaw = r.orders;
+  if (
+    typeof ordersRaw !== "object" ||
+    ordersRaw === null ||
+    Array.isArray(ordersRaw)
+  ) {
+    return fallback;
+  }
+  const orders = ordersRaw as Record<string, unknown>;
+  if (
+    !isNonNegativeNumber(r.setupDays) ||
+    !isNonNegativeNumber(r.perPageDays) ||
+    !isNonNegativeNumber(r.contentPerPageDays) ||
+    !isNonNegativeNumber(orders.whatsapp) ||
+    !isNonNegativeNumber(orders.form) ||
+    !isNonNegativeNumber(orders.payment) ||
+    !isNonNegativeNumber(r.hostingSetupDays)
+  ) {
+    return fallback;
+  }
+
+  const parsed: RatePreset = {
+    name: typeof r.name === "string" ? r.name : fallback.name,
+    setupDays: r.setupDays,
+    perPageDays: r.perPageDays,
+    contentPerPageDays: r.contentPerPageDays,
+    orders: {
+      whatsapp: orders.whatsapp,
+      form: orders.form,
+      payment: orders.payment,
+    },
+    hostingSetupDays: r.hostingSetupDays,
+  };
+  if (isNonNegativeNumber(r.dayRate)) {
+    parsed.dayRate = r.dayRate;
+  }
+  return parsed;
+}
+
+export function parsePersistedReplyPoints(raw: unknown): PipelinePoint[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const points: PipelinePoint[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      continue;
+    }
+    const candidate = item as Record<string, unknown>;
+    if (
+      typeof candidate.id !== "string" ||
+      !isDecision(candidate.decision) ||
+      typeof candidate.value !== "string" ||
+      candidate.label !== "confirmed" ||
+      !Array.isArray(candidate.quotes) ||
+      !candidate.quotes.every((q): q is string => typeof q === "string")
+    ) {
+      continue;
+    }
+    points.push({
+      id: candidate.id,
+      decision: candidate.decision,
+      value: candidate.value,
+      label: "confirmed",
+      ...(typeof candidate.reason === "string"
+        ? { reason: candidate.reason }
+        : {}),
+      quotes: candidate.quotes,
+      spans: [],
+      snapped: false,
+      fromReply: true,
+    });
+  }
+  return points;
+}
+
+export function loadPersistedState(): PersistedState {
+  const fallback: PersistedState = {
+    requestText: "",
+    analysedText: null,
+    aiInput: null,
+    labelOverrides: {},
+    briefEdits: {},
+    replyPoints: [],
+    spreadMode: "off",
+    spreadRates: clonePreset(PRESETS.mid),
+  };
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return fallback;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return fallback;
+    }
+    const record = parsed as Record<string, unknown>;
+
+    const requestText =
+      typeof record.requestText === "string" ? record.requestText : "";
+    const analysedText =
+      typeof record.analysedText === "string" ? record.analysedText : null;
+    const aiInput =
+      record.aiInput !== null && record.aiInput !== undefined
+        ? parseAnalyseResponse(record.aiInput)
+        : null;
+
+    const labelOverrides: Record<string, LabelOverride> = {};
+    if (
+      typeof record.labelOverrides === "object" &&
+      record.labelOverrides !== null &&
+      !Array.isArray(record.labelOverrides)
+    ) {
+      for (const [k, v] of Object.entries(record.labelOverrides)) {
+        if (v === "confirmed" || v === "unclear") {
+          labelOverrides[k] = { label: v };
+        } else if (typeof v === "object" && v !== null && !Array.isArray(v)) {
+          const ov = v as Record<string, unknown>;
+          if (ov.label === "confirmed" || ov.label === "unclear") {
+            labelOverrides[k] = {
+              label: ov.label,
+              ...(typeof ov.reason === "string" && ov.reason.length > 0
+                ? { reason: ov.reason }
+                : {}),
+            };
+          }
+        }
+      }
+    }
+
+    const briefEdits: Record<string, string> = {};
+    if (
+      typeof record.briefEdits === "object" &&
+      record.briefEdits !== null &&
+      !Array.isArray(record.briefEdits)
+    ) {
+      for (const [k, v] of Object.entries(record.briefEdits)) {
+        if (typeof v === "string") {
+          briefEdits[k] = v;
+        }
+      }
+    }
+
+    const replyPoints = parsePersistedReplyPoints(record.replyPoints);
+    const spreadMode = parsePersistedSpreadMode(record.spreadMode);
+    const spreadRates = parsePersistedRates(record.spreadRates);
+
+    return {
+      requestText,
+      analysedText,
+      aiInput,
+      labelOverrides,
+      briefEdits,
+      replyPoints,
+      spreadMode,
+      spreadRates,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function savePersistedState(payload: PersistedState): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota / privacy mode errors.
+  }
+}
+
+export function clearPersistedState(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}

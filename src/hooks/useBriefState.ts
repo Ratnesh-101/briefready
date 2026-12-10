@@ -1,0 +1,346 @@
+import { useEffect, useMemo, useState } from "react";
+import type { ReplyFeedback } from "../components/ReplyBox";
+import type { SpreadMode } from "../components/SpreadPanel";
+import { parseReply } from "../core/replyparser";
+import {
+  budgetFlag,
+  estimateSpread,
+  PRESETS,
+  type RatePreset,
+} from "../core/spread";
+import type { Label, VerifiedPoint } from "../core/verifier";
+import {
+  applyLabelOverrides,
+  applyReplyPoints,
+  deriveSpreadInput,
+  mergeReplyAnswers,
+  orderQuestionsBySpread,
+  parseBudgetMaxRupees,
+  recomputeFromPoints,
+  runPipeline,
+  type AiInput,
+  type LabelOverride,
+  type PipelinePoint,
+} from "../pipeline";
+import {
+  clearPersistedState,
+  clonePreset,
+  loadPersistedState,
+  savePersistedState,
+} from "../state/persistence";
+
+export function useBriefState() {
+  const initial = useMemo(() => loadPersistedState(), []);
+
+  const [requestText, setRequestText] = useState<string>(initial.requestText);
+  const [analysedText, setAnalysedText] = useState<string | null>(
+    initial.analysedText,
+  );
+  const [aiInput, setAiInput] = useState<AiInput | null>(initial.aiInput);
+  const [labelOverrides, setLabelOverrides] = useState<
+    Record<string, LabelOverride>
+  >(initial.labelOverrides);
+  const [briefEdits, setBriefEdits] = useState<Record<string, string>>(
+    initial.briefEdits,
+  );
+  const [replyPoints, setReplyPoints] = useState<PipelinePoint[]>(
+    initial.replyPoints,
+  );
+  const [replyText, setReplyText] = useState<string>("");
+  const [replyFeedback, setReplyFeedback] = useState<ReplyFeedback | null>(
+    null,
+  );
+  const [briefVersion, setBriefVersion] = useState<"v1" | "v2">("v2");
+  const [spreadMode, setSpreadMode] = useState<SpreadMode>(initial.spreadMode);
+  const [spreadRates, setSpreadRates] = useState<RatePreset>(
+    initial.spreadRates,
+  );
+  const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
+
+  // Persist request text, edits, and spread preset/rates safely in localStorage.
+  useEffect(() => {
+    savePersistedState({
+      requestText,
+      analysedText,
+      aiInput,
+      labelOverrides,
+      briefEdits,
+      replyPoints,
+      spreadMode,
+      spreadRates,
+    });
+  }, [
+    requestText,
+    analysedText,
+    aiInput,
+    labelOverrides,
+    briefEdits,
+    replyPoints,
+    spreadMode,
+    spreadRates,
+  ]);
+
+  const basePipeline = useMemo(() => {
+    if (analysedText === null || aiInput === null) {
+      return null;
+    }
+    return runPipeline(analysedText, aiInput);
+  }, [analysedText, aiInput]);
+
+  const v1Result = useMemo(() => {
+    if (!basePipeline || analysedText === null) {
+      return null;
+    }
+    const hasOverrides = Object.keys(labelOverrides).length > 0;
+    if (!hasOverrides) {
+      return {
+        points: basePipeline.verified.points as PipelinePoint[],
+        droppedCount: basePipeline.verified.dropped.length,
+        checklist: basePipeline.checklist,
+        brief: basePipeline.brief,
+        questions: basePipeline.questions,
+        vague: basePipeline.vague,
+        aiAvailable: basePipeline.aiAvailable,
+      };
+    }
+
+    const points = applyLabelOverrides(
+      basePipeline.verified.points,
+      labelOverrides,
+    );
+    const recomputed = recomputeFromPoints(
+      analysedText,
+      points,
+      basePipeline.aiAvailable,
+    );
+    return {
+      points: points as PipelinePoint[],
+      droppedCount: basePipeline.verified.dropped.length,
+      checklist: recomputed.checklist,
+      brief: recomputed.brief,
+      questions: recomputed.questions,
+      vague: recomputed.vague,
+      aiAvailable: basePipeline.aiAvailable,
+    };
+  }, [basePipeline, analysedText, labelOverrides]);
+
+  const hasReplyV2 = replyPoints.length > 0;
+
+  const computedResult = useMemo(() => {
+    if (!v1Result || analysedText === null) {
+      return null;
+    }
+    if (replyPoints.length === 0) {
+      return v1Result;
+    }
+    const { points, activePoints } = applyReplyPoints(
+      v1Result.points,
+      replyPoints,
+    );
+    const recomputed = recomputeFromPoints(
+      analysedText,
+      activePoints,
+      v1Result.aiAvailable,
+    );
+    return {
+      points,
+      droppedCount: v1Result.droppedCount,
+      checklist: recomputed.checklist,
+      brief: recomputed.brief,
+      questions: recomputed.questions,
+      vague: recomputed.vague,
+      aiAvailable: v1Result.aiAvailable,
+    };
+  }, [v1Result, analysedText, replyPoints]);
+
+  const activePreset = spreadMode === "off" ? null : spreadRates;
+
+  const spreadInput = useMemo(() => {
+    if (!computedResult || analysedText === null) {
+      return null;
+    }
+    return deriveSpreadInput(analysedText, computedResult.checklist);
+  }, [computedResult, analysedText]);
+
+  const spread = useMemo(() => {
+    if (!activePreset || !spreadInput) {
+      return null;
+    }
+    return estimateSpread(spreadInput, activePreset);
+  }, [activePreset, spreadInput]);
+
+  const clientBudgetMax = useMemo(() => {
+    if (!computedResult) {
+      return null;
+    }
+    return parseBudgetMaxRupees(computedResult.checklist);
+  }, [computedResult]);
+
+  const spreadBudgetWarning = useMemo(() => {
+    if (!spread) {
+      return null;
+    }
+    return budgetFlag(clientBudgetMax, spread);
+  }, [clientBudgetMax, spread]);
+
+  const activeQuestions = useMemo(() => {
+    if (!computedResult || !computedResult.aiAvailable) {
+      return [];
+    }
+    if (!activePreset || !spreadInput) {
+      return computedResult.questions;
+    }
+    return orderQuestionsBySpread(
+      computedResult.checklist,
+      spreadInput,
+      activePreset,
+    );
+  }, [computedResult, activePreset, spreadInput]);
+
+  function handleToggleOverride(point: VerifiedPoint) {
+    if (!basePipeline) {
+      return;
+    }
+    const basePoint = basePipeline.verified.points.find(
+      (p) => p.id === point.id,
+    );
+    const nextLabel: Label =
+      point.label === "confirmed" ? "unclear" : "confirmed";
+
+    setLabelOverrides((prev) => {
+      const next = { ...prev };
+      if (basePoint && basePoint.label === nextLabel) {
+        delete next[point.id];
+      } else {
+        next[point.id] = { label: nextLabel };
+      }
+      return next;
+    });
+    // Reset manual line edits so the recomputed brief reflects the overridden label.
+    setBriefEdits({});
+  }
+
+  function handleChangeOverrideReason(pointId: string, reason: string) {
+    setLabelOverrides((prev) => {
+      const existing = prev[pointId];
+      if (!existing) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [pointId]: {
+          label: existing.label,
+          ...(reason.length > 0 ? { reason } : {}),
+        },
+      };
+    });
+    setBriefEdits({});
+  }
+
+  function handleEditBriefLine(key: string, value: string) {
+    setBriefEdits((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function handleResetBriefEdits() {
+    setBriefEdits({});
+  }
+
+  function handleApplyReply(rawReply: string) {
+    if (!computedResult) {
+      return;
+    }
+    const parsed = parseReply(rawReply, activeQuestions);
+    setReplyFeedback({
+      appliedCount: parsed.answers.length,
+      unresolved: parsed.unresolved,
+    });
+
+    if (parsed.answers.length > 0) {
+      setReplyPoints((prev) =>
+        mergeReplyAnswers(prev, parsed.answers, rawReply),
+      );
+      setBriefEdits({});
+      setBriefVersion("v2");
+      setReplyText("");
+    }
+  }
+
+  function handleSelectSpreadPreset(nextMode: SpreadMode) {
+    setSpreadMode(nextMode);
+    if (nextMode === "student" || nextMode === "mid" || nextMode === "studio") {
+      setSpreadRates(clonePreset(PRESETS[nextMode]));
+    } else if (nextMode === "custom") {
+      setSpreadRates((prev) => ({ ...prev, name: "Custom (your rates)" }));
+    }
+  }
+
+  function handleChangeSpreadRates(nextRates: RatePreset) {
+    setSpreadMode("custom");
+    setSpreadRates({ ...nextRates, name: "Custom (your rates)" });
+  }
+
+  function applyAnalysisResult(nextAnalysedText: string, nextAi: AiInput) {
+    // IMPORTANT: run the pipeline against the MASKED preview text that was sent.
+    setAnalysedText(nextAnalysedText);
+    setAiInput(nextAi);
+    setLabelOverrides({});
+    setBriefEdits({});
+    setReplyPoints([]);
+    setReplyText("");
+    setReplyFeedback(null);
+    setBriefVersion("v2");
+    setSelectedPointId(null);
+  }
+
+  function resetBriefState() {
+    clearPersistedState();
+    setRequestText("");
+    setAnalysedText(null);
+    setAiInput(null);
+    setLabelOverrides({});
+    setBriefEdits({});
+    setReplyPoints([]);
+    setReplyText("");
+    setReplyFeedback(null);
+    setBriefVersion("v2");
+    setSpreadMode("off");
+    setSpreadRates(clonePreset(PRESETS.mid));
+    setSelectedPointId(null);
+  }
+
+  return {
+    requestText,
+    setRequestText,
+    analysedText,
+    aiInput,
+    labelOverrides,
+    briefEdits,
+    replyText,
+    setReplyText,
+    replyFeedback,
+    briefVersion,
+    setBriefVersion,
+    spreadMode,
+    spreadRates,
+    selectedPointId,
+    setSelectedPointId,
+    basePipeline,
+    v1Result,
+    hasReplyV2,
+    computedResult,
+    spreadInput,
+    spread,
+    clientBudgetMax,
+    spreadBudgetWarning,
+    activeQuestions,
+    handleToggleOverride,
+    handleChangeOverrideReason,
+    handleEditBriefLine,
+    handleResetBriefEdits,
+    handleApplyReply,
+    handleSelectSpreadPreset,
+    handleChangeSpreadRates,
+    applyAnalysisResult,
+    resetBriefState,
+  };
+}
