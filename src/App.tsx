@@ -1,9 +1,559 @@
+import { useEffect, useMemo, useState } from "react";
+import { BriefEditor } from "./components/BriefEditor";
+import { ChecklistView } from "./components/ChecklistView";
+import { OriginalPane } from "./components/OriginalPane";
+import { PointsPane } from "./components/PointsPane";
+import { QuestionsView } from "./components/QuestionsView";
+import { maskPersonalInfo, type MaskResult } from "./core/mask";
+import type { Label, VerifiedPoint } from "./core/verifier";
+import { EXAMPLES } from "./examples";
+import {
+  applyLabelOverrides,
+  parseAnalyseResponse,
+  recomputeFromPoints,
+  runPipeline,
+  type AiInput,
+} from "./pipeline";
+
+type MobileTab = "original" | "points" | "brief" | "questions";
+
+const STORAGE_KEY = "briefready:state:v1";
+
+type PersistedState = {
+  requestText: string;
+  analysedText: string | null;
+  aiInput: AiInput | null;
+  labelOverrides: Record<string, Label>;
+  briefEdits: Record<string, string>;
+};
+
+function loadPersistedState(): PersistedState {
+  const fallback: PersistedState = {
+    requestText: "",
+    analysedText: null,
+    aiInput: null,
+    labelOverrides: {},
+    briefEdits: {},
+  };
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return fallback;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return fallback;
+    }
+    const record = parsed as Record<string, unknown>;
+
+    const requestText =
+      typeof record.requestText === "string" ? record.requestText : "";
+    const analysedText =
+      typeof record.analysedText === "string" ? record.analysedText : null;
+    const aiInput =
+      record.aiInput !== null && record.aiInput !== undefined
+        ? parseAnalyseResponse(record.aiInput)
+        : null;
+
+    const labelOverrides: Record<string, Label> = {};
+    if (
+      typeof record.labelOverrides === "object" &&
+      record.labelOverrides !== null &&
+      !Array.isArray(record.labelOverrides)
+    ) {
+      for (const [k, v] of Object.entries(record.labelOverrides)) {
+        if (v === "confirmed" || v === "unclear") {
+          labelOverrides[k] = v;
+        }
+      }
+    }
+
+    const briefEdits: Record<string, string> = {};
+    if (
+      typeof record.briefEdits === "object" &&
+      record.briefEdits !== null &&
+      !Array.isArray(record.briefEdits)
+    ) {
+      for (const [k, v] of Object.entries(record.briefEdits)) {
+        if (typeof v === "string") {
+          briefEdits[k] = v;
+        }
+      }
+    }
+
+    return {
+      requestText,
+      analysedText,
+      aiInput,
+      labelOverrides,
+      briefEdits,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 export default function App() {
+  const initial = useMemo(() => loadPersistedState(), []);
+
+  const [requestText, setRequestText] = useState<string>(initial.requestText);
+  const [maskResult, setMaskResult] = useState<MaskResult | null>(null);
+  const [previewText, setPreviewText] = useState<string>("");
+  const [showPreview, setShowPreview] = useState<boolean>(false);
+
+  const [analysedText, setAnalysedText] = useState<string | null>(
+    initial.analysedText,
+  );
+  const [aiInput, setAiInput] = useState<AiInput | null>(initial.aiInput);
+  const [labelOverrides, setLabelOverrides] = useState<Record<string, Label>>(
+    initial.labelOverrides,
+  );
+  const [briefEdits, setBriefEdits] = useState<Record<string, string>>(
+    initial.briefEdits,
+  );
+
+  const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<MobileTab>("original");
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [aiNotice, setAiNotice] = useState<string | null>(
+    initial.aiInput && !initial.aiInput.ok
+      ? "AI unavailable, showing rules-only results"
+      : null,
+  );
+
+  // Persist request text and edits safely in localStorage.
+  useEffect(() => {
+    try {
+      const payload: PersistedState = {
+        requestText,
+        analysedText,
+        aiInput,
+        labelOverrides,
+        briefEdits,
+      };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota / privacy mode errors.
+    }
+  }, [requestText, analysedText, aiInput, labelOverrides, briefEdits]);
+
+  const basePipeline = useMemo(() => {
+    if (analysedText === null || aiInput === null) {
+      return null;
+    }
+    return runPipeline(analysedText, aiInput);
+  }, [analysedText, aiInput]);
+
+  const computedResult = useMemo(() => {
+    if (!basePipeline || analysedText === null) {
+      return null;
+    }
+    const hasOverrides = Object.keys(labelOverrides).length > 0;
+    if (!hasOverrides) {
+      return {
+        points: basePipeline.verified.points,
+        droppedCount: basePipeline.verified.dropped.length,
+        checklist: basePipeline.checklist,
+        brief: basePipeline.brief,
+        questions: basePipeline.questions,
+        vague: basePipeline.vague,
+        aiAvailable: basePipeline.aiAvailable,
+      };
+    }
+
+    const points = applyLabelOverrides(
+      basePipeline.verified.points,
+      labelOverrides,
+    );
+    const recomputed = recomputeFromPoints(
+      analysedText,
+      points,
+      basePipeline.aiAvailable,
+    );
+    return {
+      points,
+      droppedCount: basePipeline.verified.dropped.length,
+      checklist: recomputed.checklist,
+      brief: recomputed.brief,
+      questions: recomputed.questions,
+      vague: recomputed.vague,
+      aiAvailable: basePipeline.aiAvailable,
+    };
+  }, [basePipeline, analysedText, labelOverrides]);
+
+  function handleSelectExample(text: string) {
+    setRequestText(text);
+    setShowPreview(false);
+    setMaskResult(null);
+    setPreviewText("");
+    setErrorMsg(null);
+  }
+
+  function handlePreparePreview() {
+    if (requestText.trim().length === 0) {
+      setErrorMsg("Please paste a client request or choose an example first.");
+      return;
+    }
+    setErrorMsg(null);
+    const masked = maskPersonalInfo(requestText);
+    setMaskResult(masked);
+    setPreviewText(masked.masked);
+    setShowPreview(true);
+  }
+
+  async function handleSendAndAnalyse() {
+    if (previewText.trim().length === 0) {
+      setErrorMsg("The preview text to send cannot be empty.");
+      return;
+    }
+
+    setErrorMsg(null);
+    setAiNotice(null);
+    setIsLoading(true);
+
+    let nextAi: AiInput;
+    try {
+      const response = await fetch("/api/analyse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ request: previewText }),
+      });
+
+      let payload: unknown = null;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+
+      if (!response.ok) {
+        const parsedError = parseAnalyseResponse(payload);
+        nextAi = {
+          ok: false,
+          error: parsedError.ok ? `HTTP ${response.status}` : parsedError.error,
+        };
+      } else {
+        nextAi = parseAnalyseResponse(payload);
+      }
+    } catch {
+      nextAi = { ok: false, error: "Network error reaching /api/analyse." };
+    }
+
+    if (!nextAi.ok) {
+      setAiNotice("AI unavailable, showing rules-only results");
+    } else {
+      setAiNotice(null);
+    }
+
+    // IMPORTANT: run the pipeline against the MASKED preview text that was sent.
+    setAnalysedText(previewText);
+    setAiInput(nextAi);
+    setLabelOverrides({});
+    setBriefEdits({});
+    setSelectedPointId(null);
+    setShowPreview(false);
+    setIsLoading(false);
+  }
+
+  function handleToggleOverride(point: VerifiedPoint) {
+    if (!basePipeline) {
+      return;
+    }
+    const basePoint = basePipeline.verified.points.find(
+      (p) => p.id === point.id,
+    );
+    const nextLabel: Label =
+      point.label === "confirmed" ? "unclear" : "confirmed";
+
+    setLabelOverrides((prev) => {
+      const next = { ...prev };
+      if (basePoint && basePoint.label === nextLabel) {
+        delete next[point.id];
+      } else {
+        next[point.id] = nextLabel;
+      }
+      return next;
+    });
+    // Reset manual line edits so the recomputed brief reflects the overridden label.
+    setBriefEdits({});
+  }
+
+  function handleEditBriefLine(key: string, value: string) {
+    setBriefEdits((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function handleClear() {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
+    setRequestText("");
+    setMaskResult(null);
+    setPreviewText("");
+    setShowPreview(false);
+    setAnalysedText(null);
+    setAiInput(null);
+    setLabelOverrides({});
+    setBriefEdits({});
+    setSelectedPointId(null);
+    setErrorMsg(null);
+    setAiNotice(null);
+    setActiveTab("original");
+  }
+
   return (
-    <main>
-      <h1>BriefReady</h1>
-      <p>Paste a vague client request. Get a verified brief and the questions to ask.</p>
-      <p>Skeleton deployed. Analyser coming next.</p>
-    </main>
+    <div className="app-shell">
+      <header className="site-header">
+        <h1>BriefReady</h1>
+        <p className="subtitle">
+          Paste a vague client request. Get a verified brief and the questions
+          to ask.
+        </p>
+      </header>
+
+      <main>
+        <section className="card input-card" aria-labelledby="input-heading">
+          <div className="pane-header">
+            <h2 id="input-heading">Client request</h2>
+            <button
+              type="button"
+              className="btn btn-small"
+              onClick={handleClear}
+              disabled={isLoading}
+            >
+              Clear
+            </button>
+          </div>
+
+          <div className="examples-bar" aria-label="Example client requests">
+            <span className="examples-label">Try an example:</span>
+            <div className="button-group">
+              {EXAMPLES.map((example) => (
+                <button
+                  key={example.id}
+                  type="button"
+                  className="btn btn-chip"
+                  disabled={isLoading}
+                  onClick={() => handleSelectExample(example.text)}
+                >
+                  {example.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label htmlFor="request-textarea" className="field-label">
+            Paste client message (WhatsApp, email, or notes)
+          </label>
+          <textarea
+            id="request-textarea"
+            className="request-textarea"
+            rows={5}
+            value={requestText}
+            placeholder="e.g. Hi! I need a website for my bakery, something modern and simple..."
+            onChange={(e) => setRequestText(e.target.value)}
+            disabled={isLoading}
+          />
+
+          <div className="input-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={isLoading || requestText.trim().length === 0}
+              onClick={handlePreparePreview}
+            >
+              Analyse
+            </button>
+          </div>
+
+          {showPreview && (
+            <div
+              className="preview-box"
+              role="region"
+              aria-labelledby="preview-heading"
+            >
+              <h3 id="preview-heading">Preview of what will be sent</h3>
+              <p className="muted-note">
+                {maskResult && maskResult.items.length > 0
+                  ? `Masked ${maskResult.items.length} personal item(s) (${Array.from(
+                      new Set(maskResult.items.map((item) => item.kind)),
+                    ).join(", ")}). You can edit this text further before sending.`
+                  : "No email, phone, URL, or UPI detected. Review and remove any client names before sending."}
+              </p>
+
+              <label htmlFor="preview-textarea" className="field-label">
+                Masked request to send
+              </label>
+              <textarea
+                id="preview-textarea"
+                className="preview-textarea"
+                rows={4}
+                value={previewText}
+                onChange={(e) => setPreviewText(e.target.value)}
+                disabled={isLoading}
+              />
+
+              <div className="button-group">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={isLoading || previewText.trim().length === 0}
+                  onClick={() => void handleSendAndAnalyse()}
+                >
+                  {isLoading ? "Analysing…" : "Send and analyse"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={isLoading}
+                  onClick={() => setShowPreview(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="status-region" aria-live="polite">
+            {isLoading && (
+              <p className="notice notice-loading">
+                Analysing masked request…
+              </p>
+            )}
+            {errorMsg && (
+              <p className="notice notice-error" role="alert">
+                {errorMsg}
+              </p>
+            )}
+            {aiNotice && (
+              <p className="notice notice-warning">{aiNotice}</p>
+            )}
+          </div>
+        </section>
+
+        {computedResult === null || analysedText === null ? (
+          <section className="card empty-state" aria-label="Getting started">
+            <h2>No request analysed yet</h2>
+            <p>
+              Paste a client message above or pick one of the examples, then
+              click <strong>Analyse</strong>. You will preview the masked text
+              first, see every extracted claim checked against the client&rsquo;s
+              exact words, edit the structured brief, and copy ready-to-send
+              follow-up questions.
+            </p>
+          </section>
+        ) : (
+          <div className="results-wrapper">
+            <div
+              className="mobile-tabs"
+              role="tablist"
+              aria-label="Result sections"
+            >
+              {(
+                [
+                  { id: "original", label: "Original" },
+                  { id: "points", label: "Points" },
+                  { id: "brief", label: "Brief" },
+                  { id: "questions", label: "Questions" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  id={`tab-${tab.id}`}
+                  aria-selected={activeTab === tab.id}
+                  aria-controls={`panel-${tab.id}`}
+                  className={`tab-btn ${activeTab === tab.id ? "tab-btn-active" : ""}`}
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="results-grid">
+              <div
+                id="panel-original"
+                role="tabpanel"
+                aria-labelledby="tab-original"
+                className={
+                  activeTab === "original" ? "" : "panel-hidden-mobile"
+                }
+              >
+                <OriginalPane
+                  text={analysedText}
+                  points={computedResult.points}
+                  vagueHits={computedResult.vague}
+                  selectedPointId={selectedPointId}
+                  onSelectPoint={setSelectedPointId}
+                />
+              </div>
+
+              <div
+                id="panel-points"
+                role="tabpanel"
+                aria-labelledby="tab-points"
+                className={activeTab === "points" ? "" : "panel-hidden-mobile"}
+              >
+                <PointsPane
+                  text={analysedText}
+                  points={computedResult.points}
+                  droppedCount={computedResult.droppedCount}
+                  checklist={computedResult.checklist}
+                  vagueHits={computedResult.vague}
+                  aiAvailable={computedResult.aiAvailable}
+                  labelOverrides={labelOverrides}
+                  selectedPointId={selectedPointId}
+                  onSelectPoint={setSelectedPointId}
+                  onToggleOverride={handleToggleOverride}
+                />
+              </div>
+            </div>
+
+            <div
+              id="panel-brief"
+              role="tabpanel"
+              aria-labelledby="tab-brief"
+              className={`stack-gap ${activeTab === "brief" ? "" : "panel-hidden-mobile"}`}
+            >
+              <BriefEditor
+                brief={computedResult.brief}
+                edits={briefEdits}
+                onEditLine={handleEditBriefLine}
+                onResetEdits={() => setBriefEdits({})}
+              />
+              <ChecklistView checklist={computedResult.checklist} />
+            </div>
+
+            <div
+              id="panel-questions"
+              role="tabpanel"
+              aria-labelledby="tab-questions"
+              className={`stack-gap ${activeTab === "questions" ? "" : "panel-hidden-mobile"}`}
+            >
+              <QuestionsView questions={computedResult.questions} />
+            </div>
+          </div>
+        )}
+      </main>
+
+      <footer className="site-footer">
+        <p>
+          AI proposes, code verifies. Nothing is stored on a server. Remove
+          client names before pasting.{" "}
+          <a
+            href="https://github.com/Ratnesh-101/briefready"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub
+          </a>
+        </p>
+      </footer>
+    </div>
   );
 }
