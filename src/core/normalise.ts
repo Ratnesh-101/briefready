@@ -1,0 +1,266 @@
+import type { Span } from "./types";
+
+export type Normalised = {
+  text: string;
+  /** toOriginal[i] = index in the original string of normalised char i */
+  toOriginal: number[];
+};
+
+const NUMBER_WORDS: Record<string, string> = {
+  one: "1",
+  two: "2",
+  three: "3",
+  four: "4",
+  five: "5",
+  six: "6",
+  seven: "7",
+  eight: "8",
+  nine: "9",
+  ten: "10",
+  eleven: "11",
+  twelve: "12",
+  thirteen: "13",
+  fourteen: "14",
+  fifteen: "15",
+  sixteen: "16",
+  seventeen: "17",
+  eighteen: "18",
+  nineteen: "19",
+  twenty: "20",
+  thirty: "30",
+  forty: "40",
+  fifty: "50",
+  hundred: "100",
+};
+
+function isWordChar(ch: string | undefined): boolean {
+  return ch !== undefined && /[a-zA-Z0-9_]/.test(ch);
+}
+
+function normaliseChar(ch: string): string {
+  if (ch === "\u2018" || ch === "\u2019") return "'";
+  if (ch === "\u201C" || ch === "\u201D") return '"';
+  if (ch === "\u2013" || ch === "\u2014") return "-";
+  return ch.toLowerCase();
+}
+
+/**
+ * Normalises `original` text while tracking a character-by-character index map
+ * back to the original string (`toOriginal`).
+ *
+ * Rules:
+ * - Lowercase
+ * - Curly quotes -> straight quotes, en/em dashes -> "-"
+ * - Runs of whitespace collapse to a single " " mapped to the first whitespace char
+ * - Whole-word number words (one..twenty, thirty, forty, fifty, hundred) -> digits
+ */
+export function normalise(original: string): Normalised {
+  const outChars: string[] = [];
+  const toOriginal: number[] = [];
+
+  let i = 0;
+  while (i < original.length) {
+    const ch = original[i];
+
+    // 1. Collapse any run of whitespace to a single space mapped to the first whitespace char.
+    if (/\s/.test(ch)) {
+      const firstSpaceIndex = i;
+      while (i < original.length && /\s/.test(original[i])) {
+        i += 1;
+      }
+      outChars.push(" ");
+      toOriginal.push(firstSpaceIndex);
+      continue;
+    }
+
+    // 2. Check for a whole-word English number word (e.g. "four" -> "4", but NOT "someone").
+    if (/[a-zA-Z]/.test(ch) && !isWordChar(original[i - 1])) {
+      let j = i;
+      while (j < original.length && /[a-zA-Z]/.test(original[j])) {
+        j += 1;
+      }
+      if (!isWordChar(original[j])) {
+        const wordLower = original.slice(i, j).toLowerCase();
+        const digits = NUMBER_WORDS[wordLower];
+        if (digits !== undefined) {
+          for (const digit of digits) {
+            outChars.push(digit);
+            toOriginal.push(i);
+          }
+          i = j;
+          continue;
+        }
+      }
+    }
+
+    // 3. Normal single-character mapping.
+    const mapped = normaliseChar(ch);
+    for (const mappedChar of mapped) {
+      outChars.push(mappedChar);
+      toOriginal.push(i);
+    }
+    i += 1;
+  }
+
+  return {
+    text: outChars.join(""),
+    toOriginal,
+  };
+}
+
+type WordToken = {
+  word: string;
+  normStart: number;
+  normEnd: number;
+};
+
+// Split normalised text into word tokens while trimming leading/trailing punctuation.
+function extractWords(normText: string): WordToken[] {
+  const tokens: WordToken[] = [];
+  const regex = /\S+/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(normText)) !== null) {
+    let start = match.index;
+    let end = start + match[0].length;
+
+    while (start < end && !/[a-z0-9]/.test(normText[start])) {
+      start += 1;
+    }
+    while (end > start && !/[a-z0-9]/.test(normText[end - 1])) {
+      end -= 1;
+    }
+
+    if (start < end) {
+      tokens.push({
+        word: normText.slice(start, end),
+        normStart: start,
+        normEnd: end,
+      });
+    }
+  }
+
+  return tokens;
+}
+
+// Count how many of `phraseWords` appear in `windowWords` (respecting duplicates).
+function countMatchedWords(
+  windowWords: WordToken[],
+  phraseWords: string[],
+): number {
+  const available = new Map<string, number>();
+  for (const token of windowWords) {
+    available.set(token.word, (available.get(token.word) ?? 0) + 1);
+  }
+
+  let matched = 0;
+  for (const word of phraseWords) {
+    const count = available.get(word) ?? 0;
+    if (count > 0) {
+      matched += 1;
+      available.set(word, count - 1);
+    }
+  }
+  return matched;
+}
+
+function mapNormRangeToOriginal(
+  normStart: number,
+  normEnd: number,
+  toOriginal: number[],
+  originalLength: number,
+): Span {
+  const start = toOriginal[normStart];
+  const end = normEnd < toOriginal.length ? toOriginal[normEnd] : originalLength;
+  return { start, end };
+}
+
+/**
+ * Finds `phrase` inside `request` and returns its span in the ORIGINAL `request` string.
+ *
+ * 1. Exact match first: normalise both strings, search via indexOf, map back to original offsets.
+ * 2. Snap fallback: slide a word window of length 70%-130% of the phrase's word count;
+ *    pick the best window where >= 90% of the phrase's words appear (`snapped: true`).
+ * 3. Returns `null` if no match meets the threshold.
+ */
+export function findInOriginal(
+  request: string,
+  phrase: string,
+): { span: Span; snapped: boolean } | null {
+  const normReq = normalise(request);
+  const normPhrase = normalise(phrase);
+  const target = normPhrase.text.trim();
+
+  if (!target || !normReq.text) {
+    return null;
+  }
+
+  // 1. Exact match on normalised strings.
+  const exactIndex = normReq.text.indexOf(target);
+  if (exactIndex !== -1) {
+    const span = mapNormRangeToOriginal(
+      exactIndex,
+      exactIndex + target.length,
+      normReq.toOriginal,
+      request.length,
+    );
+    return { span, snapped: false };
+  }
+
+  // 2. Snap fallback over normalised request words.
+  const phraseTokens = extractWords(target);
+  const reqTokens = extractWords(normReq.text);
+
+  if (phraseTokens.length === 0 || reqTokens.length === 0) {
+    return null;
+  }
+
+  const phraseWords = phraseTokens.map((t) => t.word);
+  const minWindowLen = Math.ceil(phraseWords.length * 0.7);
+  const maxWindowLen = Math.floor(phraseWords.length * 1.3);
+
+  let bestScore = -1;
+  let bestLenDiff = Infinity;
+  let bestRange: { first: WordToken; last: WordToken } | null = null;
+
+  for (let winLen = minWindowLen; winLen <= maxWindowLen; winLen += 1) {
+    if (winLen <= 0 || winLen > reqTokens.length) {
+      continue;
+    }
+
+    for (let startIdx = 0; startIdx <= reqTokens.length - winLen; startIdx += 1) {
+      const windowSlice = reqTokens.slice(startIdx, startIdx + winLen);
+      const matched = countMatchedWords(windowSlice, phraseWords);
+      const ratio = matched / phraseWords.length;
+
+      if (ratio < 0.9) {
+        continue;
+      }
+
+      const lenDiff = Math.abs(winLen - phraseWords.length);
+      const isBetter =
+        ratio > bestScore || (ratio === bestScore && lenDiff < bestLenDiff);
+
+      if (isBetter) {
+        bestScore = ratio;
+        bestLenDiff = lenDiff;
+        bestRange = {
+          first: windowSlice[0],
+          last: windowSlice[windowSlice.length - 1],
+        };
+      }
+    }
+  }
+
+  if (!bestRange) {
+    return null;
+  }
+
+  const span = mapNormRangeToOriginal(
+    bestRange.first.normStart,
+    bestRange.last.normEnd,
+    normReq.toOriginal,
+    request.length,
+  );
+  return { span, snapped: true };
+}

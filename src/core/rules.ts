@@ -1,0 +1,292 @@
+import * as chrono from "chrono-node";
+import type { Span } from "./types";
+
+/**
+ * Common vague words and phrases clients use instead of concrete requirements.
+ * Includes a few common Hindi-English (Hinglish) terms too.
+ */
+export const VAGUE_TERMS: string[] = [
+  "as soon as possible",
+  "something like",
+  "user-friendly",
+  "modern",
+  "simple",
+  "clean",
+  "professional",
+  "fast",
+  "quick",
+  "quickly",
+  "asap",
+  "soon",
+  "urgent",
+  "nice",
+  "good",
+  "great",
+  "awesome",
+  "beautiful",
+  "attractive",
+  "flexible",
+  "easy",
+  "minimal",
+  "sleek",
+  "premium",
+  "elegant",
+  "intuitive",
+  "smooth",
+  "etc",
+  // Hindi-English vague words
+  "jaldi",
+  "achha",
+  "accha",
+  "mast",
+  "sundar",
+  "badhiya",
+];
+
+export type VagueHit = { term: string; span: Span };
+
+/** Phrases that say the client does NOT want something. */
+export const NEGATION_CUES: string[] = [
+  "no need for",
+  "no need to",
+  "don't need",
+  "do not need",
+  "not needed",
+  "without",
+  "no",
+  "not",
+  "don't",
+  "never",
+];
+
+/** Phrases that signal uncertainty or "maybe later". */
+export const HEDGE_CUES: string[] = [
+  "maybe",
+  "might",
+  "if possible",
+  "later",
+  "optional",
+  "depends",
+  "perhaps",
+  "possibly",
+  "not sure",
+  "if budget allows",
+  "we'll see",
+];
+
+/** Phrases that contain "no"/"not" but are NOT negating a feature or date. */
+export const NEGATION_EXCEPTIONS: string[] = [
+  "no later than",
+  "not only",
+  "no more than",
+  "not later than",
+  "no less than",
+];
+
+// Escape special regex characters in a literal phrase.
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Convert curly apostrophes to straight apostrophes (1-to-1, so character indices stay identical).
+function normaliseApostrophes(text: string): string {
+  return text.replace(/[\u2018\u2019]/g, "'");
+}
+
+// Build a case-insensitive whole-word/phrase regex for a term or cue.
+function buildPhraseRegex(phrase: string, allowApostropheInWord: boolean): RegExp {
+  const escaped = escapeRegex(phrase).replace(/\s+/g, "\\s+");
+  const wordChar = allowApostropheInWord ? "[a-zA-Z0-9']" : "[a-zA-Z0-9]";
+  return new RegExp(`(?<!${wordChar})${escaped}(?!${wordChar})`, "gi");
+}
+
+// Find all [start, end) spans where any phrase in `phrases` matches `text`.
+function findPhraseSpans(
+  text: string,
+  phrases: string[],
+  allowApostropheInWord: boolean,
+): Span[] {
+  const safeText = allowApostropheInWord ? normaliseApostrophes(text) : text;
+  const spans: Span[] = [];
+
+  for (const phrase of phrases) {
+    const regex = buildPhraseRegex(phrase, allowApostropheInWord);
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(safeText)) !== null) {
+      spans.push({ start: match.index, end: match.index + match[0].length });
+    }
+  }
+
+  return spans;
+}
+
+function spansOverlap(a: Span, b: Span): boolean {
+  return a.start < b.end && a.end > b.start;
+}
+
+/**
+ * Finds all vague terms in `text` (whole-word, case-insensitive, multi-word supported).
+ * When two matches overlap (e.g. "as soon as possible" and "soon"), the longest wins.
+ * Returned hits use ORIGINAL text spans and are sorted by `span.start`.
+ */
+export function findVagueTerms(text: string): VagueHit[] {
+  const candidates: (VagueHit & { length: number })[] = [];
+
+  for (const term of VAGUE_TERMS) {
+    const regex = buildPhraseRegex(term, false);
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(text)) !== null) {
+      const start = match.index;
+      const end = start + match[0].length;
+      candidates.push({
+        term,
+        span: { start, end },
+        length: end - start,
+      });
+    }
+  }
+
+  // Pick longest matches first so "as soon as possible" beats "soon".
+  candidates.sort((a, b) => b.length - a.length || a.span.start - b.span.start);
+
+  const chosen: VagueHit[] = [];
+  for (const candidate of candidates) {
+    const overlapsChosen = chosen.some((hit) =>
+      spansOverlap(hit.span, candidate.span),
+    );
+    if (!overlapsChosen) {
+      chosen.push({ term: candidate.term, span: candidate.span });
+    }
+  }
+
+  chosen.sort((a, b) => a.span.start - b.span.start);
+  return chosen;
+}
+
+/**
+ * Splits `text` into clauses on . , ; ! ? newlines and the whole word "but".
+ * Trims surrounding whitespace from each span and drops empty clauses.
+ */
+export function splitClauses(text: string): Span[] {
+  const delimiterRegex = /[.,;!?\r\n]+|\bbut\b/gi;
+  const clauses: Span[] = [];
+  let cursor = 0;
+
+  const pushTrimmed = (rawStart: number, rawEnd: number) => {
+    let start = rawStart;
+    let end = rawEnd;
+    while (start < end && /\s/.test(text[start])) {
+      start += 1;
+    }
+    while (end > start && /\s/.test(text[end - 1])) {
+      end -= 1;
+    }
+    if (start < end) {
+      clauses.push({ start, end });
+    }
+  };
+
+  let match: RegExpExecArray | null;
+  while ((match = delimiterRegex.exec(text)) !== null) {
+    pushTrimmed(cursor, match.index);
+    cursor = match.index + match[0].length;
+  }
+  pushTrimmed(cursor, text.length);
+
+  return clauses;
+}
+
+/**
+ * Returns true if a negation cue appears before `valueIndexInClause` in `clause`
+ * and that cue is NOT part of a `NEGATION_EXCEPTIONS` phrase (like "no later than").
+ */
+export function hasNegationBefore(
+  clause: string,
+  valueIndexInClause: number,
+): boolean {
+  const exceptionSpans = findPhraseSpans(clause, NEGATION_EXCEPTIONS, true);
+  const negationSpans = findPhraseSpans(clause, NEGATION_CUES, true);
+
+  for (const cueSpan of negationSpans) {
+    if (cueSpan.end > valueIndexInClause) {
+      continue;
+    }
+    const insideException = exceptionSpans.some((exSpan) =>
+      spansOverlap(cueSpan, exSpan),
+    );
+    if (!insideException) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Returns true if any hedge cue appears in `clause` (whole-word/phrase, case-insensitive).
+ */
+export function hasHedge(clause: string): boolean {
+  return findPhraseSpans(clause, HEDGE_CUES, true).length > 0;
+}
+
+/**
+ * Extracts date mentions using chrono-node plus unambiguous Hindi-English cues:
+ * - "aaj" -> today (relative to `now`)
+ * - "agle hafte" -> next week (+7 days relative to `now`)
+ * - "kal" is deliberately ignored because it can mean either yesterday or tomorrow.
+ */
+export function findDates(
+  text: string,
+  now: Date = new Date(),
+): { text: string; span: Span; day: number; month: number }[] {
+  const results: { text: string; span: Span; day: number; month: number }[] =
+    [];
+
+  // 1. Standard English dates parsed by chrono-node.
+  const parsed = chrono.parse(text, now);
+  for (const item of parsed) {
+    const date = item.start.date();
+    results.push({
+      text: item.text,
+      span: { start: item.index, end: item.index + item.text.length },
+      day: date.getDate(),
+      month: date.getMonth() + 1,
+    });
+  }
+
+  // 2. Unambiguous Hindi-English date expressions.
+  const hindiRules: { regex: RegExp; offsetDays: number }[] = [
+    { regex: /(?<![a-zA-Z0-9])aaj(?![a-zA-Z0-9])/gi, offsetDays: 0 },
+    {
+      regex: /(?<![a-zA-Z0-9])agle\s+hafte(?![a-zA-Z0-9])/gi,
+      offsetDays: 7,
+    },
+  ];
+
+  for (const rule of hindiRules) {
+    let match: RegExpExecArray | null;
+    while ((match = rule.regex.exec(text)) !== null) {
+      const span: Span = {
+        start: match.index,
+        end: match.index + match[0].length,
+      };
+      const overlapsExisting = results.some((r) => spansOverlap(r.span, span));
+      if (overlapsExisting) {
+        continue;
+      }
+
+      const targetDate = new Date(now);
+      targetDate.setDate(targetDate.getDate() + rule.offsetDays);
+
+      results.push({
+        text: match[0],
+        span,
+        day: targetDate.getDate(),
+        month: targetDate.getMonth() + 1,
+      });
+    }
+  }
+
+  results.sort((a, b) => a.span.start - b.span.start);
+  return results;
+}
