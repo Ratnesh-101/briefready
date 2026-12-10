@@ -19,6 +19,9 @@ import './styles/reply-box.css'
 import './styles/spread-panel.css'
 import './styles/tabs.css'
 import './styles/footer.css'
+import './styles/motion.css'
+import './styles/layout-index.css'
+import './styles/layout-index2.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

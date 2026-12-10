@@ -1,0 +1,126 @@
+.results-layout {
+  display: flex;
+  flex-direction: column;
+}
+
+.results-tabs {
+  display: none;
+}
+
+.results-layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 340fr) minmax(0, 640fr) minmax(0, 360fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.results-sheet-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.results-panel {
+  min-width: 0;
+}
+
+.results-panel-original,
+.results-panel-questions {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - var(--space-6));
+  overflow-y: auto;
+  padding-bottom: var(--space-1);
+}
+
+@media (max-width: 1279px) {
+  .results-layout-grid {
+    grid-template-columns: minmax(0, 340fr) minmax(0, 640fr);
+  }
+
+  .results-panel-original {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .results-sheet-col {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .results-panel-questions {
+    grid-column: 2;
+    grid-row: 2;
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+    padding-bottom: 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  .results-layout-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .results-panel-original,
+  .results-sheet-col,
+  .results-panel-questions {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .results-panel-original {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+    padding-bottom: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Index tabs along the sheet's top edge */
+  .results-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+    border-bottom: var(--border-emphasis) solid var(--pen);
+    padding-bottom: 0;
+  }
+
+  .results-tab-btn {
+    flex: 1 1 0;
+    min-height: var(--touch-target);
+    min-width: var(--touch-target);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-ui);
+    font-size: var(--text-mark);
+    font-weight: 700;
+    line-height: var(--leading-mark);
+    padding: var(--space-2) var(--space-1);
+    border: var(--border-hairline) solid var(--rule);
+    border-bottom: 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    background: var(--paper);
+    color: var(--pencil);
+    cursor: pointer;
+  }
+
+  .results-tab-btn-active {
+    background: var(--sheet);
+    border-color: var(--pen);
+    border-top: var(--focus-ring-width) solid var(--pen);
+    color: var(--pen);
+  }
+
+  .results-sheet-col {
+    display: contents;
+  }
+
+  .results-panel[data-panel-hidden="true"] {
+    display: none;
+  }
+}

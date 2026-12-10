@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   briefToMarkdown,
   briefToPlainText,
@@ -52,7 +52,19 @@ export function BriefEditor({
   onResetEdits,
 }: BriefEditorProps) {
   const [copyStatus, setCopyStatus] = useState<string>("");
+  const [copiedFormat, setCopiedFormat] = useState<"plain" | "markdown" | null>(
+    null,
+  );
   const [fallbackText, setFallbackText] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const hasV2 = v1Brief !== null;
   const showingV1 = hasV2 && briefVersion === "v1";
@@ -73,6 +85,24 @@ export function BriefEditor({
       ? getChangedBriefLineKeys(v1Brief, displayedBrief)
       : new Set<string>();
 
+  const marginIndexByKey = new Map<string, number>();
+  let nextMarginIndex = 0;
+  for (const [sectionIndex, section] of displayedBrief.sections.entries()) {
+    for (const [lineIndex, line] of section.lines.entries()) {
+      const key = `${sectionIndex}:${lineIndex}`;
+      const isChanged = changedKeys.has(key);
+      const status = getLineStatus(section.heading, line);
+      if (
+        isChanged ||
+        status === "missing" ||
+        status === "unclear" ||
+        status === "confirmed"
+      ) {
+        marginIndexByKey.set(key, nextMarginIndex++);
+      }
+    }
+  }
+
   async function handleCopy(format: "plain" | "markdown") {
     const content =
       format === "plain"
@@ -86,8 +116,17 @@ export function BriefEditor({
       }
       await navigator.clipboard.writeText(content);
       setFallbackText(null);
+      setCopiedFormat(format);
       setCopyStatus(`Copied brief as ${label}.`);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedFormat(null);
+        copyTimerRef.current = null;
+      }, 1500);
     } catch {
+      setCopiedFormat(null);
       setFallbackText(content);
       setCopyStatus(
         `Clipboard unavailable — copy the ${label} manually from the box below.`,
@@ -133,17 +172,23 @@ export function BriefEditor({
           )}
           <button
             type="button"
-            className="btn btn-secondary"
+            className={`btn btn-secondary btn-copy${copiedFormat === "plain" ? " is-copied" : ""}`}
+            data-copy-label="Copy as plain text"
             onClick={() => void handleCopy("plain")}
           >
-            Copy as plain text
+            <span className="btn-copy-text">
+              {copiedFormat === "plain" ? "Copied" : "Copy as plain text"}
+            </span>
           </button>
           <button
             type="button"
-            className="btn btn-secondary"
+            className={`btn btn-secondary btn-copy${copiedFormat === "markdown" ? " is-copied" : ""}`}
+            data-copy-label="Copy as Markdown"
             onClick={() => void handleCopy("markdown")}
           >
-            Copy as Markdown
+            <span className="btn-copy-text">
+              {copiedFormat === "markdown" ? "Copied" : "Copy as Markdown"}
+            </span>
           </button>
           {!showingV1 && hasEdits && (
             <button
@@ -209,6 +254,8 @@ export function BriefEditor({
                           ? "✓"
                           : null;
 
+                  const marginIndex = marginIndexByKey.get(key);
+
                   return (
                     <li
                       key={key}
@@ -217,6 +264,11 @@ export function BriefEditor({
                       {marginSymbol && (
                         <span
                           className={`brief-line-margin brief-line-margin-${isChanged ? "v2" : status}`}
+                          style={
+                            marginIndex !== undefined
+                              ? ({ "--i": marginIndex } as CSSProperties)
+                              : undefined
+                          }
                           aria-hidden="true"
                         >
                           {marginSymbol}

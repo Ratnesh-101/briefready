@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import type { SummaryCounts } from "../components/layout/SummaryStrip";
 import type { ReplyFeedback } from "../components/ReplyBox";
 import type { SpreadMode } from "../components/SpreadPanel";
+import type { Brief } from "../core/brief";
 import { parseReply } from "../core/replyparser";
 import {
   budgetFlag,
@@ -125,6 +127,7 @@ export function useBriefState() {
   }, [basePipeline, analysedText, labelOverrides]);
 
   const hasReplyV2 = replyPoints.length > 0;
+  const effectiveBriefVersion: "v1" | "v2" = hasReplyV2 ? briefVersion : "v1";
 
   const computedResult = useMemo(() => {
     if (!v1Result || analysedText === null) {
@@ -152,6 +155,56 @@ export function useBriefState() {
       aiAvailable: v1Result.aiAvailable,
     };
   }, [v1Result, analysedText, replyPoints]);
+
+  const displayedBrief = useMemo<Brief | null>(() => {
+    if (!computedResult) {
+      return null;
+    }
+    if (hasReplyV2 && v1Result && effectiveBriefVersion === "v1") {
+      return v1Result.brief;
+    }
+    return {
+      sections: computedResult.brief.sections.map((section, sectionIndex) => ({
+        heading: section.heading,
+        lines: section.lines.map((line, lineIndex) => {
+          const key = `${sectionIndex}:${lineIndex}`;
+          return briefEdits[key] ?? line;
+        }),
+      })),
+    };
+  }, [computedResult, hasReplyV2, v1Result, effectiveBriefVersion, briefEdits]);
+
+  const summaryCounts = useMemo<SummaryCounts>(() => {
+    if (!computedResult) {
+      return { confirmed: 0, unclear: 0, missing: 0, vague: 0 };
+    }
+    let confirmed = 0;
+    let unclear = 0;
+    let missing = 0;
+    for (const item of computedResult.checklist) {
+      if (item.status === "confirmed") {
+        confirmed += 1;
+      } else if (item.status === "unclear") {
+        unclear += 1;
+      } else if (item.status === "missing") {
+        missing += 1;
+      }
+    }
+    return {
+      confirmed,
+      unclear,
+      missing,
+      vague: computedResult.vague.length,
+    };
+  }, [computedResult]);
+
+  const replySummary = useMemo<string | null>(() => {
+    if (!replyFeedback) {
+      return null;
+    }
+    const answerWord = replyFeedback.appliedCount === 1 ? "answer" : "answers";
+    return `Applied ${replyFeedback.appliedCount} ${answerWord}, ${replyFeedback.unresolved.length} still open`;
+  }, [replyFeedback]);
 
   const activePreset = spreadMode === "off" ? null : spreadRates;
 
@@ -327,7 +380,11 @@ export function useBriefState() {
     basePipeline,
     v1Result,
     hasReplyV2,
+    effectiveBriefVersion,
     computedResult,
+    displayedBrief,
+    summaryCounts,
+    replySummary,
     spreadInput,
     spread,
     clientBudgetMax,

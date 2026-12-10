@@ -11,7 +11,7 @@
   align-items: start;
 }
 
-@media (max-width: 719px) {
+@media (max-width: 767px) {
   .results-grid {
     grid-template-columns: 1fr;
   }

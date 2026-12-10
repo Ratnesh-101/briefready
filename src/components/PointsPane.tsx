@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 import type { ChecklistItem } from "../core/checklist";
 import type { VagueHit } from "../core/rules";
 import type { VerifiedPoint } from "../core/verifier";
@@ -58,6 +58,7 @@ export function PointsPane({
   hideVague = false,
 }: PointsPaneProps) {
   const [editingReasonId, setEditingReasonId] = useState<string | null>(null);
+  const [redrawCounts, setRedrawCounts] = useState<Record<string, number>>({});
   const missingItems = aiAvailable
     ? checklist.filter((item) => item.status === "missing")
     : [];
@@ -87,7 +88,7 @@ export function PointsPane({
         </p>
       ) : (
         <ul className="points-list">
-          {points.map((point) => {
+          {points.map((point, index) => {
             const isSelected = selectedPointId === point.id;
             const overrideEntry = labelOverrides[point.id];
             const isOverridden =
@@ -117,6 +118,7 @@ export function PointsPane({
 
             const markKind = getPointMarkKind(point);
             const highlightKind = getPointHighlightKind(point);
+            const redrawCount = redrawCounts[point.id] ?? 0;
 
             const metaTags: string[] = [];
             if (point.source === "rules") {
@@ -141,8 +143,15 @@ export function PointsPane({
                 className={`point-card ${isSelected ? "point-card-selected" : ""} ${isSuperseded ? "point-card-superseded" : ""}`}
               >
                 <div className="point-row-grid">
-                  <div className="point-margin-col">
-                    <Mark kind={markKind} />
+                  <div
+                    className="point-margin-col"
+                    style={{ "--i": index } as CSSProperties}
+                  >
+                    <Mark
+                      key={redrawCount > 0 ? `${markKind}-${redrawCount}` : markKind}
+                      kind={markKind}
+                      className={redrawCount > 0 ? "mark-redraw" : undefined}
+                    />
                   </div>
 
                   <div className="point-main-col">
@@ -228,6 +237,10 @@ export function PointsPane({
                             className="point-text-btn"
                             onClick={() => {
                               setEditingReasonId(isOverridden ? null : point.id);
+                              setRedrawCounts((prev) => ({
+                                ...prev,
+                                [point.id]: (prev[point.id] ?? 0) + 1,
+                              }));
                               onToggleOverride(point);
                             }}
                           >

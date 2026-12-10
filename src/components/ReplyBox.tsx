@@ -35,7 +35,11 @@ export function ReplyBox({
       : "";
 
   return (
-    <section className="card reply-box-card" aria-labelledby="reply-heading">
+    <section
+      className={`card reply-box-card${feedback ? " reply-has-feedback" : ""}`}
+      data-reply-applied={feedback ? String(feedback.appliedCount) : undefined}
+      aria-labelledby="reply-heading"
+    >
       <div className="pane-header">
         <h2 id="reply-heading">Client reply</h2>
       </div>

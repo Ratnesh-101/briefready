@@ -46,24 +46,29 @@ export function useAnalysis({
     setErrorMsg(null);
   }
 
-  function handlePreparePreview() {
-    if (requestText.trim().length === 0) {
+  function handlePreparePreview(overrideText?: string) {
+    const targetText = overrideText ?? requestText;
+    if (targetText.trim().length === 0) {
       setErrorMsg("Please paste a client request or choose an example first.");
       return;
     }
     setErrorMsg(null);
-    const masked = maskPersonalInfo(requestText);
+    const masked = maskPersonalInfo(targetText);
     setMaskResult(masked);
     setPreviewText(masked.masked);
     setShowPreview(true);
   }
 
-  async function handleSendAndAnalyse() {
-    if (previewText.trim().length === 0) {
+  async function handleSendAndAnalyse(overrideText?: string) {
+    const textToSend = overrideText ?? previewText;
+    if (textToSend.trim().length === 0) {
       setErrorMsg("The preview text to send cannot be empty.");
       return;
     }
 
+    if (overrideText !== undefined) {
+      setPreviewText(overrideText);
+    }
     setErrorMsg(null);
     setAiNotice(null);
     setIsLoading(true);
@@ -76,7 +81,7 @@ export function useAnalysis({
       const response = await fetch("/api/analyse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ request: previewText }),
+        body: JSON.stringify({ request: textToSend }),
       });
 
       setProgressStage("verifying");
@@ -108,7 +113,7 @@ export function useAnalysis({
     }
 
     // IMPORTANT: run the pipeline against the MASKED preview text that was sent.
-    onApplyAnalysis(previewText, nextAi);
+    onApplyAnalysis(textToSend, nextAi);
     setShowPreview(false);
     setIsLoading(false);
     setProgressStage("idle");

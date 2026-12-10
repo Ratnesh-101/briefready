@@ -1,0 +1,196 @@
+/* Motion choreography & interaction feedback.
+ * Final state is always the default so content stays visible if CSS fails
+ * or reduced motion is preferred. Animations run only inside
+ * @media (prefers-reduced-motion: no-preference) with `both` fill.
+ */
+
+:root {
+  --delay-marks: 350ms;
+  --stagger-mark: 45ms;
+}
+
+/* Default / fallback: final state, no active animations */
+.original-text-box .hl {
+  animation: none;
+  clip-path: none;
+}
+
+.point-margin-col,
+.brief-line-margin {
+  animation: none;
+  opacity: 1;
+}
+
+.mark-redraw,
+.mark-redraw .mark-glyph {
+  animation: none;
+  opacity: 1;
+  clip-path: none;
+  transform: none;
+}
+
+.brief-line-changed {
+  animation: none;
+}
+
+.reply-amber-note,
+.unresolved-box {
+  animation: none;
+  opacity: 1;
+}
+
+/* Copy buttons: lock dimensions via pseudo-element sizer to prevent layout shift */
+.btn.btn-copy {
+  display: inline-grid;
+  place-items: center;
+}
+
+.btn-copy::after {
+  content: attr(data-copy-label);
+  grid-area: 1 / 1;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.btn-copy-text {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.btn.btn-copy.is-copied,
+.btn.btn-copy.is-copied:hover:not(:disabled) {
+  background: var(--confirmed-hl);
+  border-color: var(--confirmed-text);
+  color: var(--confirmed-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes motion-hl-sweep {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @keyframes motion-mark-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes motion-mark-redraw {
+    from {
+      opacity: 0;
+      transform: scale(0.86);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes motion-glyph-redraw {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @keyframes motion-copy-text {
+    from {
+      opacity: 0.35;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes motion-brief-line-pulse {
+    0% {
+      background-color: var(--unclear-hl);
+    }
+    100% {
+      background-color: var(--pen-tint);
+    }
+  }
+
+  /* 1) Highlighter sweep across source quotes, then margin marks fade in */
+  .original-text-box .hl {
+    animation: motion-hl-sweep var(--duration-hl, 280ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger-hl, 70ms));
+  }
+
+  .point-margin-col,
+  .brief-line-margin {
+    animation: motion-mark-fade-in var(--duration-mark, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+    animation-delay: calc(var(--delay-marks) + var(--i, 0) * var(--stagger-mark));
+  }
+
+  .brief-section-terms .brief-line-margin {
+    animation: none;
+  }
+
+  /* 2) Override mark redraw */
+  .mark-redraw {
+    transform-origin: left center;
+    animation: motion-mark-redraw var(--duration-override, 120ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  }
+
+  .mark-redraw .mark-glyph {
+    animation: motion-glyph-redraw var(--duration-override, 120ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  }
+
+  /* 3) Copy button feedback transition */
+  .btn.btn-copy {
+    transition: background-color var(--duration-override, 120ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+      border-color var(--duration-override, 120ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+      color var(--duration-override, 120ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .btn.btn-copy.is-copied .btn-copy-text {
+    animation: motion-copy-text var(--duration-override, 120ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  }
+
+  /* 4) Changed brief lines pulse once when reply is applied */
+  .brief-line-changed {
+    animation: motion-brief-line-pulse var(--duration-pulse, 600ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) 1 both;
+  }
+
+  .reply-amber-note,
+  .unresolved-box {
+    animation: motion-mark-fade-in var(--duration-mark, 150ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  }
+}
+
+/* 5) Reduced motion: no animation or transition at all; only colour changes remain */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .original-text-box .hl,
+  .mark-redraw .mark-glyph {
+    clip-path: none;
+  }
+
+  .point-margin-col,
+  .brief-line-margin,
+  .mark-redraw,
+  .reply-amber-note,
+  .unresolved-box {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -5,3 +5,9 @@
 @import "./how-it-works.css";
 @import "./status-region.css";
 @import "./site-footer.css";
+
+.request-utility-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: var(--space-2) 0 var(--space-4);
+}

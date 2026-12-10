@@ -148,7 +148,7 @@ export function OriginalPane({
           }
 
           const hlStyle = {
-            "--hl-index": seg.highlightIndex ?? 0,
+            "--i": seg.highlightIndex ?? 0,
           } as CSSProperties;
 
           const pointId = seg.pointId;

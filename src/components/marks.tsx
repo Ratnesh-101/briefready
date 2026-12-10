@@ -13,6 +13,7 @@ export type HighlightKind = MarkKind | "selected" | "vague";
 type MarkProps = {
   kind: MarkKind;
   className?: string;
+  style?: CSSProperties;
 };
 
 const MARK_WORDS: Record<MarkKind, string> = {
@@ -142,9 +143,12 @@ function MarkGlyph({ kind }: { kind: MarkKind }) {
 /**
  * Renders a proofreader mark glyph (aria-hidden) alongside its visible word.
  */
-export function Mark({ kind, className }: MarkProps) {
+export function Mark({ kind, className, style }: MarkProps) {
   return (
-    <span className={`mark mark-${kind}${className ? ` ${className}` : ""}`}>
+    <span
+      className={`mark mark-${kind}${className ? ` ${className}` : ""}`}
+      style={style}
+    >
       <MarkGlyph kind={kind} />
       <span className="mark-word">{MARK_WORDS[kind]}</span>
     </span>

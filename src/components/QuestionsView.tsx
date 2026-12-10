@@ -65,10 +65,13 @@ export function QuestionsView({
         {message.length > 0 && (
           <button
             type="button"
-            className="btn btn-secondary"
+            className={`btn btn-secondary btn-copy${copied ? " is-copied" : ""}`}
+            data-copy-label="Copy for WhatsApp"
             onClick={() => void handleCopyQuestions()}
           >
-            {copied ? "Copied" : "Copy for WhatsApp"}
+            <span className="btn-copy-text">
+              {copied ? "Copied" : "Copy for WhatsApp"}
+            </span>
           </button>
         )}
       </div>
