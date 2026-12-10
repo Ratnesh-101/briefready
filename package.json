@@ -12,6 +12,8 @@
     "eval": "vitest run eval"
   },
   "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
     "chrono-node": "^2.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
