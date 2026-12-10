@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BriefEditor } from "./components/BriefEditor";
 import { ChecklistView } from "./components/ChecklistView";
 import { OriginalPane } from "./components/OriginalPane";
@@ -20,6 +20,7 @@ import {
   applyLabelOverrides,
   applyReplyPoints,
   deriveSpreadInput,
+  getNextTabOnKey,
   isDecision,
   mergeReplyAnswers,
   orderQuestionsBySpread,
@@ -27,11 +28,24 @@ import {
   parseBudgetMaxRupees,
   recomputeFromPoints,
   runPipeline,
+  summarizeMaskedItems,
   type AiInput,
+  type LabelOverride,
   type PipelinePoint,
 } from "./pipeline";
 
-type MobileTab = "original" | "points" | "brief" | "questions";
+const MOBILE_TABS = [
+  { id: "original", label: "Original" },
+  { id: "points", label: "Points" },
+  { id: "brief", label: "Brief" },
+  { id: "questions", label: "Questions" },
+] as const;
+
+type MobileTab = (typeof MOBILE_TABS)[number]["id"];
+const MOBILE_TAB_IDS: readonly MobileTab[] = MOBILE_TABS.map((tab) => tab.id);
+
+const AI_UNAVAILABLE_NOTICE =
+  "AI unavailable — showing rules-only fallback (only vague terms and dates are checked; AI extraction and follow-up questions are skipped).";
 
 const STORAGE_KEY = "briefready:state:v1";
 
@@ -39,7 +53,7 @@ type PersistedState = {
   requestText: string;
   analysedText: string | null;
   aiInput: AiInput | null;
-  labelOverrides: Record<string, Label>;
+  labelOverrides: Record<string, LabelOverride>;
   briefEdits: Record<string, string>;
   replyPoints: PipelinePoint[];
   spreadMode: SpreadMode;
@@ -184,7 +198,7 @@ function loadPersistedState(): PersistedState {
         ? parseAnalyseResponse(record.aiInput)
         : null;
 
-    const labelOverrides: Record<string, Label> = {};
+    const labelOverrides: Record<string, LabelOverride> = {};
     if (
       typeof record.labelOverrides === "object" &&
       record.labelOverrides !== null &&
@@ -192,7 +206,17 @@ function loadPersistedState(): PersistedState {
     ) {
       for (const [k, v] of Object.entries(record.labelOverrides)) {
         if (v === "confirmed" || v === "unclear") {
-          labelOverrides[k] = v;
+          labelOverrides[k] = { label: v };
+        } else if (typeof v === "object" && v !== null && !Array.isArray(v)) {
+          const ov = v as Record<string, unknown>;
+          if (ov.label === "confirmed" || ov.label === "unclear") {
+            labelOverrides[k] = {
+              label: ov.label,
+              ...(typeof ov.reason === "string" && ov.reason.length > 0
+                ? { reason: ov.reason }
+                : {}),
+            };
+          }
         }
       }
     }
@@ -241,9 +265,9 @@ export default function App() {
     initial.analysedText,
   );
   const [aiInput, setAiInput] = useState<AiInput | null>(initial.aiInput);
-  const [labelOverrides, setLabelOverrides] = useState<Record<string, Label>>(
-    initial.labelOverrides,
-  );
+  const [labelOverrides, setLabelOverrides] = useState<
+    Record<string, LabelOverride>
+  >(initial.labelOverrides);
   const [briefEdits, setBriefEdits] = useState<Record<string, string>>(
     initial.briefEdits,
   );
@@ -262,12 +286,13 @@ export default function App() {
 
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<MobileTab>("original");
+  const tabRefs = useRef<Partial<Record<MobileTab, HTMLButtonElement | null>>>(
+    {},
+  );
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [aiNotice, setAiNotice] = useState<string | null>(
-    initial.aiInput && !initial.aiInput.ok
-      ? "AI unavailable, showing rules-only results"
-      : null,
+    initial.aiInput && !initial.aiInput.ok ? AI_UNAVAILABLE_NOTICE : null,
   );
 
   // Persist request text, edits, and spread preset/rates safely in localStorage.
@@ -474,7 +499,7 @@ export default function App() {
     }
 
     if (!nextAi.ok) {
-      setAiNotice("AI unavailable, showing rules-only results");
+      setAiNotice(AI_UNAVAILABLE_NOTICE);
     } else {
       setAiNotice(null);
     }
@@ -508,11 +533,28 @@ export default function App() {
       if (basePoint && basePoint.label === nextLabel) {
         delete next[point.id];
       } else {
-        next[point.id] = nextLabel;
+        next[point.id] = { label: nextLabel };
       }
       return next;
     });
     // Reset manual line edits so the recomputed brief reflects the overridden label.
+    setBriefEdits({});
+  }
+
+  function handleChangeOverrideReason(pointId: string, reason: string) {
+    setLabelOverrides((prev) => {
+      const existing = prev[pointId];
+      if (!existing) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [pointId]: {
+          label: existing.label,
+          ...(reason.length > 0 ? { reason } : {}),
+        },
+      };
+    });
     setBriefEdits({});
   }
 
@@ -580,8 +622,14 @@ export default function App() {
     setActiveTab("original");
   }
 
+  const maskedSummary = maskResult ? summarizeMaskedItems(maskResult.items) : [];
+
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
       <header className="site-header">
         <h1>BriefReady</h1>
         <p className="subtitle">
@@ -590,7 +638,7 @@ export default function App() {
         </p>
       </header>
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <section className="card input-card" aria-labelledby="input-heading">
           <div className="pane-header">
             <h2 id="input-heading">Client request</h2>
@@ -652,13 +700,26 @@ export default function App() {
               aria-labelledby="preview-heading"
             >
               <h3 id="preview-heading">Preview of what will be sent</h3>
-              <p className="muted-note">
-                {maskResult && maskResult.items.length > 0
-                  ? `Masked ${maskResult.items.length} personal item(s) (${Array.from(
-                      new Set(maskResult.items.map((item) => item.kind)),
-                    ).join(", ")}). You can edit this text further before sending.`
-                  : "No email, phone, URL, or UPI detected. Review and remove any client names before sending."}
-              </p>
+              {maskedSummary.length > 0 ? (
+                <>
+                  <p className="muted-note">
+                    Personal items hidden before sending. You can edit this text
+                    further before sending:
+                  </p>
+                  <ul className="masked-summary-list">
+                    {maskedSummary.map((summaryItem) => (
+                      <li key={summaryItem} className="masked-summary-item">
+                        {summaryItem}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="muted-note">
+                  No email, phone, URL, or UPI detected. Review and remove any
+                  client names before sending.
+                </p>
+              )}
 
               <label htmlFor="preview-textarea" className="field-label">
                 Masked request to send
@@ -738,23 +799,32 @@ export default function App() {
               role="tablist"
               aria-label="Result sections"
             >
-              {(
-                [
-                  { id: "original", label: "Original" },
-                  { id: "points", label: "Points" },
-                  { id: "brief", label: "Brief" },
-                  { id: "questions", label: "Questions" },
-                ] as const
-              ).map((tab) => (
+              {MOBILE_TABS.map((tab) => (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[tab.id] = el;
+                  }}
                   type="button"
                   role="tab"
                   id={`tab-${tab.id}`}
+                  tabIndex={activeTab === tab.id ? 0 : -1}
                   aria-selected={activeTab === tab.id}
                   aria-controls={`panel-${tab.id}`}
                   className={`tab-btn ${activeTab === tab.id ? "tab-btn-active" : ""}`}
                   onClick={() => setActiveTab(tab.id)}
+                  onKeyDown={(e) => {
+                    const nextTab = getNextTabOnKey(
+                      tab.id,
+                      MOBILE_TAB_IDS,
+                      e.key,
+                    );
+                    if (nextTab) {
+                      e.preventDefault();
+                      setActiveTab(nextTab);
+                      tabRefs.current[nextTab]?.focus();
+                    }
+                  }}
                 >
                   {tab.label}
                 </button>
@@ -796,6 +866,7 @@ export default function App() {
                   selectedPointId={selectedPointId}
                   onSelectPoint={setSelectedPointId}
                   onToggleOverride={handleToggleOverride}
+                  onChangeOverrideReason={handleChangeOverrideReason}
                 />
               </div>
             </div>

@@ -1,7 +1,12 @@
+import { useState } from "react";
 import type { ChecklistItem } from "../core/checklist";
 import type { VagueHit } from "../core/rules";
-import type { Label, SubLabel, VerifiedPoint } from "../core/verifier";
-import { getDecisionLabel, type PipelinePoint } from "../pipeline";
+import type { SubLabel, VerifiedPoint } from "../core/verifier";
+import {
+  getDecisionLabel,
+  type LabelOverride,
+  type PipelinePoint,
+} from "../pipeline";
 
 type PointsPaneProps = {
   text: string;
@@ -10,10 +15,11 @@ type PointsPaneProps = {
   checklist: ChecklistItem[];
   vagueHits: VagueHit[];
   aiAvailable: boolean;
-  labelOverrides: Record<string, Label>;
+  labelOverrides: Record<string, LabelOverride>;
   selectedPointId: string | null;
   onSelectPoint: (id: string | null) => void;
   onToggleOverride: (point: VerifiedPoint) => void;
+  onChangeOverrideReason: (pointId: string, reason: string) => void;
 };
 
 const SUB_LABEL_TEXT: Record<SubLabel, string> = {
@@ -33,7 +39,9 @@ export function PointsPane({
   selectedPointId,
   onSelectPoint,
   onToggleOverride,
+  onChangeOverrideReason,
 }: PointsPaneProps) {
+  const [editingReasonId, setEditingReasonId] = useState<string | null>(null);
   const missingItems = aiAvailable
     ? checklist.filter((item) => item.status === "missing")
     : [];
@@ -62,14 +70,31 @@ export function PointsPane({
         <ul className="points-list">
           {points.map((point) => {
             const isSelected = selectedPointId === point.id;
+            const overrideEntry = labelOverrides[point.id];
             const isOverridden =
-              labelOverrides[point.id] !== undefined &&
-              labelOverrides[point.id] === point.label;
+              overrideEntry !== undefined &&
+              overrideEntry.label === point.label;
+            const overrideReason = isOverridden
+              ? (point.overrideReason ?? overrideEntry.reason?.trim() ?? "")
+              : "";
             const nextLabelText =
               point.label === "confirmed" ? "Unclear" : "Confirmed";
 
             const isSuperseded = Boolean(point.superseded);
             const isFromReply = Boolean(point.fromReply);
+            const isEditingReason = isOverridden && editingReasonId === point.id;
+            const fallbackUnclearReason =
+              point.label === "unclear" && !isOverridden
+                ? point.subLabel === "hedged"
+                  ? "hedged wording"
+                  : point.subLabel === "conflict"
+                    ? "two statements disagree"
+                    : "marked unclear by AI"
+                : undefined;
+            const rawReason = point.reason ?? fallbackUnclearReason;
+            const showBaseReason =
+              Boolean(rawReason) &&
+              !(overrideReason && rawReason === "marked unclear by user");
 
             return (
               <li
@@ -139,8 +164,14 @@ export function PointsPane({
                         </p>
                       )}
 
-                      {point.reason && (
-                        <p className="point-reason">Reason: {point.reason}</p>
+                      {showBaseReason && (
+                        <p className="point-reason">Reason: {rawReason}</p>
+                      )}
+
+                      {overrideReason && (
+                        <p className="point-reason point-override-reason">
+                          Overridden by you: {overrideReason}
+                        </p>
                       )}
                     </>
                   )}
@@ -148,13 +179,58 @@ export function PointsPane({
 
                 {!isSuperseded && !isFromReply && (
                   <div className="point-actions">
-                    <button
-                      type="button"
-                      className="btn btn-small"
-                      onClick={() => onToggleOverride(point)}
-                    >
-                      Override label (mark {nextLabelText})
-                    </button>
+                    <div className="point-actions-row">
+                      <button
+                        type="button"
+                        className="btn btn-small"
+                        onClick={() => {
+                          setEditingReasonId(isOverridden ? null : point.id);
+                          onToggleOverride(point);
+                        }}
+                      >
+                        Override label (mark {nextLabelText})
+                      </button>
+                      {isOverridden && !isEditingReason && (
+                        <button
+                          type="button"
+                          className="btn btn-small btn-secondary"
+                          onClick={() => setEditingReasonId(point.id)}
+                        >
+                          {overrideReason ? "Edit reason" : "Add reason"}
+                        </button>
+                      )}
+                    </div>
+
+                    {isEditingReason && (
+                      <form
+                        className="override-reason-row"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          setEditingReasonId(null);
+                        }}
+                      >
+                        <label
+                          htmlFor={`override-reason-${point.id}`}
+                          className="override-reason-label"
+                        >
+                          Why?
+                        </label>
+                        <input
+                          id={`override-reason-${point.id}`}
+                          type="text"
+                          className="override-reason-input"
+                          placeholder="Why? (optional)"
+                          value={overrideEntry?.reason ?? ""}
+                          autoFocus
+                          onChange={(e) =>
+                            onChangeOverrideReason(point.id, e.target.value)
+                          }
+                        />
+                        <button type="submit" className="btn btn-small">
+                          Done
+                        </button>
+                      </form>
+                    )}
                   </div>
                 )}
               </li>

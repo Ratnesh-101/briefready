@@ -1,5 +1,11 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { BriefEditor } from "./components/BriefEditor";
+import { OriginalPane } from "./components/OriginalPane";
+import { PointsPane } from "./components/PointsPane";
 import { briefToMarkdown, briefToPlainText } from "./core/brief";
+import { maskPersonalInfo } from "./core/mask";
 import { formatQuestionsMessage } from "./core/questions";
 import { parseReply } from "./core/replyparser";
 import { budgetFlag, estimateSpread, PRESETS } from "./core/spread";
@@ -10,12 +16,14 @@ import {
   deriveSpreadInput,
   diffPlainTextLines,
   getChangedBriefLineKeys,
+  getNextTabOnKey,
   mergeReplyAnswers,
   orderQuestionsBySpread,
   parseAnalyseResponse,
   parseBudgetMaxRupees,
   recomputeFromPoints,
   runPipeline,
+  summarizeMaskedItems,
 } from "./pipeline";
 import type { AiPoint } from "./core/verifier";
 
@@ -632,5 +640,196 @@ describe("deriveSpreadInput, budget parsing, question ranking, and client output
         expect(lower).not.toContain(forbidden.toLowerCase());
       }
     }
+  });
+});
+
+describe("label override reasons, masked summary, tab navigation, and XSS output safety", () => {
+  it("stores trimmed override reasons and shows (overridden by you: <reason>) in brief only when given", () => {
+    const base = runPipeline(BAKERY_REQUEST, {
+      ok: true,
+      points: BAKERY_AI_POINTS,
+    });
+    const designStyle = base.verified.points.find(
+      (p) => p.decision === "design_style",
+    );
+    const menu = base.verified.points.find((p) => p.value === "menu");
+    const deliverable = base.verified.points.find(
+      (p) => p.decision === "deliverable",
+    );
+    expect(designStyle).toBeDefined();
+    expect(menu).toBeDefined();
+    expect(deliverable).toBeDefined();
+    if (!designStyle || !menu || !deliverable) return;
+
+    const withReasons = applyLabelOverrides(base.verified.points, {
+      [designStyle.id]: {
+        label: "confirmed",
+        reason: "  client confirmed minimal look on call  ",
+      },
+      [menu.id]: {
+        label: "unclear",
+        reason: "PDF vs interactive menu undecided",
+      },
+      [deliverable.id]: {
+        label: "unclear",
+        reason: "   ",
+      },
+    });
+
+    const updated = recomputeFromPoints(
+      BAKERY_REQUEST,
+      withReasons,
+      base.aiAvailable,
+    );
+
+    const confirmedReqSection = updated.brief.sections.find(
+      (s) => s.heading === "Confirmed requirements",
+    );
+    expect(confirmedReqSection?.lines).toContain(
+      "modern and simple (overridden by you: client confirmed minimal look on call)",
+    );
+
+    const openQuestionsSection = updated.brief.sections.find(
+      (s) => s.heading === "Open questions",
+    );
+    expect(openQuestionsSection?.lines).toContain(
+      'Features (e.g. orders, payments): "our menu" (overridden by you: PDF vs interactive menu undecided)',
+    );
+    expect(openQuestionsSection?.lines).toContain(
+      'Project: "website for my bakery" (marked unclear by user)',
+    );
+    expect(
+      openQuestionsSection?.lines.some(
+        (l) =>
+          l.includes("website for my bakery") &&
+          l.includes("overridden by you:"),
+      ),
+    ).toBe(false);
+  });
+
+  it("summarizes masked items with pluralization", () => {
+    const masked = maskPersonalInfo(
+      "Call +91 9876543210 or 9811122233, email test@example.com, visit https://example.com, pay ravi@oksbi",
+    );
+    expect(summarizeMaskedItems(masked.items)).toEqual([
+      "2 phone numbers hidden",
+      "1 email hidden",
+      "1 URL hidden",
+      "1 UPI ID hidden",
+    ]);
+    expect(summarizeMaskedItems([])).toEqual([]);
+  });
+
+  it("handles arrow-key, Home, and End navigation across mobile tabs", () => {
+    const tabs = ["original", "points", "brief", "questions"] as const;
+    expect(getNextTabOnKey("original", tabs, "ArrowRight")).toBe("points");
+    expect(getNextTabOnKey("questions", tabs, "ArrowRight")).toBe("original");
+    expect(getNextTabOnKey("original", tabs, "ArrowLeft")).toBe("questions");
+    expect(getNextTabOnKey("brief", tabs, "Home")).toBe("original");
+    expect(getNextTabOnKey("original", tabs, "End")).toBe("questions");
+    expect(getNextTabOnKey("original", tabs, "Enter")).toBeNull();
+  });
+
+  it("renders pasted <script> text and override reasons safely as escaped text, and displays downgraded reasons & snapped markers", () => {
+    const xssRequest =
+      "Need <script>alert(1)</script> website for our small neighborhood bakery with menu and photos. Maybe blog later. Deadline is 10 Jan. Deadline is 20 Jan.";
+    const xssPipeline = runPipeline(xssRequest, {
+      ok: true,
+      points: [
+        {
+          decision: "deliverable",
+          value: "website for bakery",
+          suggested_label: "confirmed",
+          quotes: ["website for my small neighborhood bakery with menu and photos"],
+        },
+        {
+          decision: "features",
+          value: "<script>alert(1)</script> plus extra",
+          suggested_label: "confirmed",
+          quotes: ["<script>alert(1)</script>"],
+        },
+        {
+          decision: "features",
+          value: "blog",
+          suggested_label: "confirmed",
+          quotes: ["Maybe blog later"],
+        },
+        {
+          decision: "deadline",
+          value: "10 Jan",
+          suggested_label: "confirmed",
+          quotes: ["10 Jan"],
+        },
+        {
+          decision: "deadline",
+          value: "20 Jan",
+          suggested_label: "confirmed",
+          quotes: ["20 Jan"],
+        },
+      ],
+    });
+
+    const overridden = applyLabelOverrides(xssPipeline.verified.points, {
+      [xssPipeline.verified.points[0]!.id]: {
+        label: "unclear",
+        reason: '<script>alert("xss")</script>',
+      },
+    });
+    const recomputed = recomputeFromPoints(xssRequest, overridden, true);
+
+    const originalHtml = renderToStaticMarkup(
+      createElement(OriginalPane, {
+        text: xssRequest,
+        points: overridden,
+        vagueHits: recomputed.vague,
+        selectedPointId: null,
+        onSelectPoint: () => {},
+      }),
+    );
+    expect(originalHtml).not.toContain("<script>");
+    expect(originalHtml).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+
+    const pointsHtml = renderToStaticMarkup(
+      createElement(PointsPane, {
+        text: xssRequest,
+        points: overridden,
+        droppedCount: 0,
+        checklist: recomputed.checklist,
+        vagueHits: recomputed.vague,
+        aiAvailable: true,
+        labelOverrides: {
+          [xssPipeline.verified.points[0]!.id]: {
+            label: "unclear",
+            reason: '<script>alert("xss")</script>',
+          },
+        },
+        selectedPointId: null,
+        onSelectPoint: () => {},
+        onToggleOverride: () => {},
+        onChangeOverrideReason: () => {},
+      }),
+    );
+    expect(pointsHtml).not.toContain("<script>");
+    expect(pointsHtml).toContain("Snapped");
+    expect(pointsHtml).toContain("Reason: value goes beyond the quote");
+    expect(pointsHtml).toContain("Reason: hedged wording");
+    expect(pointsHtml).toContain("Reason: two statements disagree");
+    expect(pointsHtml).toContain(
+      "Overridden by you: &lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;",
+    );
+
+    const briefHtml = renderToStaticMarkup(
+      createElement(BriefEditor, {
+        brief: recomputed.brief,
+        v1Brief: null,
+        briefVersion: "v1",
+        onChangeBriefVersion: () => {},
+        edits: {},
+        onEditLine: () => {},
+        onResetEdits: () => {},
+      }),
+    );
+    expect(briefHtml).not.toContain("<script>");
+    expect(briefHtml).toContain("&lt;script&gt;");
   });
 });

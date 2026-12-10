@@ -1,4 +1,5 @@
 import { buildBrief, type Brief } from "./core/brief";
+import type { MaskResult } from "./core/mask";
 import {
   buildChecklist,
   CHECKLIST_DECISIONS,
@@ -46,7 +47,16 @@ export type PipelineResult = {
 export type PipelinePoint = VerifiedPoint & {
   superseded?: boolean;
   fromReply?: boolean;
+  overridden?: boolean;
+  overrideReason?: string;
 };
+
+export type LabelOverride = {
+  label: Label;
+  reason?: string;
+};
+
+export type LabelOverrideInput = Label | LabelOverride;
 
 export type DiffLine = {
   text: string;
@@ -154,13 +164,90 @@ export function parseAnalyseResponse(raw: unknown): AiInput {
   return { ok: true, points };
 }
 
+function applyOverrideReasonsToBrief(
+  brief: Brief,
+  points: PipelinePoint[],
+): Brief {
+  const confirmedIncluded = points.filter(
+    (p) => p.label === "confirmed" && p.subLabel !== "excluded",
+  );
+  const projectPoints = confirmedIncluded.filter(
+    (p) => p.decision === "deliverable",
+  );
+  const deadlinePoint = confirmedIncluded.find(
+    (p) => p.decision === "deadline",
+  );
+  const requirementPoints = confirmedIncluded.filter(
+    (p) => p.decision !== "deliverable" && p.decision !== "deadline",
+  );
+  const unclearPoints = points.filter((p) => p.label === "unclear");
+
+  return {
+    sections: brief.sections.map((section) => {
+      if (section.heading === "Project" && projectPoints.length > 0) {
+        return {
+          heading: section.heading,
+          lines: section.lines.map((line, idx) => {
+            const reason = projectPoints[idx]?.overrideReason?.trim();
+            return reason ? `${line} (overridden by you: ${reason})` : line;
+          }),
+        };
+      }
+
+      if (section.heading === "Deadline" && deadlinePoint) {
+        const reason = deadlinePoint.overrideReason?.trim();
+        return {
+          heading: section.heading,
+          lines: section.lines.map((line, idx) =>
+            idx === 0 && reason
+              ? `${line} (overridden by you: ${reason})`
+              : line,
+          ),
+        };
+      }
+
+      if (
+        section.heading === "Confirmed requirements" &&
+        requirementPoints.length > 0
+      ) {
+        return {
+          heading: section.heading,
+          lines: section.lines.map((line, idx) => {
+            const reason = requirementPoints[idx]?.overrideReason?.trim();
+            return reason ? `${line} (overridden by you: ${reason})` : line;
+          }),
+        };
+      }
+
+      if (section.heading === "Open questions" && unclearPoints.length > 0) {
+        return {
+          heading: section.heading,
+          lines: section.lines.map((line, idx) => {
+            const point = unclearPoints[idx];
+            const reason = point?.overrideReason?.trim();
+            if (!reason) {
+              return line;
+            }
+            if (line.endsWith(" (marked unclear by user)")) {
+              return `${line.slice(0, -" (marked unclear by user)".length)} (overridden by you: ${reason})`;
+            }
+            return `${line} (overridden by you: ${reason})`;
+          }),
+        };
+      }
+
+      return section;
+    }),
+  };
+}
+
 /**
  * Recomputes checklist, brief, questions, and vague hits from an existing list
  * of verified points (e.g. after a user overrides a point's label).
  */
 export function recomputeFromPoints(
   request: string,
-  points: VerifiedPoint[],
+  points: PipelinePoint[],
   aiAvailable: boolean,
 ): {
   checklist: ChecklistItem[];
@@ -170,31 +257,52 @@ export function recomputeFromPoints(
 } {
   const ruleFoundDeadline = findDates(request).length > 0;
   const checklist = buildChecklist(points, aiAvailable, ruleFoundDeadline);
-  const brief = buildBrief(points, checklist);
+  const brief = applyOverrideReasonsToBrief(
+    buildBrief(points, checklist),
+    points,
+  );
   const questions = buildQuestions(checklist);
   const vague = findVagueTerms(request);
 
   return { checklist, brief, questions, vague };
 }
 
+function normalizeLabelOverride(
+  entry: LabelOverrideInput | undefined,
+): { label: Label; reason?: string } | null {
+  if (!entry) {
+    return null;
+  }
+  if (typeof entry === "string") {
+    return { label: entry };
+  }
+  const trimmed = entry.reason?.trim();
+  return {
+    label: entry.label,
+    ...(trimmed ? { reason: trimmed } : {}),
+  };
+}
+
 /**
- * Applies user label overrides (`confirmed` <-> `unclear`) to verified points
- * without mutating the original array.
+ * Applies user label overrides (`confirmed` <-> `unclear`) and optional reasons
+ * to verified points without mutating the original array.
  */
 export function applyLabelOverrides(
   points: VerifiedPoint[],
-  overrides: Record<string, Label>,
-): VerifiedPoint[] {
+  overrides: Record<string, LabelOverrideInput>,
+): PipelinePoint[] {
   return points.map((point) => {
-    const override = overrides[point.id];
-    if (!override || override === point.label) {
+    const normalized = normalizeLabelOverride(overrides[point.id]);
+    if (!normalized || normalized.label === point.label) {
       return point;
     }
     return {
       ...point,
-      label: override,
+      label: normalized.label,
+      overridden: true,
+      ...(normalized.reason ? { overrideReason: normalized.reason } : {}),
       reason:
-        override === "unclear" && !point.reason
+        normalized.label === "unclear" && !point.reason
           ? "marked unclear by user"
           : point.reason,
     };
@@ -682,4 +790,74 @@ export function orderQuestionsBySpread(
   }
 
   return ordered;
+}
+
+const MASK_KIND_LABELS: Record<
+  MaskResult["items"][number]["kind"],
+  { singular: string; plural: string }
+> = {
+  phone: { singular: "phone number", plural: "phone numbers" },
+  email: { singular: "email", plural: "emails" },
+  url: { singular: "URL", plural: "URLs" },
+  upi: { singular: "UPI ID", plural: "UPI IDs" },
+};
+
+const MASK_KIND_ORDER: readonly MaskResult["items"][number]["kind"][] = [
+  "phone",
+  "email",
+  "url",
+  "upi",
+];
+
+/**
+ * Summarizes masked personal items into human-readable count phrases such as
+ * `"2 phone numbers hidden"`.
+ */
+export function summarizeMaskedItems(items: MaskResult["items"]): string[] {
+  if (items.length === 0) {
+    return [];
+  }
+  const counts = new Map<MaskResult["items"][number]["kind"], number>();
+  for (const item of items) {
+    counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
+  }
+  const summary: string[] = [];
+  for (const kind of MASK_KIND_ORDER) {
+    const count = counts.get(kind);
+    if (!count) {
+      continue;
+    }
+    const labels = MASK_KIND_LABELS[kind];
+    summary.push(
+      `${count} ${count === 1 ? labels.singular : labels.plural} hidden`,
+    );
+  }
+  return summary;
+}
+
+/**
+ * Resolves horizontal tab keyboard navigation (`ArrowLeft`, `ArrowRight`,
+ * `Home`, `End`) to the target tab ID, or returns `null` for unhandled keys.
+ */
+export function getNextTabOnKey<T extends string>(
+  current: T,
+  tabs: readonly T[],
+  key: string,
+): T | null {
+  const index = tabs.indexOf(current);
+  if (index === -1 || tabs.length === 0) {
+    return null;
+  }
+  switch (key) {
+    case "ArrowRight":
+      return tabs[(index + 1) % tabs.length];
+    case "ArrowLeft":
+      return tabs[(index - 1 + tabs.length) % tabs.length];
+    case "Home":
+      return tabs[0];
+    case "End":
+      return tabs[tabs.length - 1];
+    default:
+      return null;
+  }
 }

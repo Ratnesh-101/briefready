@@ -17,6 +17,25 @@ body {
   outline-offset: 2px;
 }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 16px;
+  outline: 3px solid #1e3a8a;
+  outline-offset: 2px;
+}
+
 .app-shell {
   max-width: 1120px;
   margin: 0 auto;
@@ -116,6 +135,12 @@ textarea:disabled {
   color: #4b5563;
 }
 
+textarea::placeholder,
+input::placeholder {
+  color: #4b5563;
+  opacity: 1;
+}
+
 .request-textarea,
 .preview-textarea,
 .questions-textarea,
@@ -198,6 +223,18 @@ textarea:disabled {
 
 .preview-box .button-group {
   margin-top: 10px;
+}
+
+.masked-summary-list {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  color: #1f2937;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.masked-summary-item + .masked-summary-item {
+  margin-top: 2px;
 }
 
 .status-region {
@@ -344,7 +381,6 @@ textarea:disabled {
   border: 1px solid #d1d5db;
   border-radius: 8px;
   background: #ffffff;
-  overflow: hidden;
 }
 
 .point-card-selected {
@@ -353,9 +389,9 @@ textarea:disabled {
 }
 
 .point-card-superseded {
-  opacity: 0.72;
-  background: #f9fafb;
+  background: #f3f4f6;
   border-style: dashed;
+  border-color: #6b7280;
 }
 
 .point-select-btn {
@@ -363,6 +399,7 @@ textarea:disabled {
   text-align: left;
   background: transparent;
   border: 0;
+  border-radius: 7px;
   padding: 10px 12px 6px;
   font: inherit;
   color: inherit;
@@ -471,9 +508,9 @@ textarea:disabled {
 }
 
 .badge-superseded {
-  background: #f3f4f6;
-  color: #4b5563;
-  border-color: #9ca3af;
+  background: #e5e7eb;
+  color: #374151;
+  border-color: #6b7280;
 }
 
 .badge-version {
@@ -495,9 +532,46 @@ textarea:disabled {
   color: #374151;
 }
 
+.point-override-reason {
+  color: #1e3a8a;
+  font-weight: 600;
+}
+
 .point-actions {
   padding: 6px 12px 10px;
   border-top: 1px solid #f3f4f6;
+}
+
+.point-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.override-reason-row {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.override-reason-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.override-reason-input {
+  flex: 1 1 160px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: #111827;
+  background: #ffffff;
+  border: 1px solid #6b7280;
+  border-radius: 6px;
+  padding: 6px 10px;
 }
 
 .subsection {
@@ -857,8 +931,37 @@ textarea:disabled {
 }
 
 @media (max-width: 719px) {
+  .btn,
+  .btn-chip,
+  .btn-small,
+  .tab-btn,
+  .override-reason-input,
+  .brief-line-input,
+  .spread-rate-input,
+  .point-select-btn,
+  .skip-link {
+    min-height: 44px;
+  }
+
+  .btn,
+  .btn-chip,
+  .btn-small,
+  .tab-btn {
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   .mobile-tabs {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     border-bottom: 2px solid #d1d5db;
     padding-bottom: 8px;
@@ -867,9 +970,9 @@ textarea:disabled {
   .tab-btn {
     flex: 1 1 0;
     font: inherit;
-    font-size: 0.88rem;
+    font-size: 0.85rem;
     font-weight: 600;
-    padding: 8px 6px;
+    padding: 8px 4px;
     border: 1px solid #9ca3af;
     border-radius: 6px;
     background: #ffffff;
