@@ -27,6 +27,7 @@ export type RequestInputProps = {
   onClear?: () => void;
   compact?: boolean;
   onEdit?: () => void;
+  onNewRequest?: () => void;
   onStartDemo?: () => void;
   children?: ReactNode;
 };
@@ -62,6 +63,7 @@ export function RequestInput({
   onClear,
   compact = false,
   onEdit,
+  onNewRequest,
   onStartDemo,
   children,
 }: RequestInputProps) {
@@ -103,6 +105,17 @@ export function RequestInput({
             <Edit size={15} />
             <span>Edit request</span>
           </button>
+          {onNewRequest && (
+            <button
+              type="button"
+              className="btn btn-secondary request-compact-new"
+              onClick={onNewRequest}
+              disabled={disabled}
+            >
+              <Sparkles size={15} />
+              <span>New request</span>
+            </button>
+          )}
         </div>
         {children && <div className="prompt-card-slot">{children}</div>}
       </section>
@@ -190,7 +203,7 @@ export function RequestInput({
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={disabled || isEmpty}
+                disabled={disabled}
                 onClick={onCheck}
               >
                 Analyse message

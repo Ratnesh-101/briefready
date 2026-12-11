@@ -5,6 +5,7 @@ import { ErrorBoundary } from "./components/layout/ErrorBoundary";
 import { HowItWorks } from "./components/layout/HowItWorks";
 import { LoadingProgress } from "./components/layout/LoadingProgress";
 import { MOBILE_ACTION_BAR_WRAPPER_CLASS, MobileActionBar } from "./components/layout/MobileActionBar";
+import { getMobileActionLabel } from "./components/layout/mobileActionLabel";
 import { PreviewBox } from "./components/layout/PreviewBox";
 import { RequestInput } from "./components/layout/RequestInput";
 import { ResultsLayout, type ResultsTab } from "./components/layout/ResultsLayout";
@@ -195,7 +196,7 @@ export default function App() {
       {
         id: "apply-reply",
         title: "7. Apply client reply",
-        description: `Applying the sample reply "${DEMO_SAMPLE_REPLY}" parses all 6 clean answers strictly without guessing.`,
+        description: `Applying the sample reply "${DEMO_SAMPLE_REPLY}" answers the numbered questions it can read. Anything it cannot read stays open, and nothing is guessed.`,
         targetSelector: '[data-tour="reply-box"]',
       },
       {
@@ -539,6 +540,7 @@ export default function App() {
           onClear={analysis.handleClear}
           compact={isCompactRequest}
           onEdit={() => setEditingRequest(true)}
+          onNewRequest={analysis.handleClear}
           onStartDemo={!resultsVisible && !analysis.isLoading ? handleStartDemo : undefined}
           disabled={analysis.isLoading}
           error={!analysis.showPreview ? analysis.errorMsg : null}
@@ -692,7 +694,7 @@ export default function App() {
 
       <MobileActionBar
         hidden={!resultsVisible}
-        label={activeTab === "questions" ? "Apply reply" : "Send questions"}
+        label={getMobileActionLabel(activeTab, brief.replyText)}
         disabled={activeTab === "questions" && brief.activeQuestions.length === 0}
         onClick={handleMobileAction}
       />
