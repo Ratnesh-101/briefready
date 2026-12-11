@@ -1,114 +1,118 @@
-# BriefReady — Hackathon Judge Audit (Technical Depth & Reliability Lens)
+# Hackathon Judge Review — Technical Depth & Reliability
 
-**Context:** TryHackingMe Round 2 ("The Build") — Cold review of BriefReady (`https://briefready-flame.vercel.app`, build `a235a28 - 2026-12-11` as recorded in [`docs/audit/_judge/adversarial.json`](_judge/adversarial.json)) via recorded session logs, screenshots, evaluation reports, documentation, and source inspection.  
-**Lens:** Technical depth and reliability (verification logic, evals, honesty of numbers, failure handling, and adversarial edge cases: injection, PII, Hinglish, huge input).  
-**Local verification run:** `npm test` passed (**45** test files, **531** tests, `3.23s`), `npx tsc -b` exited `0`.
+**Project:** BriefReady (TryHackingMe Round 2 — The Build)  
+**Reviewer Lens:** Technical Depth & Reliability (verification logic, evals, honesty of numbers, failure handling, adversarial edge cases: injection, PII, Hinglish, huge input)  
+**Live Session Reviewed:** `docs/audit/_judge/adversarial.json` (`https://briefready-flame.vercel.app/`, `build 635a55c - 2026-12-11`; no `*.png` screenshots were present in `docs/audit/_judge/`)  
+**Local Checks Run:** `npm test` (`45` test files passed, `531` tests passed, `0` failed); `npx tsc -b` (exited `0`)
 
 ---
 
 ## First Impression
 
-Opening the app cold presents a crisp, trustworthy landing flow (`overflowX: false`, `errors: []`, `axe: []` in `docs/audit/_judge/adversarial.json` `landing`): `"AI proposes · code verifies"` immediately communicates the core engineering thesis, and the local PII preview (`adversarial.json` `pii`) cleanly masks `Priya Sharma`, `12 MG Road, Pune 411001`, `9876543210`, and `priya@example.com` before any network request leaves the browser. On the happy/PII path (`pii-after`), the live backend accurately confirms `bakery site`, `20 Dec`, and `25k`, and excludes `blog` with verbatim quotes.
-
-However, two things quickly shake a technical judge's confidence:
-1. Even on the one live adversarial test that completed (`pii-after`), the AI extracted BriefReady's own `[name]` and `[phone]` mask placeholders as `Other` / `Unclear` requirements, polluting **Evidence**.
-2. Checking the repo's flagship screenshot (`docs/screenshots/02-results-light-desktop.png`) and docs reveals that the verifier still marks misclassified non-size text (`Pages / size: menu`) as `Confirmed`, four key adversarial checks (`empty`, `hinglish`, `injection`, `huge`) errored out before completion in `adversarial.json`, and `README.md` / `docs/SUBMISSION.md` cite stale test counts (`391` vs `531`) and older live-eval figures than the files currently in `eval/`.
+Opening the live site cold gives a strong initial signal: the landing copy clearly frames the core guarantee (*"AI proposes · code verifies"*), local masking visibly intercepts emails, phone numbers, names, and addresses in `What will be sent` before any network call (`adversarial/pii`), and the recorded pages report `overflowX: false`, `errors: []`, and `axe: []`. However, that confidence cracks on the very first real analysis (`adversarial/pii-after`) and during adversarial probing: the live model extracted `[phone] [email]` as a `Confirmed` requirement under `Other`, `SummaryStrip` reports `Confirmed 2 · Unclear 1` directly above `Evidence` showing 4 `Confirmed` cards and 0 `Unclear` cards, and the `adversarial` session failed to complete the `empty`, `hinglish`, `injection`, and `huge` steps in the browser because of disabled/hidden action buttons.
 
 ---
 
 ## Rubric Scores
 
-| Rubric Line | Score | Max | One-Sentence Justification |
+| Rubric Criterion | Score | Max | One-Sentence Justification |
 | --- | ---: | ---: | --- |
-| **Technical depth and reliability** | **18** | **25** | Strong deterministic quote-grounding, multi-pass schema isolation, reply parsing, Indian PII masking, and 531 passing tests are undercut by missing numeric/type validation on `pages`/`revisions`, AI extraction of `[name]`/`[phone]` mask tokens, 4 failed/unrecorded steps in `adversarial.json`, and stale numbers across docs. |
-| **Usability** | **7** | **10** | Clean zero-overflow layout, inline masking chips, `Ask → Q{n}` links, and `v1`/`v2` diffing work well, but a disabled empty button hides validation feedback, rules-only deadlines disappear from Evidence, and `SummaryStrip` counts diverge from Evidence cards without explanation. |
-| **Progress against the plan** | **16** | **20** | All planned core deliverables, two-pass extraction, Indian ID/name masking, UI redesign, and Study D live evals landed cleanly, with only `maintenance`/`payment_terms` follow-up questions (`0/60`) and out-of-sync architecture/eval docs left behind. |
-| **Total** | **41** | **55** | — |
+| **Technical depth and reliability** | **19** | 25 | Strong deterministic verifier, local PII masking, delimiter isolation, and `531`-test suite, docked for live placeholder-as-requirement extraction, `VALUE_FILLER_WORDS` semantic loopholes, circular `inventedConfirmed` + inflated `9.00/9` framing, two-pass merge label loss, excluded `api/`/`eval/` typechecking, and incomplete live adversarial runs. |
+| **Usability** | **7** | 10 | Clean 3-pane workspace with interactive masking chips and zero layout/axe errors in recorded steps, held back by contradictory checklist vs. card counts, collapsed `Edit request` flow blocking rapid re-runs, unasked `maintenance`/`payment_terms` questions (`0/60`), and non-removable `[pan]`/`[phone]` badges. |
+| **Progress against the plan** | **15** | 20 | Delivered the full 6-output pipeline, Scope Spread, Indian ID/name masking, Vercel deployment, and honest `CHANGES.md` deviation log, offset by `2.53/9` actual extraction recall, `66.7%` live stability, `0/60` question gaps, stale `eval/results.md` & screenshots, and deferred `tsconfig` coverage. |
+| **Total (scored lines)** | **41** | **55** | — |
 
 ---
 
-## Concrete Problems Found (Technical Depth & Reliability)
+## Concrete Problems a Real Judge Would Hit
 
-### 1. `pages` and `revisions` have no type/numeric sanity check in `verify()`, confirming misclassified text (`"menu"`)
+### 1. Live AI confirms masked PII placeholders (`[phone] [email]`) as a project requirement
 - **Severity:** High
-- **Evidence:**
-  - `docs/screenshots/02-results-light-desktop.png` (captured from a recorded real-model bakery response): under **Evidence**, `Pages / size` is marked **Confirmed** with value `menu` and quote `"Should have our menu"`, and **Verified brief** outputs `[x] Pages / size: menu`.
-  - `src/core/verifier.ts:795-816`: `verify()` enforces concrete checks for `budget` (`isConcreteBudget`, lines 797–801), `deadline` (`hasConcreteDeadline` + `REQUEST_TO_FREELANCER_DEADLINE_REGEX`, lines 803–809), and `design_style` (`findVagueTerms`, lines 810–815), but performs **no numeric/size check** for `pages` or `revisions`.
-  - Because `"menu"` appears verbatim in `"Should have our menu"`, `valueInSpans()` passes, marking `Pages / size` confirmed and dropping `"1. How many pages?"` from the generated WhatsApp questions (`src/core/questions.ts:94`).
-- **Minimal fix:** In `src/core/verifier.ts:795-816`, downgrade `pages` and `revisions` to `unclear` (e.g., `"no count given"`) when `effectiveValue` contains no digit (`!hasDigit(effectiveValue)`) and, for `pages`, does not match an explicit non-numeric size word (`single page`, `one page`, `landing page`).
+- **Evidence:** `docs/audit/_judge/adversarial.json:35` (`pii-after`), `src/core/verifier.ts:712-845`, `src/core/brief.ts:95-100`, `api/_lib/prompt.ts:15-28`
+- **What happens:** On `"Hi, I'm [name], [address]. Call [phone] or [email]. Need a bakery site by 20 Dec, budget 25k, no blog."`, the live model extracted `Other` -> `Confirmed` -> `value: "[phone] [email]"`, `quote: "Call [phone] or [email]."`. Because `verify()` confirms any grounded point and `buildBrief()` copies all non-excluded `confirmed` points other than `deliverable`/`deadline` into **Confirmed requirements**, the generated brief lists `[phone] [email]` as a confirmed requirement.
+- **Minimal fix:** Instruct `SYSTEM_PROMPT` (`api/_lib/prompt.ts`) to ignore masked placeholders (`[phone]`, `[email]`, `[name]`, `[address]`, `[private]`, `[upi]`, etc.) and reject/drop placeholder-only `value`s in `src/core/verifier.ts` (or exclude placeholder-only `other` points from `Confirmed requirements`).
 
-### 2. Live AI treats BriefReady's own PII mask placeholders (`[name]`, `[phone]`) as `Other` requirements
+### 2. Adversarial session failed to run `empty`, `hinglish`, `injection`, and `huge` live in the browser
 - **Severity:** High
-- **Evidence:**
-  - `docs/audit/_judge/adversarial.json:35` (`pii-after`): sending `"Hi, I'm [name], [address]. Call [phone] or [email]. Need a bakery site by 20 Dec, budget 25k, no blog."` produces two spurious `Other` / `Unclear` cards in **Evidence**:
-    - `Other` | `Unclear` | `name` | `“Hi, I'm [name], [address].”` | `Reason: marked unclear by AI`
-    - `Other` | `Unclear` | `phone` | `“Call [phone] or [email].”` | `Reason: marked unclear by AI`
-  - `api/_lib/prompt.ts:15-28`: `SYSTEM_PROMPT` never tells the model that bracketed mask placeholders (`[name]`, `[address]`, `[phone]`, `[email]`, `[link]`, `[upi]`, `[private]`, `[gstin]`, `[pan]`, `[ifsc]`, `[account]`, `[aadhaar]`, `[pin]`) are redacted contact/PII tokens to ignore.
-  - `src/core/verifier.ts`: `verify()` does not filter `other` points whose `value` is just a mask placeholder token.
-- **Minimal fix:** Add one rule to `SYSTEM_PROMPT` in `api/_lib/prompt.ts` instructing the model to ignore redacted bracketed placeholders (`[name]`, `[phone]`, `[email]`, `[address]`, `[private]`, etc.), and in `src/core/verifier.ts` drop points with `decision === "other"` whose normalised `value` is a bare placeholder token (`name`, `phone`, `email`, `address`, `link`, `upi`, `private`, `gstin`, `pan`, `ifsc`, `account`, `aadhaar`, `pin`).
+- **Evidence:** `docs/audit/_judge/adversarial.json:10-13, 38-49`, `src/components/layout/RequestInput.tsx:84-110, 193`, `src/App.tsx:107-109`
+- **What happens:**
+  - `adversarial/empty` timed out (`Locator.click: Timeout 3000ms exceeded`) because `RequestInput.tsx:193` disables `Analyse message` (`disabled={disabled || isEmpty}`), rather than showing the friendly `emptyMessage` defined in `validateRequestInput` (`src/hooks/useAnalysis.ts:430-435`).
+  - `adversarial/hinglish`, `injection`, and `huge` all timed out waiting for `Send|Analy` because after `pii-after`, `RequestInput` collapsed into `compact` mode (`RequestInput.tsx:84-110`), removing `Analyse message` until `Edit request` is clicked. As a result, **no live browser evidence exists in `docs/audit/_judge/adversarial.json` for Hinglish, prompt injection, or huge inputs**; those paths can only be assessed from source code and `eval/`.
+- **Minimal fix:** Re-record the `adversarial` judge session clicking `Edit request` (or `Clear`) between submissions so `hinglish`, `injection`, and `huge` are verified live; optionally allow clicking `Analyse message` when empty to surface the inline validation prompt (or make the disabled reason explicit).
 
-### 3. Stale and contradictory test counts, live-eval numbers, and verifier rules across docs
-- **Severity:** High (directly impacts **"honesty of numbers"**)
-- **Evidence:**
-  - **Test count:** `README.md:183` and `docs/SUBMISSION.md:173` claim **`391`** tests; `npm test` actually ran **45 test files / 531 tests** (`docs/QA_REPORT.md:74-76` has an older `24` files / `246` tests snapshot).
-  - **Live 5-request eval (`eval/live-results.md` vs docs):** `README.md:199, 207-237` and `docs/SUBMISSION.md:111, 119-147` report **`4.2/10`** avg checklist covered and **`74.2%`** mean stability (`2026-12-10`), whereas `eval/live-results.md:3, 16, 30, 36-41` on disk (`2026-12-11`) measures **`4.4/10`** avg checklist covered and **`66.7%`** mean stability (`bakery` `54.5%`, `coaching-classes` `66.7%`, `clothing-boutique` `80.0%`, `gym-hinglish` `57.1%`, `architect-portfolio` `75.0%`).
-  - **Study D 20-request eval (`eval/study-d-results.md` vs `eval/study-d-comparison.md` & docs):** `README.md:206, 241-247`, `docs/SUBMISSION.md:118, 151-157`, and `eval/study-d-comparison.md:3, 31-33` report **`2.35/9`** extracted (`141/540`), **`5.15`** questions/req (`103.00`/run), and **`0.75`** downgrades/req (`15.00`/run, `45` total, from `2026-12-11T06:32:15.266Z`). Meanwhile, `eval/study-d-results.md:3, 19-21, 30-33` and `eval/study-d-raw.json:3, 68-130` (`2026-12-11T12:47:54.315Z`) show **`2.53/9`** extracted (`(49+51+52)/60 = 152/540`), **`5.18`** questions/req (`103.67`/run), and **`0.43`** downgrades/req (`8.67`/run, `26` total).
-  - **`SINGLE_VALUE_DECISIONS` contradiction:** `README.md:87`, `docs/SUBMISSION.md:90`, and `docs/ARCHITECTURE.md:64` all state conflict detection runs across **8** decisions (`deadline`, `budget`, `pages`, `revisions`, `content_provider`, `hosting_domain`, `payment_terms`, `design_style`), and `eval/study-d-comparison.md:67-68` complains about false-positive conflicts on `design_style` and `content_provider`. In actual code (`src/core/verifier.ts:83-88`), `SINGLE_VALUE_DECISIONS` was already narrowed to **4** decisions (`deadline`, `budget`, `pages`, `revisions`)—which also explains why `study-d-results.md` dropped from `45` to `26` downgrades.
-  - **`CHANGES.md:41`** still claims `eval/results.md` shows `Live stability: not run (no key)`, contradicting `eval/results.md:16` and `eval/eval.test.ts:1479`.
-  - **`docs/ARCHITECTURE.md`** still documents single-pass `callOpenAI()`, in-memory-only rate limiting, and 4-type `mask.ts`, omitting `exclusions.ts`, `spread.ts`, `maskNames.ts`, and Upstash.
-  - **`docs/screenshots/*.png` footer copy** (`"Remove client names before pasting."`) is older than the live build (`adversarial.json:7`, `src/components/layout/SiteFooter.tsx:33-35`).
-- **Minimal fix:** Regenerate/sync `README.md`, `docs/SUBMISSION.md`, `eval/study-d-comparison.md`, `CHANGES.md`, and `docs/ARCHITECTURE.md` from `npm test` (`531` tests), `eval/live-results.md`, `eval/study-d-results.md`, and `src/core/verifier.ts:83-88`.
+### 3. Circular `inventedConfirmed === 0` metric & misleading `9.00/9` Study D headline
+- **Severity:** High
+- **Evidence:** `eval/eval.test.ts:329-384`, `eval/studyd.test.ts:346-400`, `eval/study-d-results.md:19, 63`, `eval/study-d-comparison.md:30-31, 53-58, 67-68`, `README.md:207, 246`, `docs/SUBMISSION.md:120, 157`
+- **What happens:**
+  1. `README.md` and `docs/SUBMISSION.md` headline **`9.00/9` Study D decisions covered** (`180/180` in all 3 runs). Per `eval/study-d-results.md:63` and `eval/study-d-comparison.md:57`, a decision counts as "covered" even when its status is **`missing`** (only `not_checked` is excluded). Actual AI extraction across the 60 runs was only **`2.53/9` (`152/540`)** (`101` `Confirmed` + `51` `Unclear`), with **`6.47/9` (`388/540`)** marked `Missing`—dropping to `1.00/9` on `R12`, `R16`, and `R17`—versus `4.6–5.7/9` spontaneously addressed by the Round 1 careful-prompt chatbot.
+  2. `countInventedConfirmed` (`eval/eval.test.ts:329-384`) and `countInventedConfirmedAgainstText` (`eval/studyd.test.ts:346-400`) both audit `VerifiedPoint`s by calling the **exact same `findInOriginal()` and `valueInSpans()` functions** used inside `verify()` itself. That checks internal consistency rather than ground-truth semantic precision, so semantic false-confirmations that slip past `valueInSpans()` (such as `content_provider: "menu"` from `"our menu"` in `eval/live-trace.md:20`) still score `0` `inventedConfirmed`.
+- **Minimal fix:** Report **`2.53/9` extracted (`9/9` tracked on checklist)** in the `README.md` and `docs/SUBMISSION.md` summary tables rather than `9.00/9` alone, and add a small gold-labeled semantic precision/recall check in `eval/` independent of `valueInSpans()`.
 
-### 4. Adversarial session blind spots: `empty`, `hinglish`, `injection`, and `huge` steps all errored in `adversarial.json`
-- **Severity:** Medium–High
-- **Evidence:**
-  - `docs/audit/_judge/adversarial.json:11-13` (`empty`) and lines 39–49 (`hinglish`, `injection`, `huge`) all failed with `Locator.click: Timeout 3000ms exceeded` on `get_by_role("button", name=/Send|Analy/i)`.
-  - **`empty` failure cause:** `src/components/layout/RequestInput.tsx:193` sets `disabled={disabled || isEmpty}` on `Analyse message`, so clicking it with empty input times out and never triggers the existing validation alert (`useAnalysis.ts:861`: `"Please paste a client request or choose an example first."`).
-  - **`hinglish` / `injection` / `huge` failure cause:** After `pii-after`, the page switches to `compact={true}` (`RequestInput.tsx:84-109`), replacing the textarea and `Analyse message` button with a `REQUEST` bar and **Edit request** button (`RequestInput.tsx:97-105`). Because the recorded judge script didn't click `Edit request`, **live `/api/analyse` behavior for Hinglish, prompt injection, and `>6000`-char inputs was never exercised on the live site in `adversarial.json`**.
-  - **Masking expansion boundary (`huge`):** `src/hooks/useAnalysis.ts:859, 901` checks `text.length > 6000` both before and after masking. If a user pastes `5,980` chars containing several phones/names/addresses, `handlePreparePreview` passes, `maskPersonalInfo` + `maskNames` expands placeholders past `6,000` chars, and **Send and analyse** rejects it.
-- **Minimal fix:** Remove `|| isEmpty` from `disabled` in `src/components/layout/RequestInput.tsx:193` so empty clicks surface the inline `role="alert"` error; show a live char counter/warning inside `PreviewBox.tsx` when `maskedText.length > MAX_REQUEST_CHARS`; and update the judge runner to click `Edit request` before `hinglish`, `injection`, and `huge` so those live paths are verified.
-
-### 5. Rules-only `Deadline` state disagrees across `SummaryStrip`, `Evidence`, `Client message`, and `Open questions`
+### 4. `eval/results.md` on disk contradicts `README.md` and `docs/SUBMISSION.md`
 - **Severity:** Medium
-- **Evidence:**
-  - `src/core/checklist.ts:94-110`: when `!aiAvailable` and `findDates` finds a date, `buildChecklist()` synthesizes `rule-deadline-1` (`status: "unclear"`) **inside `ChecklistItem.points` only**, not in `verified.points`.
-  - Confirmed in **two** places:
-    1. `docs/screenshots/06-rules-only-fallback-desktop.png`: `SummaryStrip` says `Unclear 1` and `Deliverables checklist` highlights `[ ] Deadline: To be confirmed`, yet `Evidence` lists `1 point(s)` (only `Platform: mobile app`), `Client message` does not highlight `"15 Jan"` as unclear, and `Open questions` says `None`.
-    2. `eval/results.md:50-51` (`R19`, `R20` rules-only): `Confirmed=0, Unclear=0`, yet `Checklist Covered = 1/10` (`0 / 1 / 0 / 9`). Conversely, `eval/results.md:45` (`R14`) has `Unclear = 1` in `verified.points` while `Checklist Covered = 0/10` (`0 / 0 / 0 / 10`) because `platform` is not in the 10-item checklist.
-  - Also note `findDates(request)` in `src/pipeline.ts:264` uses wall-clock `new Date()` while `src/core/verifier.ts:117` uses fixed `CHRONO_REF_DATE = new Date(2024, 0, 1)`.
-- **Minimal fix:** When `!aiAvailable && ruleFoundDeadline` in `src/pipeline.ts`, append the synthetic `rule-deadline-*` `VerifiedPoint`s directly into `verified.points` before `recomputeFromPoints` (and pass a consistent reference date or document why live vs verification differs).
+- **Evidence:** `eval/results.md:3, 14` vs. `README.md:197, 206` and `docs/SUBMISSION.md:110, 119`
+- **What happens:** `README.md:197, 206` and `docs/SUBMISSION.md:110, 119` state that `eval/results.md` was generated `2026-12-11` and contains `Optional stimuli (20)` (`R19–R20 1/10`, `R01–R18 0/10`, `R14` has `1` unclear point). On disk, `eval/results.md:3, 14` actually says `Generated by npm run eval on 2026-12-10` and `Optional stimuli | eval/stimuli.json | not present`. (Separately, `docs/SUBMISSION.md:250-256` accurately notes all 8 `docs/screenshots/*.png` are stale from an earlier UI build.)
+- **Minimal fix:** Re-run `WRITE_EVAL_RESULTS=1 npm run eval` to regenerate `eval/results.md` cleanly for `2026-12-11` with `eval/stimuli.json` present.
 
-### 6. `Excluded`-only `Features` counts as `Unclear` in `SummaryStrip`, spawns Q2, and has no `Ask → Q2` link
+### 5. `valueInSpans()` + `VALUE_FILLER_WORDS` + first-occurrence grounding allow false confirmations
+- **Severity:** High
+- **Evidence:** `src/core/verifier.ts:92-103, 338-347, 435-455, 497-504`, `src/core/normalise.ts:403`, `eval/live-trace.md:20`
+- **What happens:**
+  - `VALUE_FILLER_WORDS` (`"client"`, `"customer"`, `"provides"`, `"provide"`, `"need"`, `"want"`, etc.) are skipped across all decisions whenever at least one other content word matches. Thus `{ decision: "content_provider", value: "client provides photos", quotes: ["Need photos on menu"] }` confirms `"client provides photos"` even though `"client"` and `"provides"` never appear in the quote; in `eval/live-trace.md:20`, `gpt-6-luna` extracted `content_provider: "menu"` from `"our menu"` and `verify()` confirmed it.
+  - On `deadline` (`verifier.ts:435-444`), `DEADLINE_PREPOSITIONS` (`before`, `after`, `by`, `on`, `until`, `till`, `around`, `in`) are stripped from `extraWords`, so `"after 15 Jan"` confirms against `"before 15 Jan"`.
+  - `findInOriginal()` (`src/core/normalise.ts:403`) uses `normReq.text.indexOf(target)`, always grounding to the **first** occurrence in the request. In `"We want a blog. Actually, skip the blog."`, a short quote `"blog"` anchors to the first sentence and misses the exclusion in the second.
+- **Minimal fix:** Restrict `VALUE_FILLER_WORDS` so `"client"`/`"customer"`/`"provides"` are not ignored for `content_provider`, keep directional prepositions (`before`/`after`) checked for `deadline`, and prefer/check all matching quote spans when short quotes repeat across clauses.
+
+### 6. Two-pass merge drops dissenting `unclear` labels, and rule exclusions are suppressed on partial overlap
 - **Severity:** Medium
-- **Evidence:**
-  - `docs/audit/_judge/adversarial.json:35` (`pii-after`): client wrote `"no blog"`. `Features` has one point (`blog`, `label: "confirmed", subLabel: "excluded"`).
-  - `src/core/checklist.ts:65-72` sees `hasConfirmed === false && hasUnclear === false` and returns `"unclear"`, so `SummaryStrip` reports `Unclear 1`, `BriefEditor` shows `[ ] Features (e.g. orders, payments): To be confirmed`, and `buildQuestions` generates `2. How should people order or pay?` (`src/core/questions.ts:94`).
-  - Meanwhile, `PointsPane.tsx:192` only shows `Ask → Q{n}` when `point.label === "unclear"` (and `Features` is not in `Missing decisions`), so **Q2 has no `Ask → Q2` link anywhere in Evidence**.
-- **Minimal fix:** In `src/components/PointsPane.tsx:192`, show `Ask → Q{n}` on a checklist decision's card (or in a small `Needs follow-up` chip) whenever `questionNumbers?.[point.decision]` exists and no `Confirmed` non-excluded point covers that decision.
+- **Evidence:** `api/_lib/openai.ts:114-156`, `src/pipeline.ts:392-402`
+- **What happens:**
+  - In `mergePassPoints()` (`api/_lib/openai.ts:114-156`), if Pass 1 returns `{ decision: "features", value: "blog", suggested_label: "confirmed", quotes: ["blog"] }` and Pass 2 returns `{ decision: "features", value: "blog", suggested_label: "unclear", quotes: ["Maybe a blog later"] }`, `isDuplicatePoint()` returns `true` (`normValue === kept.normValue`) and **discards Pass 2's `"unclear"` suggestion and hedged quote**, keeping Pass 1's `"confirmed"` label.
+  - In `filterUncoveredRuleExclusions()` (`src/pipeline.ts:392-402`), a rule-detected compound exclusion (e.g., `"mobile app or live chat"`) is suppressed if *any single* stemmed word (`ruleWords.some(...)`) matches an AI point in the same clause, silently dropping `"mobile app"`.
+- **Minimal fix:** In `mergePassPoints`, merge quotes and downgrade `suggested_label` to `"unclear"` if any duplicate pass marked it `"unclear"`; in `filterUncoveredRuleExclusions`, require `.every(...)` on `ruleWords` (or per-token filtering) before suppressing a rule exclusion.
 
-### 7. Manual `[private]` masks in `PreviewBox` still leak into the `REQUEST` bar and `localStorage`
+### 7. Contradictory `SummaryStrip` vs. `Evidence` counts on live results
 - **Severity:** Medium
-- **Evidence:**
-  - `src/hooks/useAnalysis.ts:887-897`: `handleMarkPrivate` updates `previewMaskState` and `previewText`, which becomes `analysedText` sent to `/api/analyse`.
-  - However, `brief.requestText` retains the unmasked string. Both `src/components/layout/RequestInput.tsx:94` (`maskAllPersonalInfo(value)`) and `src/state/persistence.ts:156, 224` (`maskAllPersonalInfo(payload.requestText)`) re-run only automatic regex/name masking—not the user's manual `[private]` ranges.
-  - Thus anything the user manually redacted with **Mark private** remains visible in the collapsed `REQUEST` header bar and persisted in `localStorage` (`briefready:state:v1`).
-- **Minimal fix:** When `handleSendAndAnalyse` completes (or in `handleMarkPrivate` / `savePersistedState`), persist `previewText` (or apply `manualRanges` to `requestText` before `maskAllPersonalInfo`) so manually marked `[private]` spans stay hidden in `REQUEST` and `localStorage`.
+- **Evidence:** `docs/audit/_judge/adversarial.json:35` (`pii-after`), `src/hooks/useBriefState.ts:248-270`, `src/core/checklist.ts:65-72`
+- **What happens:** In `pii-after`, `SummaryStrip` shows `Confirmed 2 · Unclear 1 · Missing 7 · Vague 0`, while `Evidence` (`5 point(s)`) directly below displays **4** `Confirmed` badges (`Project / deliverable`, `Deadline`, `Budget`, `Other`), **1** `Excluded` badge (`Features`), and **0** `Unclear` badges. `summaryCounts` counts the 10-item `CHECKLIST_DECISIONS` (omitting `deliverable` and `other`, and counting `Excluded`-only `features` as `Unclear 1`).
+- **Minimal fix:** Clarify the `SummaryStrip` labels as checklist coverage (e.g., `"Checklist: 2 confirmed · 1 excluded/unclear · 7 missing"`) or track `Excluded` separately from `Unclear`.
 
-### 8. `maintenance` and `payment_terms` are never asked (`0/60`), and `verify()` clause-bleed / timeout / rate-limit edge cases
-- **Severity:** Medium (low–medium)
-- **Evidence:**
-  - **Missing follow-up questions:** `src/core/questions.ts:8-58` omits `maintenance` and `payment_terms` from `OPTIONS` and `QUESTION_PRIORITY`, so BriefReady asks them **0/60** times in Study D (`eval/study-d-comparison.md:62-63`), trailing even the Round 1 careful-prompt chatbot (`9/60` and `2/60`).
-  - **Multi-clause quote hedge bleed:** In `src/core/verifier.ts:522-530, 757-782`, if the AI selects a quote spanning a comma/clause boundary (e.g., `"Need a menu, maybe a blog later"`), `findContainingClauses` includes both clauses and downgrades the first-clause feature as `hedged`.
-  - **Positional reply blocklist:** `src/core/replyparser.ts:109-136, 680-694` blocks 2–4 letter `{a..g}` English words (`"bad"`, `"cafe"`, `"feed"`), but not 5–6 letter words (`"added"`, `"faced"`, `"faded"`, `"decade"`) when 5–6 questions are open.
-  - **Timeout & rate-limit edge cases:** Client retry (`ANALYSE_TIMEOUT_MS = 25_000`, `maxAttempts = 2` in `src/hooks/useAnalysis.ts:382, 666`) can wait up to **50s** on 5xx/network drops; `api/analyse.ts:46-54` + `api/_lib/ratelimit.ts:24-30` collapse any missing/invalid IP to a shared `"unknown"` rate-limit bucket and fail open to per-instance memory when Upstash is unconfigured or times out (>2s).
-- **Minimal fix:** Add `maintenance` and `payment_terms` to `OPTIONS` and `QUESTION_PRIORITY` in `src/core/questions.ts`; narrow `findContainingClauses` for hedge checks to clauses overlapping `effectiveValue`'s matched words; and ignore `data[1]` only after verifying Upstash TTL or document the `"unknown"` IP bucket fallback.
+### 8. `api/` and `eval/` are excluded from `npx tsc -b`, and `api/analyse.ts` lacks strict `Content-Type` / HTTP status semantics
+- **Severity:** Medium
+- **Evidence:** `tsconfig.json:1-7`, `api/analyse.ts:56-66, 146-149`, `src/hooks/useAnalysis.ts:382, 563, 666-696`, `api/_lib/health.ts:33-100`
+- **What happens:**
+  - `npx tsc -b` exits `0` while skipping all serverless functions (`api/**`) and evaluation scripts (`eval/**`) because `tsconfig.json` only references `tsconfig.app.json` and `tsconfig.node.json`.
+  - `api/analyse.ts:56-66` returns `true` from `hasAllowedContentType()` when `Content-Type` is omitted (a leftover concession for `qa/api.test.ts` noted in `docs/audit/fix-api.md:47`), and `api/analyse.ts:146-149` returns **HTTP `200`** `{ ok: false, error }` when OpenAI fails or is unconfigured—which breaks standard HTTP error monitoring and prevents `fetchAnalyseOnce` (`src/hooks/useAnalysis.ts:563`) from treating transient upstream `502`/`503` responses as retryable.
+  - Meanwhile, if OpenAI stalls or Vercel hits `maxDuration: 30`, `fetchAnalyseWithRetry` (`useAnalysis.ts:382, 666-696`) retries once after `25_000 ms`, stalling the user up to **50 seconds** and firing **4 OpenAI calls** (`2 passes × 2 attempts`) for one click.
+  - Public `GET /api/health` (`api/_lib/health.ts:33-100`) still discloses `limiter: "memory" | "upstash"` and Upstash failure metadata (`missing`, `httpStatus`, `error`) without authentication.
+- **Minimal fix:** Add a `tsconfig.api.json` (`noEmit: true`) covering `api/` and `eval/` to `tsconfig.json`; avoid retrying after a full `25s` timeout; return HTTP `503` (preserving `{ ok: false, error }`) on upstream OpenAI outage; and trim public `/api/health` output to `{ ok: true }`.
+
+### 9. Huge-input masking expansion & non-removable `[pan]`/`[phone]` false positives in `PreviewBox`
+- **Severity:** Medium
+- **Evidence:** `src/hooks/useAnalysis.ts:857-874, 901-908`, `src/core/mask.ts:53`, `src/components/layout/PreviewBox.tsx:163-171`, `src/components/layout/RequestInput.tsx:177`
+- **What happens:**
+  - `handlePreparePreview` validates `MAX_REQUEST_CHARS` (`6000`) *before* masking, whereas `handleSendAndAnalyse` validates `previewText` *after* masking (`useAnalysis.ts:859, 901`). Short 2–5 char names/URLs/PINs expand into `[name]`/`[address]`/`[link]`, so a valid `5995`-char input can pass **Analyse message** and then fail **Send and analyse** (`Message is too long`).
+  - `PAN_REGEX` (`src/core/mask.ts:53`) is case-insensitive (`[a-zA-Z]{5}[0-9]{4}[a-zA-Z]`), so lowercase words like `"batch2026a"` mask to `[pan]`, and `PreviewBox.tsx:163-171` renders `maskedItems` as non-clickable badges showing only `[pan]` (`title="pan"`), with no click-to-unmask or original-value tooltip.
+  - Un-cued names (e.g., `"Priya needs..."`) pass through unmasked (documented in `README.md:268`, though `RequestInput.tsx:177` still states unconditionally `"Contacts, names, and addresses are masked before sending"`).
+- **Minimal fix:** Require uppercase on `PAN_REGEX` unless preceded by a `pan` cue, expose `maskedItems` as removable/inspectable chips in `PreviewBox`, validate `MAX_REQUEST_CHARS` consistently (with a masking headroom or post-mask check), and soften `RequestInput.tsx:177` to `"Contacts, likely names, and addresses..."`.
+
+### 10. `maintenance`/`payment_terms` never asked (`0/60`), live stability is `66.7%`, and Scope Spread misreads non-INR/non-ordering inputs
+- **Severity:** Medium
+- **Evidence:** `src/core/questions.ts:8-58, 76`, `eval/study-d-comparison.md:34, 62-63`, `eval/live-results.md:30-41`, `src/pipeline.ts:691-851`, `eval/live-trace.md:58, 92`
+- **What happens:**
+  - `OPTIONS` and `QUESTION_PRIORITY` (`src/core/questions.ts:8-58`) omit `maintenance` and `payment_terms` (`0/60` asked across all Study D runs, even when total questions were only 3–4), and `deadline` at #7 is dropped whenever the top 6 items are open.
+  - Live `gpt-6-luna` stability across 3 runs (`eval/live-results.md:30-41`) is **`66.7%`** (`54.5%` on `bakery`, `57.1%` on `gym-hinglish`).
+  - In `src/pipeline.ts:691-851`, `parseBudgetMaxRupees()` treats `"$500"` as `₹500` and `"1.5 lakh"` as `1.5` (triggering false `below_estimate` warnings in `SpreadPanel`), `mentionsOrdering()` scans raw `request` text for `"payment"` (matching `"payment terms"` or negated `"No online payment needed"`), and `parseContentValue`/`parseHostingValue` return `null` on real live outputs like `"Text and photos"` and `"domain"` (`eval/live-trace.md:58, 92`).
+- **Minimal fix:** Add `maintenance` and `payment_terms` to `OPTIONS` and `QUESTION_PRIORITY` (`src/core/questions.ts`), return `null` for non-INR currencies and scale `lakh`/`hazaar` in `parseBudgetMaxRupees()`, and ignore negated clauses / `"payment terms"` in `mentionsOrdering()`.
+
+*(Minor note also observed: `src/hooks/useAnalysis.ts:923-925` calls `setProgressStage("masked")`, `setProgressStage("rules")`, `setProgressStage("ai")` synchronously in one frame so React batches out the first two stages, and `src/App.tsx:521` passes `resultsVisible={false}` unconditionally to `SiteHeader`, leaving `.header-steps-nav` unreachable dead code.)*
 
 ---
 
 ## Top-5 Fix List (Ordered by Score Impact)
 
-1. **Sync all reported metrics & rules across docs (`README.md`, `docs/SUBMISSION.md`, `eval/study-d-comparison.md`, `CHANGES.md`, `docs/ARCHITECTURE.md`)** — *Highest impact on Technical Depth / Honesty of Numbers (+2–3 pts).* Update test count (`391` → `531` across `45` files), live 5-request stability (`74.2%` / `4.2/10` → `66.7%` / `4.4/10` matching `eval/live-results.md`), Study D metrics (`2.35/9`, `5.15`, `0.75` → `2.53/9`, `5.18`, `0.43` matching `eval/study-d-results.md`), and `SINGLE_VALUE_DECISIONS` (`8` → `4` matching `src/core/verifier.ts:83-88`).
-2. **Enforce numeric/size checks on `pages` and `revisions` in `src/core/verifier.ts`** — *Highest impact on Core Verification Reliability (+2 pts).* Reject non-count values like `"menu"` (`docs/screenshots/02-results-light-desktop.png`) from becoming `Confirmed` on `Pages / size`.
-3. **Stop AI from extracting mask placeholders (`[name]`, `[phone]`, `[address]`, `[email]`) as `Other` points (`api/_lib/prompt.ts` + `src/core/verifier.ts`)** — *High impact on Live PII Reliability (+1.5 pts).* Fixes the noisy `Other: name` / `Other: phone` pollution seen directly in `docs/audit/_judge/adversarial.json` `pii-after`.
-4. **Fix empty-submit UX & re-run the adversarial session across `empty`, `hinglish`, `injection`, and `huge` (`src/components/layout/RequestInput.tsx` + `PreviewBox.tsx` + judge runner)** — *High impact on Adversarial Proof & Usability (+1.5 pts).* Allow clicking `Analyse message` when empty to show the validation alert, warn when masking pushes length > `6000`, and record live results for Hinglish, prompt injection, and huge inputs.
-5. **Unify rules-only `Deadline`, excluded-only `Ask → Q{n}`, and `[private]` persistence (`src/pipeline.ts`, `src/components/PointsPane.tsx`, `src/hooks/useAnalysis.ts`)** — *Strong consistency & privacy polish (+1–1.5 pts).* Ensure `SummaryStrip`, `Evidence`, `OriginalPane`, and `Brief` always agree on `Unclear` counts and keep manual `[private]` redactions masked in `REQUEST` and `localStorage`.
+1. **Stop confirming masked PII placeholders (`[phone] [email]`) and tighten `VALUE_FILLER_WORDS` / `deadline` preposition checks** (`api/_lib/prompt.ts:15-28`, `src/core/verifier.ts:92-103, 442-444, 749-839`, `src/core/brief.ts:95-100`) — fixes the live `pii-after` defect where masked contact tokens appear under **Confirmed requirements**, and closes semantic confirmation loopholes like `"menu"` -> `content_provider`.
+2. **Make `eval/` metrics honest & consistent on disk** (`eval/results.md`, `README.md:197, 206-207`, `docs/SUBMISSION.md:110, 119-120`, `eval/eval.test.ts:329-384`, `eval/studyd.test.ts:346-400`) — replace the `9.00/9` headline with `2.53/9` extracted (`9/9` tracked), regenerate stale `eval/results.md` (`2026-12-10` -> `2026-12-11` with `stimuli.json`), add an independent gold-labeled check alongside circular `inventedConfirmed`, and re-run `adversarial` (`hinglish`, `injection`, `huge`) via `Edit request`.
+3. **Preserve dissenting `"unclear"` labels in multi-pass merge & fix `filterUncoveredRuleExclusions` + `SummaryStrip` counts** (`api/_lib/openai.ts:114-156`, `src/pipeline.ts:392-402`, `src/hooks/useBriefState.ts:248-270`) — stops Pass 1 from silencing Pass 2 hedges, keeps compound rule exclusions intact, and eliminates the `Confirmed 2` vs. 4-card contradiction in `SummaryStrip`.
+4. **Typecheck `api/` + `eval/` and harden timeout/status/budget handling** (`tsconfig.json`, `api/analyse.ts:146-149`, `src/hooks/useAnalysis.ts:382, 666-696`, `api/_lib/health.ts:33-100`, `src/pipeline.ts:691-851`) — catches serverless/eval TypeScript drift, prevents `50s` double-timeouts and `200` on AI errors, redacts public `/api/health`, and fixes `$500`/`lakh`/`payment terms` Scope Spread bugs.
+5. **Close `maintenance`/`payment_terms` question gaps (`0/60`) and `PreviewBox` / `6000`-char edge cases** (`src/core/questions.ts:8-58`, `src/core/mask.ts:53`, `src/components/layout/PreviewBox.tsx:163-171`, `src/hooks/useAnalysis.ts:857-908`) — completes the 10-item follow-up loop, prevents lowercase `[pan]` false positives, and avoids pre-/post-mask `6000`-char length rejections.
