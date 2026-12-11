@@ -2,6 +2,8 @@
 
 Generated on 2026-12-11 from [`eval/study-d-results.md`](study-d-results.md) and [`eval/study-d-raw.json`](study-d-raw.json) (`2026-12-11T13:31:54.914Z`).
 
+Study D is the set of 20 client requests from the Round 1 study, adapted from public freelance listings (`eval/stimuli.json`), each run 3 times on BriefReady.
+
 This document separates the **Chatbot (Round 1 study, as reported)** from **BriefReady (measured, this repo)**. The two systems use different architectures and different evaluation definitions, so these numbers are presented side by side for transparency rather than as an apples-to-apples equivalence test.
 
 ## Side-by-Side Comparison
@@ -39,8 +41,8 @@ Source: Live run in [`eval/study-d-results.md`](study-d-results.md) and [`eval/s
 | --- | --- | --- |
 | **Tool & pipeline** | General-purpose chatbot (plain / careful prompt) | `gpt-6-luna` (`OPENAI_PASSES=2`) proposal + deterministic verifier (`src/core/verifier.ts`) + fixed checklist/question builder |
 | **Stimuli** | 20 requests adapted from public listings | Same 20 requests ([`eval/stimuli.json`](stimuli.json)), 3 runs each (`60` runs) |
-| **Invented claims / details** | Plain prompt: **20/20** briefs invented details (**5.7**/brief); careful prompt total not reported in summary | **0** `inventedConfirmed` across **60/60** runs (`0.00` mean) — *different metric, internal-consistency check; see Method Differences* |
-| **Decisions covered (of 9)** | Careful prompt: mean **4.6–5.7** of 9 | **9.00/9** mean (range **9/9** across all 3 runs) via fixed checklist that shows gaps as `Missing`; **2.42/9** mean extracted as `Confirmed`/`Unclear` (**6.58/9** flagged `Missing`) |
+| **Invented claims / details** | Plain prompt: **20/20** briefs invented details (**5.7**/brief); careful prompt total not reported in summary | **0** `inventedConfirmed` across **60/60** runs (`0.00` mean): an internal-consistency check using the verifier's own grounding functions (`findInOriginal`, `valueInSpans`). It is a different metric from the Round 1 count (see Method Differences) |
+| **Decisions (of 9)** | Careful prompt: mean **4.6–5.7** of 9 (spontaneously covered) | **2.42/9** extracted as `Confirmed` or `Unclear` (145/540 slots; 6.58/9 flagged `Missing`). The checklist tracks all 9 decisions (gaps shown as `Missing`), so its coverage reads 9.00/9 |
 | **Questions per request** | Not reported as a per-request mean in summary | **5.23** mean (run means **5.20–5.30**, per-item **3–6**, total **314** across 60 runs) |
 | **`revisions` / `payment_terms` / `maintenance` asked** | Careful prompt: `revisions` **4/60**, `payment_terms` **2/60**, `maintenance` **9/60** | `payment_terms` **0/60**, `maintenance` **0/60** (neither has a question in `src/core/questions.ts`); `revisions` is in `QUESTION_PRIORITY` |
 | **Verifier downgrades** | n/a (no deterministic verifier) | **0.62** per request (**12.33** per run, run totals **10–16**; **37** total; **0** dropped) |
@@ -54,8 +56,8 @@ Source: Live run in [`eval/study-d-results.md`](study-d-results.md) and [`eval/s
    - In BriefReady, `inventedConfirmed` checks whether any point marked `Confirmed` lacks a grounded quote in the client message or fails `valueInSpans()` / specificity checks (`0/60`). It reuses the verifier's own grounding functions (`findInOriginal()`, `valueInSpans()`), so it measures internal consistency. It does not catch semantic misreads that pass those checks, for example `content_provider: "menu"` from "our menu".
    - In the Round 1 study, "invented details" (`20/20` briefs, `5.7`/brief on the plain prompt) measured unrequested project assumptions invented in free-form chatbot prose. Achieving `0` `inventedConfirmed` shows the deterministic quote-grounding gate works as designed, not that BriefReady's metric is identical to the Round 1 human/prose audit.
 4. **"Decisions covered of 9" measures different things:**
-   - BriefReady scores `9.00/9` (`180/180` in all 3 runs) because its fixed checklist tracks all 9 Study D decisions whenever AI runs (`aiAvailable: true`), and `confirmed`, `unclear`, and `missing` all count as covered (only `not_checked` is excluded). That guarantees explicit visibility of gaps (`395/540` `Missing` slots across the 60 runs). The extracted figure, `2.42/9`, is the one to compare with the Round 1 chatbot's `4.6–5.7` of `9`, which measured how many of the 9 topics the chatbot spontaneously brought up.
-5. **No equivalence claims and no rounding in our favour:** All BriefReady figures are reported to two decimal places directly from [`eval/study-d-raw.json`](study-d-raw.json) (`5.23` questions/request, `0.62` downgrades/request, `12.33` downgrades/run, `104.67` questions/run, `2.42` extracted decisions/request, `6.58` missing decisions/request).
+   - The extracted figure, `2.42/9` (145/540 slots), is the one to compare with the Round 1 chatbot's `4.6–5.7` of `9`, which measured how many of the 9 topics the chatbot spontaneously brought up. The checklist tracks all 9 Study D decisions whenever AI runs (`aiAvailable: true`), so its coverage figure is `9.00/9` (`180/180` per run), because `confirmed`, `unclear` and `missing` all count as covered (only `not_checked` is excluded). The 395/540 `Missing` slots are gaps that the checklist shows, not coverage.
+5. **No equivalence claims and no rounding in our favour:** All BriefReady figures are reported to two decimal places directly from [`eval/study-d-raw.json`](study-d-raw.json) (`5.23` questions/request, `0.62` downgrades/request, `12.33` downgrades/run, `104.67` questions/run, `2.42` extracted decisions/request, `6.58` missing decisions/request). Exact values: 2.42 = 145/60 = 2.417; 0.62 = 37/60 = 0.617.
 
 ## Weaknesses Shown by the Data
 

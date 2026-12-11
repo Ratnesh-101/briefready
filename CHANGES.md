@@ -52,4 +52,14 @@ Following an internal multi-lane audit (see [`docs/audit/`](docs/audit/)), the c
 
 ## Hardening after judge review
 
-The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.md)) was answered in [`fix-core3.md`](docs/audit/fix-core3.md) (verifier) and [`fix-ui3.md`](docs/audit/fix-ui3.md) (UI). Open items and known limits are listed in the README under "Hardening after audit and judge review".
+The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.md)) was answered in [`fix-core3.md`](docs/audit/fix-core3.md) (verifier) and [`fix-ui3.md`](docs/audit/fix-ui3.md) (UI). Open items and known limits are listed in the README under "Hardening after audit and independent review".
+
+## Documentation pass after the independent review (Dec 2026)
+
+- Read `docs/audit/judge-plan.md` and `docs/audit/judge-technical.md`, and fixed the documentation items they flag in `README.md`, `docs/SUBMISSION.md` and `eval/study-d-comparison.md`. No code, tests, eval outputs or screenshots were changed.
+- Headline Study D figures now lead with the extracted figure (2.42/9), and the checklist coverage (all 9 decisions tracked, gaps shown as Missing) comes second. The 0 invented-Confirmed line now says it is an internal-consistency check.
+- Added the Round 1 plan section, which lists only the plan items the existing docs name, and a changes-from-plan table that refers to it. Defined Study D at first use. Removed internal labels such as "judge #N" and "lane" from the judge-facing docs.
+- Restated the three Round 3 proposals with baseline, measurement and order. Proposal 2 now describes the Hinglish rule vocabulary as it is in the code.
+- Test count on disk at this pass: `npm test` 50 files and 574 tests passed (the earlier entry above records 560 tests on the committed build). `npm run lint` exits 0.
+- Recorded the stability drop as a labelled hypothesis, and added two known limits: maintenance and payment terms are not asked, and no hand audit of Confirmed points has been done.
+- Marked all 8 screenshots as captured before the final UI fixes.
