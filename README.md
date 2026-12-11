@@ -4,7 +4,7 @@ BriefReady takes a messy client message (from WhatsApp, email, or call notes), m
 
 **Live app:** https://briefready-flame.vercel.app
 
-**Screenshots:** 8 desktop and phone captures in [`docs/screenshots/`](docs/screenshots/) (`01-landing-light-desktop.png` through `08-landing-dark-phone.png`), captured **before the final UI fixes** (the `fix-ui3` changes) and not re-captured. All 8 are stale relative to the current UI; see [`docs/SUBMISSION.md`](docs/SUBMISSION.md#j-screenshots).
+**Screenshots:** 10 desktop and phone captures in [`docs/screenshots/`](docs/screenshots/) (`01-landing-light-desktop.png` through `10-demo-tour-desktop.png`), refreshed on 2026-12-11 against the final UI; see [`docs/SUBMISSION.md`](docs/SUBMISSION.md#j-screenshots).
 
 ## What It Produces (6 Outputs + Optional Scope Spread)
 

@@ -62,4 +62,4 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 - Restated the three Round 3 proposals with baseline, measurement and order. Proposal 2 now describes the Hinglish rule vocabulary as it is in the code.
 - Test count on disk at this pass: `npm test` 50 files and 574 tests passed (the earlier entry above records 560 tests on the committed build). `npm run lint` exits 0.
 - Recorded the stability drop as a labelled hypothesis, and added two known limits: maintenance and payment terms are not asked, and no hand audit of Confirmed points has been done.
-- Marked all 8 screenshots as captured before the final UI fixes.
+- Re-captured all screenshots against the final UI and added the name-masking preview and demo tour (10 total).

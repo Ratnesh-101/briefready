@@ -5,7 +5,7 @@
 - **2.42/9 extracted** (Confirmed + Unclear of 9) on Study D: the 20 client requests from the Round 1 study, adapted from public freelance listings, each run 3 times (60 runs, 0 failed). The checklist tracks all 9 decisions (gaps shown as `Missing`).
 - **0 invented Confirmed points** in all 60 runs. This is an internal-consistency check using the verifier's own grounding functions, not a test of accuracy.
 - **Known weak spots:** live stability is 57.0% across 3 runs (explained in section (e)); maintenance and payment terms are never asked; the checklist is website-only and priced in INR.
-- **Screenshots** were captured before the final UI fixes and have not been re-captured.
+- **Screenshots:** 10 captures in `docs/screenshots/`, refreshed on 2026-12-11 against the final UI.
 - **Round 3:** three proposals, none built (section (i)).
 
 ---
@@ -308,13 +308,8 @@ Each proposal states what it adds, the baseline today, how it would be measured 
 
 ## (j) Screenshots
 
-> **Capture & staleness note:** All 8 captures in `docs/screenshots/` (`01`–`08`) were captured **before the final UI fixes** (`fix-ui3`: contrast, empty submit, New request, mobile labels, tour copy) and have not been refreshed against the local production build with a recorded real-model bakery `/api/analyse` response; they are retained for historical reference rather than regenerated here. Every capture is stale relative to the current UI code. The reasons per file:
-> - `docs/screenshots/01-landing-light-desktop.png` & `docs/screenshots/08-landing-dark-phone.png`: **Stale** — show `"Contacts are masked before sending"`, `"Nothing stored"`, omit the `"Watch a 60-second demo"` button, and show the pre-hardening footer (`"Remove client names before pasting."` without the build stamp).
-> - `docs/screenshots/02-results-light-desktop.png` & `docs/screenshots/03-results-dark-desktop.png`: **Stale** — show a single-line `<input>` in `Client reply` (now multiline `<textarea>`) and the pre-hardening footer without the build stamp.
-> - `docs/screenshots/04-reply-applied-v2-desktop.png`: **Stale** — shows the single-line `<input>` in `Client reply` (now `<textarea>`).
-> - `docs/screenshots/05-estimate-drawer-desktop.png`: **Stale** — captured with `Off` selected, showing an empty drawer body instead of an active preset range bar and rate fields.
-> - `docs/screenshots/06-rules-only-fallback-desktop.png`: **Stale** — shows the single-line `<input>` in `Client reply` and the pre-hardening footer without the build stamp.
-> - `docs/screenshots/07-results-light-phone.png`: **Stale** — shows the pre-hardening footer without the build stamp.
+> **Capture note:** All 10 captures in `docs/screenshots/` were refreshed on 2026-12-11 after the final UI fixes. They come from the local production build, with the `/api/analyse` response replayed from a recorded real-model analysis of the bakery example, so every layout, colour and label is the real UI. The live site (`https://briefready-flame.vercel.app`) runs the same code with live model calls.
+
 
 - `docs/screenshots/01-landing-light-desktop.png` — Light-theme desktop landing page showing the `"AI proposes · code verifies"` badge, prompt card, example chips, four **How it works** cards, and trust row.
 - `docs/screenshots/02-results-light-desktop.png` — Light-theme three-column desktop results workspace (`Client message` highlights, `Evidence` with `Missing decisions` links + `Verified brief`, and WhatsApp bubble + `Client reply`) beneath the compact request bar and `SummaryStrip`.
@@ -324,3 +319,5 @@ Each proposal states what it adds, the baseline today, how it would be measured 
 - `docs/screenshots/06-rules-only-fallback-desktop.png` — Rules-only fallback workspace (`v1 · Rules-only`) showing the amber fallback banner with **Try AI again**, rule-detected `mobile app` exclusion (`found by rules`), and `Not checked` checklist rows.
 - `docs/screenshots/07-results-light-phone.png` — Light-theme phone viewport (`< 768px`) with segmented tabs (`Message`, `Review`, `Brief`, `Questions`), `Client message` highlights, and sticky bottom **Send questions** action bar.
 - `docs/screenshots/08-landing-dark-phone.png` — Dark-theme phone landing view showing the compact header with theme toggle, prompt card, stacked example chips, **How it works** cards, and trust row.
+- `docs/screenshots/09-name-masking-preview-desktop.png` — Preview step: names and addresses detected by rules and shown as removable chips (`Name: Priya Sharma`, `Address: ...`), with `[email]`/`[phone]` masked and the masked text editable before sending.
+- `docs/screenshots/10-demo-tour-desktop.png` — The 60-second guided demo (step 3 of 8) anchored over the results workspace.
