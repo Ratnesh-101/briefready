@@ -238,7 +238,6 @@ Following an internal audit (see [`docs/audit/`](audit/)), the codebase was hard
 
 - `maintenance` and `payment_terms` are never asked as questions (`0/60`), and `deadline` drops out when six higher-priority items are open.
 - The two-pass merge can keep a `confirmed` label when the other pass said `unclear`.
-- `SummaryStrip` counts mix checklist and point totals.
 - `api/` and `eval/` are outside `tsc -b`.
 - Name and address masking is best-effort; the `[pan]` / `[phone]` badges are explained in the UI but cannot be removed.
 - Round 3 items in section (i) above are proposals only and are not implemented.
