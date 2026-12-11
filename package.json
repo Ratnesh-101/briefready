@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "eval": "vitest run eval"
+    "eval": "vitest run eval",
+    "eval:study-d": "vitest run eval/studyd.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
