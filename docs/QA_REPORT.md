@@ -1,6 +1,12 @@
 # BriefReady QA Report
 
-**Date:** 2026-12-10  
+> **Status Update (2026-12-11):** The findings table and `246`-test counts below preserve the **2026-12-10 pre-fix baseline audit**. All 8 findings (`QA-01`–`QA-08`) have since been **resolved** in code and eval, all `it.fails` markers were removed (`0` failing or expected-fail tests remain), `src/index.css` was replaced by the 5 stylesheets in `src/styles/`, and post-audit hardening added additional tests.
+>
+> **Current Verification Results (2026-12-11):**
+> - `npm test` (`vitest run`): **45 test files passed, 531 tests passed, 0 failed**
+> - `npm run lint` (`oxlint`): **exited 0** (0 errors; pre-existing warnings only)
+
+**Baseline Audit Date:** 2026-12-10  
 **Scope:** End-to-end, adversarial, property-style, and security QA across `src/` and `api/` (without modifying product code or `eval/`).
 
 ---
@@ -69,6 +75,16 @@
 ---
 
 ## Test Counts & Verification Results
+
+### Current Verification (2026-12-11, post-fix & post-audit hardening)
+
+- **Command run:** `npm test` (Vitest v4.1.12)
+  - **Total test files:** 45 passed (45)
+  - **Total tests:** 531 passed (531), 0 failed, 0 expected-fail (`QA-01`–`QA-08` resolved)
+- **Command run:** `npm run lint` (`oxlint`)
+  - Exited with code `0` (0 errors; pre-existing warnings only).
+
+### Historical Pre-Fix Baseline (2026-12-10, archived)
 
 - **Command run:** `npm test` (Vitest v4.1.12)
   - **Total test files:** 24 passed (`16` existing + `8` new in `qa/`)
