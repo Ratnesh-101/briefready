@@ -1,5 +1,7 @@
+import * as chrono from "chrono-node";
+import { normalise } from "./normalise";
 import type { Question } from "./questions";
-import { hasHedge, hasHindiNegation, hasNegationBefore } from "./rules";
+import { findDates, hasHedge, hasHindiNegation, hasNegationBefore } from "./rules";
 import type { Decision, VerifiedPoint } from "./verifier";
 
 /**
@@ -47,7 +49,23 @@ type InvalidNumberMatch = {
   reason: string;
 };
 
-type ScannedItem = NumberedMatch | BareNumberMatch | InvalidNumberMatch;
+type FreeTextMatch = {
+  kind: "free_text";
+  start: number;
+  end: number;
+  token: string;
+  questionNumber: number;
+  value: string;
+  isHedged: boolean;
+  isNegated: boolean;
+  hasConcreteValue: boolean;
+};
+
+type ScannedItem =
+  | NumberedMatch
+  | BareNumberMatch
+  | InvalidNumberMatch
+  | FreeTextMatch;
 
 // Polite filler words ignored when checking for a pure positional reply ("ok b a c thanks").
 const FILLER_WORDS = new Set([
@@ -86,19 +104,101 @@ const EMOJI_REGEX =
 // Neutral punctuation stripped when checking positional-only replies (keep `?` to avoid hiding uncertainty).
 const NEUTRAL_PUNCTUATION_REGEX = /[.,;!\-:\u2013\u2014/()[\]"'`~]/g;
 
+// Common English dictionary words composed solely of early option letters (a-g) that must not
+// be misread as compact positional replies (e.g. "bad" or "cab" for 3 questions).
+const POSITIONAL_WORD_BLOCKLIST = new Set([
+  "ace",
+  "act",
+  "add",
+  "age",
+  "bad",
+  "bag",
+  "bed",
+  "bee",
+  "cab",
+  "cad",
+  "cafe",
+  "dab",
+  "dad",
+  "dead",
+  "deaf",
+  "deed",
+  "ebb",
+  "edge",
+  "face",
+  "fad",
+  "fade",
+  "fed",
+  "fee",
+  "feed",
+  "gab",
+  "gad",
+]);
+
+// Prose words following indefinite article "a" (e.g. "1 a week", "1 a page") so they are not read as option "a".
+const ARTICLE_A_FOLLOWERS = new Set([
+  "day",
+  "days",
+  "week",
+  "weeks",
+  "month",
+  "months",
+  "year",
+  "years",
+  "hour",
+  "hours",
+  "minute",
+  "minutes",
+  "second",
+  "seconds",
+  "page",
+  "pages",
+  "round",
+  "rounds",
+  "time",
+  "times",
+  "lot",
+  "bit",
+  "few",
+  "couple",
+  "little",
+  "call",
+  "meeting",
+  "website",
+  "site",
+  "menu",
+  "blog",
+  "form",
+  "store",
+  "shop",
+  "quote",
+  "estimate",
+  "range",
+  "budget",
+  "per",
+]);
+
+const CHRONO_REF_DATE = new Date(2024, 0, 1);
+
+const FREE_TEXT_DURATION_REGEX =
+  /\b\d+(?:\.\d+)?\s*(?:day|days|week|weeks|month|months|year|years|din|hafta|hafte|mahina|mahine)\b/i;
+
+const FREE_TEXT_RELATIVE_PERIOD_REGEX =
+  /\b(?:end\s+of\s+(?:the\s+)?(?:week|month|year)|(?:week|month|year)[- ]end)\b/i;
+
 // Matches a numbered answer start like: 1b, 1-b, 1) b, 1.b, 1:b, Q1 b, 1 - b, 1B.
-// Rejects leading dashes/en-dashes/em-dashes before the question number (e.g. "-1b", "1-2 b").
+// Rejects leading dashes, slashes, and decimals before the question number (e.g. "-1b", "1-2 b", "1/2 b", "1.2 b").
 // Uses horizontal whitespace `[ \t]*` so we don't join a number on one line with a letter on the next.
 const NUMBERED_ANSWER_REGEX =
-  /(?<![a-zA-Z0-9\-\u2013\u2014])(?:[qQ][ \t]*)?(\d+)(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)([a-zA-Z])(?![a-zA-Z0-9])/g;
+  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?:[qQ][ \t]*)?(\d+)(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)([a-zA-Z])(?![a-zA-Z0-9])/g;
 
 // Matches negative question-number tokens like "-1b", "-1 b", "-Q1 b" (never treated as positive answers).
 const NEGATIVE_NUMBER_LETTER_REGEX =
-  /(?<![a-zA-Z0-9\-\u2013\u2014])[\-\u2013\u2014](?:[qQ][ \t]*)?\d+(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)[a-zA-Z](?![a-zA-Z0-9])/g;
+  /(?<![a-zA-Z0-9./\-\u2013\u2014])[\-\u2013\u2014](?:[qQ][ \t]*)?\d+(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)[a-zA-Z](?![a-zA-Z0-9])/g;
 
-// Matches numeric ranges before a single option letter like "1-2 b", "1-2b", "1 - 2 b".
+// Matches numeric ranges/fractions before a single option letter like "1-2 b", "1/2 b", "1.2 b".
 const RANGE_BEFORE_LETTER_REGEX =
-  /(?<![a-zA-Z0-9\-\u2013\u2014])(?:[qQ][ \t]*)?\d+[ \t]*[\-\u2013\u2014][ \t]*\d+(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)[a-zA-Z](?![a-zA-Z0-9])/g;
+  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?:[qQ][ \t]*)?\d+[ \t]*(?:[\-\u2013\u2014/]|(?<=\d)\.(?=\d))[ \t]*\d+(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)[a-zA-Z](?![a-zA-Z0-9])/g;
 
 // Matches an extra option letter chained onto the same question: "2 a and b", "2 a/b", "2 a, b".
 const CHAINED_CONNECTOR_LETTER_REGEX =
@@ -110,7 +210,11 @@ const CHAINED_SPACE_LETTER_REGEX =
 
 // Matches explicit numbered markers without a letter, like "Q1", "1)", "1.", "1:", "1-".
 const EXPLICIT_BARE_NUMBER_REGEX =
-  /(?<![a-zA-Z0-9\-\u2013\u2014])(?:[qQ][ \t]*\d+|\d+[ \t]*[).:\-\u2013\u2014])(?![a-zA-Z0-9])/g;
+  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?:[qQ][ \t]*\d+|\d+[ \t]*[).:\-\u2013\u2014])(?![a-zA-Z0-9])/g;
+
+// Matches explicit question markers introducing an open-ended answer like "6) 15 Jan" or "Q6 20 March".
+const OPEN_ENDED_MARKER_REGEX =
+  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?:[qQ][ \t]*(\d+)(?:[ \t]*[).:\-\u2013\u2014])?|(\d+)[ \t]*[).:\-\u2013\u2014])[ \t]+/g;
 
 // Matches any standalone integer token (not part of ranges like "1-2" or decimals/dates like "15/01").
 const STANDALONE_NUMBER_REGEX =
@@ -136,6 +240,124 @@ function isPronounIBeforeWords(
   }
   // e.g. "1 I want 3-5 pages" or "1b and i think" -> "I" is the English pronoun, not option "i".
   return /^[ \t]+[a-zA-Z]{2,}/.test(reply.slice(letterIndex + 1));
+}
+
+function isArticleABeforeProse(
+  reply: string,
+  letterIndex: number,
+  rawLetter: string,
+): boolean {
+  if (rawLetter.toLowerCase() !== "a") {
+    return false;
+  }
+  const nextWord = /^[ \t]+([a-zA-Z]{2,})/.exec(reply.slice(letterIndex + 1));
+  return nextWord !== null && ARTICLE_A_FOLLOWERS.has(nextWord[1].toLowerCase());
+}
+
+function isConcreteFreeTextAnswer(
+  decision: Decision,
+  answerText: string,
+): boolean {
+  if (decision === "deadline") {
+    if (chrono.parse(answerText, CHRONO_REF_DATE).length > 0) {
+      return true;
+    }
+    if (findDates(answerText).length > 0) {
+      return true;
+    }
+    const norm = normalise(answerText).text;
+    return (
+      FREE_TEXT_DURATION_REGEX.test(norm) ||
+      FREE_TEXT_RELATIVE_PERIOD_REGEX.test(norm)
+    );
+  }
+  return answerText.trim().length > 0;
+}
+
+function findFreeTextSegmentEnd(reply: string, start: number): number {
+  let cursor = start;
+  while (cursor < reply.length) {
+    const ch = reply[cursor];
+    if (ch === ";" || ch === "\r" || ch === "\n") {
+      break;
+    }
+    if (
+      ch === "," &&
+      /^[ \t]*(?:[qQ][ \t]*)?\d+(?:[ \t]*[).:\-\u2013\u2014]|[ \t]*[a-zA-Z](?![a-zA-Z0-9]))/.test(
+        reply.slice(cursor + 1),
+      )
+    ) {
+      break;
+    }
+    if (
+      (ch === " " || ch === "\t") &&
+      /^[ \t]+(?:[qQ][ \t]*\d+(?:[ \t]*[).:\-\u2013\u2014]|[ \t]*[a-zA-Z](?![a-zA-Z0-9]))|\d+[ \t]*[).:\-\u2013\u2014]|\d+[ \t]*[a-zA-Z](?![a-zA-Z0-9]))/.test(
+        reply.slice(cursor),
+      )
+    ) {
+      break;
+    }
+    cursor += 1;
+  }
+  return cursor;
+}
+
+function scanFreeTextAnswers(
+  reply: string,
+  questions: Question[],
+  invalidNumbers: InvalidNumberMatch[],
+): FreeTextMatch[] {
+  const openEndedQuestions = new Map<number, Question>();
+  questions.forEach((q, idx) => {
+    if (q.options.length === 0) {
+      openEndedQuestions.set(idx + 1, q);
+    }
+  });
+  if (openEndedQuestions.size === 0) {
+    return [];
+  }
+
+  const results: FreeTextMatch[] = [];
+  OPEN_ENDED_MARKER_REGEX.lastIndex = 0;
+
+  let match: RegExpExecArray | null;
+  while ((match = OPEN_ENDED_MARKER_REGEX.exec(reply)) !== null) {
+    const start = match.index;
+    const markerEnd = start + match[0].length;
+    if (overlapsAny(start, markerEnd, invalidNumbers) || overlapsAny(start, markerEnd, results)) {
+      continue;
+    }
+    const qNum = Number.parseInt(match[1] ?? match[2], 10);
+    const question = openEndedQuestions.get(qNum);
+    if (!question) {
+      continue;
+    }
+
+    const segmentEnd = findFreeTextSegmentEnd(reply, markerEnd);
+    const rawSegment = reply.slice(markerEnd, segmentEnd);
+    const trimmedRaw = rawSegment.trimEnd();
+    const cleanEnd = markerEnd + trimmedRaw.length;
+    const value = trimmedRaw.replace(/[.,!]+$/, "").trim();
+
+    if (!value || /^[a-zA-Z]$/.test(value)) {
+      continue;
+    }
+
+    results.push({
+      kind: "free_text",
+      start,
+      end: cleanEnd,
+      token: reply.slice(start, cleanEnd),
+      questionNumber: qNum,
+      value: value.replace(/\?+$/, "").trim(),
+      isHedged: trimmedRaw.includes("?") || hasAnyHedge(value),
+      isNegated:
+        hasNegationBefore(value, value.length) || hasHindiNegation(value),
+      hasConcreteValue: isConcreteFreeTextAnswer(question.decision, value),
+    });
+  }
+
+  return results;
 }
 
 /**
@@ -178,6 +400,7 @@ function scanNumberedTokens(
   reply: string,
   questions: Question[],
   invalidNumbers: InvalidNumberMatch[],
+  freeTextMatches: FreeTextMatch[],
 ): NumberedMatch[] {
   const matches: NumberedMatch[] = [];
   NUMBERED_ANSWER_REGEX.lastIndex = 0;
@@ -186,19 +409,23 @@ function scanNumberedTokens(
   while ((match = NUMBERED_ANSWER_REGEX.exec(reply)) !== null) {
     const start = match.index;
     let end = start + match[0].length;
-    if (overlapsAny(start, end, invalidNumbers)) {
+    if (
+      overlapsAny(start, end, invalidNumbers) ||
+      overlapsAny(start, end, freeTextMatches)
+    ) {
       continue;
     }
     const questionNumber = Number.parseInt(match[1], 10);
     const firstRawLetter = match[2];
     const question = questions[questionNumber - 1];
 
-    // Guard against prose like "1 I want..." where "1" has no option letter.
+    // Guard against prose like "1 I want..." or "1 a week" where "1" has no option letter.
     const firstLetterIndex = end - 1;
     const hadSeparator = match[0].slice(0, -1).match(/[ \t).:\-\u2013\u2014]$/);
     if (
       hadSeparator &&
-      isPronounIBeforeWords(reply, firstLetterIndex, firstRawLetter, question)
+      (isPronounIBeforeWords(reply, firstLetterIndex, firstRawLetter, question) ||
+        isArticleABeforeProse(reply, firstLetterIndex, firstRawLetter))
     ) {
       continue;
     }
@@ -255,8 +482,10 @@ function overlapsAny(
  */
 function scanBareNumbers(
   reply: string,
+  questions: Question[],
   numbered: NumberedMatch[],
   invalidNumbers: InvalidNumberMatch[],
+  freeTextMatches: FreeTextMatch[],
 ): BareNumberMatch[] {
   const bare: BareNumberMatch[] = [];
 
@@ -268,7 +497,8 @@ function scanBareNumbers(
     const end = start + match[0].length;
     if (
       !overlapsAny(start, end, numbered) &&
-      !overlapsAny(start, end, invalidNumbers)
+      !overlapsAny(start, end, invalidNumbers) &&
+      !overlapsAny(start, end, freeTextMatches)
     ) {
       bare.push({ kind: "bare_number", start, end, token: match[0] });
     }
@@ -282,12 +512,38 @@ function scanBareNumbers(
     if (
       overlapsAny(start, end, numbered) ||
       overlapsAny(start, end, bare) ||
-      overlapsAny(start, end, invalidNumbers)
+      overlapsAny(start, end, invalidNumbers) ||
+      overlapsAny(start, end, freeTextMatches)
     ) {
       continue;
     }
 
+    const before = reply.slice(0, start);
+    if (/[₹$€£][ \t]*$/.test(before)) {
+      continue;
+    }
+
     const after = reply.slice(end);
+    const articleAMatch = /^[ \t]+a[ \t]+([a-zA-Z]{2,})/i.exec(after);
+    if (
+      articleAMatch !== null &&
+      ARTICLE_A_FOLLOWERS.has(articleAMatch[1].toLowerCase())
+    ) {
+      continue;
+    }
+
+    const num = Number.parseInt(match[0], 10);
+    const prevWordMatch = /([a-zA-Z]{2,})[ \t]+$/.exec(before);
+    const prevWordLower = prevWordMatch?.[1].toLowerCase() ?? "";
+    const precededByProse =
+      prevWordMatch !== null &&
+      !FILLER_WORDS.has(prevWordLower) &&
+      prevWordLower !== "question" &&
+      prevWordLower !== "number";
+    if (num > questions.length && (num >= 100 || precededByProse)) {
+      continue;
+    }
+
     const nextWordMatch = /^[ \t]+([a-zA-Z]{2,})/.exec(after);
     const nextWordIsFiller =
       nextWordMatch !== null &&
@@ -302,69 +558,75 @@ function scanBareNumbers(
   return bare;
 }
 
-function getAdjacentClauseParts(
+function getEnclosingClause(
   reply: string,
-  items: ScannedItem[],
-  index: number,
-): { leftClausePart: string; rightClausePart: string; rightGap: string } {
-  const current = items[index];
-  const prevEnd = index > 0 ? items[index - 1].end : 0;
-  const nextStart =
-    index + 1 < items.length ? items[index + 1].start : reply.length;
+  item: ScannedItem,
+): {
+  clauseStart: number;
+  clauseText: string;
+  endsWithQuestion: boolean;
+} {
+  let clauseStart = 0;
+  for (let k = item.start - 1; k >= 0; k -= 1) {
+    if (/[.,;!?\r\n]/.test(reply[k])) {
+      clauseStart = k + 1;
+      break;
+    }
+  }
 
-  const leftGap = reply.slice(prevEnd, current.start);
-  const rightGap = reply.slice(current.end, nextStart);
+  let clauseEnd = reply.length;
+  let endsWithQuestion = false;
+  for (let k = item.end; k < reply.length; k += 1) {
+    if (/[.,;!?\r\n]/.test(reply[k])) {
+      clauseEnd = k;
+      endsWithQuestion = reply[k] === "?";
+      break;
+    }
+  }
 
-  // Only inspect text inside the same clause (stop at `,`, `.`, `;`, `!`, `?`, or newline).
-  const leftClausePart = leftGap.split(/[.,;!?\r\n]/).pop() ?? "";
-  const rightClausePart = rightGap.split(/[.,;!?\r\n]/)[0] ?? "";
-
-  return { leftClausePart, rightClausePart, rightGap };
+  return {
+    clauseStart,
+    clauseText: reply.slice(clauseStart, clauseEnd),
+    endsWithQuestion,
+  };
 }
 
 /**
  * Checks whether an item has a negation cue (English or Hinglish) in the same clause
- * adjacent to it (e.g. "not 1b", "no 1b", "1b nahi").
+ * (e.g. "not 1b", "no 1b", "1b nahi").
  */
 function isAdjacentToNegation(
   reply: string,
   items: ScannedItem[],
   index: number,
 ): boolean {
-  const { leftClausePart, rightClausePart } = getAdjacentClauseParts(
-    reply,
-    items,
-    index,
-  );
+  const item = items[index];
+  const { clauseStart, clauseText } = getEnclosingClause(reply, item);
+  const offset = Math.max(0, item.start - clauseStart);
 
   return (
-    hasNegationBefore(leftClausePart, leftClausePart.length) ||
-    hasHindiNegation(leftClausePart) ||
-    hasNegationBefore(rightClausePart, rightClausePart.length) ||
-    hasHindiNegation(rightClausePart)
+    hasNegationBefore(clauseText, offset) || hasHindiNegation(clauseText)
   );
 }
 
 /**
- * Checks whether a numbered item has a hedge cue (like "maybe") immediately adjacent to it
- * without a clause separator (comma, period, semicolon, !, ?, newline) in between.
+ * Checks whether a numbered item sits in a clause with a hedge cue (like "maybe")
+ * or is immediately followed by a question mark (e.g. "1b?").
  */
 function isAdjacentToHedge(
   reply: string,
   items: ScannedItem[],
   index: number,
 ): boolean {
-  const { leftClausePart, rightClausePart, rightGap } = getAdjacentClauseParts(
-    reply,
-    items,
-    index,
-  );
-
-  if (hasAnyHedge(leftClausePart) || hasAnyHedge(rightClausePart)) {
+  const current = items[index];
+  const { clauseText } = getEnclosingClause(reply, current);
+  if (hasAnyHedge(clauseText)) {
     return true;
   }
 
-  // A trailing question mark right after an answer (e.g. "1b?") also marks it uncertain.
+  const nextStart =
+    index + 1 < items.length ? items[index + 1].start : reply.length;
+  const rightGap = reply.slice(current.end, nextStart);
   return /^[ \t]*\?/.test(rightGap);
 }
 
@@ -421,10 +683,13 @@ function tryParsePositional(
     remainingTokens.length === 1 &&
     /^[a-zA-Z]{2,}$/.test(remainingTokens[0])
   ) {
-    const chars = remainingTokens[0].split("");
-    const knownOptionLetters = collectAllOptionLetters(questions);
-    if (chars.every((ch) => knownOptionLetters.has(ch.toLowerCase()))) {
-      rawLetters = chars;
+    const compactLower = remainingTokens[0].toLowerCase();
+    if (!POSITIONAL_WORD_BLOCKLIST.has(compactLower)) {
+      const chars = remainingTokens[0].split("");
+      const knownOptionLetters = collectAllOptionLetters(questions);
+      if (chars.every((ch) => knownOptionLetters.has(ch.toLowerCase()))) {
+        rawLetters = chars;
+      }
     }
   }
 
@@ -485,10 +750,23 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
   }
 
   const invalidNumbers = scanInvalidNumberTokens(reply);
-  const numbered = scanNumberedTokens(reply, questions, invalidNumbers);
-  const bareNumbers = scanBareNumbers(reply, numbered, invalidNumbers);
+  const freeTextMatches = scanFreeTextAnswers(reply, questions, invalidNumbers);
+  const numbered = scanNumberedTokens(
+    reply,
+    questions,
+    invalidNumbers,
+    freeTextMatches,
+  );
+  const bareNumbers = scanBareNumbers(
+    reply,
+    questions,
+    numbered,
+    invalidNumbers,
+    freeTextMatches,
+  );
   const items: ScannedItem[] = [
     ...invalidNumbers,
+    ...freeTextMatches,
     ...numbered,
     ...bareNumbers,
   ].sort((a, b) => a.start - b.start);
@@ -525,6 +803,38 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
 
     if (item.kind === "bare_number") {
       unresolved.push({ token: item.token, reason: "number with no letter" });
+      continue;
+    }
+
+    if (item.kind === "free_text") {
+      const list = candidatesByQuestion.get(item.questionNumber) ?? [];
+      if (!candidatesByQuestion.has(item.questionNumber)) {
+        questionOrder.push(item.questionNumber);
+      }
+      if (item.isNegated || isAdjacentToNegation(reply, items, i)) {
+        list.push({ ok: false, token: item.token, reason: "negated answer" });
+      } else if (item.isHedged || isAdjacentToHedge(reply, items, i)) {
+        list.push({ ok: false, token: item.token, reason: "hedged answer" });
+      } else if (!item.hasConcreteValue) {
+        list.push({
+          ok: false,
+          token: item.token,
+          reason: "no concrete date given",
+        });
+      } else {
+        const question = questions[item.questionNumber - 1];
+        list.push({
+          ok: true,
+          answer: {
+            questionNumber: item.questionNumber,
+            letter: "",
+            token: item.token,
+            optionLabel: item.value,
+            decision: question.decision,
+          },
+        });
+      }
+      candidatesByQuestion.set(item.questionNumber, list);
       continue;
     }
 
@@ -606,14 +916,20 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
       (c): c is Extract<Candidate, { ok: true }> => c.ok,
     );
 
-    const distinctLetters = new Set(valid.map((v) => v.answer.letter));
+    const distinctValues = new Set(
+      valid.map((v) =>
+        v.answer.letter
+          ? v.answer.letter
+          : v.answer.optionLabel.toLowerCase(),
+      ),
+    );
 
-    if (invalid.length === 0 && distinctLetters.size === 1) {
+    if (invalid.length === 0 && distinctValues.size === 1) {
       answers.push(valid[0].answer);
       continue;
     }
 
-    if (distinctLetters.size > 1) {
+    if (distinctValues.size > 1) {
       for (const candidate of candidates) {
         unresolved.push({
           token: candidate.ok ? candidate.answer.token : candidate.token,
