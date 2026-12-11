@@ -42,6 +42,10 @@ type PreTourSnapshot = {
 
 const DEMO_SAMPLE_REPLY = "1b 2b 3a 4b 5b 6b";
 
+export function getRetryAnalysisText(analysedText: string | null): string {
+  return analysedText ?? "";
+}
+
 function PipelineErrorTrigger(): never {
   throw new Error("Unable to compute brief results.");
 }
@@ -108,8 +112,7 @@ export default function App() {
     () => Object.fromEntries(brief.activeQuestions.map((q, i) => [q.decision, i + 1])),
     [brief.activeQuestions],
   );
-  const retryText =
-    analysedText && analysis.previewText.trim().length > 0 ? analysis.previewText : (analysedText ?? "");
+  const retryText = getRetryAnalysisText(analysedText);
 
   const demoSteps = useMemo<DemoTourStep[]>(() => {
     const confirmedPoint =
@@ -524,7 +527,12 @@ export default function App() {
       <main id="main-content" tabIndex={-1}>
         <RequestInput
           value={brief.requestText}
-          onChange={brief.setRequestText}
+          onChange={(nextText) => {
+            if (analysis.showPreview) {
+              analysis.setShowPreview(false);
+            }
+            brief.setRequestText(nextText);
+          }}
           examples={EXAMPLES}
           onSelectExample={handleChooseExample}
           onCheck={() => analysis.handlePreparePreview()}
@@ -548,7 +556,7 @@ export default function App() {
               onRemoveChip={analysis.handleRemoveChip}
               onMarkPrivate={analysis.handleMarkPrivate}
               onSend={() => void handleRunAnalysis()}
-              onEditOriginal={() => analysis.setShowPreview(false)}
+              onEditOriginal={() => analysis.cancelPreview()}
               disabled={analysis.isLoading}
               error={analysis.errorMsg}
             />
