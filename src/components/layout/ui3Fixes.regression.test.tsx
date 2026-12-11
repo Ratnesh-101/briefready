@@ -1,0 +1,113 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { DEMO_LIVE_TIMEOUT_MS } from "../../demo/bakeryRecorded";
+import { getMobileActionLabel } from "./mobileActionLabel";
+import { PreviewBox } from "./PreviewBox";
+import { RequestInput } from "./RequestInput";
+
+const baseInputProps = {
+  value: "",
+  onChange: () => {},
+  examples: [],
+  onSelectExample: () => {},
+  onCheck: () => {},
+  disabled: false,
+};
+
+describe("empty submit shows the inline validation, not a dead button", () => {
+  it("keeps Analyse message enabled when the request is empty", () => {
+    const html = renderToStaticMarkup(
+      createElement(RequestInput, { ...baseInputProps, value: "   " }),
+    );
+    const button = html.match(/<button[^>]*>[^<]*Analyse message<\/button>/)?.[0] ?? "";
+    expect(button).not.toBe("");
+    expect(button).not.toContain('disabled=""');
+  });
+
+  it("renders the validation message from the error prop", () => {
+    const message = "Please paste a client request or choose an example first.";
+    const html = renderToStaticMarkup(
+      createElement(RequestInput, { ...baseInputProps, error: message }),
+    );
+    expect(html).toContain(message);
+    expect(html).toMatch(/role="alert"/);
+  });
+});
+
+describe("New request action after a result", () => {
+  it("shows a New request button next to Edit request in compact mode", () => {
+    const html = renderToStaticMarkup(
+      createElement(RequestInput, {
+        ...baseInputProps,
+        value: "Bakery website",
+        compact: true,
+        onEdit: () => {},
+        onNewRequest: () => {},
+      }),
+    );
+    expect(html).toContain("Edit request");
+    expect(html).toMatch(/<button[^>]*>(?:(?!<\/button>).)*New request<\/span><\/button>/);
+  });
+
+  it("omits New request when no handler is supplied", () => {
+    const html = renderToStaticMarkup(
+      createElement(RequestInput, {
+        ...baseInputProps,
+        value: "Bakery website",
+        compact: true,
+        onEdit: () => {},
+      }),
+    );
+    expect(html).not.toContain("New request");
+  });
+});
+
+describe("mobile action label makes the reply step discoverable", () => {
+  it("sends the user to the questions tab from other tabs", () => {
+    expect(getMobileActionLabel("original", "")).toBe("Send questions");
+    expect(getMobileActionLabel("brief", "1b")).toBe("Send questions");
+  });
+
+  it("names the reply action on the questions tab", () => {
+    expect(getMobileActionLabel("questions", "")).toBe("Paste client reply");
+    expect(getMobileActionLabel("questions", "   ")).toBe("Paste client reply");
+    expect(getMobileActionLabel("questions", "1b 2a")).toBe("Apply reply");
+  });
+});
+
+describe("automatic masks explain why they cannot be removed", () => {
+  const previewProps = {
+    maskedText: "Call [phone] about [pan]",
+    onChangeText: () => {},
+    onSend: () => {},
+    onEditOriginal: () => {},
+    disabled: false,
+  };
+
+  it("explains non-removable [pan] and [phone] badges", () => {
+    const html = renderToStaticMarkup(
+      createElement(PreviewBox, {
+        ...previewProps,
+        maskedItems: [
+          { kind: "phone", placeholder: "[phone]" },
+          { kind: "pan", placeholder: "[pan]" },
+        ],
+      }),
+    );
+    expect(html).toContain("Automatic masks such as [pan] or [phone] cannot be clicked off here.");
+  });
+
+  it("does not show the note when nothing was masked automatically", () => {
+    const html = renderToStaticMarkup(
+      createElement(PreviewBox, { ...previewProps, maskedItems: [] }),
+    );
+    expect(html).not.toContain("cannot be clicked off here");
+  });
+});
+
+describe("demo tour switches to the recorded response quickly", () => {
+  it("uses a live-call timeout of at most 5 seconds", () => {
+    expect(DEMO_LIVE_TIMEOUT_MS).toBeLessThanOrEqual(5_000);
+  });
+});

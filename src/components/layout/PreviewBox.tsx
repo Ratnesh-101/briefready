@@ -199,6 +199,12 @@ export function PreviewBox({
           })}
         </ul>
       )}
+      {maskedItems.length > 0 && (
+        <p className="preview-hint preview-auto-mask-note">
+          Automatic masks such as [pan] or [phone] cannot be clicked off here.
+          To restore one, edit the text below.
+        </p>
+      )}
 
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {statusNotice}

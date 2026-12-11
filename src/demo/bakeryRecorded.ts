@@ -1,7 +1,7 @@
 import { BAKERY_REQUEST } from "../examples";
 import { parseAnalyseResponse, type AiInput } from "../pipeline";
 
-export const DEMO_LIVE_TIMEOUT_MS = 8_000;
+export const DEMO_LIVE_TIMEOUT_MS = 4_000;
 export const DEMO_RECORDED_FALLBACK_LABEL =
   "Recorded response - used because the live call was slow";
 

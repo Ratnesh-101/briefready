@@ -196,7 +196,7 @@
 
 .point-card-superseded {
   background: var(--bg-subtle);
-  opacity: 0.78;
+  color: var(--text-muted);
 }
 
 .point-select-btn {
@@ -1755,7 +1755,7 @@ body:has(.results-layout) {
 
 .point-card-superseded {
   background: var(--bg-subtle);
-  opacity: 0.68;
+  color: var(--text-muted);
 }
 
 .point-row {
