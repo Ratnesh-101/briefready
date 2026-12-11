@@ -292,3 +292,86 @@ describe("composition with maskPersonalInfo, apply, unmask, manual ranges, and o
     }
   });
 });
+
+describe("Privacy audit regressions (false positives & Unicode/lowercase leaks)", () => {
+  it("does NOT mask scope words, question words, UI blocks, company names, or budgets as [name]/[address]", () => {
+    const safeCases = [
+      "Hi, Menu and booking needed for our bakery website.",
+      "Hi, Payment gateway needed.",
+      "Hi, How much for a 5 page website?",
+      "Add a Contact Section and Contact Button",
+      "Need a site.\nThanks\nPayment terms: 50% advance",
+      "We want the best, Apple-style clean design",
+      "Hi, Just need a quick quote",
+      "Hi, Calling from our clinic",
+      "Hi, Quick question about hosting",
+      "This is Sunrise Bakery. We need a website.",
+      "This is Urban Threads, an online store.",
+      "Client: Real Estate portal with 10 pages.",
+      "Website for Indian Street food",
+      "Website for Housing Society",
+      "Need a website for Sunrise Apartments",
+      "Add Content Block 1 and Hero Block A",
+      "Need A Block for testimonials",
+      "Budget is ~150000",
+      "Budget can be 150000",
+      "Budget is 100000 or 150000",
+      "150000+ monthly hits",
+      "Budget is 150 000 rupees",
+    ];
+
+    for (const text of safeCases) {
+      expect(detectNamesAndAddresses(text)).toEqual([]);
+    }
+  });
+
+  it("detects Unicode names, lowercase WhatsApp names, Myself cues, and single-letter initials", () => {
+    const cases: { input: string; expectedNames: string[] }[] = [
+      { input: "Hi, I'm José García", expectedNames: ["José García"] },
+      { input: "My name is देव", expectedNames: ["देव"] },
+      { input: "hi, i'm priya", expectedNames: ["priya"] },
+      { input: "regards, rahul", expectedNames: ["rahul"] },
+      { input: "Myself Rahul Sharma", expectedNames: ["Rahul Sharma"] },
+      { input: "Hi, I'm R Sharma", expectedNames: ["R Sharma"] },
+    ];
+
+    for (const { input, expectedNames } of cases) {
+      const names = detectNamesAndAddresses(input).filter(
+        (d) => d.kind === "name",
+      );
+      expect(names.map((n) => n.text)).toEqual(expectedNames);
+    }
+  });
+
+  it("detects lowercase addresses, Avenue/Floor/Tower/Cross/Main/Layout, and spaced 3-3 PIN codes", () => {
+    const cases: { input: string; expectedAddresses: string[] }[] = [
+      {
+        input: "Visit 42 mg road, indiranagar, bengaluru",
+        expectedAddresses: ["42 mg road, indiranagar, bengaluru"],
+      },
+      {
+        input: "Office at 42 Park Avenue, New York",
+        expectedAddresses: ["42 Park Avenue, New York"],
+      },
+      {
+        input: "5th Floor, Prestige Tower, Koramangala",
+        expectedAddresses: ["5th Floor, Prestige Tower, Koramangala"],
+      },
+      {
+        input: "3rd Cross, 2nd Main, HSR Layout",
+        expectedAddresses: ["3rd Cross, 2nd Main, HSR Layout"],
+      },
+      {
+        input: "42 MG Road, Bengaluru 560 001",
+        expectedAddresses: ["42 MG Road, Bengaluru 560 001"],
+      },
+    ];
+
+    for (const { input, expectedAddresses } of cases) {
+      const addresses = detectNamesAndAddresses(input).filter(
+        (d) => d.kind === "address",
+      );
+      expect(addresses.map((a) => a.text)).toEqual(expectedAddresses);
+    }
+  });
+});

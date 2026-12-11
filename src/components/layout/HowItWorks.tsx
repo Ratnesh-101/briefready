@@ -36,7 +36,7 @@ const STEPS = [
 
 const TRUST_ITEMS = [
   "Every confirmed point quotes the client",
-  "Nothing stored",
+  "Nothing stored on a server (masked draft in browser)",
   "Works without AI (rules fallback)",
 ] as const;
 

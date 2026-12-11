@@ -134,6 +134,15 @@ const NAME_STOPLIST = new Set<string>([
   "faithfully",
   "advance",
   "sorry",
+  "how",
+  "what",
+  "where",
+  "when",
+  "which",
+  "why",
+  "who",
+  "whom",
+  "whose",
   "urgent",
   "asap",
   "ok",
@@ -146,6 +155,65 @@ const NAME_STOPLIST = new Set<string>([
   "actually",
   "basically",
   "currently",
+  "just",
+  "quick",
+  "quickly",
+  "hope",
+  "hoping",
+  "calling",
+  "writing",
+  "reaching",
+  "messaging",
+  "enquiring",
+  "inquiring",
+  "regarding",
+  "following",
+  "attached",
+  "sending",
+  "sharing",
+  "asking",
+  "checking",
+  "wondering",
+  "thinking",
+  "doing",
+  "going",
+  "needing",
+  "wanting",
+  "opening",
+  "launching",
+  "moving",
+  "kindly",
+  "got",
+  "sounds",
+  "noted",
+  "received",
+  "understood",
+  "agreed",
+  "awesome",
+  "perfect",
+  "cool",
+  "nice",
+  "super",
+  "open",
+  "flexible",
+  "unsure",
+  "confused",
+  "stuck",
+  "curious",
+  "grateful",
+  "glad",
+  "pleased",
+  "delighted",
+  "worried",
+  "concerned",
+  "afraid",
+  "unable",
+  "willing",
+  "keen",
+  "well",
+  "late",
+  "early",
+  "solo",
   "looking",
   "need",
   "needed",
@@ -196,22 +264,50 @@ const NAME_STOPLIST = new Set<string>([
   "fine",
   "custom",
   "modern",
+  "clean",
   "simple",
   "basic",
+  "premium",
+  "luxury",
   "small",
   "local",
   "online",
   "digital",
+  "urban",
   "budget",
   "deadline",
   "price",
   "quality",
   "design",
   "option",
+  "options",
   "way",
   "time",
   "rate",
   "offer",
+  "top",
+  "first",
+  "second",
+  "third",
+  "main",
+  "primary",
+  "full",
+  "complete",
+  "standard",
+  "all",
+  "any",
+  "some",
+  "more",
+  "most",
+  "other",
+  "another",
+  "each",
+  "every",
+  "many",
+  "much",
+  "few",
+  "several",
+  "both",
   // Roles, business types, generic nouns
   "owner",
   "founder",
@@ -286,6 +382,142 @@ const NAME_STOPLIST = new Set<string>([
   "clothing",
   "jewellery",
   "jewelry",
+  "menu",
+  "blog",
+  "gallery",
+  "booking",
+  "bookings",
+  "payment",
+  "payments",
+  "hosting",
+  "domain",
+  "domains",
+  "revision",
+  "revisions",
+  "maintenance",
+  "section",
+  "sections",
+  "button",
+  "buttons",
+  "modal",
+  "modals",
+  "banner",
+  "banners",
+  "home",
+  "about",
+  "service",
+  "services",
+  "catalog",
+  "catalogue",
+  "cart",
+  "checkout",
+  "testimonial",
+  "testimonials",
+  "pricing",
+  "feature",
+  "features",
+  "product",
+  "products",
+  "order",
+  "orders",
+  "ordering",
+  "delivery",
+  "shipping",
+  "refund",
+  "refunds",
+  "terms",
+  "privacy",
+  "policy",
+  "faq",
+  "faqs",
+  "search",
+  "filter",
+  "filters",
+  "login",
+  "signup",
+  "register",
+  "profile",
+  "dashboard",
+  "footer",
+  "header",
+  "hero",
+  "slider",
+  "carousel",
+  "video",
+  "videos",
+  "photo",
+  "photos",
+  "image",
+  "images",
+  "content",
+  "text",
+  "block",
+  "blocks",
+  "card",
+  "cards",
+  "list",
+  "grid",
+  "layout",
+  "theme",
+  "style",
+  "color",
+  "colors",
+  "font",
+  "fonts",
+  "logo",
+  "icon",
+  "icons",
+  "link",
+  "links",
+  "map",
+  "chat",
+  "call",
+  "portal",
+  "platform",
+  "system",
+  "systems",
+  "software",
+  "tool",
+  "tools",
+  "panel",
+  "cms",
+  "seo",
+  "analytics",
+  "integration",
+  "integrations",
+  "gateway",
+  "gateways",
+  "real",
+  "estate",
+  "food",
+  "foods",
+  "threads",
+  "wear",
+  "apparel",
+  "events",
+  "travel",
+  "tours",
+  "hospital",
+  "pharmacy",
+  "tech",
+  "solutions",
+  "technologies",
+  "labs",
+  "enterprises",
+  "industries",
+  "group",
+  "hub",
+  "mart",
+  "traders",
+  "motors",
+  "builders",
+  "properties",
+  "consultancy",
+  "consulting",
+  "ventures",
+  "works",
+  "designs",
+  "media",
   // Brands & platforms
   "google",
   "maps",
@@ -391,6 +623,86 @@ const NAME_STOPLIST = new Set<string>([
   "name",
   "address",
   "private",
+]);
+
+const BUSINESS_OR_PROJECT_NOUNS = new Set<string>([
+  "bakery",
+  "boutique",
+  "studio",
+  "agency",
+  "company",
+  "business",
+  "store",
+  "shop",
+  "clinic",
+  "salon",
+  "gym",
+  "fitness",
+  "classes",
+  "institute",
+  "academy",
+  "school",
+  "college",
+  "restaurant",
+  "cafe",
+  "hotel",
+  "website",
+  "site",
+  "app",
+  "portal",
+  "platform",
+  "system",
+  "systems",
+  "software",
+  "solutions",
+  "services",
+  "technologies",
+  "tech",
+  "labs",
+  "enterprises",
+  "industries",
+  "group",
+  "hub",
+  "mart",
+  "traders",
+  "motors",
+  "builders",
+  "properties",
+  "consultancy",
+  "consulting",
+  "ventures",
+  "works",
+  "designs",
+  "media",
+  "estate",
+  "threads",
+  "foods",
+  "section",
+  "sections",
+  "button",
+  "buttons",
+  "page",
+  "pages",
+  "form",
+  "gateway",
+  "gateways",
+  "terms",
+  "menu",
+  "blog",
+  "gallery",
+  "cart",
+  "checkout",
+  "catalog",
+  "catalogue",
+  "hospital",
+  "pharmacy",
+  "center",
+  "centre",
+  "house",
+  "club",
+  "foundation",
+  "trust",
+  "society",
 ]);
 
 const LOWERCASE_NAME_CONNECTORS = new Set<string>([
@@ -511,68 +823,130 @@ const KNOWN_CITIES_AND_LOCALITY_WORDS = new Set<string>([
   "cross",
   "main",
   "india",
+  "york",
+  "koramangala",
+  "whitefield",
+  "jayanagar",
+  "hsr",
+  "btm",
+  "marathahalli",
+  "malleshwaram",
+  "banjara",
+  "gachibowli",
+  "bandra",
+  "andheri",
+  "powai",
+  "juhu",
+  "dadar",
+  "saket",
+  "rohini",
+  "dwarka",
+  "velachery",
+  "adyar",
 ]);
 
 const INDIAN_LOCALITY_SUFFIX_REGEX =
   /(?:nagar|pur|pura|puram|abad|garh|bad|ganj|bagh|pally|palli|pet|vihar|wadi|baug|kunj)$/i;
 
 const TITLE_REGEX = /^(?:Mr\.?|Mrs\.?|Ms\.?|Miss|Dr\.?|Shri|Smt\.?)$/;
-const CAP_NAME_WORD_REGEX = /^[A-Z][a-zA-Z'’-]{1,24}$/;
-const INITIAL_WORD_REGEX = /^[A-Z]\.$/;
-const LOWER_NAME_WORD_REGEX = /^[a-z][a-z'’-]{1,20}$/;
+const CAP_NAME_WORD_REGEX = /^[\p{Lu}\p{Lo}]\p{M}*[\p{L}\p{M}'’-]{1,24}$/u;
+const INITIAL_WORD_REGEX = /^(?:[\p{Lu}]\p{M}*\.|(?:(?![AI]$)[\p{Lu}])\p{M}*)$/u;
+const LOWER_NAME_WORD_REGEX = /^[\p{Ll}\p{Lo}]\p{M}*[\p{Ll}\p{Lo}\p{M}'’-]{1,20}$/u;
 
-const HONORIFIC_PREFIX_PATTERN =
-  "(?:(?:Mr\\.?|Mrs\\.?|Ms\\.?|Miss|Dr\\.?|Shri|Smt\\.?)\\s+)?";
+const HS = "[ \\t\\u00A0]";
+const HONORIFIC_PREFIX_PATTERN = `(?:(?:Mr\\.?|Mrs\\.?|Ms\\.?|Miss|Dr\\.?|Shri|Smt\\.?)` + `${HS}+)?`;
 const CAP_WORD_PATTERN =
-  "(?:[A-Z]\\.|[A-Z][a-zA-Z'’-]{1,24})";
-const CAP_PHRASE_PATTERN = `(${HONORIFIC_PREFIX_PATTERN}${CAP_WORD_PATTERN}(?:\\s+${CAP_WORD_PATTERN}){0,2})`;
+  "(?:[\\p{Lu}\\p{Lo}]\\p{M}*[\\p{L}\\p{M}'’-]{1,24}|[\\p{Lu}]\\p{M}*\\.?(?![\\p{L}\\p{M}]))";
+const LOWER_WORD_PATTERN =
+  "[\\p{Ll}\\p{Lo}]\\p{M}*[\\p{Ll}\\p{Lo}\\p{M}'’-]{1,20}";
+const CAP_PHRASE_PATTERN = `(${HONORIFIC_PREFIX_PATTERN}${CAP_WORD_PATTERN}(?:${HS}+${CAP_WORD_PATTERN}){0,2})`;
+const CAP_OR_LOWER_PHRASE_PATTERN = `(${HONORIFIC_PREFIX_PATTERN}(?:${CAP_WORD_PATTERN}(?:${HS}+${CAP_WORD_PATTERN}){0,2}|${LOWER_WORD_PATTERN}(?:${HS}+${LOWER_WORD_PATTERN})?))`;
+
+type NameCueRule = {
+  regex: RegExp;
+  allowLowercase: boolean;
+};
 
 // Name cue regexes: each captures the candidate name phrase in group 1.
-const NAME_CUE_REGEXES: readonly RegExp[] = [
-  // "Hi, I'm Priya", "I am Rahul Mehta"
-  new RegExp(
-    `(?<![a-zA-Z0-9])(?:I['’]m|I\\s+am)\\s+${CAP_PHRASE_PATTERN}`,
-    "g",
-  ),
+const NAME_CUE_REGEXES: readonly NameCueRule[] = [
+  // "Hi, I'm Priya", "hi, i'm priya", "I am Rahul Mehta"
+  {
+    regex: new RegExp(
+      `(?<![\\p{L}\\p{N}])(?:[Ii]['’]m|[Ii]${HS}+am)${HS}+${CAP_OR_LOWER_PHRASE_PATTERN}`,
+      "gu",
+    ),
+    allowLowercase: true,
+  },
   // "This is Sam", "This is Priya Sharma"
-  new RegExp(
-    `(?<![a-zA-Z0-9])[Tt]his\\s+is\\s+${CAP_PHRASE_PATTERN}`,
-    "g",
-  ),
-  // "my name is Priya", "My name's Rahul Mehta" (allows 1-2 lowercase tokens too)
-  new RegExp(
-    `(?<![a-zA-Z0-9])[Mm]y\\s+name(?:\\s+is|['’]s)\\s+(${HONORIFIC_PREFIX_PATTERN}(?:${CAP_WORD_PATTERN}(?:\\s+${CAP_WORD_PATTERN}){0,2}|[a-z][a-z'’-]{1,20}(?:\\s+[a-z][a-z'’-]{1,20})?))`,
-    "g",
-  ),
+  {
+    regex: new RegExp(
+      `(?<![\\p{L}\\p{N}])[Tt]his${HS}+is${HS}+${CAP_PHRASE_PATTERN}`,
+      "gu",
+    ),
+    allowLowercase: false,
+  },
+  // "my name is Priya", "My name's Rahul Mehta", "My name is देव"
+  {
+    regex: new RegExp(
+      `(?<![\\p{L}\\p{N}])[Mm]y${HS}+name(?:${HS}+is|['’]s)${HS}+${CAP_OR_LOWER_PHRASE_PATTERN}`,
+      "gu",
+    ),
+    allowLowercase: true,
+  },
+  // "Myself Rahul Sharma", "hi, myself priya"
+  {
+    regex: new RegExp(
+      `(?<![\\p{L}\\p{N}])[Mm]yself(?:${HS}+is)?${HS}+${CAP_OR_LOWER_PHRASE_PATTERN}`,
+      "gu",
+    ),
+    allowLowercase: true,
+  },
   // "Dear Priya", "Dear Rahul Mehta"
-  new RegExp(
-    `(?<![a-zA-Z0-9])[Dd]ear\\s+${CAP_PHRASE_PATTERN}`,
-    "g",
-  ),
-  // "Hi, Priya", "Hi Priya,", "Hello, Rahul Mehta" (requires no !/?/. between greeting and name)
-  new RegExp(
-    `(?:^|[\\r\\n]|[.!?]\\s+)(?:[Hh]i|[Hh]ello|[Hh]ey)(?:,\\s*|\\s+)${CAP_PHRASE_PATTERN}`,
-    "g",
-  ),
-  // Sign-offs: "Regards, Rahul Mehta", "Thanks, Anita", "Thank you, Vikram", "Sincerely, Arjun"
-  new RegExp(
-    `(?<![a-zA-Z0-9])(?:(?:Warm|Best|Kind)\\s+regards|Thanks\\s+and\\s+regards|Regards|Thanks|Thank\\s+you|Sincerely|Cheers)(?:\\s*[,:\\-–—]\\s*|\\s+)${CAP_PHRASE_PATTERN}`,
-    "gi",
-  ),
-  // Punctuated sign-off / label cues: "Best, Priya", "From: Rahul Mehta", "Name: Priya", "Client: Sam"
-  new RegExp(
-    `(?<![a-zA-Z0-9])(?:Best|From|Name|Client)\\s*[,:\\-–—]\\s*${CAP_PHRASE_PATTERN}`,
-    "gi",
-  ),
+  {
+    regex: new RegExp(
+      `(?<![\\p{L}\\p{N}])[Dd]ear${HS}+${CAP_PHRASE_PATTERN}`,
+      "gu",
+    ),
+    allowLowercase: false,
+  },
+  // "Hi, Priya", "Hi Priya,", "Hello, Rahul Mehta" (requires no !/?/. or newline between greeting and name)
+  {
+    regex: new RegExp(
+      `(?:^|[\\r\\n]|[.!?]${HS}+)(?:[Hh]i|[Hh]ello|[Hh]ey)(?:,${HS}*|${HS}+)${CAP_PHRASE_PATTERN}`,
+      "gu",
+    ),
+    allowLowercase: false,
+  },
+  // Punctuated sign-offs / label cues at sentence/line start (case-insensitive cue) or mid-sentence (capitalized cue)
+  {
+    regex: new RegExp(
+      `(?:(?:^|[\\r\\n]|[.!?]${HS}+)(?:(?:[Ww]arm|[Bb]est|[Kk]ind)${HS}+[Rr]egards|[Tt]hanks${HS}+and${HS}+[Rr]egards|[Rr]egards|[Tt]hanks|[Tt]hank${HS}+you|[Ss]incerely|[Cc]heers|[Bb]est|[Ff]rom|[Nn]ame|[Cc]lient)|(?<![\\p{L}\\p{N}])(?:(?:Warm|Best|Kind)${HS}+regards|Thanks${HS}+and${HS}+regards|Regards|Thanks|Thank${HS}+you|Sincerely|Cheers|Best|From|Name|Client))${HS}*[,:\\-–—]\\s*${CAP_OR_LOWER_PHRASE_PATTERN}`,
+      "gu",
+    ),
+    allowLowercase: true,
+  },
+  // Unpunctuated sign-offs on the same line: "Regards Rahul Mehta", "Sincerely Arjun"
+  {
+    regex: new RegExp(
+      `(?:(?:^|[\\r\\n]|[.!?]${HS}+)(?:(?:[Ww]arm|[Bb]est|[Kk]ind)${HS}+[Rr]egards|[Tt]hanks${HS}+and${HS}+[Rr]egards|[Rr]egards|[Tt]hanks|[Tt]hank${HS}+you|[Ss]incerely|[Cc]heers)|(?<![\\p{L}\\p{N}])(?:(?:Warm|Best|Kind)${HS}+regards|Thanks${HS}+and${HS}+regards|Regards|Thanks|Thank${HS}+you|Sincerely|Cheers))${HS}+${CAP_PHRASE_PATTERN}`,
+      "gu",
+    ),
+    allowLowercase: false,
+  },
   // "Contact Rahul Sharma"
-  new RegExp(
-    `(?<![a-zA-Z0-9])[Cc]ontact(?:\\s*[:,]?\\s+|\\s+)${CAP_PHRASE_PATTERN}`,
-    "g",
-  ),
+  {
+    regex: new RegExp(
+      `(?<![\\p{L}\\p{N}])[Cc]ontact(?:${HS}*[:,]?${HS}+|${HS}+)${CAP_PHRASE_PATTERN}`,
+      "gu",
+    ),
+    allowLowercase: false,
+  },
 ];
 
 const STREET_KEYWORD_PATTERN =
-  "(?:Road|Rd\\.?|Street|St\\.?|Nagar|Colony|Marg|Lane|Ln\\.?|Apartments?|Apt\\.?|Society)";
+  "(?:Road|Rd\\.?|Street|St\\.?|Nagar|Colony|Marg|Lane|Ln\\.?|Apartments?|Apt\\.?|Society|Avenue|Ave\\.?|Cross|Main|Layout|Enclave|Vihar|Tower|Floor|Plaza|Chowk|Boulevard|Blvd\\.?)";
+const STREET_KEYWORD_LOWER_PATTERN =
+  "(?:road|rd\\.?|street|st\\.?|nagar|colony|marg|lane|ln\\.?|apartments?|apt\\.?|society|avenue|ave\\.?|cross|main|layout|enclave|vihar|tower|floor|plaza|chowk|boulevard|blvd\\.?)";
 const HOUSE_NUM_PATTERN =
   "(?:#?\\d{1,4}[A-Za-z]?(?:[/-]\\d{1,4}[A-Za-z]?)?|[A-Z]-\\d{1,4}[A-Za-z]?)";
 const UNIT_PREFIX_PATTERN =
@@ -581,12 +955,12 @@ const STREET_WORD_PATTERN =
   "(?:[A-Z][a-zA-Z0-9.'-]*|\\d+(?:st|nd|rd|th))";
 
 const UNIT_WITH_STREET_REGEX = new RegExp(
-  `(?<![a-zA-Z0-9₹$€£])(?:${UNIT_PREFIX_PATTERN}\\s*${HOUSE_NUM_PATTERN}|${HOUSE_NUM_PATTERN})(?:\\s*,\\s*|\\s+)(?:(?:${STREET_WORD_PATTERN}|[a-z]{1,12})\\s+){0,3}${STREET_KEYWORD_PATTERN}(?![a-zA-Z0-9])`,
+  `(?<![a-zA-Z0-9₹$€£])(?:${UNIT_PREFIX_PATTERN}[ \\t]*${HOUSE_NUM_PATTERN}|${HOUSE_NUM_PATTERN}|\\d+(?:st|nd|rd|th))(?:[ \\t]*,[ \\t]*|[ \\t]+)(?:(?:${STREET_WORD_PATTERN}|[a-z]{1,12})[ \\t]+){0,3}(?:${STREET_KEYWORD_PATTERN}|${STREET_KEYWORD_LOWER_PATTERN})(?![a-zA-Z0-9])`,
   "g",
 );
 
 const NAMED_STREET_REGEX = new RegExp(
-  `(?<![a-zA-Z0-9])${STREET_WORD_PATTERN}(?:\\s+${STREET_WORD_PATTERN}){0,2}\\s+${STREET_KEYWORD_PATTERN}(?![a-zA-Z0-9])`,
+  `(?<![a-zA-Z0-9])${STREET_WORD_PATTERN}(?:[ \\t]+${STREET_WORD_PATTERN}){0,2}[ \\t]+${STREET_KEYWORD_PATTERN}(?![a-zA-Z0-9])`,
   "g",
 );
 
@@ -596,22 +970,47 @@ const SECTOR_REGEX =
 const BLOCK_REGEX =
   /(?<![a-zA-Z0-9])(?:(?:Flat|House|H\.?\s*No\.?|Plot|Shop|Door)\s*(?:No\.?\s*)?(?:#?\d{1,4}[A-Za-z]?|[A-Z]-?\d{1,4}[A-Za-z]?)(?:\s*,\s*|\s+))?(?:Block(?:\s*[-–]\s*|\s+)(?:[A-Z]\d{0,3}(?:-\d{1,3})?|\d{1,3}[A-Z]?)|[A-Z]\s*-\s*Block|[A-Z]\s+Block)(?![a-zA-Z0-9])/g;
 
+const UI_BLOCK_PREFIX_REGEX =
+  /(?:content|hero|faq|text|feature|code|image|video|card|section|ad|sidebar|footer|header|banner|testimonial|cta|menu|pricing|form|info|quote|gallery|grid|button|widget|nav|navigation)\s*$/i;
+
+const UNIT_OR_ADDR_PREFIX_REGEX =
+  /(?:flat|house|h\.?\s*no\.?|plot|shop|door|address|at|in|near)\b/i;
+
+const NON_ADDRESS_TRAILING_STREET_CONTEXT_REGEX =
+  /^[ \t]+(?:food|foods|style|wear|fashion|market|markets|art|music|dance|photography|light|lights|lighting|view|views|map|maps|racing|smart|vendors?|draft|drafts|page|pages|menu|item|items|option|options|design|designs|feature|features|check|plan|plans|step|steps|version|revision|revisions|section|sections)\b/i;
+
+const GENERIC_SOCIETY_PREFIX_REGEX =
+  /^(?:housing|welfare|cooperative|co-operative|cultural|student|students|medical|memorial|charity|charitable|literary|secret)\b/i;
+
+const NON_ADDRESS_PROJECT_PREFIX_REGEX =
+  /(?:website|web\s*site|site|app|portal|platform|project|brand|logo|design(?:ing)?|build(?:ing)?|create|creating|make|making)\s+(?:for|of)\s*$/i;
+
+const LOWERCASE_FLEX_STREET_KEYWORDS = new Set([
+  "cross",
+  "main",
+  "layout",
+  "floor",
+  "tower",
+  "plaza",
+  "chowk",
+]);
+
 const UNIT_LOCALITY_REGEX = new RegExp(
   `(?<![a-zA-Z0-9₹$€£])${UNIT_PREFIX_PATTERN}\\s*${HOUSE_NUM_PATTERN}\\s*,\\s*([A-Z][a-zA-Z0-9.'-]*(?:\\s+[A-Z][a-zA-Z0-9.'-]*){0,3})(?![a-zA-Z0-9])`,
   "g",
 );
 
 const STANDALONE_PIN_REGEX =
-  /(?<![a-zA-Z0-9₹$€£#./-])([1-9]\d{5})(?![a-zA-Z0-9/-]|\.\d)/g;
+  /(?<![a-zA-Z0-9₹$€£#./-])([1-9]\d{2}(?:[ \t](?!000)\d{3}|\d{3}))(?![a-zA-Z0-9/-]|\.\d)/g;
 
 const PIN_LEADING_DISQUALIFIER_REGEX =
-  /(?:₹|\$|€|£|\brs\.?|\binr|\bbudget|\bcost|\bprice|\bfees?|\bamount|\badvance|\btotal|\bdeposit|\bquote|\bestimate|\bunder|\bbelow|\babove|\bover|\bupto|\bup\s+to|\bmax|\bmin|\baround|\babout|\bapprox|\border|\binvoice|\bticket|\bref|\bcode|\bid|\bsku|\bserial|\bbatch|\baccount|\ba\/c|\bacct\.?|\bpin(?:code)?)\s*(?:is|of|around|about|:|=|#|-)?\s*$/i;
+  /(?:₹|\$|€|£|\brs\.?|\binr|\bbudget|\bcost|\bprice|\bfees?|\bamount|\badvance|\btotal|\bdeposit|\bquote|\bestimate|\bunder|\bbelow|\babove|\bover|\bupto|\bup\s+to|\bmax|\bmin|\baround|\babout|\bapprox\.?|\border|\binvoice|\bticket|\bref|\bcode|\bid|\bsku|\bserial|\bbatch|\baccount|\ba\/c|\bacct\.?|\bpin(?:code)?)\s*(?:is|of|around|about|approx\.?|(?:can|will|could|may|might|should|would)\s+be|:|=|#|-|~|≈)?\s*(?:~|≈)?\s*$/i;
 
 const PIN_RANGE_DISQUALIFIER_REGEX =
-  /(?:₹|\$|€|£|\brs\.?|\binr|\bbudget|\bcost|\bprice|\bfees?|\bamount|\badvance|\btotal|\bdeposit|\bquote|\bestimate|\border)\s*(?:is|of|around|about|:|=|#)?\s*\d[\d,.\s]*(?:to|and|-|–)\s*$/i;
+  /(?:₹|\$|€|£|\brs\.?|\binr|\bbudget|\bcost|\bprice|\bfees?|\bamount|\badvance|\btotal|\bdeposit|\bquote|\bestimate|\border)\s*(?:is|of|around|about|(?:can|will|could|may|should)\s+be|:|=|#)?\s*[~≈]?\s*\d[\d,.\s]*(?:to|and|or|-|–|\/)\s*[~≈]?\s*$/i;
 
 const PIN_TRAILING_DISQUALIFIER_REGEX =
-  /^[ \t]*(?:rupees|rs\.?|inr|pages?|products?|users?|visitors?|items?|members?|students?|followers?|views?|orders?|kb|mb|gb|px|ms|days?|hours?|minutes?|seconds?|%)\b/i;
+  /^(?:\+|[ \t]*(?:rupees|rs\.?|inr|pages?|products?|users?|visitors?|items?|members?|students?|followers?|views?|orders?|people|hits|clicks|leads|downloads|subscribers|customers|clients|monthly|yearly|daily|weekly|kb|mb|gb|px|ms|days?|hours?|minutes?|seconds?|%)\b)/i;
 
 const NON_ADDRESS_NUMBER_TRIGGER_REGEX =
   /(?:₹|\$|€|£|\brs\.?|\binr|\bbudget|\bcost|\bprice|\bfees?|\bamount|\badvance|\btotal|\bdeposit|\border|\bpages?|\bproducts?)\s*(?:is|of|:|=|#|-)?\s*$/i;
@@ -622,10 +1021,14 @@ function normalizeApostrophe(word: string): string {
   return word.replace(/[\u2018\u2019]/g, "'");
 }
 
-function isStoplistWord(word: string): boolean {
-  const clean = normalizeApostrophe(word)
+function cleanWordLower(word: string): string {
+  return normalizeApostrophe(word)
     .toLowerCase()
     .replace(/^['-]+|[.,!?;:'-]+$/g, "");
+}
+
+function isStoplistWord(word: string): boolean {
+  const clean = cleanWordLower(word);
   return clean.length === 0 || NAME_STOPLIST.has(clean);
 }
 
@@ -657,6 +1060,15 @@ function trimCandidateName(raw: string, allowLowercase: boolean): string | null 
     }
 
     if (CAP_NAME_WORD_REGEX.test(token)) {
+      const lower = cleanWordLower(token);
+      if (
+        kept.length > 0 &&
+        !TITLE_REGEX.test(kept[0] ?? "") &&
+        BUSINESS_OR_PROJECT_NOUNS.has(lower)
+      ) {
+        // Phrases like "Sunrise Bakery" or "Apex Studio" are company/project names, not person names.
+        return null;
+      }
       if (isStoplistWord(token)) {
         break;
       }
@@ -665,7 +1077,14 @@ function trimCandidateName(raw: string, allowLowercase: boolean): string | null 
     }
 
     if (allowLowercase && LOWER_NAME_WORD_REGEX.test(token)) {
-      const lower = normalizeApostrophe(token).toLowerCase();
+      const lower = cleanWordLower(token);
+      if (
+        kept.length > 0 &&
+        !TITLE_REGEX.test(kept[0] ?? "") &&
+        BUSINESS_OR_PROJECT_NOUNS.has(lower)
+      ) {
+        return null;
+      }
       if (isStoplistWord(lower) || LOWERCASE_NAME_CONNECTORS.has(lower)) {
         break;
       }
@@ -796,10 +1215,11 @@ function extendAddressRight(
   while (end < text.length) {
     const rest = text.slice(end);
 
-    // 1. Trailing 6-digit Indian PIN code: ", 560001" / " - 560001" / " 560001"
-    const pinMatch = /^(\s*[-,]\s*|\s+)([1-9]\d{5})(?![a-zA-Z0-9/-]|\.\d)/.exec(
-      rest,
-    );
+    // 1. Trailing 6-digit Indian PIN code: ", 560001" / " - 560001" / " 560001" / " 560 001"
+    const pinMatch =
+      /^(\s*[-,]\s*|\s+)([1-9]\d{2}(?:[ \t](?!000)\d{3}|\d{3}))(?![a-zA-Z0-9/-]|\.\d)/.exec(
+        rest,
+      );
     if (pinMatch) {
       const pinStart = end + pinMatch[1].length;
       const pinEnd = end + pinMatch[0].length;
@@ -812,15 +1232,16 @@ function extendAddressRight(
       }
     }
 
-    // 2. Comma + 1-3 capitalised locality/city words (not stoplisted)
+    // 2. Comma + 1-3 locality/city words (capitalized, or lowercase when known locality/city)
     const locMatch =
-      /^(,\s*)([A-Z][a-zA-Z'-]*(?:\s+[A-Z][a-zA-Z'-]*){0,2})/.exec(rest);
+      /^(,\s*)([a-zA-Z][a-zA-Z'-]*(?:\s+[a-zA-Z][a-zA-Z'-]*){0,2})/.exec(rest);
     if (locMatch) {
       const candidateChunk = locMatch[2];
-      const chunkWords = candidateChunk
-        .trim()
-        .split(/\s+/)
-        .map((w) => w.toLowerCase().replace(/[.,]+$/, ""));
+      const chunkTokens = candidateChunk.trim().split(/\s+/);
+      const isAllCapTokens = chunkTokens.every((t) => /^[A-Z]/.test(t));
+      const chunkWords = chunkTokens.map((w) =>
+        w.toLowerCase().replace(/[.,]+$/, ""),
+      );
       const hasStoplistWord = chunkWords.some(
         (w) => NAME_STOPLIST.has(w) && !ADDRESS_CITY_MODIFIERS.has(w),
       );
@@ -832,13 +1253,14 @@ function extendAddressRight(
       ) {
         const afterLoc = text.slice(candidateEnd);
         const followedByPin =
-          /^(?:\s*[-,]\s*|\s+)[1-9]\d{5}(?![a-zA-Z0-9/-]|\.\d)/.test(afterLoc);
+          /^(?:\s*[-,]\s*|\s+)[1-9]\d{2}(?:[ \t](?!000)\d{3}|\d{3})(?![a-zA-Z0-9/-]|\.\d)/.test(
+            afterLoc,
+          );
         const followedByAnotherCommaLoc =
-          /^,\s*[A-Z][a-zA-Z.'-]*/.test(afterLoc);
+          /^,\s*[a-zA-Z][a-zA-Z.'-]*/.test(afterLoc);
         if (
           isKnownLocalityChunk(candidateChunk) ||
-          followedByPin ||
-          followedByAnotherCommaLoc
+          (isAllCapTokens && (followedByPin || followedByAnotherCommaLoc))
         ) {
           end = candidateEnd;
           continue;
@@ -858,9 +1280,8 @@ function detectNames(
 ): NameAddressDetection[] {
   const candidates: { start: number; end: number; text: string }[] = [];
 
-  for (let idx = 0; idx < NAME_CUE_REGEXES.length; idx += 1) {
-    const regex = NAME_CUE_REGEXES[idx];
-    const allowLowercase = idx === 2; // "my name is ..."
+  for (const cue of NAME_CUE_REGEXES) {
+    const { regex, allowLowercase } = cue;
     regex.lastIndex = 0;
 
     let match: RegExpExecArray | null;
@@ -884,6 +1305,19 @@ function detectNames(
       const end = start + trimmed.length;
       if (overlapsAny(start, end, placeholderSpans)) {
         continue;
+      }
+
+      const firstWord = trimmed.split(/\s+/)[0] ?? "";
+      if (!TITLE_REGEX.test(firstWord)) {
+        const trailingWordMatch = /^[ \t\u00A0]+([\p{L}\p{M}'’-]+)/u.exec(
+          text.slice(end),
+        );
+        if (
+          trailingWordMatch &&
+          BUSINESS_OR_PROJECT_NOUNS.has(cleanWordLower(trailingWordMatch[1]))
+        ) {
+          continue;
+        }
       }
 
       candidates.push({ start, end, text: text.slice(start, end) });
@@ -919,7 +1353,11 @@ function detectAddresses(
 ): NameAddressDetection[] {
   const rawSpans: { start: number; end: number }[] = [];
 
-  const collect = (regex: RegExp, trimStopwords: boolean) => {
+  const collect = (
+    regex: RegExp,
+    trimStopwords: boolean,
+    kind: "unit_street" | "named_street" | "sector" | "block",
+  ) => {
     regex.lastIndex = 0;
     let match: RegExpExecArray | null;
     while ((match = regex.exec(text)) !== null) {
@@ -936,14 +1374,78 @@ function detectAddresses(
         start = trimmed.start;
         end = trimmed.end;
       }
+
+      const slice = text.slice(start, end);
+      const before = text.slice(Math.max(0, start - 32), start);
+      const after = text.slice(end, Math.min(text.length, end + 32));
+
+      if (kind === "unit_street") {
+        if (NON_ADDRESS_TRAILING_STREET_CONTEXT_REGEX.test(after)) {
+          continue;
+        }
+        const lastWord = slice.split(/\s+/).pop() ?? "";
+        if (
+          LOWERCASE_FLEX_STREET_KEYWORDS.has(lastWord) &&
+          !/^,\s*[a-zA-Z]/.test(after) &&
+          !UNIT_OR_ADDR_PREFIX_REGEX.test(before)
+        ) {
+          continue;
+        }
+      }
+
+      if (kind === "named_street") {
+        if (NON_ADDRESS_TRAILING_STREET_CONTEXT_REGEX.test(after)) {
+          continue;
+        }
+        if (GENERIC_SOCIETY_PREFIX_REGEX.test(slice)) {
+          continue;
+        }
+        const sliceWords = slice.split(/\s+/);
+        const lastWordLower = (sliceWords[sliceWords.length - 1] ?? "")
+          .toLowerCase()
+          .replace(/\.+$/, "");
+        const firstWordLower = (sliceWords[0] ?? "").toLowerCase();
+        if (
+          LOWERCASE_FLEX_STREET_KEYWORDS.has(lastWordLower) &&
+          (UI_BLOCK_PREFIX_REGEX.test(`${firstWordLower} `) ||
+            firstWordLower === "ground" ||
+            firstWordLower === "top" ||
+            firstWordLower === "first" ||
+            firstWordLower === "second") &&
+          !/^,\s*[a-zA-Z]/.test(after) &&
+          !UNIT_OR_ADDR_PREFIX_REGEX.test(before)
+        ) {
+          continue;
+        }
+        if (
+          NON_ADDRESS_PROJECT_PREFIX_REGEX.test(before) &&
+          !/^,\s*[a-zA-Z]/.test(after)
+        ) {
+          continue;
+        }
+      }
+
+      if (kind === "block") {
+        if (UI_BLOCK_PREFIX_REGEX.test(before)) {
+          continue;
+        }
+        if (/^[A-Z]\s+Block$/.test(slice)) {
+          const hasLocalityAfter =
+            /^,\s*(?:[A-Z]|sector\b|[1-9]\d{2}[ \t]?\d{3})/i.test(after);
+          if (!UNIT_OR_ADDR_PREFIX_REGEX.test(before) && !hasLocalityAfter) {
+            continue;
+          }
+        }
+      }
+
       rawSpans.push({ start, end });
     }
   };
 
-  collect(UNIT_WITH_STREET_REGEX, true);
-  collect(NAMED_STREET_REGEX, true);
-  collect(SECTOR_REGEX, false);
-  collect(BLOCK_REGEX, false);
+  collect(UNIT_WITH_STREET_REGEX, true, "unit_street");
+  collect(NAMED_STREET_REGEX, true, "named_street");
+  collect(SECTOR_REGEX, false, "sector");
+  collect(BLOCK_REGEX, false, "block");
 
   UNIT_LOCALITY_REGEX.lastIndex = 0;
   let unitMatch: RegExpExecArray | null;

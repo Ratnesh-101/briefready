@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useId } from "react";
+import { maskAllPersonalInfo } from "../../core/mask";
 import {
   Edit,
   HelpCircle,
@@ -89,7 +90,9 @@ export function RequestInput({
         <div className="request-compact-row">
           <div className="request-compact-summary">
             <span className="request-compact-label">Request</span>
-            <p className="request-compact-text">{getCompactPreview(value)}</p>
+            <p className="request-compact-text">
+              {getCompactPreview(maskAllPersonalInfo(value))}
+            </p>
           </div>
           <button
             type="button"
@@ -143,7 +146,7 @@ export function RequestInput({
                 placeholder={PROMPT_PLACEHOLDER}
                 onChange={(e) => onChange(e.target.value)}
                 onKeyDown={handleKeyDown}
-                disabled={disabled}
+                disabled={disabled || Boolean(children)}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={describedBy}
               />

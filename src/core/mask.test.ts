@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { maskPersonalInfo } from "./mask";
+import { maskAllPersonalInfo, maskPersonalInfo } from "./mask";
 
 describe("maskPersonalInfo", () => {
   it("masks email addresses", () => {
@@ -145,5 +145,50 @@ describe("maskPersonalInfo", () => {
       expect(result.items).toEqual([]);
       expect(result.sensitiveItems).toEqual([]);
     }
+  });
+});
+
+describe("maskPersonalInfo & maskAllPersonalInfo regression checks", () => {
+  it("masks Unicode emails, bare domain URLs, and underscore-prefixed UPI IDs", () => {
+    const result = maskPersonalInfo(
+      "Contact josé@müller.de, email राम@भारत.in, mail josé.sharma@bakery.com or ram@bäckerei.de. Visit mybakery.in and pay _ravi@oksbi.",
+    );
+    expect(result.masked).toBe(
+      "Contact [email], email [email], mail [email] or [email]. Visit [link] and pay [upi].",
+    );
+  });
+
+  it("masks 00 international, area-code parenthesized, dot-separated, and NBSP/en-dash phone numbers", () => {
+    const result = maskPersonalInfo(
+      "Call 0091 98765 43210, 00919876543210, (022) 2345 6789, (0120) 4567890, 555.234.5678, +91.98765.43210, 98765\u00A043210, and 98765\u201343210.",
+    );
+    expect(result.masked).toBe(
+      "Call [phone], [phone], [phone], [phone], [phone], [phone], [phone], and [phone].",
+    );
+  });
+
+  it("masks NBSP/en-dash Aadhaar, digit-preceded grouped Aadhaar, and spaced or comma-separated bank accounts", () => {
+    const result = maskPersonalInfo(
+      "Aadhaar 2345\u20136789\u20130123, 2345\u00A06789\u00A00123, Option 1 2345 6789 0123. Account 123456 789012, Account 12345 678901, Account holder: Priya, 12345678901.",
+    );
+    expect(result.masked).toBe(
+      "Aadhaar [aadhaar], [aadhaar], Option 1 [aadhaar]. Account [account], Account [account], Account holder: Priya, [account].",
+    );
+  });
+
+  it("does not mask order numbers after a comma even when account appears earlier", () => {
+    const text = "Account created, order 123456789.";
+    const result = maskPersonalInfo(text);
+    expect(result.masked).toBe(text);
+  });
+
+  it("maskAllPersonalInfo masks contacts, names, and addresses together and is idempotent", () => {
+    const raw =
+      "Hi, I'm Priya Sharma, call 9876543210 or mail priya@bakery.in. Visit 42 MG Road, Bengaluru 560001.";
+    const once = maskAllPersonalInfo(raw);
+    expect(once).toBe(
+      "Hi, I'm [name], call [phone] or mail [email]. Visit [address].",
+    );
+    expect(maskAllPersonalInfo(once)).toBe(once);
   });
 });

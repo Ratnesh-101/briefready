@@ -1,4 +1,5 @@
 import type { SpreadMode } from "../components/SpreadPanel";
+import { maskAllPersonalInfo } from "../core/mask";
 import { PRESETS, type RatePreset } from "../core/spread";
 import {
   isDecision,
@@ -151,7 +152,9 @@ export function loadPersistedState(): PersistedState {
     const record = parsed as Record<string, unknown>;
 
     const requestText =
-      typeof record.requestText === "string" ? record.requestText : "";
+      typeof record.requestText === "string"
+        ? maskAllPersonalInfo(record.requestText)
+        : "";
     const analysedText =
       typeof record.analysedText === "string" ? record.analysedText : null;
     const aiInput =
@@ -216,7 +219,11 @@ export function loadPersistedState(): PersistedState {
 
 export function savePersistedState(payload: PersistedState): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    const sanitized: PersistedState = {
+      ...payload,
+      requestText: maskAllPersonalInfo(payload.requestText),
+    };
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
   } catch {
     // Ignore storage quota / privacy mode errors.
   }
