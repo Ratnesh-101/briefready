@@ -7,7 +7,6 @@ import { maskPersonalInfo, type MaskResult } from "../core/mask";
 import {
   applyNameAndAddressMasksDetailed,
   detectNamesAndAddresses,
-  mapMaskedRangeToOriginal,
   type ApplyNameAddressResult,
   type NameAddressDetection,
 } from "../core/maskNames";
@@ -26,6 +25,15 @@ export type PreviewChip = {
   text: string;
 };
 
+export type PreviewChipSpan = {
+  id: string;
+  kind: "name" | "address" | "private";
+  placeholder: "[name]" | "[address]" | "[private]";
+  text: string;
+  start: number;
+  end: number;
+};
+
 export type ManualPrivateEntry = {
   id: string;
   start: number;
@@ -41,7 +49,37 @@ export type PreviewMaskState = {
   manualRanges: ManualPrivateEntry[];
   lastApplied: ApplyNameAddressResult;
   previewText: string;
+  chipSpans: PreviewChipSpan[];
 };
+
+function placeholderForChipKind(
+  kind: PreviewChip["kind"],
+): PreviewChipSpan["placeholder"] {
+  if (kind === "name") return "[name]";
+  if (kind === "address") return "[address]";
+  return "[private]";
+}
+
+function chipSpansFromApplied(
+  baseMaskedText: string,
+  applied: ApplyNameAddressResult,
+): PreviewChipSpan[] {
+  const spans: PreviewChipSpan[] = [];
+  for (const seg of applied.segments) {
+    if (seg.kind === "text" || !seg.id) {
+      continue;
+    }
+    spans.push({
+      id: seg.id,
+      kind: seg.kind,
+      placeholder: placeholderForChipKind(seg.kind),
+      text: baseMaskedText.slice(seg.origStart, seg.origEnd),
+      start: seg.maskedStart,
+      end: seg.maskedEnd,
+    });
+  }
+  return spans;
+}
 
 /**
  * Builds the initial preview masking state by composing `detectNamesAndAddresses`
@@ -63,6 +101,7 @@ export function createPreviewMaskState(baseMaskedText: string): PreviewMaskState
     manualRanges: [],
     lastApplied,
     previewText: lastApplied.masked,
+    chipSpans: chipSpansFromApplied(baseMaskedText, lastApplied),
   };
 }
 
@@ -73,53 +112,131 @@ export function getRemovablePreviewChips(state: PreviewMaskState | null): Previe
   if (!state) {
     return [];
   }
-  const enabledSet = new Set(state.enabledIds);
-  const detectionChips: PreviewChip[] = state.detections
-    .filter((d) => enabledSet.has(d.id))
-    .map((d) => ({ id: d.id, kind: d.kind, text: d.text }));
-  const manualChips: PreviewChip[] = state.manualRanges.map((m) => ({
-    id: m.id,
-    kind: "private",
-    text: m.text,
-  }));
+  const detectionChips: PreviewChip[] = [];
+  const manualChips: PreviewChip[] = [];
+  for (const span of state.chipSpans) {
+    const chip: PreviewChip = {
+      id: span.id,
+      kind: span.kind,
+      text: span.text,
+    };
+    if (span.kind === "private") {
+      manualChips.push(chip);
+    } else {
+      detectionChips.push(chip);
+    }
+  }
   return [...detectionChips, ...manualChips];
 }
 
-function replaceNthPlaceholder(
-  text: string,
-  placeholder: string,
-  occurrenceIndex: number,
-  replacement: string,
-): string {
-  let searchFrom = 0;
-  let seen = 0;
-  while (searchFrom <= text.length) {
-    const idx = text.indexOf(placeholder, searchFrom);
-    if (idx === -1) {
-      return text;
-    }
-    if (seen === occurrenceIndex) {
-      return `${text.slice(0, idx)}${replacement}${text.slice(idx + placeholder.length)}`;
-    }
-    seen += 1;
-    searchFrom = idx + placeholder.length;
+/**
+ * Re-aligns tracked chip spans after a manual edit to the preview textarea,
+ * dropping any chip whose placeholder was deleted or modified by hand and
+ * shifting surviving spans to their updated character offsets.
+ */
+export function updatePreviewTextInState(
+  state: PreviewMaskState,
+  nextText: string,
+): PreviewMaskState {
+  const prevText = state.previewText;
+  if (prevText === nextText) {
+    return state;
   }
-  return text;
+
+  if (state.chipSpans.length === 0) {
+    return {
+      ...state,
+      previewText: nextText,
+    };
+  }
+
+  const prevLen = prevText.length;
+  const nextLen = nextText.length;
+  const minLen = Math.min(prevLen, nextLen);
+  const delta = nextLen - prevLen;
+
+  let maxPrefix = 0;
+  while (
+    maxPrefix < minLen &&
+    prevText.charCodeAt(maxPrefix) === nextText.charCodeAt(maxPrefix)
+  ) {
+    maxPrefix += 1;
+  }
+
+  let maxSuffix = 0;
+  while (
+    maxSuffix < minLen &&
+    prevText.charCodeAt(prevLen - 1 - maxSuffix) ===
+      nextText.charCodeAt(nextLen - 1 - maxSuffix)
+  ) {
+    maxSuffix += 1;
+  }
+
+  const minPrefix = Math.max(0, minLen - maxSuffix);
+  const candidatePrefixes = new Set<number>([maxPrefix, minPrefix]);
+  for (const span of state.chipSpans) {
+    if (span.end >= minPrefix && span.end <= maxPrefix) {
+      candidatePrefixes.add(span.end);
+    }
+    const suffixBoundPrefix = span.start + minLen - prevLen;
+    if (suffixBoundPrefix >= minPrefix && suffixBoundPrefix <= maxPrefix) {
+      candidatePrefixes.add(suffixBoundPrefix);
+    }
+  }
+
+  let bestPrefix = maxPrefix;
+  let bestSpans: PreviewChipSpan[] = [];
+  let bestScore = -1;
+
+  for (const p of candidatePrefixes) {
+    const s = Math.min(maxSuffix, minLen - p);
+    const suffixOrigStart = prevLen - s;
+    const candidateSpans: PreviewChipSpan[] = [];
+
+    for (const span of state.chipSpans) {
+      if (span.end <= p) {
+        if (nextText.slice(span.start, span.end) === span.placeholder) {
+          candidateSpans.push(span);
+        }
+      } else if (span.start >= suffixOrigStart) {
+        const newStart = span.start + delta;
+        const newEnd = span.end + delta;
+        if (nextText.slice(newStart, newEnd) === span.placeholder) {
+          candidateSpans.push({ ...span, start: newStart, end: newEnd });
+        }
+      }
+    }
+
+    if (
+      candidateSpans.length > bestScore ||
+      (candidateSpans.length === bestScore && p > bestPrefix)
+    ) {
+      bestScore = candidateSpans.length;
+      bestPrefix = p;
+      bestSpans = candidateSpans;
+    }
+  }
+
+  const survivingIds = new Set(bestSpans.map((s) => s.id));
+  return {
+    ...state,
+    enabledIds: state.enabledIds.filter((id) => survivingIds.has(id)),
+    manualRanges: state.manualRanges.filter((m) => survivingIds.has(m.id)),
+    previewText: nextText,
+    chipSpans: bestSpans,
+  };
 }
 
 /**
  * Removes an active name/address/private chip from the preview state, restoring
- * that item's original text while keeping all other masks intact.
+ * that item's original text at its tracked span while keeping all other masks intact.
  */
 export function removePreviewChipFromState(
   state: PreviewMaskState,
   chipId: string,
 ): PreviewMaskState {
-  const removedDetection = state.detections.find(
-    (d) => d.id === chipId && state.enabledIds.includes(d.id),
-  );
-  const removedManual = state.manualRanges.find((m) => m.id === chipId);
-  if (!removedDetection && !removedManual) {
+  const target = state.chipSpans.find((s) => s.id === chipId);
+  if (!target) {
     return state;
   }
 
@@ -127,59 +244,38 @@ export function removePreviewChipFromState(
   const nextManualRanges = state.manualRanges.filter((m) => m.id !== chipId);
 
   if (
-    state.previewText === state.lastApplied.masked &&
-    !removedManual?.isDirect
+    state.previewText.slice(target.start, target.end) !== target.placeholder
   ) {
-    const nextApplied = applyNameAndAddressMasksDetailed(
-      state.baseMaskedText,
-      state.detections,
-      nextEnabledIds,
-      nextManualRanges,
+    const survivingSpans = state.chipSpans.filter(
+      (s) =>
+        s.id !== chipId &&
+        state.previewText.slice(s.start, s.end) === s.placeholder,
     );
+    const survivingIds = new Set(survivingSpans.map((s) => s.id));
     return {
       ...state,
-      enabledIds: nextEnabledIds,
-      manualRanges: nextManualRanges,
-      lastApplied: nextApplied,
-      previewText: nextApplied.masked,
+      enabledIds: nextEnabledIds.filter((id) => survivingIds.has(id)),
+      manualRanges: nextManualRanges.filter((m) => survivingIds.has(m.id)),
+      chipSpans: survivingSpans,
     };
   }
 
-  let nextPreviewText = state.previewText;
-  if (removedDetection) {
-    const placeholder =
-      removedDetection.kind === "name" ? "[name]" : "[address]";
-    const sameKindActive = state.detections.filter(
-      (d) => d.kind === removedDetection.kind && state.enabledIds.includes(d.id),
+  const nextPreviewText = `${state.previewText.slice(0, target.start)}${target.text}${state.previewText.slice(target.end)}`;
+  const delta = target.text.length - (target.end - target.start);
+  const nextChipSpans = state.chipSpans
+    .filter((s) => s.id !== chipId)
+    .map((s) =>
+      s.start >= target.end
+        ? { ...s, start: s.start + delta, end: s.end + delta }
+        : s,
     );
-    const occIdx = Math.max(
-      0,
-      sameKindActive.findIndex((d) => d.id === chipId),
-    );
-    nextPreviewText = replaceNthPlaceholder(
-      nextPreviewText,
-      placeholder,
-      occIdx,
-      removedDetection.text,
-    );
-  } else if (removedManual) {
-    const occIdx = Math.max(
-      0,
-      state.manualRanges.findIndex((m) => m.id === chipId),
-    );
-    nextPreviewText = replaceNthPlaceholder(
-      nextPreviewText,
-      "[private]",
-      occIdx,
-      removedManual.text,
-    );
-  }
 
   return {
     ...state,
     enabledIds: nextEnabledIds,
     manualRanges: nextManualRanges,
     previewText: nextPreviewText,
+    chipSpans: nextChipSpans,
   };
 }
 
@@ -200,58 +296,85 @@ export function addManualPrivateRangeToState(
     return state;
   }
 
-  if (state.previewText === state.lastApplied.masked) {
-    const mapped = mapMaskedRangeToOriginal(
-      state.lastApplied.segments,
-      start,
-      end,
-    );
-    if (mapped) {
-      const origSlice = state.baseMaskedText.slice(mapped.start, mapped.end);
-      const nextEnabledIds = state.enabledIds.filter((id) => {
-        const det = state.detections.find((d) => d.id === id);
-        if (!det) return false;
-        return !(mapped.start < det.end && mapped.end > det.start);
-      });
-      const nextManualRanges: ManualPrivateEntry[] = [
-        ...state.manualRanges,
-        {
-          id: manualId,
-          start: mapped.start,
-          end: mapped.end,
-          text: origSlice,
-        },
-      ];
-      const nextApplied = applyNameAndAddressMasksDetailed(
-        state.baseMaskedText,
-        state.detections,
-        nextEnabledIds,
-        nextManualRanges,
-      );
-      return {
-        ...state,
-        enabledIds: nextEnabledIds,
-        manualRanges: nextManualRanges,
-        lastApplied: nextApplied,
-        previewText: nextApplied.masked,
-      };
+  let effectiveStart = start;
+  let effectiveEnd = end;
+  let expanded = true;
+  while (expanded) {
+    expanded = false;
+    for (const span of state.chipSpans) {
+      if (
+        effectiveStart < span.end &&
+        effectiveEnd > span.start &&
+        (effectiveStart > span.start || effectiveEnd < span.end)
+      ) {
+        effectiveStart = Math.min(effectiveStart, span.start);
+        effectiveEnd = Math.max(effectiveEnd, span.end);
+        expanded = true;
+      }
     }
   }
 
-  const nextPreviewText = `${state.previewText.slice(0, start)}[private]${state.previewText.slice(end)}`;
+  const coveredSpans = state.chipSpans.filter(
+    (s) => s.start >= effectiveStart && s.end <= effectiveEnd,
+  );
+  const coveredIds = new Set(coveredSpans.map((s) => s.id));
+
+  let cursor = effectiveStart;
+  let originalSlice = "";
+  for (const span of coveredSpans) {
+    if (cursor < span.start) {
+      originalSlice += state.previewText.slice(cursor, span.start);
+    }
+    originalSlice += span.text;
+    cursor = span.end;
+  }
+  if (cursor < effectiveEnd) {
+    originalSlice += state.previewText.slice(cursor, effectiveEnd);
+  }
+
+  const privatePlaceholder = "[private]" as const;
+  const nextPreviewText = `${state.previewText.slice(0, effectiveStart)}${privatePlaceholder}${state.previewText.slice(effectiveEnd)}`;
+  const delta = privatePlaceholder.length - (effectiveEnd - effectiveStart);
+
+  const remainingSpans = state.chipSpans
+    .filter((s) => !coveredIds.has(s.id))
+    .map((s) =>
+      s.start >= effectiveEnd
+        ? { ...s, start: s.start + delta, end: s.end + delta }
+        : s,
+    );
+
+  const newSpan: PreviewChipSpan = {
+    id: manualId,
+    kind: "private",
+    placeholder: privatePlaceholder,
+    text: originalSlice,
+    start: effectiveStart,
+    end: effectiveStart + privatePlaceholder.length,
+  };
+
+  const nextChipSpans = [...remainingSpans, newSpan].sort(
+    (a, b) => a.start - b.start,
+  );
+
+  const nextEnabledIds = state.enabledIds.filter((id) => !coveredIds.has(id));
+  const nextManualRanges: ManualPrivateEntry[] = [
+    ...state.manualRanges.filter((m) => !coveredIds.has(m.id)),
+    {
+      id: manualId,
+      start: effectiveStart,
+      end: effectiveEnd,
+      text: originalSlice,
+      isDirect: true,
+    },
+  ];
+
   return {
     ...state,
-    manualRanges: [
-      ...state.manualRanges,
-      {
-        id: manualId,
-        start,
-        end,
-        text: selectedSlice,
-        isDirect: true,
-      },
-    ],
+    enabledIds: nextEnabledIds,
+    manualRanges: nextManualRanges,
     previewText: nextPreviewText,
+    chipSpans: nextChipSpans,
   };
 }
 
@@ -706,8 +829,15 @@ export function useAnalysis({
   function setPreviewText(nextText: string) {
     setPreviewTextState(nextText);
     setPreviewMaskState((prev) =>
-      prev ? { ...prev, previewText: nextText } : prev,
+      prev ? updatePreviewTextInState(prev, nextText) : prev,
     );
+  }
+
+  function cancelPreview() {
+    setShowPreview(false);
+    setMaskResult(null);
+    setPreviewMaskState(null);
+    setPreviewTextState("");
   }
 
   function handleSelectExample(text: string) {
@@ -782,6 +912,7 @@ export function useAnalysis({
     activeControllerRef.current = controller;
 
     if (overrideText !== undefined) {
+      setShowPreview(false);
       setPreviewText(overrideText);
     }
     setErrorMsg(null);
@@ -870,6 +1001,7 @@ export function useAnalysis({
     const seq = cancelActiveRun();
 
     if (overrideText !== undefined) {
+      setShowPreview(false);
       setPreviewText(overrideText);
     }
     setErrorMsg(null);
@@ -1017,6 +1149,7 @@ export function useAnalysis({
     setPreviewText,
     showPreview,
     setShowPreview,
+    cancelPreview,
     maskedSummary,
     isLoading,
     stillWorking,

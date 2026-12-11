@@ -180,6 +180,7 @@ export function PreviewBox({
                   aria-label={`${kindLabel}: ${chip.text}, click to unmask`}
                   title={`Click to unmask ${kindLabel.toLowerCase()}: ${chip.text}`}
                   onClick={() => {
+                    setSelection(null);
                     setStatusNotice(
                       `Unmasked ${kindLabel.toLowerCase()} ${chip.text}.`,
                     );
