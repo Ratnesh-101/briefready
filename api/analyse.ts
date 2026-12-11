@@ -1,8 +1,9 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { MAX_REQUEST_CHARS } from "../src/core/types.js";
 import { callOpenAIMultiPass } from "./_lib/openai.js";
 import { checkRateAsync } from "./_lib/ratelimit.js";
 
-const MAX_REQUEST_CHARS = 6000;
+export { MAX_REQUEST_CHARS };
 
 function getClientIp(req: VercelRequest): string {
   const forwarded = req.headers["x-forwarded-for"];

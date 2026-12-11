@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { BriefEditor } from "./components/BriefEditor";
+import { ErrorBoundary } from "./components/layout/ErrorBoundary";
 import { HowItWorks } from "./components/layout/HowItWorks";
 import { LoadingProgress } from "./components/layout/LoadingProgress";
 import { MOBILE_ACTION_BAR_WRAPPER_CLASS, MobileActionBar } from "./components/layout/MobileActionBar";
@@ -73,8 +74,8 @@ export default function App() {
 
   async function handleRunAnalysis(overrideText?: string) {
     setStatusMessage(null);
-    await analysis.handleSendAndAnalyse(overrideText);
-    if ((overrideText ?? analysis.previewText).trim().length > 0) setEditingRequest(false);
+    const ran = await analysis.handleSendAndAnalyse(overrideText);
+    if (ran) setEditingRequest(false);
   }
 
   async function handleCopyBrief(format: "plain" | "markdown") {
@@ -146,13 +147,16 @@ export default function App() {
         <StatusRegion message={statusMessage} />
 
         {analysis.isLoading && analysis.progressStage !== "idle" && (
-          <LoadingProgress stage={analysis.progressStage} />
+          <LoadingProgress
+            stage={analysis.progressStage}
+            stillWorking={analysis.stillWorking}
+          />
         )}
 
         {!resultsVisible && !analysis.isLoading && <HowItWorks />}
 
         {resultsVisible && computedResult !== null && analysedText !== null && (
-          <>
+          <ErrorBoundary key={analysedText}>
             <SummaryStrip
               title="Brief"
               counts={brief.summaryCounts}
@@ -222,7 +226,7 @@ export default function App() {
                 </div>
               }
             />
-          </>
+          </ErrorBoundary>
         )}
       </main>
 

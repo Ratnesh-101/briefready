@@ -1,9 +1,26 @@
 import { Github } from "../icons";
 
+export type SiteFooterProps = {
+  buildHash?: string;
+  buildDate?: string;
+};
+
 /**
- * Footer stating the privacy and verification model plus repository and section links.
+ * Footer stating the privacy and verification model plus repository, section links,
+ * and build version stamp.
  */
-export function SiteFooter() {
+export function SiteFooter({ buildHash, buildDate }: SiteFooterProps) {
+  const rawHash =
+    buildHash ??
+    (typeof __APP_BUILD_HASH__ !== "undefined" ? __APP_BUILD_HASH__ : "");
+  const rawDate =
+    buildDate ??
+    (typeof __APP_BUILD_DATE__ !== "undefined" ? __APP_BUILD_DATE__ : "");
+
+  const hash = rawHash.trim() || "dev";
+  const date = rawDate.trim() || new Date().toISOString().slice(0, 10);
+  const buildStamp = `build ${hash} - ${date}`;
+
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
@@ -15,6 +32,7 @@ export function SiteFooter() {
             AI proposes, code verifies. Nothing is stored on a server. Remove
             client names before pasting.
           </p>
+          <p className="site-footer-build text-micro">{buildStamp}</p>
         </div>
 
         <nav className="site-footer-links" aria-label="Footer navigation">

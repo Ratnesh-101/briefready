@@ -4,6 +4,7 @@ export type LoadingStage = "masked" | "rules" | "ai" | "verifying";
 
 export type LoadingProgressProps = {
   stage: LoadingStage;
+  stillWorking?: boolean;
 };
 
 type StepState = "done" | "current" | "pending";
@@ -42,7 +43,10 @@ function StepGlyph({ state }: { state: StepState }) {
  * Displays real-time analysis stages (masking, rules, AI proposal, and code
  * verification) beside skeleton cards matching the brief workspace.
  */
-export function LoadingProgress({ stage }: LoadingProgressProps) {
+export function LoadingProgress({
+  stage,
+  stillWorking = false,
+}: LoadingProgressProps) {
   const currentIndex = PROGRESS_STEPS.findIndex((item) => item.id === stage);
 
   return (
@@ -56,6 +60,11 @@ export function LoadingProgress({ stage }: LoadingProgressProps) {
           <p className="loading-summary" aria-live="polite">
             {STAGE_SUMMARIES[stage]}
           </p>
+          {stillWorking && (
+            <p className="loading-still-working" aria-live="polite">
+              Still working...
+            </p>
+          )}
 
           <ol className="loading-steps-list">
             {PROGRESS_STEPS.map((item, index) => {

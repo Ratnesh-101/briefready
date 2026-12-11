@@ -3375,3 +3375,30 @@ section[aria-labelledby="brief-heading"]::before,
     transition: none;
   }
 }
+
+.error-boundary-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  border-color: var(--missing-border);
+  background: var(--missing-bg);
+  color: var(--text);
+}
+
+.error-boundary-message {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--missing-text);
+}
+
+.error-boundary-icon {
+  flex: 0 0 auto;
+}

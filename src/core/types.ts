@@ -4,3 +4,6 @@
  * gives the exact matching substring.
  */
 export type Span = { start: number; end: number };
+
+/** Maximum allowed client request length in characters (shared between UI and /api/analyse). */
+export const MAX_REQUEST_CHARS = 6000;
