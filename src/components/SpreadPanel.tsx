@@ -157,9 +157,12 @@ export function SpreadPanel({
     {},
   );
 
-  // Clear temporary text drafts whenever the user switches presets or resets.
+  // Clear temporary text drafts whenever the user switches presets or resets,
+  // but preserve active typing drafts on automatic preset -> custom transition.
   useEffect(() => {
-    setDrafts({});
+    if (mode !== "custom") {
+      setDrafts({});
+    }
   }, [mode]);
 
   const isExpanded = mode !== "off";
@@ -270,7 +273,10 @@ export function SpreadPanel({
                   value={option.id}
                   checked={active}
                   className="spread-preset-input"
-                  onChange={() => onSelectPreset(option.id)}
+                  onChange={() => {
+                    setDrafts({});
+                    onSelectPreset(option.id);
+                  }}
                 />
                 <span className="spread-preset-label">{option.label}</span>
               </label>

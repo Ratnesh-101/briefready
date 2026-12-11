@@ -24,6 +24,7 @@ type PointsPaneProps = {
   hideMissing?: boolean;
   hideVague?: boolean;
   questionNumbers?: Record<string, number>;
+  onAskQuestion?: (questionNumber: number) => void;
 };
 
 function getPointBadgeKind(point: PipelinePoint): BadgeKind {
@@ -61,6 +62,7 @@ export function PointsPane({
   hideMissing = false,
   hideVague = false,
   questionNumbers,
+  onAskQuestion,
 }: PointsPaneProps) {
   const [editingReasonId, setEditingReasonId] = useState<string | null>(null);
   const missingItems = aiAvailable
@@ -129,7 +131,16 @@ export function PointsPane({
                     <Badge kind="missing" />
                   </div>
                   {qNum !== undefined && (
-                    <a href={`#question-${qNum}`} className="ask-question-link">
+                    <a
+                      href={`#question-${qNum}`}
+                      className="ask-question-link"
+                      onClick={(e) => {
+                        if (onAskQuestion) {
+                          e.preventDefault();
+                          onAskQuestion(qNum);
+                        }
+                      }}
+                    >
                       {`Ask → Q${qNum}`}
                     </a>
                   )}
@@ -304,6 +315,12 @@ export function PointsPane({
                           <a
                             href={`#question-${questionNumber}`}
                             className="ask-question-link"
+                            onClick={(e) => {
+                              if (onAskQuestion) {
+                                e.preventDefault();
+                                onAskQuestion(questionNumber);
+                              }
+                            }}
                           >
                             {`Ask → Q${questionNumber}`}
                           </a>

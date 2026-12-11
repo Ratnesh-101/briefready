@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getNextTabOnKey } from "../../pipeline";
 import { ChevronDown } from "../icons";
 
@@ -24,6 +24,40 @@ const RESULTS_TAB_IDS: readonly ResultsTab[] = RESULTS_TABS.map(
   (tab) => tab.id,
 );
 
+function matchesMedia(query: string): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  try {
+    return window.matchMedia(query).matches;
+  } catch {
+    return false;
+  }
+}
+
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState<boolean>(() => matchesMedia(query));
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const mql = window.matchMedia(query);
+    setMatches(mql.matches);
+    const onChange = (event: MediaQueryListEvent) => {
+      setMatches(event.matches);
+    };
+    if (typeof mql.addEventListener === "function") {
+      mql.addEventListener("change", onChange);
+      return () => mql.removeEventListener("change", onChange);
+    }
+    mql.addListener(onChange);
+    return () => mql.removeListener(onChange);
+  }, [query]);
+
+  return matches;
+}
+
 /**
  * Responsive results workspace keeping all four panels mounted in a single DOM:
  * 3 columns at >= 1280px (source | main | ask), 2 columns (main + ask) with
@@ -41,12 +75,21 @@ export function ResultsLayout({
     {},
   );
   const [sourceOpen, setSourceOpen] = useState(true);
+  const isMobileTabs = useMediaQuery("(max-width: 767px)");
+  const isTablet = useMediaQuery("(min-width: 768px) and (max-width: 1279px)");
+  const effectiveSourceOpen = isTablet ? sourceOpen : true;
 
   function selectTab(tab: ResultsTab) {
     if (tab === "original") {
       setSourceOpen(true);
     }
     onChangeTab(tab);
+  }
+
+  function panelA11yProps(tabId: ResultsTab) {
+    return isMobileTabs
+      ? { role: "tabpanel" as const, "aria-labelledby": `tab-${tabId}` }
+      : {};
   }
 
   return (
@@ -93,8 +136,12 @@ export function ResultsLayout({
 
       <div className="results-layout-grid">
         <details
-          open={sourceOpen}
-          onToggle={(e) => setSourceOpen(e.currentTarget.open)}
+          open={effectiveSourceOpen}
+          onToggle={(e) => {
+            if (isTablet) {
+              setSourceOpen(e.currentTarget.open);
+            }
+          }}
           className="results-source-details"
         >
           <summary className="results-source-summary">
@@ -104,8 +151,7 @@ export function ResultsLayout({
 
           <div
             id="panel-original"
-            role="tabpanel"
-            aria-labelledby="tab-original"
+            {...panelA11yProps("original")}
             data-panel-hidden={activeTab !== "original" ? "true" : "false"}
             className="results-panel results-panel-original"
           >
@@ -116,8 +162,7 @@ export function ResultsLayout({
         <div className="results-sheet-col">
           <div
             id="panel-points"
-            role="tabpanel"
-            aria-labelledby="tab-points"
+            {...panelA11yProps("points")}
             data-panel-hidden={activeTab !== "points" ? "true" : "false"}
             className="results-panel results-panel-points"
           >
@@ -126,8 +171,7 @@ export function ResultsLayout({
 
           <div
             id="panel-brief"
-            role="tabpanel"
-            aria-labelledby="tab-brief"
+            {...panelA11yProps("brief")}
             data-panel-hidden={activeTab !== "brief" ? "true" : "false"}
             className="results-panel results-panel-brief"
           >
@@ -137,8 +181,7 @@ export function ResultsLayout({
 
         <div
           id="panel-questions"
-          role="tabpanel"
-          aria-labelledby="tab-questions"
+          {...panelA11yProps("questions")}
           data-panel-hidden={activeTab !== "questions" ? "true" : "false"}
           className="results-panel results-panel-questions"
         >
