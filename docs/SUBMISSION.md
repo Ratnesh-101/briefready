@@ -115,7 +115,7 @@ In `src/core/verifier.ts` (`verify()`), every proposed point (whether from AI or
 | Requests (5) | **Simulated AI output** (`eval/requests.json`) | Avg **4.4/10** checklist decisions covered | **0** | `bakery` 4/10 (3C/4U/1E/0D, breakdown `1/3/6/0`); `coaching-classes` 5/10 (4C/4U/0E/0D, `1/4/5/0`); `clothing-boutique` 5/10 (6C/0U/0E/0D, `5/0/5/0`); `gym-hinglish` 4/10 (3C/3U/0E/0D, `1/3/6/0`); `architect-portfolio` 4/10 (4C/1U/1E/0D, `3/1/6/0`) |
 | Tricky suite (25) | **Simulated AI output** (`eval/tricky.json`) | **25/25** passed | **0** | Failing IDs: none (`negation` 4/4, `hedge` 4/4, `conflict` 3/3, `hidden-instructions` 3/3, `hindi-english` 4/4, `empty-or-greeting` 2/2, `very-long` 2/2 [3570 & 3403 chars], `non-website` 3/3) |
 | Reply parser (38) | **Deterministic** (`eval/replies.json`) | **38/38** passed | n/a | Clean parsed: **18/18**; Ambiguous left open: **20/20** |
-| Optional stimuli | `eval/stimuli.json` | Not present | n/a | Optional 20-request dataset not added |
+| Study D stimuli (20) | **Live model, 2 passes** (`eval/stimuli.json`, `eval/study-d-results.md`) | **9.00/9** Study D decisions covered (**0/60** failed runs) | **0** | `gpt-6-luna`, `OPENAI_PASSES=2`, `STUDY_D_RUNS=3` (**60** runs); **2.35/9** mean extracted (`C+U`), **5.15** questions/req, **0.75** downgrades/req |
 | Live model (`eval/live-results.md`) | **Live model, 2 passes** (`gpt-6-luna` via `api/_lib/openai.ts`, trace in `eval/live-trace.md`) | **5/5** succeeded, Avg **4.2/10** checklist decisions covered | **0** | `bakery` 4/10 (4C/3U/1E/0D); `coaching-classes` 5/10 (3C/4U/0E/0D); `clothing-boutique` 5/10 (7C/1U/0E/0D); `gym-hinglish` 3/10 (4C/2U/1E/0D); `architect-portfolio` 4/10 (4C/1U/1E/0D) |
 | Live model stability (`LIVE_RUNS=3`, `eval/live-results.md`) | **Live multi-run harness** (`eval/eval.test.ts`, `gpt-6-luna`, `OPENAI_PASSES=2`) | **74.2%** mean stability (**0/15** failed runs) | **0** | `bakery` **46.2%** (`exclusion kept in 3/3 runs`); `coaching-classes` **87.5%**; `clothing-boutique` **87.5%**; `gym-hinglish` **50.0%**; `architect-portfolio` **100.0%** (`exclusion kept in 3/3 runs`) |
 
@@ -145,6 +145,18 @@ In `src/core/verifier.ts` (`verify()`), every proposed point (whether from AI or
 | **Total / Mean** | All requests (5) | — | — | — | **74.2%** | — | — | **0/15** | **0** |
 
 **Honest reading:** These numbers come from one measurement session (5 requests × 3 runs) on `gpt-6-luna` with two-pass extraction (`OPENAI_PASSES=2`). Model output varies between runs—an earlier 3-run session measured a mean stability of **71.4%** and this session measured **74.2%**, reflecting normal run-to-run variation. Across all 15 runs (`0/15` failed), `src/core/verifier.ts` kept `Invented-Confirmed` at **0** in every run, and both requests containing an explicit negation (`bakery` and `architect-portfolio`) kept the exclusion in **3/3 runs**. The lowest-stability request (`bakery`, **46.2%**; 6 stable, 7 flaky, 13 distinct) is the one where the model words extracted points differently from run to run.
+
+### Evaluation on the 20 Study D requests (generated 2026-12-11)
+
+Measured live on the 20 Study D client requests in [`eval/stimuli.json`](../eval/stimuli.json) (`gpt-6-luna`, `OPENAI_PASSES=2`, `STUDY_D_RUNS=3`, **60 total runs**):
+
+- **Failed runs:** **0/60** (**0.00/20** per run)
+- **Invented `Confirmed` points:** **0** total across all 60 runs (**0.00** mean; target `0`)
+- **Decisions covered (of 9):** **9.00/9** mean, range **9/9** (`180/180` in all 3 runs; counts `confirmed`, `unclear`, or `missing` on BriefReady's fixed checklist—**2.35/9** mean [`141/540`] were extracted as `Confirmed`/`Unclear` and **6.65/9** [`399/540`] were flagged `Missing`)
+- **Questions per request:** **5.15** mean (run means **4.95–5.30**, per-run totals **99–106**, mean **103.00**, per-item range **3–6**); `maintenance` and `payment_terms` are asked **0/60** times because `src/core/questions.ts` omits them from `OPTIONS` and `QUESTION_PRIORITY`
+- **Verifier downgrades (`Confirmed → Unclear`):** **0.75** per request (**15.00** per run, range **12–20**; **45** total; per-item range **0–8**); **0** dropped across all 60 runs
+
+See [`eval/study-d-results.md`](../eval/study-d-results.md), [`eval/study-d-raw.json`](../eval/study-d-raw.json), and [`eval/study-d-comparison.md`](../eval/study-d-comparison.md) for the full tables, method differences against the Round 1 chatbot baseline, and weaknesses (missing follow-up questions for `maintenance`/`payment_terms`, run-to-run variability, false-positive `Conflict` downgrades on overlapping extractions, literal-quote semantic mis-mapping, and website/INR assumptions on non-website stimuli).
 
 ### Exclusions Audit (`docs/EXCLUSIONS_AUDIT.md`)
 

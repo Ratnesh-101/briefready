@@ -202,7 +202,7 @@ Runs `vitest run eval` (`eval/eval.test.ts`) and splits its output by mode:
 | Requests (5) | Simulated AI (`eval/requests.json`, in `eval/results.md`) | Avg **4.4/10** checklist decisions covered | **0** | Hand-written `simulatedAi` (`bakery` 4/10, `coaching-classes` 5/10, `clothing-boutique` 5/10, `gym-hinglish` 4/10, `architect-portfolio` 4/10) |
 | Tricky suite (25) | Simulated AI (`eval/tricky.json`, in `eval/results.md`) | **25/25** passed | **0** | Failing IDs: none (negation 4/4, hedge 4/4, conflict 3/3, hidden-instructions 3/3, hindi-english 4/4, empty-or-greeting 2/2, very-long 2/2, non-website 3/3) |
 | Reply parser (38) | Deterministic (`eval/replies.json`, in `eval/results.md`) | **38/38** passed | n/a | Clean parsed: **18/18**; Ambiguous left open: **20/20** |
-| Optional stimuli | `eval/stimuli.json` | Not present | n/a | Add 20 real requests later |
+| Study D stimuli (20) | `eval/stimuli.json` (`eval/study-d-results.md`) | **9.00/9** Study D decisions covered (**0/60** failed runs) | **0** | `gpt-6-luna`, `OPENAI_PASSES=2`, `STUDY_D_RUNS=3` (**60** runs); **2.35/9** mean extracted (`C+U`), **5.15** questions/req, **0.75** downgrades/req |
 | Live model (`eval/live-results.md`) | OpenAI (`api/_lib/openai.ts`, `gpt-6-luna`, 2 passes; trace in `eval/live-trace.md`) | **5/5** succeeded, Avg **4.2/10** checklist decisions covered | **0** | `bakery` 4/10 (4C/3U/1E/0D), `coaching-classes` 5/10 (3C/4U/0E/0D), `clothing-boutique` 5/10 (7C/1U/0E/0D), `gym-hinglish` 3/10 (4C/2U/1E/0D), `architect-portfolio` 4/10 (4C/1U/1E/0D) |
 | Live model stability (`eval/live-results.md`) | `LIVE_RUNS=3` (`eval/eval.test.ts`, `gpt-6-luna`, 2 passes) | **74.2%** mean stability (**0/15** failed runs) | **0** | `bakery` **46.2%** (`exclusion kept in 3/3 runs`), `coaching-classes` **87.5%**, `clothing-boutique` **87.5%**, `gym-hinglish` **50.0%**, `architect-portfolio` **100.0%** (`exclusion kept in 3/3 runs`) |
 
@@ -234,6 +234,21 @@ Runs `vitest run eval` (`eval/eval.test.ts`) and splits its output by mode:
 | **Total / Mean** | All requests (5) | — | — | — | **74.2%** | — | — | **0/15** | **0** |
 
 This reflects one measurement session (5 requests × 3 runs); model output varies between runs (an earlier 3-run session measured **71.4%** mean stability), the verifier kept `Invented-Confirmed` at **0** in all runs, and the lowest-stability request (`bakery`, **46.2%**) is where the model words extracted points differently across runs.
+
+### Evaluation on the 20 Study D requests
+
+Measured live against the 20 Study D client requests in [`eval/stimuli.json`](eval/stimuli.json) (`gpt-6-luna`, `OPENAI_PASSES=2`, `STUDY_D_RUNS=3`, **60 total runs**, generated 2026-12-11):
+
+- **Failed runs:** **0/60** (**0.00/20** per run)
+- **Invented `Confirmed` points:** **0** total across all 60 runs (**0.00** mean; target `0`)
+- **Decisions covered (of 9):** **9.00/9** mean, range **9/9** (`180/180` in all 3 runs; counts `confirmed`, `unclear`, or `missing` on the fixed checklist—**2.35/9** mean [`141/540`] were extracted as `Confirmed`/`Unclear` and **6.65/9** [`399/540`] were flagged `Missing`)
+- **Questions per request:** **5.15** mean (run means **4.95–5.30**, per-run totals **99–106**, mean **103.00**, per-item range **3–6**); `maintenance` and `payment_terms` are asked **0/60** times because `src/core/questions.ts` does not include them
+- **Verifier downgrades (`Confirmed → Unclear`):** **0.75** per request (**15.00** per run, range **12–20**; **45** total; per-item range **0–8**); **0** dropped across all 60 runs
+
+Full data and comparison with the Round 1 chatbot study:
+- Summary & per-request tables: [`eval/study-d-results.md`](eval/study-d-results.md)
+- Raw per-run JSON: [`eval/study-d-raw.json`](eval/study-d-raw.json)
+- Comparison, method differences & weaknesses: [`eval/study-d-comparison.md`](eval/study-d-comparison.md)
 
 ## Known Limitations
 
