@@ -1,0 +1,1241 @@
+export type NameAddressKind = "name" | "address";
+
+export type NameAddressDetection = {
+  id: string;
+  kind: NameAddressKind;
+  text: string;
+  start: number;
+  end: number;
+};
+
+export type ManualMaskRange = {
+  id?: string;
+  start: number;
+  end: number;
+};
+
+export type AppliedMaskSegment = {
+  origStart: number;
+  origEnd: number;
+  maskedStart: number;
+  maskedEnd: number;
+  kind: "text" | "name" | "address" | "private";
+  id?: string;
+};
+
+export type ApplyNameAddressResult = {
+  masked: string;
+  segments: AppliedMaskSegment[];
+};
+
+const NAME_STOPLIST = new Set<string>([
+  // Pronouns, determiners, prepositions, conjunctions, auxiliaries
+  "i",
+  "me",
+  "my",
+  "mine",
+  "we",
+  "us",
+  "our",
+  "ours",
+  "you",
+  "your",
+  "yours",
+  "he",
+  "him",
+  "his",
+  "she",
+  "her",
+  "hers",
+  "it",
+  "its",
+  "they",
+  "them",
+  "their",
+  "this",
+  "that",
+  "these",
+  "those",
+  "a",
+  "an",
+  "the",
+  "and",
+  "or",
+  "but",
+  "for",
+  "from",
+  "with",
+  "without",
+  "to",
+  "in",
+  "on",
+  "at",
+  "of",
+  "by",
+  "as",
+  "is",
+  "am",
+  "are",
+  "was",
+  "were",
+  "be",
+  "been",
+  "being",
+  "have",
+  "has",
+  "had",
+  "do",
+  "does",
+  "did",
+  "can",
+  "could",
+  "will",
+  "would",
+  "shall",
+  "should",
+  "may",
+  "might",
+  "must",
+  // Greetings, salutations, politeness, common sentence starters
+  "hi",
+  "hello",
+  "hey",
+  "dear",
+  "sir",
+  "madam",
+  "mam",
+  "ma'am",
+  "team",
+  "all",
+  "everyone",
+  "everybody",
+  "someone",
+  "friend",
+  "friends",
+  "folks",
+  "guys",
+  "bhai",
+  "bro",
+  "boss",
+  "ji",
+  "please",
+  "pls",
+  "plz",
+  "thanks",
+  "thank",
+  "regards",
+  "warm",
+  "best",
+  "kind",
+  "sincerely",
+  "cheers",
+  "yours",
+  "truly",
+  "faithfully",
+  "advance",
+  "sorry",
+  "urgent",
+  "asap",
+  "ok",
+  "okay",
+  "yes",
+  "no",
+  "not",
+  "maybe",
+  "sure",
+  "actually",
+  "basically",
+  "currently",
+  "looking",
+  "need",
+  "needed",
+  "want",
+  "wanted",
+  "planning",
+  "trying",
+  "building",
+  "making",
+  "working",
+  "starting",
+  "running",
+  "having",
+  "getting",
+  "interested",
+  "available",
+  "based",
+  "here",
+  "there",
+  "new",
+  "old",
+  "good",
+  "great",
+  "happy",
+  "excited",
+  "ready",
+  "able",
+  "back",
+  "again",
+  "let",
+  "let's",
+  "send",
+  "share",
+  "tell",
+  "give",
+  "help",
+  "check",
+  "see",
+  "find",
+  "build",
+  "make",
+  "create",
+  "morning",
+  "afternoon",
+  "evening",
+  "night",
+  "free",
+  "fine",
+  "custom",
+  "modern",
+  "simple",
+  "basic",
+  "small",
+  "local",
+  "online",
+  "digital",
+  "budget",
+  "deadline",
+  "price",
+  "quality",
+  "design",
+  "option",
+  "way",
+  "time",
+  "rate",
+  "offer",
+  // Roles, business types, generic nouns
+  "owner",
+  "founder",
+  "cofounder",
+  "co-founder",
+  "director",
+  "manager",
+  "developer",
+  "designer",
+  "freelancer",
+  "client",
+  "customer",
+  "student",
+  "doctor",
+  "architect",
+  "teacher",
+  "baker",
+  "shopkeeper",
+  "contractor",
+  "management",
+  "person",
+  "bakery",
+  "boutique",
+  "studio",
+  "agency",
+  "company",
+  "business",
+  "store",
+  "shop",
+  "clinic",
+  "salon",
+  "gym",
+  "fitness",
+  "classes",
+  "institute",
+  "academy",
+  "school",
+  "college",
+  "restaurant",
+  "cafe",
+  "hotel",
+  "website",
+  "site",
+  "app",
+  "page",
+  "pages",
+  "project",
+  "office",
+  "admin",
+  "support",
+  "sales",
+  "marketing",
+  "form",
+  "details",
+  "number",
+  "info",
+  "information",
+  "ecommerce",
+  "e-commerce",
+  "portfolio",
+  "landing",
+  "mobile",
+  "responsive",
+  "static",
+  "dynamic",
+  "coaching",
+  "tuition",
+  "dental",
+  "medical",
+  "legal",
+  "fashion",
+  "clothing",
+  "jewellery",
+  "jewelry",
+  // Brands & platforms
+  "google",
+  "maps",
+  "instagram",
+  "whatsapp",
+  "facebook",
+  "meta",
+  "youtube",
+  "linkedin",
+  "twitter",
+  "razorpay",
+  "stripe",
+  "paytm",
+  "phonepe",
+  "gpay",
+  "upi",
+  "wordpress",
+  "shopify",
+  "wix",
+  "figma",
+  "canva",
+  "vercel",
+  "github",
+  "android",
+  "ios",
+  "iphone",
+  "windows",
+  "mac",
+  // Weekdays & months
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+  "mon",
+  "tue",
+  "tues",
+  "wed",
+  "thu",
+  "thur",
+  "thurs",
+  "fri",
+  "sat",
+  "sun",
+  "january",
+  "february",
+  "march",
+  "april",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "sept",
+  "oct",
+  "nov",
+  "dec",
+  // Contractions
+  "i'm",
+  "i've",
+  "i'll",
+  "i'd",
+  "we're",
+  "we've",
+  "we'll",
+  "we'd",
+  "you're",
+  "you've",
+  "you'll",
+  "you'd",
+  "they're",
+  "they've",
+  "it's",
+  "that's",
+  "there's",
+  "here's",
+  "what's",
+  "don't",
+  "can't",
+  "won't",
+  // Mask placeholder words
+  "email",
+  "phone",
+  "link",
+  "gstin",
+  "pan",
+  "ifsc",
+  "account",
+  "aadhaar",
+  "pin",
+  "name",
+  "address",
+  "private",
+]);
+
+const LOWERCASE_NAME_CONNECTORS = new Set<string>([
+  "and",
+  "or",
+  "but",
+  "so",
+  "from",
+  "in",
+  "on",
+  "at",
+  "for",
+  "with",
+  "to",
+  "of",
+  "who",
+  "that",
+  "which",
+  "here",
+  "there",
+  "now",
+  "calling",
+  "messaging",
+  "writing",
+]);
+
+const STREET_PREFIX_STOPLIST = new Set<string>([
+  "the",
+  "a",
+  "an",
+  "my",
+  "our",
+  "your",
+  "their",
+  "his",
+  "her",
+  "its",
+  "this",
+  "that",
+  "these",
+  "those",
+  "on",
+  "in",
+  "at",
+  "to",
+  "from",
+  "for",
+  "of",
+  "by",
+  "with",
+  "and",
+  "or",
+  "but",
+  "no",
+  "not",
+  "near",
+  "opposite",
+  "behind",
+  "beside",
+  "visit",
+  "google",
+  "instagram",
+  "whatsapp",
+  "please",
+  "thanks",
+  "hi",
+  "hello",
+  "hey",
+  "regards",
+]);
+
+const KNOWN_CITIES_AND_LOCALITY_WORDS = new Set<string>([
+  "bengaluru",
+  "bangalore",
+  "mumbai",
+  "delhi",
+  "pune",
+  "hyderabad",
+  "chennai",
+  "kolkata",
+  "jaipur",
+  "noida",
+  "gurgaon",
+  "gurugram",
+  "ahmedabad",
+  "surat",
+  "indore",
+  "lucknow",
+  "chandigarh",
+  "kochi",
+  "nagpur",
+  "bhopal",
+  "patna",
+  "vadodara",
+  "thane",
+  "faridabad",
+  "ghaziabad",
+  "coimbatore",
+  "mysuru",
+  "mysore",
+  "west",
+  "east",
+  "north",
+  "south",
+  "central",
+  "park",
+  "garden",
+  "gardens",
+  "heights",
+  "plaza",
+  "enclave",
+  "vihar",
+  "layout",
+  "extension",
+  "extn",
+  "phase",
+  "chowk",
+  "cross",
+  "main",
+  "india",
+]);
+
+const INDIAN_LOCALITY_SUFFIX_REGEX =
+  /(?:nagar|pur|pura|puram|abad|garh|bad|ganj|bagh|pally|palli|pet|vihar|wadi|baug|kunj)$/i;
+
+const TITLE_REGEX = /^(?:Mr\.?|Mrs\.?|Ms\.?|Miss|Dr\.?|Shri|Smt\.?)$/;
+const CAP_NAME_WORD_REGEX = /^[A-Z][a-zA-Z'’-]{1,24}$/;
+const INITIAL_WORD_REGEX = /^[A-Z]\.$/;
+const LOWER_NAME_WORD_REGEX = /^[a-z][a-z'’-]{1,20}$/;
+
+const HONORIFIC_PREFIX_PATTERN =
+  "(?:(?:Mr\\.?|Mrs\\.?|Ms\\.?|Miss|Dr\\.?|Shri|Smt\\.?)\\s+)?";
+const CAP_WORD_PATTERN =
+  "(?:[A-Z]\\.|[A-Z][a-zA-Z'’-]{1,24})";
+const CAP_PHRASE_PATTERN = `(${HONORIFIC_PREFIX_PATTERN}${CAP_WORD_PATTERN}(?:\\s+${CAP_WORD_PATTERN}){0,2})`;
+
+// Name cue regexes: each captures the candidate name phrase in group 1.
+const NAME_CUE_REGEXES: readonly RegExp[] = [
+  // "Hi, I'm Priya", "I am Rahul Mehta"
+  new RegExp(
+    `(?<![a-zA-Z0-9])(?:I['’]m|I\\s+am)\\s+${CAP_PHRASE_PATTERN}`,
+    "g",
+  ),
+  // "This is Sam", "This is Priya Sharma"
+  new RegExp(
+    `(?<![a-zA-Z0-9])[Tt]his\\s+is\\s+${CAP_PHRASE_PATTERN}`,
+    "g",
+  ),
+  // "my name is Priya", "My name's Rahul Mehta" (allows 1-2 lowercase tokens too)
+  new RegExp(
+    `(?<![a-zA-Z0-9])[Mm]y\\s+name(?:\\s+is|['’]s)\\s+(${HONORIFIC_PREFIX_PATTERN}(?:${CAP_WORD_PATTERN}(?:\\s+${CAP_WORD_PATTERN}){0,2}|[a-z][a-z'’-]{1,20}(?:\\s+[a-z][a-z'’-]{1,20})?))`,
+    "g",
+  ),
+  // "Dear Priya", "Dear Rahul Mehta"
+  new RegExp(
+    `(?<![a-zA-Z0-9])[Dd]ear\\s+${CAP_PHRASE_PATTERN}`,
+    "g",
+  ),
+  // "Hi, Priya", "Hi Priya,", "Hello, Rahul Mehta" (requires no !/?/. between greeting and name)
+  new RegExp(
+    `(?:^|[\\r\\n]|[.!?]\\s+)(?:[Hh]i|[Hh]ello|[Hh]ey)(?:,\\s*|\\s+)${CAP_PHRASE_PATTERN}`,
+    "g",
+  ),
+  // Sign-offs: "Regards, Rahul Mehta", "Thanks, Anita", "Thank you, Vikram", "Sincerely, Arjun"
+  new RegExp(
+    `(?<![a-zA-Z0-9])(?:(?:Warm|Best|Kind)\\s+regards|Thanks\\s+and\\s+regards|Regards|Thanks|Thank\\s+you|Sincerely|Cheers)(?:\\s*[,:\\-–—]\\s*|\\s+)${CAP_PHRASE_PATTERN}`,
+    "gi",
+  ),
+  // Punctuated sign-off / label cues: "Best, Priya", "From: Rahul Mehta", "Name: Priya", "Client: Sam"
+  new RegExp(
+    `(?<![a-zA-Z0-9])(?:Best|From|Name|Client)\\s*[,:\\-–—]\\s*${CAP_PHRASE_PATTERN}`,
+    "gi",
+  ),
+  // "Contact Rahul Sharma"
+  new RegExp(
+    `(?<![a-zA-Z0-9])[Cc]ontact(?:\\s*[:,]?\\s+|\\s+)${CAP_PHRASE_PATTERN}`,
+    "g",
+  ),
+];
+
+const STREET_KEYWORD_PATTERN =
+  "(?:Road|Rd\\.?|Street|St\\.?|Nagar|Colony|Marg|Lane|Ln\\.?|Apartments?|Apt\\.?|Society)";
+const HOUSE_NUM_PATTERN =
+  "(?:#?\\d{1,4}[A-Za-z]?(?:[/-]\\d{1,4}[A-Za-z]?)?|[A-Z]-\\d{1,4}[A-Za-z]?)";
+const UNIT_PREFIX_PATTERN =
+  "(?:Flat|House|H\\.?\\s*No\\.?|Plot|Shop|Door|Room\\s+No\\.?|Suite|Villa|Bungalow)(?:\\s+No\\.?)?";
+const STREET_WORD_PATTERN =
+  "(?:[A-Z][a-zA-Z0-9.'-]*|\\d+(?:st|nd|rd|th))";
+
+const UNIT_WITH_STREET_REGEX = new RegExp(
+  `(?<![a-zA-Z0-9₹$€£])(?:${UNIT_PREFIX_PATTERN}\\s*${HOUSE_NUM_PATTERN}|${HOUSE_NUM_PATTERN})(?:\\s*,\\s*|\\s+)(?:(?:${STREET_WORD_PATTERN}|[a-z]{1,12})\\s+){0,3}${STREET_KEYWORD_PATTERN}(?![a-zA-Z0-9])`,
+  "g",
+);
+
+const NAMED_STREET_REGEX = new RegExp(
+  `(?<![a-zA-Z0-9])${STREET_WORD_PATTERN}(?:\\s+${STREET_WORD_PATTERN}){0,2}\\s+${STREET_KEYWORD_PATTERN}(?![a-zA-Z0-9])`,
+  "g",
+);
+
+const SECTOR_REGEX =
+  /(?<![a-zA-Z0-9])(?:(?:[Ff]lat|[Hh]ouse|[Hh]\.?\s*[Nn]o\.?|[Pp]lot|[Ss]hop|[Dd]oor|[Bb]lock)\s*(?:[Nn]o\.?\s*)?(?:#?\d{1,4}[A-Za-z]?|[A-Z]-?\d{1,4}[A-Za-z]?)(?:\s*,\s*|\s+))?[Ss]ector(?:\s*[-–]\s*|\s+)(?:\d{1,3}[A-Za-z]?|V|[IVX]{2,5})(?![a-zA-Z0-9])/g;
+
+const BLOCK_REGEX =
+  /(?<![a-zA-Z0-9])(?:(?:Flat|House|H\.?\s*No\.?|Plot|Shop|Door)\s*(?:No\.?\s*)?(?:#?\d{1,4}[A-Za-z]?|[A-Z]-?\d{1,4}[A-Za-z]?)(?:\s*,\s*|\s+))?(?:Block(?:\s*[-–]\s*|\s+)(?:[A-Z]\d{0,3}(?:-\d{1,3})?|\d{1,3}[A-Z]?)|[A-Z]\s*-\s*Block|[A-Z]\s+Block)(?![a-zA-Z0-9])/g;
+
+const UNIT_LOCALITY_REGEX = new RegExp(
+  `(?<![a-zA-Z0-9₹$€£])${UNIT_PREFIX_PATTERN}\\s*${HOUSE_NUM_PATTERN}\\s*,\\s*([A-Z][a-zA-Z0-9.'-]*(?:\\s+[A-Z][a-zA-Z0-9.'-]*){0,3})(?![a-zA-Z0-9])`,
+  "g",
+);
+
+const STANDALONE_PIN_REGEX =
+  /(?<![a-zA-Z0-9₹$€£#./-])([1-9]\d{5})(?![a-zA-Z0-9/-]|\.\d)/g;
+
+const PIN_LEADING_DISQUALIFIER_REGEX =
+  /(?:₹|\$|€|£|\brs\.?|\binr|\bbudget|\bcost|\bprice|\bfees?|\bamount|\badvance|\btotal|\bdeposit|\bquote|\bestimate|\bunder|\bbelow|\babove|\bover|\bupto|\bup\s+to|\bmax|\bmin|\baround|\babout|\bapprox|\border|\binvoice|\bticket|\bref|\bcode|\bid|\bsku|\bserial|\bbatch|\baccount|\ba\/c|\bacct\.?|\bpin(?:code)?)\s*(?:is|of|around|about|:|=|#|-)?\s*$/i;
+
+const PIN_RANGE_DISQUALIFIER_REGEX =
+  /(?:₹|\$|€|£|\brs\.?|\binr|\bbudget|\bcost|\bprice|\bfees?|\bamount|\badvance|\btotal|\bdeposit|\bquote|\bestimate|\border)\s*(?:is|of|around|about|:|=|#)?\s*\d[\d,.\s]*(?:to|and|-|–)\s*$/i;
+
+const PIN_TRAILING_DISQUALIFIER_REGEX =
+  /^[ \t]*(?:rupees|rs\.?|inr|pages?|products?|users?|visitors?|items?|members?|students?|followers?|views?|orders?|kb|mb|gb|px|ms|days?|hours?|minutes?|seconds?|%)\b/i;
+
+const NON_ADDRESS_NUMBER_TRIGGER_REGEX =
+  /(?:₹|\$|€|£|\brs\.?|\binr|\bbudget|\bcost|\bprice|\bfees?|\bamount|\badvance|\btotal|\bdeposit|\border|\bpages?|\bproducts?)\s*(?:is|of|:|=|#|-)?\s*$/i;
+
+const PLACEHOLDER_REGEX = /\[[a-z]+\]/g;
+
+function normalizeApostrophe(word: string): string {
+  return word.replace(/[\u2018\u2019]/g, "'");
+}
+
+function isStoplistWord(word: string): boolean {
+  const clean = normalizeApostrophe(word)
+    .toLowerCase()
+    .replace(/^['-]+|[.,!?;:'-]+$/g, "");
+  return clean.length === 0 || NAME_STOPLIST.has(clean);
+}
+
+function trimCandidateName(raw: string, allowLowercase: boolean): string | null {
+  const tokens = raw.trim().split(/\s+/);
+  const kept: string[] = [];
+
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (TITLE_REGEX.test(token)) {
+      if (kept.length === 0 && i + 1 < tokens.length) {
+        kept.push(token);
+        continue;
+      }
+      break;
+    }
+
+    if (INITIAL_WORD_REGEX.test(token)) {
+      const next = tokens[i + 1];
+      if (
+        next &&
+        (CAP_NAME_WORD_REGEX.test(next) || INITIAL_WORD_REGEX.test(next)) &&
+        !isStoplistWord(next)
+      ) {
+        kept.push(token);
+        continue;
+      }
+      break;
+    }
+
+    if (CAP_NAME_WORD_REGEX.test(token)) {
+      if (isStoplistWord(token)) {
+        break;
+      }
+      kept.push(token);
+      continue;
+    }
+
+    if (allowLowercase && LOWER_NAME_WORD_REGEX.test(token)) {
+      const lower = normalizeApostrophe(token).toLowerCase();
+      if (isStoplistWord(lower) || LOWERCASE_NAME_CONNECTORS.has(lower)) {
+        break;
+      }
+      kept.push(token);
+      continue;
+    }
+
+    break;
+  }
+
+  // Never return a lone title or lone initial without a full name word.
+  const hasRealNameWord = kept.some(
+    (t) => !TITLE_REGEX.test(t) && !INITIAL_WORD_REGEX.test(t),
+  );
+  if (!hasRealNameWord || kept.length === 0) {
+    return null;
+  }
+
+  return kept.join(" ");
+}
+
+function collectPlaceholderSpans(text: string): { start: number; end: number }[] {
+  const spans: { start: number; end: number }[] = [];
+  PLACEHOLDER_REGEX.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = PLACEHOLDER_REGEX.exec(text)) !== null) {
+    spans.push({ start: match.index, end: match.index + match[0].length });
+  }
+  return spans;
+}
+
+function overlapsAny(
+  start: number,
+  end: number,
+  spans: readonly { start: number; end: number }[],
+): boolean {
+  return spans.some((s) => start < s.end && end > s.start);
+}
+
+function isPinGuarded(text: string, start: number, end: number): boolean {
+  const rawBefore = text.slice(Math.max(0, start - 36), start);
+  const parts = rawBefore.split(/[,;!?\r\n\]]/);
+  const clauseBefore = parts[parts.length - 1] ?? "";
+  if (
+    PIN_LEADING_DISQUALIFIER_REGEX.test(clauseBefore) ||
+    PIN_RANGE_DISQUALIFIER_REGEX.test(clauseBefore)
+  ) {
+    return true;
+  }
+  if (/\d\s*[-–]\s*$/.test(clauseBefore)) {
+    return true;
+  }
+  const after = text.slice(end, Math.min(text.length, end + 24));
+  return PIN_TRAILING_DISQUALIFIER_REGEX.test(after);
+}
+
+function trimStreetLeadingStopwords(
+  text: string,
+  rawStart: number,
+  rawEnd: number,
+): { start: number; end: number } | null {
+  const slice = text.slice(rawStart, rawEnd);
+  const words = slice.split(/\s+/);
+  let startOffset = 0;
+
+  while (words.length > 1) {
+    const first = words[0];
+    const clean = first.toLowerCase().replace(/[.,]+$/, "");
+    if (STREET_PREFIX_STOPLIST.has(clean)) {
+      const idx = slice.indexOf(first, startOffset);
+      const afterFirst = idx + first.length;
+      const wsMatch = /^\s+/.exec(slice.slice(afterFirst));
+      startOffset = afterFirst + (wsMatch ? wsMatch[0].length : 0);
+      words.shift();
+      continue;
+    }
+    break;
+  }
+
+  const finalStart = rawStart + startOffset;
+  if (finalStart >= rawEnd) {
+    return null;
+  }
+
+  const finalSlice = text.slice(finalStart, rawEnd);
+  // Reject bare "Main Road" / "Ring Road" only if lowercase "road" without cap/number prefix.
+  const beforeMatch = text.slice(Math.max(0, finalStart - 25), finalStart);
+  if (/^\d/.test(finalSlice) && NON_ADDRESS_NUMBER_TRIGGER_REGEX.test(beforeMatch)) {
+    return null;
+  }
+
+  // Ensure "St" / "Street" / "Road" etc. still has at least one non-stoplist descriptor or number before it.
+  if (words.length < 2) {
+    return null;
+  }
+
+  return { start: finalStart, end: rawEnd };
+}
+
+const ADDRESS_CITY_MODIFIERS = new Set<string>(["new", "old", "greater", "navi"]);
+
+function isKnownLocalityChunk(chunk: string): boolean {
+  const words = chunk
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.toLowerCase().replace(/[.,]+$/, ""))
+    .filter(Boolean);
+  if (words.length === 0) {
+    return false;
+  }
+  if (words.some((w) => isStoplistWord(w) && !ADDRESS_CITY_MODIFIERS.has(w))) {
+    return false;
+  }
+  return words.some(
+    (w) =>
+      KNOWN_CITIES_AND_LOCALITY_WORDS.has(w) ||
+      INDIAN_LOCALITY_SUFFIX_REGEX.test(w),
+  );
+}
+
+function extendAddressRight(
+  text: string,
+  initialEnd: number,
+  placeholderSpans: readonly { start: number; end: number }[],
+): number {
+  let end = initialEnd;
+
+  while (end < text.length) {
+    const rest = text.slice(end);
+
+    // 1. Trailing 6-digit Indian PIN code: ", 560001" / " - 560001" / " 560001"
+    const pinMatch = /^(\s*[-,]\s*|\s+)([1-9]\d{5})(?![a-zA-Z0-9/-]|\.\d)/.exec(
+      rest,
+    );
+    if (pinMatch) {
+      const pinStart = end + pinMatch[1].length;
+      const pinEnd = end + pinMatch[0].length;
+      if (
+        !overlapsAny(pinStart, pinEnd, placeholderSpans) &&
+        !isPinGuarded(text, pinStart, pinEnd)
+      ) {
+        end = pinEnd;
+        continue;
+      }
+    }
+
+    // 2. Comma + 1-3 capitalised locality/city words (not stoplisted)
+    const locMatch =
+      /^(,\s*)([A-Z][a-zA-Z'-]*(?:\s+[A-Z][a-zA-Z'-]*){0,2})/.exec(rest);
+    if (locMatch) {
+      const candidateChunk = locMatch[2];
+      const chunkWords = candidateChunk
+        .trim()
+        .split(/\s+/)
+        .map((w) => w.toLowerCase().replace(/[.,]+$/, ""));
+      const hasStoplistWord = chunkWords.some(
+        (w) => NAME_STOPLIST.has(w) && !ADDRESS_CITY_MODIFIERS.has(w),
+      );
+      const candidateEnd = end + locMatch[0].length;
+
+      if (
+        !hasStoplistWord &&
+        !overlapsAny(end, candidateEnd, placeholderSpans)
+      ) {
+        const afterLoc = text.slice(candidateEnd);
+        const followedByPin =
+          /^(?:\s*[-,]\s*|\s+)[1-9]\d{5}(?![a-zA-Z0-9/-]|\.\d)/.test(afterLoc);
+        const followedByAnotherCommaLoc =
+          /^,\s*[A-Z][a-zA-Z.'-]*/.test(afterLoc);
+        if (
+          isKnownLocalityChunk(candidateChunk) ||
+          followedByPin ||
+          followedByAnotherCommaLoc
+        ) {
+          end = candidateEnd;
+          continue;
+        }
+      }
+    }
+
+    break;
+  }
+
+  return end;
+}
+
+function detectNames(
+  text: string,
+  placeholderSpans: readonly { start: number; end: number }[],
+): NameAddressDetection[] {
+  const candidates: { start: number; end: number; text: string }[] = [];
+
+  for (let idx = 0; idx < NAME_CUE_REGEXES.length; idx += 1) {
+    const regex = NAME_CUE_REGEXES[idx];
+    const allowLowercase = idx === 2; // "my name is ..."
+    regex.lastIndex = 0;
+
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(text)) !== null) {
+      const rawGroup = match[1];
+      if (!rawGroup) {
+        continue;
+      }
+      const groupOffsetInMatch = match[0].lastIndexOf(rawGroup);
+      if (groupOffsetInMatch === -1) {
+        continue;
+      }
+      const groupStart = match.index + groupOffsetInMatch;
+
+      const trimmed = trimCandidateName(rawGroup, allowLowercase);
+      if (!trimmed) {
+        continue;
+      }
+
+      const start = groupStart;
+      const end = start + trimmed.length;
+      if (overlapsAny(start, end, placeholderSpans)) {
+        continue;
+      }
+
+      candidates.push({ start, end, text: text.slice(start, end) });
+    }
+  }
+
+  candidates.sort(
+    (a, b) => a.start - b.start || b.end - b.start - (a.end - a.start),
+  );
+
+  const chosen: NameAddressDetection[] = [];
+  for (const cand of candidates) {
+    if (
+      chosen.some((item) => cand.start < item.end && cand.end > item.start)
+    ) {
+      continue;
+    }
+    chosen.push({
+      id: `name-${cand.start}-${cand.end}`,
+      kind: "name",
+      text: cand.text,
+      start: cand.start,
+      end: cand.end,
+    });
+  }
+
+  return chosen;
+}
+
+function detectAddresses(
+  text: string,
+  placeholderSpans: readonly { start: number; end: number }[],
+): NameAddressDetection[] {
+  const rawSpans: { start: number; end: number }[] = [];
+
+  const collect = (regex: RegExp, trimStopwords: boolean) => {
+    regex.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(text)) !== null) {
+      let start = match.index;
+      let end = match.index + match[0].length;
+      if (overlapsAny(start, end, placeholderSpans)) {
+        continue;
+      }
+      if (trimStopwords) {
+        const trimmed = trimStreetLeadingStopwords(text, start, end);
+        if (!trimmed) {
+          continue;
+        }
+        start = trimmed.start;
+        end = trimmed.end;
+      }
+      rawSpans.push({ start, end });
+    }
+  };
+
+  collect(UNIT_WITH_STREET_REGEX, true);
+  collect(NAMED_STREET_REGEX, true);
+  collect(SECTOR_REGEX, false);
+  collect(BLOCK_REGEX, false);
+
+  UNIT_LOCALITY_REGEX.lastIndex = 0;
+  let unitMatch: RegExpExecArray | null;
+  while ((unitMatch = UNIT_LOCALITY_REGEX.exec(text)) !== null) {
+    const start = unitMatch.index;
+    const end = unitMatch.index + unitMatch[0].length;
+    if (overlapsAny(start, end, placeholderSpans)) {
+      continue;
+    }
+    const locWords = (unitMatch[1] ?? "").trim().split(/\s+/);
+    if (locWords.length === 0 || isStoplistWord(locWords[0])) {
+      continue;
+    }
+    rawSpans.push({ start, end });
+  }
+
+  // Merge overlapping or comma/space-adjacent street/sector/block spans (e.g. "Block B, Sector 62").
+  rawSpans.sort(
+    (a, b) => a.start - b.start || b.end - b.start - (a.end - a.start),
+  );
+  const merged: { start: number; end: number }[] = [];
+  for (const span of rawSpans) {
+    const prev = merged[merged.length - 1];
+    if (prev && span.start <= prev.end) {
+      prev.end = Math.max(prev.end, span.end);
+      continue;
+    }
+    if (prev) {
+      const gap = text.slice(prev.end, span.start);
+      if (/^(?:\s*,\s*|\s+)$/.test(gap)) {
+        prev.end = span.end;
+        continue;
+      }
+    }
+    merged.push({ ...span });
+  }
+
+  // Extend each merged address rightward with trailing locality/city/PIN.
+  const extended: { start: number; end: number }[] = [];
+  for (const span of merged) {
+    const finalEnd = extendAddressRight(
+      text,
+      span.end,
+      placeholderSpans,
+    );
+    const prev = extended[extended.length - 1];
+    if (prev && span.start <= prev.end) {
+      prev.end = Math.max(prev.end, finalEnd);
+    } else {
+      extended.push({ start: span.start, end: finalEnd });
+    }
+  }
+
+  // Add standalone 6-digit Indian PIN codes not already covered by an address or placeholder.
+  STANDALONE_PIN_REGEX.lastIndex = 0;
+  let pinMatch: RegExpExecArray | null;
+  while ((pinMatch = STANDALONE_PIN_REGEX.exec(text)) !== null) {
+    const start = pinMatch.index;
+    const end = start + pinMatch[0].length;
+    if (
+      overlapsAny(start, end, placeholderSpans) ||
+      overlapsAny(start, end, extended) ||
+      isPinGuarded(text, start, end)
+    ) {
+      continue;
+    }
+    extended.push({ start, end });
+  }
+
+  extended.sort((a, b) => a.start - b.start);
+
+  return extended.map((span) => ({
+    id: `address-${span.start}-${span.end}`,
+    kind: "address",
+    text: text.slice(span.start, span.end),
+    start: span.start,
+    end: span.end,
+  }));
+}
+
+/**
+ * Detects likely personal names and street addresses (plus unmasked 6-digit Indian PIN codes)
+ * in text using explainable, deterministic rules. Intended to compose on top of `maskPersonalInfo()`.
+ */
+export function detectNamesAndAddresses(text: string): NameAddressDetection[] {
+  if (!text) {
+    return [];
+  }
+
+  const placeholderSpans = collectPlaceholderSpans(text);
+  const names = detectNames(text, placeholderSpans);
+  const addresses = detectAddresses(text, placeholderSpans);
+
+  // Merge non-overlapping detections; prefer address if a name and address span collide.
+  const combined: NameAddressDetection[] = [...addresses];
+  for (const nameDet of names) {
+    const collides = combined.some(
+      (addr) => nameDet.start < addr.end && nameDet.end > addr.start,
+    );
+    if (!collides) {
+      combined.push(nameDet);
+    }
+  }
+
+  combined.sort((a, b) => a.start - b.start);
+  return combined;
+}
+
+type ReplacementInterval = {
+  start: number;
+  end: number;
+  kind: "name" | "address" | "private";
+  placeholder: "[name]" | "[address]" | "[private]";
+  id?: string;
+};
+
+/**
+ * Applies enabled `detections` (`[name]` / `[address]`) and user-added `manualRanges` (`[private]`),
+ * returning both the masked string and character-offset mapping segments.
+ * Overlapping manual ranges merge together and take precedence over automatic detections.
+ */
+export function applyNameAndAddressMasksDetailed(
+  text: string,
+  detections: readonly NameAddressDetection[],
+  enabledIds: ReadonlySet<string> | readonly string[],
+  manualRanges: readonly ManualMaskRange[] = [],
+): ApplyNameAddressResult {
+  const enabledSet =
+    enabledIds instanceof Set ? enabledIds : new Set(enabledIds);
+
+  // 1. Normalize and merge overlapping manual ranges into [private] intervals.
+  const validManuals = manualRanges
+    .map((r) => ({
+      id: r.id,
+      start: Math.max(0, Math.min(text.length, r.start)),
+      end: Math.max(0, Math.min(text.length, r.end)),
+    }))
+    .filter((r) => r.start < r.end)
+    .sort((a, b) => a.start - b.start || b.end - a.end);
+
+  const mergedManuals: ReplacementInterval[] = [];
+  for (const r of validManuals) {
+    const prev = mergedManuals[mergedManuals.length - 1];
+    if (prev && r.start <= prev.end) {
+      prev.end = Math.max(prev.end, r.end);
+    } else {
+      mergedManuals.push({
+        start: r.start,
+        end: r.end,
+        kind: "private",
+        placeholder: "[private]",
+        ...(r.id !== undefined ? { id: r.id } : {}),
+      });
+    }
+  }
+
+  // 2. Add enabled detections that do not overlap manual ranges or earlier detections.
+  const validDetections: ReplacementInterval[] = [];
+  const sortedDetections = detections
+    .filter((d) => enabledSet.has(d.id))
+    .map((d) => ({
+      ...d,
+      start: Math.max(0, Math.min(text.length, d.start)),
+      end: Math.max(0, Math.min(text.length, d.end)),
+    }))
+    .filter((d) => d.start < d.end)
+    .sort((a, b) => a.start - b.start || b.end - a.end);
+
+  for (const d of sortedDetections) {
+    if (overlapsAny(d.start, d.end, mergedManuals)) {
+      continue;
+    }
+    if (overlapsAny(d.start, d.end, validDetections)) {
+      continue;
+    }
+    validDetections.push({
+      start: d.start,
+      end: d.end,
+      kind: d.kind,
+      placeholder: d.kind === "name" ? "[name]" : "[address]",
+      id: d.id,
+    });
+  }
+
+  const allIntervals = [...mergedManuals, ...validDetections].sort(
+    (a, b) => a.start - b.start,
+  );
+
+  // 3. Build masked string and offset segments left-to-right.
+  const parts: string[] = [];
+  const segments: AppliedMaskSegment[] = [];
+  let origCursor = 0;
+  let maskedCursor = 0;
+
+  for (const interval of allIntervals) {
+    if (origCursor < interval.start) {
+      const plain = text.slice(origCursor, interval.start);
+      parts.push(plain);
+      segments.push({
+        origStart: origCursor,
+        origEnd: interval.start,
+        maskedStart: maskedCursor,
+        maskedEnd: maskedCursor + plain.length,
+        kind: "text",
+      });
+      maskedCursor += plain.length;
+    }
+
+    parts.push(interval.placeholder);
+    segments.push({
+      origStart: interval.start,
+      origEnd: interval.end,
+      maskedStart: maskedCursor,
+      maskedEnd: maskedCursor + interval.placeholder.length,
+      kind: interval.kind,
+      ...(interval.id !== undefined ? { id: interval.id } : {}),
+    });
+    origCursor = interval.end;
+    maskedCursor += interval.placeholder.length;
+  }
+
+  if (origCursor < text.length) {
+    const tail = text.slice(origCursor);
+    parts.push(tail);
+    segments.push({
+      origStart: origCursor,
+      origEnd: text.length,
+      maskedStart: maskedCursor,
+      maskedEnd: maskedCursor + tail.length,
+      kind: "text",
+    });
+  }
+
+  return {
+    masked: parts.join(""),
+    segments,
+  };
+}
+
+/**
+ * Applies enabled `detections` (`[name]` / `[address]`) and `manualRanges` (`[private]`) to `text`.
+ */
+export function applyNameAndAddressMasks(
+  text: string,
+  detections: readonly NameAddressDetection[],
+  enabledIds: ReadonlySet<string> | readonly string[],
+  manualRanges: readonly ManualMaskRange[] = [],
+): string {
+  return applyNameAndAddressMasksDetailed(
+    text,
+    detections,
+    enabledIds,
+    manualRanges,
+  ).masked;
+}
+
+/**
+ * Maps a half-open selection range `[maskedStart, maskedEnd)` in the masked preview string
+ * back to its corresponding `[start, end)` range in the pre-name-mask base text.
+ */
+export function mapMaskedRangeToOriginal(
+  segments: readonly AppliedMaskSegment[],
+  maskedStart: number,
+  maskedEnd: number,
+): { start: number; end: number } | null {
+  if (maskedStart >= maskedEnd || segments.length === 0) {
+    return null;
+  }
+
+  const mapPoint = (offset: number, isEnd: boolean): number | null => {
+    for (const seg of segments) {
+      if (offset >= seg.maskedStart && offset <= seg.maskedEnd) {
+        if (seg.kind === "text") {
+          return seg.origStart + (offset - seg.maskedStart);
+        }
+        if (offset === seg.maskedStart) {
+          return seg.origStart;
+        }
+        if (offset === seg.maskedEnd) {
+          return seg.origEnd;
+        }
+        return isEnd ? seg.origEnd : seg.origStart;
+      }
+    }
+    return null;
+  };
+
+  const origStart = mapPoint(maskedStart, false);
+  const origEnd = mapPoint(maskedEnd, true);
+  if (origStart === null || origEnd === null || origStart >= origEnd) {
+    return null;
+  }
+
+  return { start: origStart, end: origEnd };
+}

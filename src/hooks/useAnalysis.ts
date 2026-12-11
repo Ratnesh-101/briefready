@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { maskPersonalInfo, type MaskResult } from "../core/mask";
+import {
+  applyNameAndAddressMasksDetailed,
+  detectNamesAndAddresses,
+  mapMaskedRangeToOriginal,
+  type ApplyNameAddressResult,
+  type NameAddressDetection,
+} from "../core/maskNames";
 import { MAX_REQUEST_CHARS } from "../core/types";
 import {
   parseAnalyseResponse,
@@ -8,6 +15,241 @@ import {
 } from "../pipeline";
 
 export type ProgressStage = "idle" | "masked" | "rules" | "ai" | "verifying";
+
+export type PreviewChip = {
+  id: string;
+  kind: "name" | "address" | "private";
+  text: string;
+};
+
+export type ManualPrivateEntry = {
+  id: string;
+  start: number;
+  end: number;
+  text: string;
+  isDirect?: boolean;
+};
+
+export type PreviewMaskState = {
+  baseMaskedText: string;
+  detections: NameAddressDetection[];
+  enabledIds: string[];
+  manualRanges: ManualPrivateEntry[];
+  lastApplied: ApplyNameAddressResult;
+  previewText: string;
+};
+
+/**
+ * Builds the initial preview masking state by composing `detectNamesAndAddresses`
+ * on top of `maskPersonalInfo().masked`.
+ */
+export function createPreviewMaskState(baseMaskedText: string): PreviewMaskState {
+  const detections = detectNamesAndAddresses(baseMaskedText);
+  const enabledIds = detections.map((d) => d.id);
+  const lastApplied = applyNameAndAddressMasksDetailed(
+    baseMaskedText,
+    detections,
+    enabledIds,
+    [],
+  );
+  return {
+    baseMaskedText,
+    detections,
+    enabledIds,
+    manualRanges: [],
+    lastApplied,
+    previewText: lastApplied.masked,
+  };
+}
+
+/**
+ * Returns the active removable chips (detected names/addresses plus manual private spans).
+ */
+export function getRemovablePreviewChips(state: PreviewMaskState | null): PreviewChip[] {
+  if (!state) {
+    return [];
+  }
+  const enabledSet = new Set(state.enabledIds);
+  const detectionChips: PreviewChip[] = state.detections
+    .filter((d) => enabledSet.has(d.id))
+    .map((d) => ({ id: d.id, kind: d.kind, text: d.text }));
+  const manualChips: PreviewChip[] = state.manualRanges.map((m) => ({
+    id: m.id,
+    kind: "private",
+    text: m.text,
+  }));
+  return [...detectionChips, ...manualChips];
+}
+
+function replaceNthPlaceholder(
+  text: string,
+  placeholder: string,
+  occurrenceIndex: number,
+  replacement: string,
+): string {
+  let searchFrom = 0;
+  let seen = 0;
+  while (searchFrom <= text.length) {
+    const idx = text.indexOf(placeholder, searchFrom);
+    if (idx === -1) {
+      return text;
+    }
+    if (seen === occurrenceIndex) {
+      return `${text.slice(0, idx)}${replacement}${text.slice(idx + placeholder.length)}`;
+    }
+    seen += 1;
+    searchFrom = idx + placeholder.length;
+  }
+  return text;
+}
+
+/**
+ * Removes an active name/address/private chip from the preview state, restoring
+ * that item's original text while keeping all other masks intact.
+ */
+export function removePreviewChipFromState(
+  state: PreviewMaskState,
+  chipId: string,
+): PreviewMaskState {
+  const removedDetection = state.detections.find(
+    (d) => d.id === chipId && state.enabledIds.includes(d.id),
+  );
+  const removedManual = state.manualRanges.find((m) => m.id === chipId);
+  if (!removedDetection && !removedManual) {
+    return state;
+  }
+
+  const nextEnabledIds = state.enabledIds.filter((id) => id !== chipId);
+  const nextManualRanges = state.manualRanges.filter((m) => m.id !== chipId);
+
+  if (
+    state.previewText === state.lastApplied.masked &&
+    !removedManual?.isDirect
+  ) {
+    const nextApplied = applyNameAndAddressMasksDetailed(
+      state.baseMaskedText,
+      state.detections,
+      nextEnabledIds,
+      nextManualRanges,
+    );
+    return {
+      ...state,
+      enabledIds: nextEnabledIds,
+      manualRanges: nextManualRanges,
+      lastApplied: nextApplied,
+      previewText: nextApplied.masked,
+    };
+  }
+
+  let nextPreviewText = state.previewText;
+  if (removedDetection) {
+    const placeholder =
+      removedDetection.kind === "name" ? "[name]" : "[address]";
+    const sameKindActive = state.detections.filter(
+      (d) => d.kind === removedDetection.kind && state.enabledIds.includes(d.id),
+    );
+    const occIdx = Math.max(
+      0,
+      sameKindActive.findIndex((d) => d.id === chipId),
+    );
+    nextPreviewText = replaceNthPlaceholder(
+      nextPreviewText,
+      placeholder,
+      occIdx,
+      removedDetection.text,
+    );
+  } else if (removedManual) {
+    const occIdx = Math.max(
+      0,
+      state.manualRanges.findIndex((m) => m.id === chipId),
+    );
+    nextPreviewText = replaceNthPlaceholder(
+      nextPreviewText,
+      "[private]",
+      occIdx,
+      removedManual.text,
+    );
+  }
+
+  return {
+    ...state,
+    enabledIds: nextEnabledIds,
+    manualRanges: nextManualRanges,
+    previewText: nextPreviewText,
+  };
+}
+
+/**
+ * Adds a manual `[private]` mask for the selected `[start, end)` range in `state.previewText`.
+ */
+export function addManualPrivateRangeToState(
+  state: PreviewMaskState,
+  start: number,
+  end: number,
+  manualId: string,
+): PreviewMaskState {
+  if (start < 0 || end <= start || end > state.previewText.length) {
+    return state;
+  }
+  const selectedSlice = state.previewText.slice(start, end);
+  if (selectedSlice.trim().length === 0) {
+    return state;
+  }
+
+  if (state.previewText === state.lastApplied.masked) {
+    const mapped = mapMaskedRangeToOriginal(
+      state.lastApplied.segments,
+      start,
+      end,
+    );
+    if (mapped) {
+      const origSlice = state.baseMaskedText.slice(mapped.start, mapped.end);
+      const nextEnabledIds = state.enabledIds.filter((id) => {
+        const det = state.detections.find((d) => d.id === id);
+        if (!det) return false;
+        return !(mapped.start < det.end && mapped.end > det.start);
+      });
+      const nextManualRanges: ManualPrivateEntry[] = [
+        ...state.manualRanges,
+        {
+          id: manualId,
+          start: mapped.start,
+          end: mapped.end,
+          text: origSlice,
+        },
+      ];
+      const nextApplied = applyNameAndAddressMasksDetailed(
+        state.baseMaskedText,
+        state.detections,
+        nextEnabledIds,
+        nextManualRanges,
+      );
+      return {
+        ...state,
+        enabledIds: nextEnabledIds,
+        manualRanges: nextManualRanges,
+        lastApplied: nextApplied,
+        previewText: nextApplied.masked,
+      };
+    }
+  }
+
+  const nextPreviewText = `${state.previewText.slice(0, start)}[private]${state.previewText.slice(end)}`;
+  return {
+    ...state,
+    manualRanges: [
+      ...state.manualRanges,
+      {
+        id: manualId,
+        start,
+        end,
+        text: selectedSlice,
+        isDirect: true,
+      },
+    ],
+    previewText: nextPreviewText,
+  };
+}
 
 export const MIN_REQUEST_CHARS = 15;
 export const ANALYSE_TIMEOUT_MS = 25_000;
@@ -196,7 +438,9 @@ export function useAnalysis({
   fetchImpl,
 }: UseAnalysisOptions) {
   const [maskResult, setMaskResult] = useState<MaskResult | null>(null);
-  const [previewText, setPreviewText] = useState<string>("");
+  const [previewMaskState, setPreviewMaskState] =
+    useState<PreviewMaskState | null>(null);
+  const [previewText, setPreviewTextState] = useState<string>("");
   const [showPreview, setShowPreview] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [stillWorking, setStillWorking] = useState<boolean>(false);
@@ -206,6 +450,7 @@ export function useAnalysis({
     initialAiInput && !initialAiInput.ok ? AI_UNAVAILABLE_NOTICE : null,
   );
   const mountedRef = useRef(true);
+  const nextManualIdRef = useRef(1);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -214,11 +459,19 @@ export function useAnalysis({
     };
   }, []);
 
+  function setPreviewText(nextText: string) {
+    setPreviewTextState(nextText);
+    setPreviewMaskState((prev) =>
+      prev ? { ...prev, previewText: nextText } : prev,
+    );
+  }
+
   function handleSelectExample(text: string) {
     onChangeRequestText(text);
     setShowPreview(false);
     setMaskResult(null);
-    setPreviewText("");
+    setPreviewMaskState(null);
+    setPreviewTextState("");
     setErrorMsg(null);
   }
 
@@ -234,9 +487,34 @@ export function useAnalysis({
     }
     setErrorMsg(null);
     const masked = maskPersonalInfo(targetText);
+    const nextMaskState = createPreviewMaskState(masked.masked);
     setMaskResult(masked);
-    setPreviewText(masked.masked);
+    setPreviewMaskState(nextMaskState);
+    setPreviewTextState(nextMaskState.previewText);
     setShowPreview(true);
+  }
+
+  function handleRemoveChip(chipId: string) {
+    setPreviewMaskState((prev) => {
+      if (!prev) {
+        return prev;
+      }
+      const next = removePreviewChipFromState(prev, chipId);
+      setPreviewTextState(next.previewText);
+      return next;
+    });
+  }
+
+  function handleMarkPrivate(start: number, end: number) {
+    const manualId = `private-${nextManualIdRef.current++}`;
+    setPreviewMaskState((prev) => {
+      if (!prev) {
+        return prev;
+      }
+      const next = addManualPrivateRangeToState(prev, start, end, manualId);
+      setPreviewTextState(next.previewText);
+      return next;
+    });
   }
 
   async function handleSendAndAnalyse(overrideText?: string): Promise<boolean> {
@@ -294,7 +572,8 @@ export function useAnalysis({
   function handleClear() {
     onResetBriefState();
     setMaskResult(null);
-    setPreviewText("");
+    setPreviewMaskState(null);
+    setPreviewTextState("");
     setShowPreview(false);
     setErrorMsg(null);
     setAiNotice(null);
@@ -303,9 +582,12 @@ export function useAnalysis({
   }
 
   const maskedSummary = maskResult ? summarizeMaskedItems(maskResult.items) : [];
+  const removableChips = getRemovablePreviewChips(previewMaskState);
 
   return {
     maskResult,
+    previewMaskState,
+    removableChips,
     previewText,
     setPreviewText,
     showPreview,
@@ -318,6 +600,8 @@ export function useAnalysis({
     aiNotice,
     handleSelectExample,
     handlePreparePreview,
+    handleRemoveChip,
+    handleMarkPrivate,
     handleSendAndAnalyse,
     handleClear,
   };

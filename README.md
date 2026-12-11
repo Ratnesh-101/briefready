@@ -19,7 +19,7 @@ BriefReady takes a messy client message (from WhatsApp, email, or call notes), m
 ### UI, Themes & Masking Preview
 
 - **Modern light & dark UI**: Self-hosted `@fontsource-variable/geist` and `@fontsource-variable/geist-mono` fonts, light/dark themes toggled via `ThemeToggle` in `SiteHeader` (stored in `localStorage` under `briefready:theme`, defaulting to `prefers-color-scheme`), hero landing with `"AI proposes · code verifies"` badge, example chips, **How it works** cards, trust row, and 4-stage `LoadingProgress`.
-- **Local masking preview**: `maskPersonalInfo()` masks emails, URLs, UPI IDs, GSTIN, PAN, IFSC, triggered bank accounts, Aadhaar, phones, and triggered PIN codes locally before opening the editable **What will be sent** `PreviewBox` inside the prompt card.
+- **Local masking preview**: `maskPersonalInfo()` (`src/core/mask.ts`) masks emails, URLs, UPI IDs, GSTIN, PAN, IFSC, triggered bank accounts, Aadhaar, phones, and triggered PIN codes locally, and `src/core/maskNames.ts` composes with it to mask likely person names (`[name]`), street addresses, and 6-digit Indian PIN codes (`[address]`) by deterministic rules before opening the editable **What will be sent** `PreviewBox` inside the prompt card with removable unmask chips and a **Mark private** (`[private]`) selection action.
 - **Responsive workspace (`ResultsLayout`)**: 3 columns on wide screens (`>= 1280px`), 2 columns + collapsible `Client message` bar at `768–1279px`, and segmented tabs (`Message`, `Review`, `Brief`, `Questions`) with a sticky `MobileActionBar` on phones (`< 768px`).
 
 ## Core Principle: "AI proposes, code verifies"
@@ -36,9 +36,9 @@ The AI model never gets the final word on what a client agreed to:
 Client message (browser)
   │
   ▼
-[1. mask]  src/core/mask.ts -> maskPersonalInfo()
-  │        Masks email, url, upi, gstin, pan, ifsc, account, aadhaar, phone, pin
-  │        -> user reviews/edits embedded PreviewBox inside the prompt card
+[1. mask]  src/core/mask.ts + src/core/maskNames.ts -> maskPersonalInfo() + detectNamesAndAddresses() / applyNameAndAddressMasks()
+  │        Masks email, url, upi, gstin, pan, ifsc, account, aadhaar, phone, pin, plus rule-based name/address & manual [private]
+  │        -> user reviews, unmasks false-positive chips, marks text private, or edits embedded PreviewBox inside the prompt card
   ▼
 [2. AI proposes]  POST /api/analyse  ──(unavailable / error / rate-limited)──┐
   │               (Upstash/in-memory rate limit + callOpenAIMultiPass,       │
@@ -239,7 +239,7 @@ This reflects one measurement session (5 requests × 3 runs); model output varie
 
 - **In-memory rate limiter resets when Upstash is unconfigured**: `api/_lib/ratelimit.ts` allows 15 requests per 10 minutes per IP, using Upstash Redis REST when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are configured and failing open to a per-instance in-memory `Map` otherwise (so counters reset on cold starts and are not shared across instances when Upstash is unconfigured).
 - **`localStorage` only**: Request text, analysis results, label overrides, brief edits, client replies, and theme preference are stored only in browser `localStorage` (`briefready:state:v1`, `briefready:theme`). There is no server-side storage or user accounts.
-- **Stateless AI with no character coordinates & partial PII masking**: Each AI call is stateless with no memory across messages, and the model returns verbatim quote strings rather than character coordinates (`spans` are resolved deterministically in `src/core/verifier.ts` via `findInOriginal`). Client-side masking (`maskPersonalInfo`) masks emails, URLs, UPI IDs, phone numbers, GSTIN, PAN, IFSC, triggered bank account numbers, Aadhaar, and triggered PIN codes, but intentionally leaves person names and street addresses unmasked—review the preview before sending.
+- **Stateless AI with no character coordinates & best-effort name/address masking**: Each AI call is stateless with no memory across messages, and the model returns verbatim quote strings rather than character coordinates (`spans` are resolved deterministically in `src/core/verifier.ts` via `findInOriginal`). Client-side masking (`maskPersonalInfo` in `src/core/mask.ts`) masks emails, URLs, UPI IDs, phone numbers, GSTIN, PAN, IFSC, triggered bank account numbers, Aadhaar, and triggered PIN codes, while `src/core/maskNames.ts` masks likely person names (`[name]`), street addresses, and unmasked 6-digit PIN codes (`[address]`) by deterministic rules (best effort, user-controlled: click any removable chip in `PreviewBox` to unmask a false positive, or select any text and click **Mark private** for `[private]`). Unusual names without cues or unmarked place nouns may still pass through—review the preview before sending.
 - **Fixed Hindi-English word list & website-only scope**: Although expanded, Hinglish support in `src/core/rules.ts` uses a fixed deterministic vocabulary of vague words, negation cues, hedge cues, and date cues (`aaj`, `parso`, `agle hafte`, `agle mahine`; `kal` is deliberately ignored as ambiguous), and `CHECKLIST_DECISIONS`, `OPTIONS`, and `spread.ts` assume website projects priced in INR (`₹`).
 - **Model output varies & omissions show as `Missing`**: `gpt-6-luna` output varies across runs; even with two-pass extraction (`OPENAI_PASSES=2`), any checklist decision with zero extracted/verified points is marked `Missing` until added manually or via follow-up questions.
 - **Live-model eval requires credentials**: Simulated AI suites test the verifier and pipeline deterministically using `simulatedAi` fixtures; live OpenAI extraction accuracy and `LIVE_RUNS` stability are only measured when `OPENAI_API_KEY` and `OPENAI_MODEL` are provided.

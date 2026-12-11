@@ -169,7 +169,7 @@ export function RequestInput({
             <div className="prompt-meta">
               <Lock size={14} className="prompt-lock-icon" />
               <p id={helperId} className="request-helper">
-                Contacts are masked before sending
+                Contacts, names, and addresses are masked before sending
               </p>
               {value.length > 0 && (
                 <span className="prompt-char-count" aria-live="off">

@@ -1187,6 +1187,64 @@
   font-weight: 500;
 }
 
+.masked-chip-item {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.masked-chip-removable {
+  appearance: none;
+  cursor: pointer;
+  min-height: 36px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: normal;
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.masked-chip-removable:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--brand);
+  color: var(--text);
+}
+
+.masked-chip-removable:focus-visible {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: var(--focus-ring);
+}
+
+.masked-chip-removable:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.masked-chip-private {
+  background: var(--hedged-bg);
+  border-color: var(--hedged-border);
+  color: var(--hedged-text);
+}
+
+.masked-chip-label {
+  overflow-wrap: anywhere;
+}
+
+.masked-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
 .preview-inset {
   padding: var(--space-3);
   background: var(--bg-subtle);
@@ -1208,6 +1266,28 @@
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.6;
+}
+
+.preview-inset-footer {
+  margin-top: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.preview-hint {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.preview-mark-private-btn {
+  font-size: 13px;
+  flex-shrink: 0;
 }
 
 .preview-actions {
@@ -1562,8 +1642,15 @@
   .site-brand,
   .site-header-link,
   .btn.example-chip,
-  .site-footer-link {
+  .site-footer-link,
+  .masked-chip-removable,
+  .preview-mark-private-btn {
     min-height: 44px;
+  }
+
+  .masked-chip-removable,
+  .preview-mark-private-btn {
+    min-width: 44px;
   }
 
   .site-brand {

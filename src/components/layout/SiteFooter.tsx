@@ -29,8 +29,9 @@ export function SiteFooter({ buildHash, buildDate }: SiteFooterProps) {
             Built for TryHackingMe 2026 by Team Creed
           </p>
           <p className="site-footer-notice">
-            AI proposes, code verifies. Nothing is stored on a server. Remove
-            client names before pasting.
+            AI proposes, code verifies. Nothing is stored on a server. Contacts,
+            IDs, names, and addresses are masked in the browser by rules (best
+            effort, user-controlled in the preview).
           </p>
           <p className="site-footer-build text-micro">{buildStamp}</p>
         </div>

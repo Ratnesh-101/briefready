@@ -135,7 +135,13 @@ export default function App() {
               embedded
               maskedText={analysis.previewText}
               onChangeText={analysis.setPreviewText}
-              maskedItems={analysis.maskResult?.items ?? []}
+              maskedItems={[
+                ...(analysis.maskResult?.items ?? []),
+                ...(analysis.maskResult?.sensitiveItems ?? []),
+              ]}
+              removableChips={analysis.removableChips}
+              onRemoveChip={analysis.handleRemoveChip}
+              onMarkPrivate={analysis.handleMarkPrivate}
               onSend={() => void handleRunAnalysis()}
               onEditOriginal={() => analysis.setShowPreview(false)}
               disabled={analysis.isLoading}
