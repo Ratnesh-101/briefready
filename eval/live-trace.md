@@ -17,19 +17,20 @@ Generated on 2026-12-11.
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | deliverable | website | confirmed | "I need a website for my bakery" | — | confirmed | — | — | false |
 | 2 | design_style | modern and simple | confirmed | "something modern and simple" | — | unclear | — | vague style words | false |
-| 3 | content_provider | menu | confirmed | "our menu" | — | confirmed | — | — | false |
+| 3 | pages | menu | confirmed | "Should have our menu" | — | unclear | — | no page count or page list given | false |
 | 4 | features | order cakes | confirmed | "a way for people to order cakes" | — | confirmed | — | — | false |
-| 5 | features | blog | unclear | "Maybe a blog later." | — | unclear | hedged | hedged wording | false |
-| 6 | deadline | 15 Jan | confirmed | "before our launch on 15 Jan" | before our launch | confirmed | — | — | false |
-| 7 | budget | flexible | confirmed | "Budget is flexible." | — | unclear | — | no amount given | false |
-| 8 | features | menu | confirmed | "Should have our menu" | — | confirmed | — | — | false |
-| 9 | features | mobile app | confirmed | "No need for a mobile app." | — | confirmed | excluded | — | false |
+| 5 | pages | blog | unclear | "Maybe a blog later." | — | unclear | hedged | hedged wording | false |
+| 6 | features | mobile app | confirmed | "No need for a mobile app." | — | confirmed | excluded | — | false |
+| 7 | deadline | 15 Jan | confirmed | "Can you finish before our launch on 15 Jan?" | — | confirmed | — | — | false |
+| 8 | budget | flexible budget | confirmed | "Budget is flexible." | — | unclear | — | no amount given | false |
+| 9 | content_provider | menu | confirmed | "Should have our menu" | — | confirmed | — | — | false |
+| 10 | features | blog | unclear | "Maybe a blog later." | — | unclear | hedged | hedged wording | false |
 
 ### Checklist Status
 
 | Decision | Title | Status |
 | --- | --- | --- |
-| pages | Pages / size | missing |
+| pages | Pages / size | unclear |
 | features | Features (e.g. orders, payments) | unclear |
 | deadline | Deadline | confirmed |
 | budget | Budget | unclear |
@@ -83,16 +84,14 @@ Generated on 2026-12-11.
 
 | # | Decision | Value | Suggested Label | Quotes | Note | Final Label | SubLabel | Reason | Snapped |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | deliverable | e-commerce website for a clothing store | confirmed | "e-commerce website for a clothing store" | — | confirmed | — | — | false |
+| 1 | deliverable | e-commerce website | confirmed | "e-commerce website" | — | confirmed | — | — | false |
 | 2 | features | online payments | confirmed | "online payments" | — | confirmed | — | — | false |
-| 3 | features | 20 products | confirmed | "20 products" | — | confirmed | — | — | false |
+| 3 | content_provider | 20 products | confirmed | "20 products" | — | confirmed | — | — | false |
 | 4 | pages | 5 pages | unclear | "around 5 pages" | — | unclear | hedged | hedged wording | false |
 | 5 | deadline | 30 March | confirmed | "30 March" | — | confirmed | — | — | false |
 | 6 | budget | 30000 | confirmed | "30000" | — | confirmed | — | — | false |
-| 7 | hosting_domain | domain | confirmed | "We already have the domain." | — | confirmed | — | — | false |
-| 8 | deliverable | e-commerce website | confirmed | "We need an e-commerce website" | — | confirmed | — | — | false |
-| 9 | other | clothing store | confirmed | "for a clothing store" | — | confirmed | — | — | false |
-| 10 | other | 20 products | confirmed | "20 products" | — | confirmed | — | — | false |
+| 7 | hosting_domain | domain | confirmed | "the domain" | — | confirmed | — | — | false |
+| 8 | other | 20 products | confirmed | "20 products" | — | confirmed | — | — | false |
 
 ### Checklist Status
 
@@ -102,7 +101,7 @@ Generated on 2026-12-11.
 | features | Features (e.g. orders, payments) | confirmed |
 | deadline | Deadline | confirmed |
 | budget | Budget | confirmed |
-| content_provider | Who provides the content | missing |
+| content_provider | Who provides the content | confirmed |
 | revisions | Rounds of revisions | missing |
 | hosting_domain | Hosting and domain | confirmed |
 | maintenance | Maintenance after launch | missing |
@@ -119,7 +118,7 @@ Generated on 2026-12-11.
 
 | # | Decision | Value | Suggested Label | Quotes | Note | Final Label | SubLabel | Reason | Snapped |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | deliverable | simple website | confirmed | "ek simple website chahiye jaldi, mera gym ka" | — | confirmed | — | — | false |
+| 1 | deliverable | simple website | confirmed | "ek simple website chahiye" | — | confirmed | — | — | false |
 | 2 | features | timings aur fees | confirmed | "timings aur fees dikhane ke liye" | — | confirmed | — | — | false |
 | 3 | deadline | Kal tak | unclear | "Kal tak ho jaye toh best." | — | unclear | — | no concrete date given | false |
 | 4 | budget | Budget | unclear | "Budget zyada nahi hai." | — | unclear | — | no amount given | false |
@@ -152,12 +151,11 @@ Generated on 2026-12-11.
 | # | Decision | Value | Suggested Label | Quotes | Note | Final Label | SubLabel | Reason | Snapped |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | deliverable | portfolio site | confirmed | "portfolio site" | — | confirmed | — | — | false |
-| 2 | pages | 4 pages | confirmed | "4 pages" | — | confirmed | — | — | false |
-| 3 | features | contact form | confirmed | "contact form" | — | confirmed | — | — | false |
-| 4 | revisions | 2 rounds of revisions | confirmed | "2 rounds of revisions included" | — | confirmed | — | — | false |
-| 5 | design_style | minimal, professional | confirmed | "minimal, professional" | — | unclear | — | vague style words | false |
+| 2 | design_style | minimal, professional | confirmed | "minimal, professional" | — | unclear | — | vague style words | false |
+| 3 | pages | 4 pages | confirmed | "4 pages" | — | confirmed | — | — | false |
+| 4 | features | contact form | confirmed | "contact form" | — | confirmed | — | — | false |
+| 5 | revisions | 2 rounds | confirmed | "2 rounds of revisions included" | — | confirmed | — | — | false |
 | 6 | features | blog | confirmed | "No blog needed." | — | confirmed | excluded | — | false |
-| 7 | other | blog | confirmed | "No blog needed." | — | confirmed | excluded | — | false |
 
 ### Checklist Status
 
