@@ -1,6 +1,10 @@
 import * as chrono from "chrono-node";
 import type { Span } from "./types";
-import { normalise, findInOriginal } from "./normalise";
+import {
+  normalise,
+  findInOriginal,
+  findAllExactInOriginal,
+} from "./normalise";
 import {
   findDates,
   findVagueTerms,
@@ -335,16 +339,45 @@ function buildSpanWordSet(spanText: string): Set<string> {
   return spanWordSet;
 }
 
-const DEADLINE_PREPOSITIONS = new Set([
-  "by",
+// Deadline words that are ignored when comparing a value to its quote. Direction words
+// (by, before, after, until, till) are NOT here: "after 15 Jan" must not confirm "before 15 Jan".
+const DEADLINE_PREPOSITIONS = new Set(["on", "around", "in"]);
+
+// Masked placeholders produced by mask.ts / maskNames.ts. They are redacted personal data,
+// never requirements.
+const MASK_PLACEHOLDER_REGEX =
+  /\[(?:name|address|private|phone|email|link|upi|pan|aadhaar)\]/gi;
+const PLACEHOLDER_CONNECTOR_WORDS = new Set([
+  "or",
+  "and",
   "on",
-  "before",
-  "until",
-  "till",
-  "around",
-  "after",
+  "at",
+  "via",
+  "by",
   "in",
 ]);
+
+function isPlaceholderOnly(value: string): boolean {
+  const stripped = value.replace(MASK_PLACEHOLDER_REGEX, " ");
+  if (stripped === value) {
+    return false;
+  }
+  return extractContentWords(stripped).every((word) =>
+    PLACEHOLDER_CONNECTOR_WORDS.has(word),
+  );
+}
+
+// Words in a quote that show the speaker/client is the one providing content.
+const PROVIDER_CUE_REGEX =
+  /\b(?:i|we|my|our|us|send|sending|provide|provides|provided|supply|share|bring)\b/;
+
+// A confirmed "pages" value must carry a page count or name the pages; a bare noun such as
+// "menu" from "our menu" is not a page count or list.
+const PAGE_WORD_REGEX = /\bpages?\b/i;
+
+function isConcretePages(value: string, spansText: string): boolean {
+  return hasDigit(value) || PAGE_WORD_REGEX.test(normalise(`${value} ${spansText}`).text);
+}
 
 function getParsedDayMonth(item: chrono.ParsedResult): {
   day: number;
@@ -494,7 +527,15 @@ export function valueInSpans(
     return false;
   }
 
-  const nonFillerWords = valueWords.filter((word) => !isFillerWord(word));
+  // For content_provider, "client"/"provides" etc. are the substance of the point unless the
+  // quote itself shows who provides ("Text and photos I will send"). Without such a cue
+  // ("Need photos on menu") they must be grounded like any other word.
+  const providerCueInSpan =
+    decision === "content_provider" &&
+    PROVIDER_CUE_REGEX.test(normalise(spanText).text);
+  const isIgnorable = (word: string): boolean =>
+    (decision !== "content_provider" || providerCueInSpan) && isFillerWord(word);
+  const nonFillerWords = valueWords.filter((word) => !isIgnorable(word));
   const wordsToCheck = nonFillerWords.length > 0 ? nonFillerWords : valueWords;
 
   const spanWordSet = buildSpanWordSet(spanText);
@@ -715,6 +756,11 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
   const dropped: { point: AiPoint; reason: string }[] = [];
 
   for (const point of aiPoints) {
+    if (isPlaceholderOnly(point.value)) {
+      dropped.push({ point, reason: "masked placeholder, not a requirement" });
+      continue;
+    }
+
     const spans: Span[] = [];
     const matchedQuotes: string[] = [];
     let snapped = false;
@@ -722,7 +768,10 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
     for (const quote of point.quotes) {
       const found = findInOriginal(request, quote);
       if (found) {
-        spans.push(found.span);
+        // A short quote can repeat ("blog" ... "skip the blog"): check every whole-word
+        // occurrence so a later exclusion is not missed.
+        const occurrences = findAllExactInOriginal(request, quote);
+        spans.push(...(occurrences.length > 0 ? occurrences : [found.span]));
         matchedQuotes.push(quote);
         if (found.snapped) {
           snapped = true;
@@ -806,6 +855,12 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
         ) {
           label = "unclear";
           reason = "no concrete date given";
+        } else if (
+          point.decision === "pages" &&
+          !isConcretePages(effectiveValue, spansText)
+        ) {
+          label = "unclear";
+          reason = "no page count or page list given";
         } else if (
           point.decision === "design_style" &&
           findVagueTerms(spansText).length > 0

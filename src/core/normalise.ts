@@ -380,6 +380,40 @@ function mapNormRangeToOriginal(
 }
 
 /**
+ * Returns the spans of every whole-word exact occurrence of `phrase` in `request`
+ * (same normalisation as `findInOriginal`). Empty when there is no exact occurrence.
+ */
+export function findAllExactInOriginal(request: string, phrase: string): Span[] {
+  const normReq = normaliseWithBounds(request);
+  const target = normalise(phrase).text.trim();
+  if (!target || !normReq.text) {
+    return [];
+  }
+
+  const startsWordChar = /[a-z0-9]/.test(target[0]);
+  const endsWordChar = /[a-z0-9]/.test(target[target.length - 1]);
+  const spans: Span[] = [];
+  let index = normReq.text.indexOf(target);
+  while (index !== -1) {
+    const end = index + target.length;
+    const boundaryBefore =
+      !startsWordChar || index === 0 || !/[a-z0-9]/.test(normReq.text[index - 1]);
+    const boundaryAfter =
+      !endsWordChar ||
+      end >= normReq.text.length ||
+      !/[a-z0-9]/.test(normReq.text[end]);
+    if (boundaryBefore && boundaryAfter) {
+      spans.push({
+        start: normReq.toOriginal[index],
+        end: normReq.toOriginalEnd[end - 1],
+      });
+    }
+    index = normReq.text.indexOf(target, index + 1);
+  }
+  return spans;
+}
+
+/**
  * Finds `phrase` inside `request` and returns its span in the ORIGINAL `request` string.
  *
  * 1. Exact match first: normalise both strings, search via indexOf, map back to original offsets.
