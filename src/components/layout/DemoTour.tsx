@@ -257,6 +257,8 @@ export function DemoTour({
   const skipButtonRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef<boolean>(false);
+  const wasBusyRef = useRef<boolean>(false);
+  const focusLostToBusyRef = useRef<boolean>(false);
   const onSkipRef = useRef(onSkip);
 
   const [targetRect, setTargetRect] = useState<RectLike | null>(null);
@@ -319,6 +321,49 @@ export function DemoTour({
     }
     wasOpenRef.current = open;
   }, [open]);
+
+  // Keep focus anchored inside the dialog when `busy` temporarily disables Next/Back.
+  useEffect(() => {
+    if (!open) {
+      wasBusyRef.current = false;
+      focusLostToBusyRef.current = false;
+      return;
+    }
+
+    const dialog = dialogRef.current;
+    if (busy && !wasBusyRef.current) {
+      const active = document.activeElement;
+      const droppedToBody = active === null || active === document.body;
+      const onDisabledNav =
+        active === nextButtonRef.current ||
+        (dialog !== null &&
+          active instanceof Node &&
+          dialog.contains(active) &&
+          active instanceof HTMLButtonElement &&
+          active.disabled);
+      if (droppedToBody || onDisabledNav) {
+        focusLostToBusyRef.current = true;
+        (dialog ?? skipButtonRef.current)?.focus();
+      }
+    } else if (!busy && wasBusyRef.current) {
+      const active = document.activeElement;
+      const stillOnDialogOrBody =
+        active === null ||
+        active === document.body ||
+        active === dialog;
+      if (
+        focusLostToBusyRef.current &&
+        stillOnDialogOrBody &&
+        nextButtonRef.current &&
+        !nextButtonRef.current.disabled
+      ) {
+        nextButtonRef.current.focus();
+      }
+      focusLostToBusyRef.current = false;
+    }
+
+    wasBusyRef.current = busy;
+  }, [open, busy]);
 
   // Global keyboard handler (Escape exits, Tab traps focus inside dialog).
   useEffect(() => {

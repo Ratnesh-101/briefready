@@ -23,16 +23,20 @@ export type SummaryCounts = {
   vague: number;
 };
 
+export type CopyActionResult = void | boolean | Promise<void | boolean>;
+
 export type SummaryStripProps = {
   counts: SummaryCounts;
   questionCount: number;
   briefVersion: "v1" | "v2";
   aiAvailable: boolean;
+  aiError?: string | null;
+  rateLimited?: boolean;
   onTryAgain?: () => void;
   replySummary?: string | null;
   title?: string;
-  onCopyPlain?: () => void;
-  onCopyMarkdown?: () => void;
+  onCopyPlain?: () => CopyActionResult;
+  onCopyMarkdown?: () => CopyActionResult;
   onOpenEstimate?: () => void;
   onEditRequest?: () => void;
 };
@@ -40,8 +44,20 @@ export type SummaryStripProps = {
 type MenuActionItem = {
   id: "plain" | "markdown";
   label: string;
-  onSelect: () => void;
+  onSelect: () => CopyActionResult;
 };
+
+export async function executeCopyWithFeedback(
+  action: () => CopyActionResult,
+  onSuccess: () => void,
+): Promise<boolean> {
+  const result = await action();
+  if (result === false) {
+    return false;
+  }
+  onSuccess();
+  return true;
+}
 
 /**
  * Workspace summary bar card with status badges, brief version/AI status,
@@ -52,6 +68,8 @@ export function SummaryStrip({
   questionCount,
   briefVersion,
   aiAvailable,
+  aiError = null,
+  rateLimited = false,
   onTryAgain,
   replySummary,
   title = "Brief",
@@ -129,6 +147,10 @@ export function SummaryStrip({
       setCopied(false);
       copyTimerRef.current = null;
     }, 1500);
+  }
+
+  async function runCopyAction(action: () => CopyActionResult) {
+    await executeCopyWithFeedback(action, triggerCopiedFeedback);
   }
 
   function focusMenuItem(index: number) {
@@ -216,6 +238,12 @@ export function SummaryStrip({
   const questionLabel =
     questionCount === 1 ? "question ready" : "questions ready";
   const statusText = `${briefVersion} · ${aiAvailable ? "AI verified" : "Rules-only"}`;
+  const trimmedAiError = aiError?.trim() ?? "";
+  const isRateLimitBanner =
+    rateLimited || /too many requests|rate limit/i.test(trimmedAiError);
+  const bannerMessage = isRateLimitBanner
+    ? `${trimmedAiError || "Rate limit reached."} Rules-only mode: vague terms and dates were checked; AI extraction and questions were skipped.`
+    : "Rules-only mode: vague terms and dates were checked; AI extraction and questions were skipped.";
 
   return (
     <section className="summary-strip" aria-label="Analysis summary">
@@ -225,13 +253,11 @@ export function SummaryStrip({
           role="status"
         >
           <AlertCircle size={16} className="summary-ai-icon" />
-          <p className="summary-ai-text">
-            Rules-only mode: vague terms and dates were checked; AI extraction
-            and questions were skipped.
-          </p>
+          <p className="summary-ai-text">{bannerMessage}</p>
           <button
             type="button"
             className="btn btn-secondary summary-try-again-btn"
+            disabled={rateLimited}
             onClick={onTryAgain}
           >
             Try AI again
@@ -292,8 +318,7 @@ export function SummaryStrip({
                   type="button"
                   className="btn btn-primary summary-split-main"
                   onClick={() => {
-                    primaryCopyAction();
-                    triggerCopiedFeedback();
+                    void runCopyAction(primaryCopyAction);
                   }}
                 >
                   {copied ? <Check size={16} /> : <Copy size={16} />}
@@ -331,10 +356,9 @@ export function SummaryStrip({
                         tabIndex={-1}
                         className="menu-item"
                         onClick={() => {
-                          item.onSelect();
-                          triggerCopiedFeedback();
                           setMenuOpen(false);
                           toggleBtnRef.current?.focus();
+                          void runCopyAction(item.onSelect);
                         }}
                         onKeyDown={(e) => handleMenuItemKeyDown(e, idx)}
                       >

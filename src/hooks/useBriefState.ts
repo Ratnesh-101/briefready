@@ -129,79 +129,103 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     spreadRates,
   ]);
 
-  const basePipeline = useMemo(() => {
+  const basePipelineState = useMemo(() => {
     if (analysedText === null || aiInput === null) {
-      return null;
+      return { value: null, error: false };
     }
-    return runPipeline(analysedText, aiInput);
+    try {
+      return { value: runPipeline(analysedText, aiInput), error: false };
+    } catch {
+      return { value: null, error: true };
+    }
   }, [analysedText, aiInput]);
+  const basePipeline = basePipelineState.value;
 
-  const v1Result = useMemo(() => {
+  const v1State = useMemo(() => {
     if (!basePipeline || analysedText === null) {
-      return null;
+      return { value: null, error: false };
     }
-    const hasOverrides = Object.keys(labelOverrides).length > 0;
-    if (!hasOverrides) {
-      return {
-        points: basePipeline.verified.points as PipelinePoint[],
-        droppedCount: basePipeline.verified.dropped.length,
-        checklist: basePipeline.checklist,
-        brief: basePipeline.brief,
-        questions: basePipeline.questions,
-        vague: basePipeline.vague,
-        aiAvailable: basePipeline.aiAvailable,
-      };
-    }
+    try {
+      const hasOverrides = Object.keys(labelOverrides).length > 0;
+      if (!hasOverrides) {
+        return {
+          value: {
+            points: basePipeline.verified.points as PipelinePoint[],
+            droppedCount: basePipeline.verified.dropped.length,
+            checklist: basePipeline.checklist,
+            brief: basePipeline.brief,
+            questions: basePipeline.questions,
+            vague: basePipeline.vague,
+            aiAvailable: basePipeline.aiAvailable,
+          },
+          error: false,
+        };
+      }
 
-    const points = applyLabelOverrides(
-      basePipeline.verified.points,
-      labelOverrides,
-    );
-    const recomputed = recomputeFromPoints(
-      analysedText,
-      points,
-      basePipeline.aiAvailable,
-    );
-    return {
-      points: points as PipelinePoint[],
-      droppedCount: basePipeline.verified.dropped.length,
-      checklist: recomputed.checklist,
-      brief: recomputed.brief,
-      questions: recomputed.questions,
-      vague: recomputed.vague,
-      aiAvailable: basePipeline.aiAvailable,
-    };
+      const points = applyLabelOverrides(
+        basePipeline.verified.points,
+        labelOverrides,
+      );
+      const recomputed = recomputeFromPoints(
+        analysedText,
+        points,
+        basePipeline.aiAvailable,
+      );
+      return {
+        value: {
+          points: points as PipelinePoint[],
+          droppedCount: basePipeline.verified.dropped.length,
+          checklist: recomputed.checklist,
+          brief: recomputed.brief,
+          questions: recomputed.questions,
+          vague: recomputed.vague,
+          aiAvailable: basePipeline.aiAvailable,
+        },
+        error: false,
+      };
+    } catch {
+      return { value: null, error: true };
+    }
   }, [basePipeline, analysedText, labelOverrides]);
+  const v1Result = v1State.value;
 
   const hasReplyV2 = replyPoints.length > 0;
   const effectiveBriefVersion: "v1" | "v2" = hasReplyV2 ? briefVersion : "v1";
 
-  const computedResult = useMemo(() => {
+  const computedState = useMemo(() => {
     if (!v1Result || analysedText === null) {
-      return null;
+      return { value: null, error: false };
     }
     if (replyPoints.length === 0) {
-      return v1Result;
+      return { value: v1Result, error: false };
     }
-    const { points, activePoints } = applyReplyPoints(
-      v1Result.points,
-      replyPoints,
-    );
-    const recomputed = recomputeFromPoints(
-      analysedText,
-      activePoints,
-      v1Result.aiAvailable,
-    );
-    return {
-      points,
-      droppedCount: v1Result.droppedCount,
-      checklist: recomputed.checklist,
-      brief: recomputed.brief,
-      questions: recomputed.questions,
-      vague: recomputed.vague,
-      aiAvailable: v1Result.aiAvailable,
-    };
+    try {
+      const { points, activePoints } = applyReplyPoints(
+        v1Result.points,
+        replyPoints,
+      );
+      const recomputed = recomputeFromPoints(
+        analysedText,
+        activePoints,
+        v1Result.aiAvailable,
+      );
+      return {
+        value: {
+          points,
+          droppedCount: v1Result.droppedCount,
+          checklist: recomputed.checklist,
+          brief: recomputed.brief,
+          questions: recomputed.questions,
+          vague: recomputed.vague,
+          aiAvailable: v1Result.aiAvailable,
+        },
+        error: false,
+      };
+    } catch {
+      return { value: null, error: true };
+    }
   }, [v1Result, analysedText, replyPoints]);
+  const computedResult = computedState.value;
 
   const displayedBrief = useMemo<Brief | null>(() => {
     if (!computedResult) {
@@ -255,19 +279,40 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
 
   const activePreset = spreadMode === "off" ? null : spreadRates;
 
-  const spreadInput = useMemo(() => {
+  const spreadInputState = useMemo(() => {
     if (!computedResult || analysedText === null) {
-      return null;
+      return { value: null, error: false };
     }
-    return deriveSpreadInput(analysedText, computedResult.checklist);
+    try {
+      return {
+        value: deriveSpreadInput(analysedText, computedResult.checklist),
+        error: false,
+      };
+    } catch {
+      return { value: null, error: true };
+    }
   }, [computedResult, analysedText]);
+  const spreadInput = spreadInputState.value;
 
-  const spread = useMemo(() => {
+  const spreadState = useMemo(() => {
     if (!activePreset || !spreadInput) {
-      return null;
+      return { value: null, error: false };
     }
-    return estimateSpread(spreadInput, activePreset);
+    try {
+      return { value: estimateSpread(spreadInput, activePreset), error: false };
+    } catch {
+      return { value: null, error: true };
+    }
   }, [activePreset, spreadInput]);
+  const spread = spreadState.value;
+
+  const pipelineError = Boolean(
+    basePipelineState.error ||
+      v1State.error ||
+      computedState.error ||
+      spreadInputState.error ||
+      spreadState.error,
+  );
 
   const clientBudgetMax = useMemo(() => {
     if (!computedResult) {
@@ -484,6 +529,28 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setBriefEdits({});
   }
 
+  function clearOverridesAndReplies() {
+    setLabelOverrides({});
+    setBriefEdits({});
+    setReplyPoints([]);
+    setReplyText("");
+    setReplyFeedback(null);
+    setBriefVersion("v2");
+    setSelectedPointId(null);
+  }
+
+  function clearResultsKeepRequest() {
+    setAnalysedText(null);
+    setAiInput(null);
+    setLabelOverrides({});
+    setBriefEdits({});
+    setReplyPoints([]);
+    setReplyText("");
+    setReplyFeedback(null);
+    setBriefVersion("v2");
+    setSelectedPointId(null);
+  }
+
   return {
     requestText,
     setRequestText,
@@ -505,6 +572,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     hasReplyV2,
     effectiveBriefVersion,
     computedResult,
+    pipelineError,
     displayedBrief,
     summaryCounts,
     replySummary,
@@ -527,5 +595,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     loadDemoRequest,
     clearAnalysisForDemo,
     clearReplyForDemo,
+    clearOverridesAndReplies,
+    clearResultsKeepRequest,
   };
 }

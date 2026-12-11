@@ -15,6 +15,7 @@ type BriefEditorProps = {
   edits: Record<string, string>;
   onEditLine: (key: string, value: string) => void;
   onResetEdits: () => void;
+  externalFallback?: { format: "plain" | "markdown"; seq: number } | null;
 };
 
 type LineKind = "missing" | "unclear" | "hedged" | "excluded";
@@ -43,13 +44,17 @@ export function BriefEditor({
   edits,
   onEditLine,
   onResetEdits,
+  externalFallback = null,
 }: BriefEditorProps) {
   const [copyStatus, setCopyStatus] = useState<string>("");
   const [copiedFormat, setCopiedFormat] = useState<"plain" | "markdown" | null>(
     null,
   );
-  const [fallbackText, setFallbackText] = useState<string | null>(null);
+  const [fallbackFormat, setFallbackFormat] = useState<"plain" | "markdown" | null>(
+    null,
+  );
   const copyTimerRef = useRef<number | null>(null);
+  const lastExternalFallbackSeqRef = useRef<number>(0);
 
   useEffect(() => {
     return () => {
@@ -73,6 +78,28 @@ export function BriefEditor({
   };
 
   const displayedBrief = showingV1 ? v1Brief : effectiveV2Brief;
+  const fallbackText =
+    fallbackFormat === "plain"
+      ? briefToPlainText(displayedBrief)
+      : fallbackFormat === "markdown"
+        ? briefToMarkdown(displayedBrief)
+        : null;
+
+  useEffect(() => {
+    if (
+      externalFallback &&
+      externalFallback.seq > lastExternalFallbackSeqRef.current
+    ) {
+      lastExternalFallbackSeqRef.current = externalFallback.seq;
+      const label =
+        externalFallback.format === "plain" ? "plain text" : "Markdown";
+      setCopiedFormat(null);
+      setFallbackFormat(externalFallback.format);
+      setCopyStatus(
+        `Clipboard unavailable — copy the ${label} manually from the box below.`,
+      );
+    }
+  }, [externalFallback]);
   const changedKeys =
     hasV2 && !showingV1
       ? getChangedBriefLineKeys(v1Brief, displayedBrief)
@@ -104,7 +131,7 @@ export function BriefEditor({
         throw new Error("Clipboard API unavailable");
       }
       await navigator.clipboard.writeText(content);
-      setFallbackText(null);
+      setFallbackFormat(null);
       setCopiedFormat(format);
       setCopyStatus(`Copied brief as ${label}.`);
       if (copyTimerRef.current !== null) {
@@ -116,7 +143,7 @@ export function BriefEditor({
       }, 1500);
     } catch {
       setCopiedFormat(null);
-      setFallbackText(content);
+      setFallbackFormat(format);
       setCopyStatus(
         `Clipboard unavailable — copy the ${label} manually from the box below.`,
       );
@@ -200,7 +227,7 @@ export function BriefEditor({
               onClick={() => {
                 onResetEdits();
                 setCopyStatus("Brief edits reset to verified values.");
-                setFallbackText(null);
+                setFallbackFormat(null);
               }}
             >
               Reset edits

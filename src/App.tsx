@@ -42,6 +42,10 @@ type PreTourSnapshot = {
 
 const DEMO_SAMPLE_REPLY = "1b 2b 3a 4b 5b 6b";
 
+function PipelineErrorTrigger(): never {
+  throw new Error("Unable to compute brief results.");
+}
+
 export default function App() {
   const [demoOpen, setDemoOpen] = useState(false);
   const [demoStepIndex, setDemoStepIndex] = useState(0);
@@ -52,7 +56,7 @@ export default function App() {
   } | null>(null);
   const preTourSnapshotRef = useRef<PreTourSnapshot | null>(null);
   const demoAbortRef = useRef<AbortController | null>(null);
-  const copyQuestionsBtnRef = useRef<HTMLButtonElement | null>(null);
+  const errorResetStageRef = useRef<number>(0);
 
   const brief = useBriefState({ pausePersistence: demoOpen });
   const { toast } = useToast();
@@ -60,6 +64,10 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingRequest, setEditingRequest] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [briefFallback, setBriefFallback] = useState<{
+    format: "plain" | "markdown";
+    seq: number;
+  } | null>(null);
 
   const analysis = useAnalysis({
     requestText: brief.requestText,
@@ -72,8 +80,14 @@ export default function App() {
       setDrawerOpen(false);
       setEditingRequest(false);
       setStatusMessage(null);
+      setBriefFallback(null);
+      errorResetStageRef.current = 0;
     },
   });
+
+  useEffect(() => {
+    errorResetStageRef.current = 0;
+  }, [brief.analysedText]);
 
   useEffect(() => {
     if (!brief.replyFeedback) return;
@@ -171,7 +185,7 @@ export default function App() {
         id: "copy-questions",
         title: "6. Copy WhatsApp questions",
         description:
-          "Plain-text numbered questions are ready and copied for WhatsApp so the client can reply with short codes.",
+          "Plain-text numbered questions are ready to copy for WhatsApp so the client can reply with short codes.",
         targetSelector: '[data-tour="copy-questions"]',
         fallbackSelector: '[data-tour="questions-pane"]',
       },
@@ -291,7 +305,6 @@ export default function App() {
 
     if (nextIndex === 5) {
       setActiveTab("questions");
-      copyQuestionsBtnRef.current?.click();
       setDemoStepIndex(5);
       return;
     }
@@ -394,23 +407,94 @@ export default function App() {
 
   async function handleRunAnalysis(overrideText?: string) {
     setStatusMessage(null);
+    setBriefFallback(null);
     const ran = await analysis.handleSendAndAnalyse(overrideText);
     if (ran) setEditingRequest(false);
   }
 
-  async function handleCopyBrief(format: "plain" | "markdown") {
-    if (!brief.displayedBrief) return;
+  async function handleCopyBrief(format: "plain" | "markdown"): Promise<boolean> {
+    if (!brief.displayedBrief) return false;
     const content =
       format === "plain" ? briefToPlainText(brief.displayedBrief) : briefToMarkdown(brief.displayedBrief);
     const label = format === "plain" ? "plain text" : "Markdown";
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
       await navigator.clipboard.writeText(content);
+      setBriefFallback(null);
       setStatusMessage(`Copied brief as ${label}.`);
       toast("Copied", { kind: "success" });
+      return true;
     } catch {
       setStatusMessage(`Clipboard unavailable — use Copy as ${label} in the Verified brief section.`);
+      setBriefFallback((prev) => ({ format, seq: (prev?.seq ?? 0) + 1 }));
+      setActiveTab("brief");
+      return false;
     }
+  }
+
+  function handleAskQuestion(questionNumber: number) {
+    setActiveTab("questions");
+    if (typeof window !== "undefined") {
+      window.requestAnimationFrame(() => {
+        const target = document.getElementById(`question-${questionNumber}`);
+        if (target && typeof target.scrollIntoView === "function") {
+          const reduced =
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          target.scrollIntoView({
+            behavior: reduced ? "auto" : "smooth",
+            block: "nearest",
+          });
+        }
+      });
+    }
+  }
+
+  function handleResetResultsError() {
+    const hasTransientUiOrEdits =
+      Object.keys(brief.briefEdits).length > 0 ||
+      brief.selectedPointId !== null ||
+      activeTab !== "original" ||
+      drawerOpen ||
+      brief.effectiveBriefVersion !== "v2" ||
+      briefFallback !== null;
+    const hasOverridesOrReplies =
+      Object.keys(brief.labelOverrides).length > 0 || brief.hasReplyV2;
+
+    if (
+      !brief.pipelineError &&
+      errorResetStageRef.current === 0 &&
+      hasTransientUiOrEdits
+    ) {
+      errorResetStageRef.current = 1;
+      brief.handleResetBriefEdits();
+      brief.setSelectedPointId(null);
+      brief.setBriefVersion("v2");
+      setActiveTab("original");
+      setDrawerOpen(false);
+      setBriefFallback(null);
+      return;
+    }
+
+    if (
+      !brief.pipelineError &&
+      errorResetStageRef.current <= 1 &&
+      hasOverridesOrReplies
+    ) {
+      errorResetStageRef.current = 2;
+      brief.clearOverridesAndReplies();
+      setActiveTab("original");
+      setDrawerOpen(false);
+      setBriefFallback(null);
+      return;
+    }
+
+    errorResetStageRef.current = 0;
+    brief.clearResultsKeepRequest();
+    setActiveTab("original");
+    setDrawerOpen(false);
+    setBriefFallback(null);
+    setStatusMessage(null);
   }
 
   function handleMobileAction() {
@@ -480,83 +564,106 @@ export default function App() {
           />
         )}
 
-        {!resultsVisible && !analysis.isLoading && <HowItWorks />}
+        {!resultsVisible && !analysis.isLoading && !brief.pipelineError && <HowItWorks />}
 
-        {resultsVisible && computedResult !== null && analysedText !== null && (
-          <ErrorBoundary key={analysedText}>
-            <SummaryStrip
-              title="Brief"
-              counts={brief.summaryCounts}
-              questionCount={brief.activeQuestions.length}
-              briefVersion={brief.effectiveBriefVersion}
-              aiAvailable={computedResult.aiAvailable}
-              onTryAgain={() => void handleRunAnalysis(retryText)}
-              replySummary={brief.replySummary}
-              onCopyPlain={() => void handleCopyBrief("plain")}
-              onCopyMarkdown={() => void handleCopyBrief("markdown")}
-              onOpenEstimate={() => setDrawerOpen(true)}
-              onEditRequest={() => setEditingRequest(true)}
-            />
-
-            <ResultsLayout
-              activeTab={activeTab}
-              onChangeTab={setActiveTab}
-              original={
-                <OriginalPane
-                  text={analysedText}
-                  points={computedResult.points}
-                  vagueHits={computedResult.vague}
-                  selectedPointId={brief.selectedPointId}
-                  onSelectPoint={brief.setSelectedPointId}
-                />
-              }
-              points={
-                <PointsPane
-                  text={analysedText}
-                  points={computedResult.points}
-                  droppedCount={computedResult.droppedCount}
-                  checklist={computedResult.checklist}
-                  vagueHits={computedResult.vague}
-                  aiAvailable={computedResult.aiAvailable}
-                  labelOverrides={brief.labelOverrides}
-                  selectedPointId={brief.selectedPointId}
-                  onSelectPoint={brief.setSelectedPointId}
-                  onToggleOverride={brief.handleToggleOverride}
-                  onChangeOverrideReason={brief.handleChangeOverrideReason}
-                  hideMissing={false}
-                  hideVague
-                  questionNumbers={questionNumbers}
-                />
-              }
-              brief={
-                <BriefEditor
-                  brief={computedResult.brief}
-                  v1Brief={brief.hasReplyV2 && brief.v1Result ? brief.v1Result.brief : null}
+        {((resultsVisible && computedResult !== null && analysedText !== null) ||
+          (!analysis.isLoading && brief.pipelineError)) && (
+          <ErrorBoundary
+            key={analysedText ?? "pipeline-error"}
+            onReset={handleResetResultsError}
+          >
+            {brief.pipelineError || computedResult === null || analysedText === null ? (
+              <PipelineErrorTrigger />
+            ) : (
+              <>
+                <SummaryStrip
+                  title="Brief"
+                  counts={brief.summaryCounts}
+                  questionCount={brief.activeQuestions.length}
                   briefVersion={brief.effectiveBriefVersion}
-                  onChangeBriefVersion={brief.setBriefVersion}
-                  edits={brief.briefEdits}
-                  onEditLine={brief.handleEditBriefLine}
-                  onResetEdits={brief.handleResetBriefEdits}
+                  aiAvailable={computedResult.aiAvailable}
+                  aiError={
+                    !computedResult.aiAvailable &&
+                    brief.aiInput &&
+                    !brief.aiInput.ok
+                      ? brief.aiInput.error
+                      : null
+                  }
+                  rateLimited={analysis.isRateLimited}
+                  onTryAgain={() => {
+                    if (!analysis.isRateLimited) {
+                      void handleRunAnalysis(retryText);
+                    }
+                  }}
+                  replySummary={brief.replySummary}
+                  onCopyPlain={() => handleCopyBrief("plain")}
+                  onCopyMarkdown={() => handleCopyBrief("markdown")}
+                  onOpenEstimate={() => setDrawerOpen(true)}
+                  onEditRequest={() => setEditingRequest(true)}
                 />
-              }
-              questions={
-                <div className="stack-gap">
-                  {brief.spreadMode !== "off" && <p className="questions-order-note">Ordered by effort impact</p>}
-                  <QuestionsView
-                    questions={brief.activeQuestions}
-                    rulesOnly={!computedResult.aiAvailable}
-                    copyButtonRef={copyQuestionsBtnRef}
-                  />
-                  <ReplyBox
-                    questions={brief.activeQuestions}
-                    replyText={brief.replyText}
-                    onChangeReplyText={brief.setReplyText}
-                    feedback={brief.replyFeedback}
-                    onApplyReply={brief.handleApplyReply}
-                  />
-                </div>
-              }
-            />
+
+                <ResultsLayout
+                  activeTab={activeTab}
+                  onChangeTab={setActiveTab}
+                  original={
+                    <OriginalPane
+                      text={analysedText}
+                      points={computedResult.points}
+                      vagueHits={computedResult.vague}
+                      selectedPointId={brief.selectedPointId}
+                      onSelectPoint={brief.setSelectedPointId}
+                    />
+                  }
+                  points={
+                    <PointsPane
+                      text={analysedText}
+                      points={computedResult.points}
+                      droppedCount={computedResult.droppedCount}
+                      checklist={computedResult.checklist}
+                      vagueHits={computedResult.vague}
+                      aiAvailable={computedResult.aiAvailable}
+                      labelOverrides={brief.labelOverrides}
+                      selectedPointId={brief.selectedPointId}
+                      onSelectPoint={brief.setSelectedPointId}
+                      onToggleOverride={brief.handleToggleOverride}
+                      onChangeOverrideReason={brief.handleChangeOverrideReason}
+                      hideMissing={false}
+                      hideVague
+                      questionNumbers={questionNumbers}
+                      onAskQuestion={handleAskQuestion}
+                    />
+                  }
+                  brief={
+                    <BriefEditor
+                      brief={computedResult.brief}
+                      v1Brief={brief.hasReplyV2 && brief.v1Result ? brief.v1Result.brief : null}
+                      briefVersion={brief.effectiveBriefVersion}
+                      onChangeBriefVersion={brief.setBriefVersion}
+                      edits={brief.briefEdits}
+                      onEditLine={brief.handleEditBriefLine}
+                      onResetEdits={brief.handleResetBriefEdits}
+                      externalFallback={briefFallback}
+                    />
+                  }
+                  questions={
+                    <div className="stack-gap">
+                      {brief.spreadMode !== "off" && <p className="questions-order-note">Ordered by effort impact</p>}
+                      <QuestionsView
+                        questions={brief.activeQuestions}
+                        rulesOnly={!computedResult.aiAvailable}
+                      />
+                      <ReplyBox
+                        questions={brief.activeQuestions}
+                        replyText={brief.replyText}
+                        onChangeReplyText={brief.setReplyText}
+                        feedback={brief.replyFeedback}
+                        onApplyReply={brief.handleApplyReply}
+                      />
+                    </div>
+                  }
+                />
+              </>
+            )}
           </ErrorBoundary>
         )}
       </main>

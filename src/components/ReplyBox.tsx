@@ -64,9 +64,9 @@ export function ReplyBox({
         <label htmlFor="reply-textarea" className="field-label">
           Paste the client&rsquo;s reply
         </label>
-        <input
+        <textarea
           id="reply-textarea"
-          type="text"
+          rows={2}
           className="input reply-input"
           value={replyText}
           placeholder="1b 2a 3c"
@@ -75,6 +75,7 @@ export function ReplyBox({
           onKeyDown={(e) => {
             if (
               e.key === "Enter" &&
+              !e.shiftKey &&
               !noOpenQuestions &&
               replyText.trim().length > 0
             ) {
