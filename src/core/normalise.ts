@@ -30,6 +30,10 @@ const NUMBER_WORDS: Record<string, string> = {
   thirty: "30",
   forty: "40",
   fifty: "50",
+  sixty: "60",
+  seventy: "70",
+  eighty: "80",
+  ninety: "90",
   hundred: "100",
   // Hindi / Hinglish unambiguous number words
   ek: "1",
@@ -95,7 +99,74 @@ const UNIT_WORDS = new Set([
   "lakhs",
 ]);
 
-function peekNextUnitWord(original: string, fromIndex: number): string | null {
+// English words directly before "do" that indicate the English verb rather than Hinglish "2".
+const ENGLISH_DO_PREV_WORDS = new Set([
+  "can",
+  "could",
+  "will",
+  "would",
+  "should",
+  "shall",
+  "may",
+  "might",
+  "must",
+  "to",
+  "not",
+  "don't",
+  "dont",
+  "didn't",
+  "didnt",
+  "doesn't",
+  "doesnt",
+  "please",
+  "pls",
+  "plz",
+  "let's",
+  "lets",
+  "let",
+  "help",
+  "also",
+  "just",
+  "we",
+  "i",
+  "you",
+  "they",
+  "he",
+  "she",
+  "it",
+  "only",
+  "even",
+]);
+
+const HINGLISH_RANGE_SECOND_NUMBERS = new Set([
+  "teen",
+  "char",
+  "paanch",
+  "panch",
+]);
+
+function peekPrevWord(original: string, fromIndex: number): string | null {
+  let k = fromIndex - 1;
+  while (k >= 0 && /\s/.test(original[k])) {
+    k -= 1;
+  }
+  if (k < 0 || !/[a-zA-Z']/.test(original[k])) {
+    return null;
+  }
+  const end = k + 1;
+  while (k >= 0 && /[a-zA-Z']/.test(original[k])) {
+    k -= 1;
+  }
+  return original
+    .slice(k + 1, end)
+    .replace(/[\u2018\u2019]/g, "'")
+    .toLowerCase();
+}
+
+function peekNextUnitWordWithOffset(
+  original: string,
+  fromIndex: number,
+): { word: string; endIndex: number } | null {
   let k = fromIndex;
   if (original[k] === "-") {
     k += 1;
@@ -117,7 +188,7 @@ function peekNextUnitWord(original: string, fromIndex: number): string | null {
   if (isWordChar(original[k])) {
     return null;
   }
-  return original.slice(wordStart, k).toLowerCase();
+  return { word: original.slice(wordStart, k).toLowerCase(), endIndex: k };
 }
 
 function isWordChar(ch: string | undefined): boolean {
@@ -169,9 +240,27 @@ function normaliseWithBounds(original: string): NormalisedWithBounds {
         if (digits === undefined) {
           const gatedDigits = UNIT_GATED_NUMBER_WORDS[wordLower];
           if (gatedDigits !== undefined) {
-            const nextWord = peekNextUnitWord(original, j);
-            if (nextWord !== null && UNIT_WORDS.has(nextWord)) {
-              digits = gatedDigits;
+            const isEnglishVerbDo =
+              wordLower === "do" &&
+              ENGLISH_DO_PREV_WORDS.has(peekPrevWord(original, i) ?? "");
+            if (!isEnglishVerbDo) {
+              const nextInfo = peekNextUnitWordWithOffset(original, j);
+              if (nextInfo !== null) {
+                if (UNIT_WORDS.has(nextInfo.word)) {
+                  digits = gatedDigits;
+                } else if (
+                  wordLower === "do" &&
+                  HINGLISH_RANGE_SECOND_NUMBERS.has(nextInfo.word)
+                ) {
+                  const afterRange = peekNextUnitWordWithOffset(
+                    original,
+                    nextInfo.endIndex,
+                  );
+                  if (afterRange !== null && UNIT_WORDS.has(afterRange.word)) {
+                    digits = gatedDigits;
+                  }
+                }
+              }
             }
           }
         }
@@ -248,7 +337,7 @@ function extractWords(normText: string): WordToken[] {
 
     if (start < end) {
       tokens.push({
-        word: normText.slice(start, end),
+        word: normText.slice(start, end).replace(/(?<=\d),(?=\d)/g, ""),
         normStart: start,
         normEnd: end,
       });

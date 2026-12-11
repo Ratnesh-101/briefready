@@ -117,6 +117,10 @@ export const HEDGE_CUES: string[] = [
   "probably",
   "i think",
   "not sure",
+  "don't know",
+  "do not know",
+  "dont know",
+  "not decided",
   "hopefully",
   "ideally",
   "could be",
@@ -144,6 +148,36 @@ export const NEGATION_EXCEPTIONS: string[] = [
   "no more than",
   "not later than",
   "no less than",
+];
+
+/**
+ * Epistemic/idiomatic phrases that contain "no"/"not" but are NOT exclusions
+ * (unlike `NEGATION_EXCEPTIONS`, `"not sure"` / `"don't know"` still count as hedges).
+ */
+export const NON_EXCLUSION_NEGATION_PHRASES: string[] = [
+  "not sure",
+  "don't know",
+  "do not know",
+  "dont know",
+  "not decided",
+  "not finalised",
+  "not finalized",
+  "not confirmed",
+  "not fixed",
+  "not clear",
+  "no problem",
+  "no problems",
+  "no worries",
+  "no worry",
+  "no rush",
+  "no hurry",
+  "no limit",
+  "no budget limit",
+  "no page cap",
+  "no time limit",
+  "no cap",
+  "no idea",
+  "no clue",
 ];
 
 // Escape special regex characters in a literal phrase.
@@ -233,7 +267,7 @@ export function findVagueTerms(text: string): VagueHit[] {
  * Trims surrounding whitespace from each span and drops empty clauses.
  */
 export function splitClauses(text: string): Span[] {
-  const delimiterRegex = /[.,;!?\r\n]+|\bbut\b/gi;
+  const delimiterRegex = /[.,;!?\r\n]+|\b(?:but|lekin|magar)\b/gi;
   const clauses: Span[] = [];
   let cursor = 0;
 
@@ -269,7 +303,10 @@ export function hasNegationBefore(
   clause: string,
   valueIndexInClause: number,
 ): boolean {
-  const exceptionSpans = findPhraseSpans(clause, NEGATION_EXCEPTIONS, true);
+  const exceptionSpans = [
+    ...findPhraseSpans(clause, NEGATION_EXCEPTIONS, true),
+    ...findPhraseSpans(clause, NON_EXCLUSION_NEGATION_PHRASES, true),
+  ];
   const negationSpans = findPhraseSpans(clause, NEGATION_CUES, true);
 
   for (const cueSpan of negationSpans) {
@@ -287,6 +324,20 @@ export function hasNegationBefore(
   return false;
 }
 
+/**
+ * Returns true if a trailing English exclusion ("not needed" / "not required")
+ * directly follows `valueEndInClause` within `clause`.
+ */
+export function hasTrailingNegation(
+  clause: string,
+  valueEndInClause: number,
+): boolean {
+  const safeAfter = normaliseQuotes(clause.slice(valueEndInClause));
+  return /^(?:[ \t]+(?:is|are|was|were|be|also|really|actually))*(?:[ \t]*[:\-\u2013\u2014(][ \t]*|[ \t]+)(?:not[ \t]+(?:really[ \t]+)?needed|not[ \t]+(?:really[ \t]+)?required)(?![a-zA-Z0-9'])/i.test(
+    safeAfter,
+  );
+}
+
 /** Phrases where bare "nahi"/"nahin" signals uncertainty/deferral rather than exclusion. */
 const HINDI_NON_EXCLUSION_NAHI_PHRASES: string[] = [
   "pata nahi",
@@ -297,18 +348,30 @@ const HINDI_NON_EXCLUSION_NAHI_PHRASES: string[] = [
   "abhi nahin",
 ];
 
+const HINDI_COPULA_OR_KNOW_REGEX =
+  /^(?:hai|hain|ho|hoga|hogi|honge|tha|thi|the|hua|hui|hue|pata|malum|maloom)\b/i;
+
+const HINDI_BEFORE_UNDECIDED_REGEX =
+  /(?:^|\s)(?:pata|malum|maloom|abhi|decide|decided|final|finalised|finalized|confirm|confirmed|fixed|fix|clear|sure)$/i;
+
+const HINDI_SUBCLAUSE_BOUNDARY_REGEX = /\b(?:aur|ke\s+liye)\b/i;
+
 /**
  * Extension to the English `hasNegationBefore` rule for Hindi-English (Hinglish) clauses.
  * Because Hindi-English word order puts negation AFTER the value (e.g. "online payment nahi chahiye"),
  * any `HINDI_NEGATION_CUES` match anywhere in `clause` counts (ignoring `NEGATION_EXCEPTIONS`,
- * epistemic/deferred phrases like "pata nahi" / "abhi nahi" when only bare "nahi"/"nahin" matched,
- * and any match overlapping `valueSpanInClause` so a value like "zyada nahi" is not self-negated).
+ * epistemic/copula/deferred phrases when only bare "nahi"/"nahin" matched, sub-clause boundaries
+ * like "aur" / "ke liye" separating the value from the cue, and any match overlapping
+ * `valueSpanInClause` so a value like "zyada nahi" is not self-negated).
  */
 export function hasHindiNegation(
   clause: string,
   valueSpanInClause?: Span,
 ): boolean {
-  const exceptionSpans = findPhraseSpans(clause, NEGATION_EXCEPTIONS, true);
+  const exceptionSpans = [
+    ...findPhraseSpans(clause, NEGATION_EXCEPTIONS, true),
+    ...findPhraseSpans(clause, NON_EXCLUSION_NEGATION_PHRASES, true),
+  ];
   const nonExclusionNahiSpans = findPhraseSpans(
     clause,
     HINDI_NON_EXCLUSION_NAHI_PHRASES,
@@ -336,14 +399,32 @@ export function hasHindiNegation(
     if (exceptionSpans.some((exSpan) => spansOverlap(cueSpan, exSpan))) {
       return false;
     }
-    if (
-      (cue === "nahi" || cue === "nahin") &&
-      nonExclusionNahiSpans.some((nonEx) => spansOverlap(cueSpan, nonEx))
-    ) {
-      return false;
+    if (cue === "nahi" || cue === "nahin") {
+      if (nonExclusionNahiSpans.some((nonEx) => spansOverlap(cueSpan, nonEx))) {
+        return false;
+      }
+      const after = safeClause.slice(cueSpan.end).trim();
+      const before = safeClause
+        .slice(0, cueSpan.start)
+        .replace(/[\s:;\-–—,"'(]+$/, "");
+      if (
+        HINDI_COPULA_OR_KNOW_REGEX.test(after) ||
+        HINDI_BEFORE_UNDECIDED_REGEX.test(before)
+      ) {
+        return false;
+      }
     }
-    if (valueSpanInClause && spansOverlap(cueSpan, valueSpanInClause)) {
-      return false;
+    if (valueSpanInClause) {
+      if (spansOverlap(cueSpan, valueSpanInClause)) {
+        return false;
+      }
+      const between =
+        cueSpan.start >= valueSpanInClause.end
+          ? safeClause.slice(valueSpanInClause.end, cueSpan.start)
+          : safeClause.slice(cueSpan.end, valueSpanInClause.start);
+      if (HINDI_SUBCLAUSE_BOUNDARY_REGEX.test(between)) {
+        return false;
+      }
     }
     return true;
   });

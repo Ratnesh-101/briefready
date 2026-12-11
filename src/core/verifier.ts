@@ -2,14 +2,17 @@ import * as chrono from "chrono-node";
 import type { Span } from "./types";
 import { normalise, findInOriginal } from "./normalise";
 import {
+  findDates,
   findVagueTerms,
   splitClauses,
   hasNegationBefore,
+  hasTrailingNegation,
   hasHindiNegation,
   hasHedge,
   NEGATION_CUES,
   HINDI_NEGATION_CUES,
   NEGATION_EXCEPTIONS,
+  NON_EXCLUSION_NEGATION_PHRASES,
 } from "./rules";
 
 export type Decision =
@@ -82,10 +85,6 @@ const SINGLE_VALUE_DECISIONS: ReadonlySet<Decision> = new Set([
   "budget",
   "pages",
   "revisions",
-  "content_provider",
-  "hosting_domain",
-  "payment_terms",
-  "design_style",
 ]);
 
 // Filler/verb words in AI values that carry no content on their own and may be ignored
@@ -123,7 +122,117 @@ function escapeRegExp(text: string): string {
 
 function extractNumbers(normText: string): string[] {
   const withoutThousandsCommas = normText.replace(/(?<=\d),(?=\d)/g, "");
-  return withoutThousandsCommas.match(/\d+/g) ?? [];
+  return withoutThousandsCommas.match(/\d+(?:\.\d+)?/g) ?? [];
+}
+
+function extractCurrencies(text: string): Set<string> {
+  const currencies = new Set<string>();
+  const norm = normalise(text).text;
+  if (/₹|(?<![a-z])(?:rs\.?|inr|rupees?)(?![a-z])/i.test(norm)) {
+    currencies.add("inr");
+  }
+  if (/\$|(?<![a-z])(?:usd|dollars?)(?![a-z])/i.test(norm)) {
+    currencies.add("usd");
+  }
+  if (/€|(?<![a-z])(?:eur|euros?)(?![a-z])/i.test(norm)) {
+    currencies.add("eur");
+  }
+  if (/£|(?<![a-z])(?:gbp|pounds?)(?![a-z])/i.test(norm)) {
+    currencies.add("gbp");
+  }
+  return currencies;
+}
+
+function extractBudgetCanonicalNumbers(text: string): number[] {
+  const cleaned = normalise(text).text.replace(/(?<=\d),(?=\d)/g, "");
+  const numbers: number[] = [];
+  const regex =
+    /(\d+(?:\.\d+)?)(?:\s*(k|hazaar|hazar|lakhs?|lac))?(?![a-z0-9])/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(cleaned)) !== null) {
+    const base = Number.parseFloat(match[1]);
+    if (!Number.isFinite(base)) {
+      continue;
+    }
+    const unit = match[2]?.toLowerCase();
+    let mult = 1;
+    if (unit === "k" || unit === "hazaar" || unit === "hazar") {
+      mult = 1000;
+    } else if (unit === "lakh" || unit === "lakhs" || unit === "lac") {
+      mult = 100_000;
+    }
+    numbers.push(base * mult);
+  }
+  return numbers.sort((a, b) => a - b);
+}
+
+const BUDGET_CURRENCY_OR_CUE_REGEX =
+  /₹|\$|€|£|\b(?:rs\.?|inr|usd|eur|gbp|rupees?|dollars?|euros?|pounds?|k|lakh|lakhs|lac|hazaar|hazar|crore|budget|cost|price|pricing|spend|spending|rate|fee|fees|quote|estimate|amount|pay|payment|afford|worth|kharcha|paisa|paise|per\s+month|per\s+project|per\s+page|per\s+hour)\b/i;
+
+const NON_BUDGET_UNIT_AFTER_NUMBER_REGEX =
+  /\b\d+(?:\.\d+)?\s+(?:pages?|products?|items?|users?|bakeries|bakery|shops?|stores?|sites?|websites?|apps?|days?|weeks?|months?|years?|hours?|minutes?|revisions?|rounds?|images?|photos?|videos?|reels?|posts?|screens?|sections?|tabs?|students?|clients?|people|members|branches?|locations?|cities|seats?|tables?|rooms?|courses?|batches?)\b/i;
+
+function isConcreteBudget(
+  value: string,
+  spansText: string,
+  clauseTexts: string[],
+): boolean {
+  if (!hasDigit(value)) {
+    return false;
+  }
+  if (
+    NON_BUDGET_UNIT_AFTER_NUMBER_REGEX.test(normalise(value).text) &&
+    extractCurrencies(value).size === 0
+  ) {
+    return false;
+  }
+  const combined = [value, spansText, ...clauseTexts].join(" ");
+  return BUDGET_CURRENCY_OR_CUE_REGEX.test(normalise(combined).text);
+}
+
+const DURATION_DEADLINE_REGEX =
+  /\b\d+(?:\.\d+)?\s*(?:day|days|week|weeks|month|months|year|years|din|hafta|hafte|mahina|mahine)\b/i;
+
+const RELATIVE_PERIOD_DEADLINE_REGEX =
+  /\b(?:end\s+of\s+(?:the\s+)?(?:week|month|year)|(?:week|month|year)[- ]end)\b/i;
+
+const REQUEST_TO_FREELANCER_DEADLINE_REGEX =
+  /\b(?:share|send|suggest|recommend|propose|give|provide|tell\s+us|let\s+us\s+know|what(?:'s|\s+is))\s+(?:your|a|the|us\s+a)?\s*(?:[\w-]+\s+){0,3}?(?:timeline|schedule|estimate|dates?|timeframes?|deadline)\b/i;
+
+function hasConcreteDeadline(value: string): boolean {
+  if (chrono.parse(value, CHRONO_REF_DATE).length > 0) {
+    return true;
+  }
+  if (findDates(value, CHRONO_REF_DATE).length > 0) {
+    return true;
+  }
+  const norm = normalise(value).text;
+  return (
+    DURATION_DEADLINE_REGEX.test(norm) ||
+    RELATIVE_PERIOD_DEADLINE_REGEX.test(norm)
+  );
+}
+
+function sanitiseAiNote(rawNote: string | undefined): string | undefined {
+  if (!rawNote) {
+    return undefined;
+  }
+  const cleaned = rawNote.replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!cleaned) {
+    return undefined;
+  }
+  if (
+    /https?:\/\/|www\.|@|[<>]|\d[\d\s\-]{5,}\d/i.test(cleaned) ||
+    /\b(?:ignore\s+(?:previous|all|your)\s+(?:instructions|rules)|system:|override|deposit\s+to)\b/i.test(
+      cleaned,
+    )
+  ) {
+    return "marked unclear by AI";
+  }
+  if (cleaned.length > 200) {
+    return `${cleaned.slice(0, 197).trimEnd()}...`;
+  }
+  return cleaned;
 }
 
 function hasDigit(text: string): boolean {
@@ -172,7 +281,10 @@ export function stripLeadingNegation(rawValue: string): {
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"');
 
-  for (const exception of NEGATION_EXCEPTIONS) {
+  for (const exception of [
+    ...NEGATION_EXCEPTIONS,
+    ...NON_EXCLUSION_NEGATION_PHRASES,
+  ]) {
     const escaped = escapeRegExp(exception).replace(/\s+/g, "\\s+");
     const exceptionRegex = new RegExp(
       `^${escaped}(?=$|[^a-zA-Z0-9'])`,
@@ -209,9 +321,30 @@ export function extractContentWords(text: string): string[] {
   const norm = normalise(text).text
     .replace(/(?<=\d),(?=\d)/g, "")
     .replace(/'s(?![a-z0-9])/g, "");
-  const tokens = norm.match(/[a-z0-9]+/g) ?? [];
+  const tokens = norm.match(/\d+(?:\.\d+)?|[a-z0-9]+/g) ?? [];
   return tokens.filter((token) => !STOPWORDS.has(token));
 }
+
+function buildSpanWordSet(spanText: string): Set<string> {
+  const spanWordSet = new Set<string>();
+  for (const word of extractContentWords(spanText)) {
+    for (const variant of stemVariants(word)) {
+      spanWordSet.add(variant);
+    }
+  }
+  return spanWordSet;
+}
+
+const DEADLINE_PREPOSITIONS = new Set([
+  "by",
+  "on",
+  "before",
+  "until",
+  "till",
+  "around",
+  "after",
+  "in",
+]);
 
 function getParsedDayMonth(item: chrono.ParsedResult): {
   day: number;
@@ -224,10 +357,32 @@ function getParsedDayMonth(item: chrono.ParsedResult): {
   };
 }
 
+function hasDroppedRangeBound(
+  spanText: string,
+  valueNumbers: string[],
+): boolean {
+  if (valueNumbers.length !== 1) {
+    return false;
+  }
+  const cleanSpan = normalise(spanText).text.replace(/(?<=\d),(?=\d)/g, "");
+  const rangeRegex =
+    /(\d+(?:\.\d+)?)\s*(?:k\b)?\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(?:k\b)?/gi;
+  let match: RegExpExecArray | null;
+  while ((match = rangeRegex.exec(cleanSpan)) !== null) {
+    const low = match[1];
+    const high = match[2];
+    if (low !== high && (valueNumbers[0] === low || valueNumbers[0] === high)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Checks whether `value` is actually supported by `spanText`:
- * - For `deadline`, compares day and month via chrono-node (falling back to text if unparseable).
- * - If the normalised value contains digits, every number in `value` must appear as a number in `spanText`.
+ * - For `deadline`, compares day, month, and explicit year via chrono-node (plus any non-date words).
+ * - For `budget`, checks explicit currency symbols/codes and rejects dropped range bounds.
+ * - If the normalised value contains numbers, every number in `value` must appear as a number in `spanText`.
  * - Otherwise (and after the number check), every non-stopword content word in `value`
  *   (ignoring filler verbs/subjects when at least one other content word remains)
  *   must appear in `spanText` with light suffix stemming.
@@ -240,19 +395,75 @@ export function valueInSpans(
   if (decision === "deadline") {
     const valueDates = chrono.parse(value, CHRONO_REF_DATE);
     if (valueDates.length > 0) {
-      const spanDates = chrono.parse(spanText, CHRONO_REF_DATE);
-      if (spanDates.length === 0) {
+      const spanChronoDates = chrono.parse(spanText, CHRONO_REF_DATE);
+      const spanRuleDates = findDates(spanText, CHRONO_REF_DATE);
+      if (spanChronoDates.length === 0 && spanRuleDates.length === 0) {
         return false;
       }
-      return valueDates.every((vd) => {
+      const allDatesMatch = valueDates.every((vd) => {
         const target = getParsedDayMonth(vd);
-        return spanDates.some((sd) => {
+        const targetHasYear = vd.start.isCertain("year");
+        const targetYear = targetHasYear ? vd.start.get("year") : undefined;
+
+        const matchesChrono = spanChronoDates.some((sd) => {
           const candidate = getParsedDayMonth(sd);
-          return (
-            candidate.day === target.day && candidate.month === target.month
-          );
+          if (candidate.day !== target.day || candidate.month !== target.month) {
+            return false;
+          }
+          if (targetHasYear) {
+            return (
+              sd.start.isCertain("year") &&
+              sd.start.get("year") === targetYear
+            );
+          }
+          return true;
         });
+        if (matchesChrono) {
+          return true;
+        }
+        if (targetHasYear) {
+          return false;
+        }
+        return spanRuleDates.some(
+          (rd) => rd.day === target.day && rd.month === target.month,
+        );
       });
+      if (!allDatesMatch) {
+        return false;
+      }
+
+      let remainder = value;
+      for (const vd of [...valueDates].sort((a, b) => b.index - a.index)) {
+        remainder =
+          remainder.slice(0, vd.index) +
+          " " +
+          remainder.slice(vd.index + vd.text.length);
+      }
+      const extraWords = extractContentWords(remainder).filter(
+        (w) => !DEADLINE_PREPOSITIONS.has(w),
+      );
+      if (extraWords.length === 0) {
+        return true;
+      }
+      const spanWordSet = buildSpanWordSet(spanText);
+      const nonFillerExtra = extraWords.filter((w) => !isFillerWord(w));
+      const extraToCheck =
+        nonFillerExtra.length > 0 ? nonFillerExtra : extraWords;
+      return extraToCheck.every((word) =>
+        stemVariants(word).some((variant) => spanWordSet.has(variant)),
+      );
+    }
+  }
+
+  if (decision === "budget") {
+    const valueCurrencies = extractCurrencies(value);
+    if (valueCurrencies.size > 0) {
+      const spanCurrencies = extractCurrencies(spanText);
+      for (const cur of valueCurrencies) {
+        if (!spanCurrencies.has(cur)) {
+          return false;
+        }
+      }
     }
   }
 
@@ -268,6 +479,12 @@ export function valueInSpans(
         return false;
       }
     }
+    if (
+      (decision === "budget" || decision === "pages") &&
+      hasDroppedRangeBound(spanText, valueNumbers)
+    ) {
+      return false;
+    }
   }
 
   // Every content word (after dropping stopwords, possessive 's, and optional filler words)
@@ -280,12 +497,7 @@ export function valueInSpans(
   const nonFillerWords = valueWords.filter((word) => !isFillerWord(word));
   const wordsToCheck = nonFillerWords.length > 0 ? nonFillerWords : valueWords;
 
-  const spanWordSet = new Set<string>();
-  for (const word of extractContentWords(spanText)) {
-    for (const variant of stemVariants(word)) {
-      spanWordSet.add(variant);
-    }
-  }
+  const spanWordSet = buildSpanWordSet(spanText);
 
   return wordsToCheck.every((word) =>
     stemVariants(word).some((variant) => spanWordSet.has(variant)),
@@ -307,24 +519,27 @@ function stripNegationExceptions(clause: string): string {
   return cleaned;
 }
 
-function findContainingClause(clauses: Span[], span: Span): Span | undefined {
-  return (
-    clauses.find((c) => c.start <= span.start && span.end <= c.end) ??
-    clauses.find((c) => c.start < span.end && c.end > span.start)
+function findContainingClauses(clauses: Span[], span: Span): Span[] {
+  const enclosing = clauses.filter(
+    (c) => c.start <= span.start && span.end <= c.end,
   );
+  if (enclosing.length > 0) {
+    return enclosing;
+  }
+  return clauses.filter((c) => c.start < span.end && c.end > span.start);
 }
 
-// Locate the value inside the clause (or fall back to the matched quote start) for negation checks.
+// Locate the value inside the clause (or fall back to matched words / quote start) for negation checks.
 function findTargetInClause(
   clause: Span,
   clauseText: string,
-  firstSpan: Span,
+  quoteSpan: Span,
   value: string,
-): { index: number; exactSpan?: Span } {
-  const spanOffsetInClause = Math.max(0, firstSpan.start - clause.start);
+): { index: number; span?: Span } {
+  const spanOffsetInClause = Math.max(0, quoteSpan.start - clause.start);
   const spanEndInClause = Math.min(
     clauseText.length,
-    firstSpan.end - clause.start,
+    quoteSpan.end - clause.start,
   );
 
   if (spanEndInClause > spanOffsetInClause) {
@@ -335,7 +550,27 @@ function findTargetInClause(
       const end = spanOffsetInClause + inQuote.span.end;
       return {
         index: start,
-        ...(!inQuote.snapped ? { exactSpan: { start, end } } : {}),
+        span: { start, end },
+      };
+    }
+
+    // Multi-quote values may have only some words in this quote span (e.g. "website mobile app").
+    let minStart = Infinity;
+    let maxEnd = -1;
+    for (const word of extractContentWords(value)) {
+      if (isFillerWord(word)) {
+        continue;
+      }
+      const wordHit = findInOriginal(quoteSlice, word);
+      if (wordHit) {
+        minStart = Math.min(minStart, spanOffsetInClause + wordHit.span.start);
+        maxEnd = Math.max(maxEnd, spanOffsetInClause + wordHit.span.end);
+      }
+    }
+    if (maxEnd !== -1) {
+      return {
+        index: minStart,
+        span: { start: minStart, end: maxEnd },
       };
     }
   }
@@ -344,11 +579,85 @@ function findTargetInClause(
   if (inClause) {
     return {
       index: inClause.span.start,
-      ...(!inClause.snapped ? { exactSpan: inClause.span } : {}),
+      span: inClause.span,
     };
   }
 
   return { index: spanOffsetInClause };
+}
+
+function areArraysEqual(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((v, idx) => v === b[idx]);
+}
+
+function valuesCompatible(decision: Decision, a: string, b: string): boolean {
+  if (normalise(a).text.trim() === normalise(b).text.trim()) {
+    return true;
+  }
+
+  if (decision === "deadline") {
+    const aDates = chrono.parse(a, CHRONO_REF_DATE);
+    const bDates = chrono.parse(b, CHRONO_REF_DATE);
+    if (aDates.length > 0 && bDates.length > 0) {
+      return aDates.every((ad) => {
+        const aDM = getParsedDayMonth(ad);
+        return bDates.some((bd) => {
+          const bDM = getParsedDayMonth(bd);
+          if (aDM.day !== bDM.day || aDM.month !== bDM.month) {
+            return false;
+          }
+          if (ad.start.isCertain("year") && bd.start.isCertain("year")) {
+            return ad.start.get("year") === bd.start.get("year");
+          }
+          return true;
+        });
+      });
+    }
+    if (aDates.length !== bDates.length) {
+      return false;
+    }
+  }
+
+  if (decision === "budget") {
+    const aCurrencies = extractCurrencies(a);
+    const bCurrencies = extractCurrencies(b);
+    if (aCurrencies.size > 0 && bCurrencies.size > 0) {
+      const sharesCurrency = [...aCurrencies].some((c) => bCurrencies.has(c));
+      if (!sharesCurrency) {
+        return false;
+      }
+    }
+    const aNums = extractBudgetCanonicalNumbers(a);
+    const bNums = extractBudgetCanonicalNumbers(b);
+    if (aNums.length > 0 && bNums.length > 0) {
+      return areArraysEqual(aNums, bNums);
+    }
+  }
+
+  if (decision === "pages" || decision === "revisions") {
+    const aNums = extractNumbers(normalise(a).text);
+    const bNums = extractNumbers(normalise(b).text);
+    if (aNums.length > 0 && bNums.length > 0) {
+      return (
+        aNums.length === bNums.length && aNums.every((v, idx) => v === bNums[idx])
+      );
+    }
+  }
+
+  const aWords = extractContentWords(a).filter((w) => !isFillerWord(w));
+  const bWords = extractContentWords(b).filter((w) => !isFillerWord(w));
+  if (aWords.length === 0 || bWords.length === 0) {
+    return false;
+  }
+  const aStemSet = buildSpanWordSet(a);
+  const bStemSet = buildSpanWordSet(b);
+  const aInB = aWords.every((w) =>
+    stemVariants(w).some((v) => bStemSet.has(v)),
+  );
+  const bInA = bWords.every((w) =>
+    stemVariants(w).some((v) => aStemSet.has(v)),
+  );
+  return aInB || bInA;
 }
 
 function markConflicts(points: VerifiedPoint[]): void {
@@ -367,14 +676,20 @@ function markConflicts(points: VerifiedPoint[]): void {
     byDecision.set(point.decision, group);
   }
 
-  for (const group of byDecision.values()) {
+  for (const [decision, group] of byDecision.entries()) {
     if (group.length < 2) {
       continue;
     }
-    const distinctValues = new Set(
-      group.map((p) => normalise(p.value).text.trim()),
-    );
-    if (distinctValues.size > 1) {
+    let hasConflict = false;
+    for (let i = 0; i < group.length && !hasConflict; i += 1) {
+      for (let j = i + 1; j < group.length; j += 1) {
+        if (!valuesCompatible(decision, group[i].value, group[j].value)) {
+          hasConflict = true;
+          break;
+        }
+      }
+    }
+    if (hasConflict) {
       for (const point of group) {
         point.label = "unclear";
         point.subLabel = "conflict";
@@ -435,41 +750,62 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
       label = "unclear";
       reason = "value goes beyond the quote";
     } else {
-      if (strippedNegation) {
-        // Leading negation cue inside the AI value means the item was excluded.
-        subLabel = "excluded";
-      } else {
-        const firstSpan = spans[0];
-        const clause = findContainingClause(clauses, firstSpan);
+      const clauseTexts: string[] = [];
+      let anyExcluded = false;
+      let anyHedged = false;
 
-        if (clause) {
+      for (const span of spans) {
+        const spanClauses = findContainingClauses(clauses, span);
+        for (const clause of spanClauses) {
           const clauseText = request.slice(clause.start, clause.end);
-          const target = findTargetInClause(
-            clause,
-            clauseText,
-            firstSpan,
-            effectiveValue,
-          );
+          clauseTexts.push(clauseText);
 
-          if (
-            hasNegationBefore(clauseText, target.index) ||
-            hasHindiNegation(clauseText, target.exactSpan)
-          ) {
-            // Excluded points stay excluded; do not apply hedged on top of a negation clause.
-            subLabel = "excluded";
-          } else if (hasHedge(stripNegationExceptions(clauseText))) {
-            label = "unclear";
-            subLabel = "hedged";
-            reason = "hedged wording";
+          if (!strippedNegation) {
+            const target = findTargetInClause(
+              clause,
+              clauseText,
+              span,
+              effectiveValue,
+            );
+            if (
+              hasNegationBefore(clauseText, target.index) ||
+              (target.span !== undefined &&
+                hasTrailingNegation(clauseText, target.span.end)) ||
+              hasHindiNegation(clauseText, target.span)
+            ) {
+              anyExcluded = true;
+            } else if (hasHedge(stripNegationExceptions(clauseText))) {
+              anyHedged = true;
+            }
           }
         }
       }
 
-      // Check VAGUE_TERMS (via findVagueTerms) for design_style and digits for budget.
+      if (strippedNegation || anyExcluded) {
+        // Excluded points stay excluded; do not apply hedged on top of a negation clause.
+        subLabel = "excluded";
+      } else if (anyHedged) {
+        label = "unclear";
+        subLabel = "hedged";
+        reason = "hedged wording";
+      }
+
+      // Check VAGUE_TERMS (via findVagueTerms) for design_style, concrete amount for budget,
+      // and concrete date/duration (not request-to-freelancer phrasing) for deadline.
       if (label === "confirmed" && subLabel !== "excluded") {
-        if (point.decision === "budget" && !hasDigit(effectiveValue)) {
+        if (
+          point.decision === "budget" &&
+          !isConcreteBudget(effectiveValue, spansText, clauseTexts)
+        ) {
           label = "unclear";
           reason = "no amount given";
+        } else if (
+          point.decision === "deadline" &&
+          (!hasConcreteDeadline(effectiveValue) ||
+            clauseTexts.some((c) => REQUEST_TO_FREELANCER_DEADLINE_REGEX.test(c)))
+        ) {
+          label = "unclear";
+          reason = "no concrete date given";
         } else if (
           point.decision === "design_style" &&
           findVagueTerms(spansText).length > 0
@@ -479,11 +815,12 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
         }
       }
 
-      // AI "unclear" stays at most unclear, using its note as the reason.
+      // AI "unclear" stays at most unclear, using its sanitised note as the reason.
       if (label === "confirmed" && point.suggested_label === "unclear") {
         label = "unclear";
-        if (point.note) {
-          reason = point.note;
+        const safeNote = sanitiseAiNote(point.note);
+        if (safeNote) {
+          reason = safeNote;
         }
       }
     }
