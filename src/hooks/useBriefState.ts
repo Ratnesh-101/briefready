@@ -4,6 +4,7 @@ import type { ReplyFeedback } from "../components/ReplyBox";
 import type { SpreadMode } from "../components/SpreadPanel";
 import type { Brief } from "../core/brief";
 import { parseReply } from "../core/replyparser";
+import { countSummaryTiles } from "../core/summaryCounts";
 import {
   budgetFlag,
   estimateSpread,
@@ -247,24 +248,10 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
 
   const summaryCounts = useMemo<SummaryCounts>(() => {
     if (!computedResult) {
-      return { confirmed: 0, unclear: 0, missing: 0, vague: 0 };
-    }
-    let confirmed = 0;
-    let unclear = 0;
-    let missing = 0;
-    for (const item of computedResult.checklist) {
-      if (item.status === "confirmed") {
-        confirmed += 1;
-      } else if (item.status === "unclear") {
-        unclear += 1;
-      } else if (item.status === "missing") {
-        missing += 1;
-      }
+      return { confirmed: 0, unclear: 0, excluded: 0, missing: 0, vague: 0 };
     }
     return {
-      confirmed,
-      unclear,
-      missing,
+      ...countSummaryTiles(computedResult.points, computedResult.checklist),
       vague: computedResult.vague.length,
     };
   }, [computedResult]);

@@ -21,6 +21,7 @@ import { SpreadDrawer } from "./components/SpreadDrawer";
 import { SpreadPanel } from "./components/SpreadPanel";
 import { useToast } from "./components/Toast";
 import { briefToMarkdown, briefToPlainText } from "./core/brief";
+import { buildSampleReply } from "./core/questions";
 import { DEMO_RECORDED_FALLBACK_LABEL } from "./demo/bakeryRecorded";
 import { BAKERY_REQUEST, EXAMPLES } from "./examples";
 import { useAnalysis } from "./hooks/useAnalysis";
@@ -41,7 +42,6 @@ type PreTourSnapshot = {
   statusMessage: string | null;
 };
 
-const DEMO_SAMPLE_REPLY = "1b 2b 3a 4b 5b 6b";
 
 export function getRetryAnalysisText(analysedText: string | null): string {
   return analysedText ?? "";
@@ -114,6 +114,7 @@ export default function App() {
     [brief.activeQuestions],
   );
   const retryText = getRetryAnalysisText(analysedText);
+  const demoSampleReply = buildSampleReply(brief.activeQuestions);
 
   const demoSteps = useMemo<DemoTourStep[]>(() => {
     const confirmedPoint =
@@ -196,7 +197,7 @@ export default function App() {
       {
         id: "apply-reply",
         title: "7. Apply client reply",
-        description: `Applying the sample reply "${DEMO_SAMPLE_REPLY}" answers the numbered questions it can read. Anything it cannot read stays open, and nothing is guessed.`,
+        description: `Applying the sample reply "${demoSampleReply}" answers the numbered questions it can read. Anything it cannot read stays open, and nothing is guessed.`,
         targetSelector: '[data-tour="reply-box"]',
       },
       {
@@ -215,6 +216,7 @@ export default function App() {
     brief.hasReplyV2,
     brief.v1Result,
     computedResult,
+    demoSampleReply,
     questionNumbers,
   ]);
 
@@ -315,8 +317,8 @@ export default function App() {
 
     if (nextIndex === 6) {
       setActiveTab("questions");
-      brief.setReplyText(DEMO_SAMPLE_REPLY);
-      brief.handleApplyReply(DEMO_SAMPLE_REPLY);
+      brief.setReplyText(demoSampleReply);
+      brief.handleApplyReply(demoSampleReply);
       setDemoStepIndex(6);
       return;
     }
@@ -661,6 +663,7 @@ export default function App() {
                       <QuestionsView
                         questions={brief.activeQuestions}
                         rulesOnly={!computedResult.aiAvailable}
+                        openDecisionCount={brief.summaryCounts.missing}
                       />
                       <ReplyBox
                         questions={brief.activeQuestions}

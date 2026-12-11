@@ -1,4 +1,4 @@
-import type { Question } from "../core/questions";
+import { buildSampleReply, type Question } from "../core/questions";
 import { AlertCircle } from "./icons";
 
 export type ReplyFeedback = {
@@ -14,8 +14,6 @@ type ReplyBoxProps = {
   onApplyReply: (replyText: string) => void;
 };
 
-const SAMPLE_REPLY = "1b 2b 3a 4b 5b 6b";
-
 export function ReplyBox({
   questions,
   replyText,
@@ -28,6 +26,11 @@ export function ReplyBox({
     ? `Applied ${feedback.appliedCount} ${feedback.appliedCount === 1 ? "answer" : "answers"}, ${feedback.unresolved.length} still open`
     : "";
   const hasUnresolved = Boolean(feedback && feedback.unresolved.length > 0);
+  const doneMessage = hasUnresolved
+    ? "Some codes were not understood. See below."
+    : feedback
+      ? "All open questions have been answered."
+      : "No open questions to reply to.";
   const unresolvedSummary =
     feedback && feedback.unresolved.length > 0
       ? feedback.unresolved
@@ -99,7 +102,7 @@ export function ReplyBox({
           type="button"
           className="reply-sample-link"
           disabled={noOpenQuestions}
-          onClick={() => onChangeReplyText(SAMPLE_REPLY)}
+          onClick={() => onChangeReplyText(buildSampleReply(questions))}
         >
           Try a sample reply
         </button>
@@ -107,9 +110,7 @@ export function ReplyBox({
 
       {noOpenQuestions && (
         <p className="muted-note reply-done-note">
-          {feedback
-            ? "All open questions have been answered."
-            : "No open questions to reply to."}
+          {doneMessage}
         </p>
       )}
 

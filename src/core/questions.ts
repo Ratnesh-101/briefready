@@ -135,3 +135,22 @@ export function formatQuestionsMessage(questions: Question[]): string {
 
   return [INTRO_LINE, ...blocks].join("\n\n");
 }
+
+/**
+ * Builds a sample client reply that answers every numbered question with a
+ * code: option "b" where it exists, otherwise "a". Questions with no options
+ * (free text) have no code, so they are left out. Numbering follows the list
+ * shown to the client, so the sample never refers to a question that does not exist.
+ */
+export function buildSampleReply(questions: Question[]): string {
+  const tokens: string[] = [];
+  questions.forEach((question, index) => {
+    if (question.options.length === 0) {
+      return;
+    }
+    const option =
+      question.options.find((opt) => opt.letter === "b") ?? question.options[0];
+    tokens.push(`${index + 1}${option.letter}`);
+  });
+  return tokens.join(" ");
+}

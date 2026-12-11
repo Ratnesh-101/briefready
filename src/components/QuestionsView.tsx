@@ -5,12 +5,15 @@ import { Check, Copy, MessageCircle } from "./icons";
 type QuestionsViewProps = {
   questions: Question[];
   rulesOnly?: boolean;
+  /** Decisions still missing; shown when there is no question to send. */
+  openDecisionCount?: number;
   copyButtonRef?: RefObject<HTMLButtonElement | null>;
 };
 
 export function QuestionsView({
   questions,
   rulesOnly = false,
+  openDecisionCount = 0,
   copyButtonRef,
 }: QuestionsViewProps) {
   const [copyStatus, setCopyStatus] = useState<string>("");
@@ -96,7 +99,9 @@ export function QuestionsView({
           <p className="muted-note">
             {rulesOnly
               ? "No questions in rules-only mode."
-              : "No follow-up questions generated (priority items are either confirmed or not checked)."}
+              : openDecisionCount > 0
+                ? `${openDecisionCount} ${openDecisionCount === 1 ? "decision" : "decisions"} still open, but no follow-up question is set up for ${openDecisionCount === 1 ? "it" : "them"}, so there is nothing to send.`
+                : "No follow-up questions needed: every priority item is confirmed or not checked."}
           </p>
         </div>
       ) : (

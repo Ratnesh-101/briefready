@@ -19,6 +19,8 @@ import {
 export type SummaryCounts = {
   confirmed: number;
   unclear: number;
+  /** Optional so callers without exclusions keep working; the tile shows only when > 0. */
+  excluded?: number;
   missing: number;
   vague: number;
 };
@@ -237,6 +239,7 @@ export function SummaryStrip({
 
   const questionLabel =
     questionCount === 1 ? "question ready" : "questions ready";
+  const openDecisionsLabel = `${counts.missing} ${counts.missing === 1 ? "decision" : "decisions"} still open`;
   const statusText = `${briefVersion} · ${aiAvailable ? "AI verified" : "Rules-only"}`;
   const trimmedAiError = aiError?.trim() ?? "";
   const isRateLimitBanner =
@@ -271,7 +274,9 @@ export function SummaryStrip({
             <h2 className="pane-title summary-title">{title}</h2>
             <span className="summary-version-pill">{statusText}</span>
             <span className="summary-questions-count">
-              {questionCount} {questionLabel}
+              {questionCount === 0 && counts.missing > 0
+                ? openDecisionsLabel
+                : `${questionCount} ${questionLabel}`}
             </span>
           </div>
 
@@ -286,6 +291,12 @@ export function SummaryStrip({
               <span>Unclear</span>
               <span className="summary-badge-count">{counts.unclear}</span>
             </span>
+            {(counts.excluded ?? 0) > 0 && (
+              <span className="badge badge-excluded">
+                <span>Excluded</span>
+                <span className="summary-badge-count">{counts.excluded}</span>
+              </span>
+            )}
             <span className="badge badge-missing">
               <AlertCircle size={14} />
               <span>Missing</span>
