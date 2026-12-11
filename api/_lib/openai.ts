@@ -1,5 +1,5 @@
 import { buildMessages } from "./prompt.js";
-import { ANALYSE_SCHEMA, type AnalysePoint } from "./schema.js";
+import { ANALYSE_SCHEMA, DECISION_TYPES, type AnalysePoint } from "./schema.js";
 
 const OPENAI_CHAT_COMPLETIONS_URL =
   "https://api.openai.com/v1/chat/completions";
@@ -8,6 +8,8 @@ const DEFAULT_PASSES = 2;
 const MIN_PASSES = 1;
 const MAX_PASSES = 3;
 const MAX_MERGED_POINTS = 40;
+const MAX_NOTE_CHARS = 200;
+const VALID_DECISION_SET: ReadonlySet<string> = new Set(DECISION_TYPES);
 
 export interface OpenAIEnv {
   apiKey?: string;
@@ -31,7 +33,7 @@ function parsePoint(raw: unknown): AnalysePoint | null {
 
   const { decision, value, suggested_label, quotes, note } = raw;
 
-  if (typeof decision !== "string" || decision.trim().length === 0) {
+  if (typeof decision !== "string" || !VALID_DECISION_SET.has(decision)) {
     return null;
   }
   if (typeof value !== "string" || value.trim().length === 0) {
@@ -44,6 +46,8 @@ function parsePoint(raw: unknown): AnalysePoint | null {
     return null;
   }
 
+  const trimmedNote = typeof note === "string" ? note.trim() : "";
+
   return {
     decision,
     value,
@@ -52,7 +56,10 @@ function parsePoint(raw: unknown): AnalysePoint | null {
         ? suggested_label
         : "unclear",
     quotes,
-    note: typeof note === "string" ? note : "",
+    note:
+      trimmedNote.length > MAX_NOTE_CHARS
+        ? trimmedNote.slice(0, MAX_NOTE_CHARS)
+        : trimmedNote,
   };
 }
 
@@ -61,7 +68,7 @@ function parseOptionalTemperature(rawValue: string | undefined): number | null {
     return null;
   }
   const parsed = Number(rawValue);
-  return Number.isFinite(parsed) ? parsed : null;
+  return Number.isFinite(parsed) && parsed >= 0 && parsed <= 2 ? parsed : null;
 }
 
 function parsePassCount(rawValue: string | undefined): number {

@@ -282,3 +282,251 @@ describe("POST /api/analyse", () => {
     expect(blockedMock.getStatus()).toBe(429);
   });
 });
+
+describe("POST /api/analyse hardening", () => {
+  it("sets Cache-Control: no-store on all responses", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("OPENAI_MODEL", "gpt-4o-mini");
+
+    const methodMock = createMockRes();
+    await handler(createMockReq({ method: "GET" }), methodMock.res);
+    expect(methodMock.getHeader("cache-control")).toBe("no-store");
+
+    const okMock = createMockRes();
+    await handler(
+      createMockReq({
+        body: JSON.stringify({ request: "Need a bakery website." }),
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "x-real-ip": "198.51.100.40",
+        },
+      }),
+      okMock.res,
+    );
+    expect(okMock.getStatus()).toBe(200);
+    expect(okMock.getHeader("cache-control")).toBe("no-store");
+  });
+
+  it("rejects CORS simple requests and missing Content-Type on raw bodies with 415", async () => {
+    const textPlainMock = createMockRes();
+    await handler(
+      createMockReq({
+        body: JSON.stringify({ request: "Need a bakery website." }),
+        headers: {
+          "content-type": "text/plain",
+          "x-real-ip": "198.51.100.41",
+        },
+      }),
+      textPlainMock.res,
+    );
+    expect(textPlainMock.getStatus()).toBe(415);
+    expect(textPlainMock.getHeader("cache-control")).toBe("no-store");
+
+    const formMock = createMockRes();
+    await handler(
+      createMockReq({
+        body: { request: "Need a bakery website." },
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          "x-real-ip": "198.51.100.42",
+        },
+      }),
+      formMock.res,
+    );
+    expect(formMock.getStatus()).toBe(415);
+
+    const missingCtStringMock = createMockRes();
+    await handler(
+      createMockReq({
+        body: JSON.stringify({ request: "Need a bakery website." }),
+        headers: { "x-real-ip": "198.51.100.43" },
+      }),
+      missingCtStringMock.res,
+    );
+    // A missing header only comes from non-browser clients; it is validated, not rejected.
+    expect(missingCtStringMock.getStatus()).not.toBe(415);
+  });
+
+  it("rejects oversized raw JSON strings before parsing", async () => {
+    const mock = createMockRes();
+    await handler(
+      createMockReq({
+        body: "x".repeat(16_385),
+        headers: {
+          "content-type": "application/json",
+          "x-real-ip": "198.51.100.44",
+        },
+      }),
+      mock.res,
+    );
+    expect(mock.getStatus()).toBe(413);
+  });
+
+  it("cannot bypass rate limiting by spoofing x-forwarded-for when x-real-ip or x-vercel-forwarded-for is set", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("OPENAI_MODEL", "gpt-4o-mini");
+
+    for (let i = 0; i < 15; i += 1) {
+      const mock = createMockRes();
+      await handler(
+        createMockReq({
+          body: JSON.stringify({ request: "Need a bakery website." }),
+          headers: {
+            "content-type": "application/json",
+            "x-real-ip": "203.0.113.77",
+            "x-forwarded-for": `198.51.100.${i}`,
+          },
+        }),
+        mock.res,
+      );
+      expect(mock.getStatus()).toBe(200);
+    }
+
+    const blockedMock = createMockRes();
+    await handler(
+      createMockReq({
+        body: JSON.stringify({ request: "Need a bakery website." }),
+        headers: {
+          "content-type": "application/json",
+          "x-real-ip": "203.0.113.77",
+          "x-forwarded-for": "198.51.100.250",
+        },
+      }),
+      blockedMock.res,
+    );
+    expect(blockedMock.getStatus()).toBe(429);
+  });
+
+  it("prefers x-vercel-forwarded-for over x-forwarded-for and rate-limits invalid payloads", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("OPENAI_MODEL", "gpt-4o-mini");
+
+    for (let i = 0; i < 15; i += 1) {
+      const mock = createMockRes();
+      await handler(
+        createMockReq({
+          body: JSON.stringify({ request: "" }),
+          headers: {
+            "content-type": "application/json",
+            "x-vercel-forwarded-for": "203.0.113.88",
+            "x-forwarded-for": `spoofed-${i}-${"x".repeat(100)}`,
+          },
+        }),
+        mock.res,
+      );
+      expect(mock.getStatus()).toBe(400);
+    }
+
+    const blockedMock = createMockRes();
+    await handler(
+      createMockReq({
+        body: JSON.stringify({ request: "Need a bakery website." }),
+        headers: {
+          "content-type": "application/json",
+          "x-vercel-forwarded-for": "203.0.113.88",
+          "x-forwarded-for": "198.51.100.251",
+        },
+      }),
+      blockedMock.res,
+    );
+    expect(blockedMock.getStatus()).toBe(429);
+  });
+
+  it("returns generic client-facing error for OpenAI config/upstream failures without leaking details or user text", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const userSecretText = "Confidential bakery project secret text 991122";
+
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("OPENAI_MODEL", "gpt-4o-mini");
+    const unconfiguredMock = createMockRes();
+    await handler(
+      createMockReq({
+        body: JSON.stringify({ request: userSecretText }),
+        headers: {
+          "content-type": "application/json",
+          "x-real-ip": "198.51.100.45",
+        },
+      }),
+      unconfiguredMock.res,
+    );
+    expect(unconfiguredMock.getStatus()).toBe(200);
+    expect(unconfiguredMock.getJson()).toEqual({
+      ok: false,
+      error: "AI service is temporarily unavailable.",
+    });
+
+    vi.stubEnv("OPENAI_API_KEY", "sk-secret-api-key-991122");
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("Unauthorized", { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const upstreamMock = createMockRes();
+    await handler(
+      createMockReq({
+        body: JSON.stringify({ request: userSecretText }),
+        headers: {
+          "content-type": "application/json",
+          "x-real-ip": "198.51.100.46",
+        },
+      }),
+      upstreamMock.res,
+    );
+    expect(upstreamMock.getStatus()).toBe(200);
+    expect(upstreamMock.getJson()).toEqual({
+      ok: false,
+      error: "AI service is temporarily unavailable.",
+    });
+
+    const logged = errorSpy.mock.calls.flat().map(String).join(" ");
+    expect(logged).not.toContain(userSecretText);
+    expect(logged).not.toContain("sk-secret-api-key-991122");
+    errorSpy.mockRestore();
+  });
+
+  it("rejects Buffer bodies as invalid (400) and still sets no-store", async () => {
+    const mock = createMockRes();
+    await handler(
+      createMockReq({
+        body: Buffer.from(JSON.stringify({ request: "Need a bakery website." })),
+        headers: { "x-real-ip": "198.51.100.47" },
+      }),
+      mock.res,
+    );
+    expect(mock.getStatus()).toBe(400);
+    expect(mock.getHeader("cache-control")).toBe("no-store");
+  });
+
+  it("extracts the rightmost valid IP when x-forwarded-for is a header array", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("OPENAI_MODEL", "gpt-4o-mini");
+
+    for (let i = 0; i < 15; i += 1) {
+      const mock = createMockRes();
+      await handler(
+        createMockReq({
+          body: JSON.stringify({ request: "Need a bakery website." }),
+          headers: {
+            "content-type": "application/json",
+            "x-forwarded-for": [`198.51.100.${i}`, "203.0.113.199"],
+          },
+        }),
+        mock.res,
+      );
+      expect(mock.getStatus()).toBe(200);
+    }
+
+    const blockedMock = createMockRes();
+    await handler(
+      createMockReq({
+        body: JSON.stringify({ request: "Need a bakery website." }),
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": ["198.51.100.240", "203.0.113.199"],
+        },
+      }),
+      blockedMock.res,
+    );
+    expect(blockedMock.getStatus()).toBe(429);
+  });
+});

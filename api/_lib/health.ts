@@ -1,4 +1,14 @@
 const UPSTASH_TIMEOUT_MS = 2_000;
+export const HEALTH_CACHE_TTL_MS = 30_000;
+
+interface CachedHealthEntry {
+  key: string;
+  expiresAt: number;
+  result: HealthResult;
+}
+
+let cachedHealth: CachedHealthEntry | null = null;
+const inFlightHealth = new Map<string, Promise<HealthResult>>();
 
 export interface HealthCheckEnv {
   UPSTASH_REDIS_REST_URL?: string;
@@ -169,4 +179,59 @@ export async function checkHealth(
       clearTimeout(timeoutId);
     }
   }
+}
+
+export interface CachedHealthOptions {
+  fetchImpl?: typeof fetch;
+  env?: HealthCheckEnv;
+  now?: number;
+}
+
+export function resetHealthCacheForTest(): void {
+  cachedHealth = null;
+  inFlightHealth.clear();
+}
+
+/**
+ * Returns a short-lived cached health result (30s TTL) and coalesces concurrent
+ * checks so repeated GET /api/health calls cannot be used to drain Upstash quota.
+ */
+export async function checkHealthCached(
+  options: CachedHealthOptions = {},
+): Promise<HealthResult> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+  const now = options.now ?? Date.now();
+  const rawUrl = env.UPSTASH_REDIS_REST_URL?.trim() ?? "";
+  const token = env.UPSTASH_REDIS_REST_TOKEN?.trim() ?? "";
+  const cacheKey = `${rawUrl}\0${token}`;
+
+  if (
+    cachedHealth !== null &&
+    cachedHealth.key === cacheKey &&
+    now < cachedHealth.expiresAt
+  ) {
+    return cachedHealth.result;
+  }
+
+  const existingInFlight = inFlightHealth.get(cacheKey);
+  if (existingInFlight) {
+    return existingInFlight;
+  }
+
+  const promise = checkHealth(fetchImpl, env)
+    .then((result) => {
+      cachedHealth = {
+        key: cacheKey,
+        expiresAt: now + HEALTH_CACHE_TTL_MS,
+        result,
+      };
+      return result;
+    })
+    .finally(() => {
+      inFlightHealth.delete(cacheKey);
+    });
+
+  inFlightHealth.set(cacheKey, promise);
+  return promise;
 }

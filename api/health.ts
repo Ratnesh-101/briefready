@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { checkHealth } from "./_lib/health.js";
+import { checkHealthCached } from "./_lib/health.js";
 
 export default async function handler(
   req: VercelRequest,
@@ -13,6 +13,6 @@ export default async function handler(
     return;
   }
 
-  const result = await checkHealth();
+  const result = await checkHealthCached();
   res.status(200).json(result);
 }
