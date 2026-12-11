@@ -169,6 +169,8 @@ npx vercel dev
 | `UPSTASH_REDIS_REST_TOKEN` | No | `api/_lib/ratelimit.ts` | Optional Upstash Redis REST bearer token paired with `UPSTASH_REDIS_REST_URL`. |
 | `LIVE_RUNS` | No (eval only) | `eval/eval.test.ts` | Number of repeated live runs per request during `npm run eval` to compute cross-run stability (default `1`, min `1`, max `5`). |
 
+`GET /api/health` (`api/health.ts`) reports the active rate limiter (`"upstash"` or `"memory"`) and Upstash Redis reachability without exposing credentials.
+
 ## Tests & Evaluation
 
 ### Unit & integration tests
