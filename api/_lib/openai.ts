@@ -45,6 +45,12 @@ function parsePoint(raw: unknown): AnalysePoint | null {
   ) {
     return null;
   }
+  // Drop blank quote strings; if the model returned only blank quotes, reject the point.
+  // Empty `quotes: []` remains allowed for existing multi-pass dedupe tests and is dropped by verify().
+  const nonEmptyQuotes = quotes.filter((quote) => quote.trim().length > 0);
+  if (quotes.length > 0 && nonEmptyQuotes.length === 0) {
+    return null;
+  }
 
   const trimmedNote = typeof note === "string" ? note.trim() : "";
 
@@ -55,7 +61,7 @@ function parsePoint(raw: unknown): AnalysePoint | null {
       suggested_label === "confirmed" || suggested_label === "unclear"
         ? suggested_label
         : "unclear",
-    quotes,
+    quotes: nonEmptyQuotes,
     note:
       trimmedNote.length > MAX_NOTE_CHARS
         ? trimmedNote.slice(0, MAX_NOTE_CHARS)
@@ -68,7 +74,10 @@ function parseOptionalTemperature(rawValue: string | undefined): number | null {
     return null;
   }
   const parsed = Number(rawValue);
-  return Number.isFinite(parsed) && parsed >= 0 && parsed <= 2 ? parsed : null;
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 2) {
+    return null;
+  }
+  return Object.is(parsed, -0) ? 0 : parsed;
 }
 
 function parsePassCount(rawValue: string | undefined): number {

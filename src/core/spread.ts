@@ -92,6 +92,9 @@ function resolvePagesRange(pages: SpreadInput["pages"]): {
     return { minPages: 1, maxPages: MAX_PAGES_CAP, openEnded: true };
   }
   if (typeof pages === "number") {
+    if (!Number.isFinite(pages) || pages < 1) {
+      return { minPages: 1, maxPages: MAX_PAGES_CAP, openEnded: true };
+    }
     // Clamp numeric counts above MAX_PAGES_CAP to the same 8-page cap used for
     // open (`null`) and `"more"` (9+) briefs so spread width remains monotonic.
     if (pages > MAX_PAGES_CAP) {
@@ -353,7 +356,13 @@ export function budgetFlag(
   clientBudgetMaxRupees: number | null,
   spread: Spread,
 ): "below_estimate" | null {
-  if (clientBudgetMaxRupees === null || spread.minMoney === undefined) {
+  if (
+    clientBudgetMaxRupees === null ||
+    !Number.isFinite(clientBudgetMaxRupees) ||
+    clientBudgetMaxRupees <= 0 ||
+    spread.minMoney === undefined ||
+    !Number.isFinite(spread.minMoney)
+  ) {
     return null;
   }
   return clientBudgetMaxRupees < spread.minMoney ? "below_estimate" : null;
