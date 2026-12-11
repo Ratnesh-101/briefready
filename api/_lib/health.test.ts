@@ -1,7 +1,12 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import handler from "../health.js";
-import { checkHealth } from "./health.js";
+import {
+  checkHealth,
+  checkHealthCached,
+  HEALTH_CACHE_TTL_MS,
+  resetHealthCacheForTest,
+} from "./health.js";
 
 function createMockReq(method = "GET"): VercelRequest {
   return {
@@ -376,5 +381,72 @@ describe("GET /api/health", () => {
         error: null,
       },
     });
+  });
+
+  it("caches checkHealthCached results for 30s and coalesces concurrent calls to prevent Redis quota drain", async () => {
+    resetHealthCacheForTest();
+
+    const env = {
+      UPSTASH_REDIS_REST_URL: "https://redis-cache-test.example.upstash.io",
+      UPSTASH_REDIS_REST_TOKEN: "upstash-cache-token",
+    };
+
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(
+        new Response(JSON.stringify([{ result: "PONG" }]), { status: 200 }),
+      ),
+    );
+
+    const t0 = 1_750_000_000_000;
+    const [r1, r2, r3] = await Promise.all([
+      checkHealthCached({ fetchImpl: fetchMock, env, now: t0 }),
+      checkHealthCached({ fetchImpl: fetchMock, env, now: t0 + 100 }),
+      checkHealthCached({ fetchImpl: fetchMock, env, now: t0 + 5_000 }),
+    ]);
+
+    expect(r1.limiter).toBe("upstash");
+    expect(r2).toEqual(r1);
+    expect(r3).toEqual(r1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const cachedAgain = await checkHealthCached({
+      fetchImpl: fetchMock,
+      env,
+      now: t0 + HEALTH_CACHE_TTL_MS - 1,
+    });
+    expect(cachedAgain).toEqual(r1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const refreshed = await checkHealthCached({
+      fetchImpl: fetchMock,
+      env,
+      now: t0 + HEALTH_CACHE_TTL_MS,
+    });
+    expect(refreshed).toEqual(r1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not re-ping Upstash on repeated GET /api/health within the cache TTL", async () => {
+    resetHealthCacheForTest();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-11T10:00:00.000Z"));
+
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis-handler-cache.upstash.io");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "upstash-handler-cache-token");
+
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(
+        new Response(JSON.stringify([{ result: "PONG" }]), { status: 200 }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    for (let i = 0; i < 5; i += 1) {
+      const mock = createMockRes();
+      await handler(createMockReq("GET"), mock.res);
+      expect(mock.getStatus()).toBe(200);
+    }
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

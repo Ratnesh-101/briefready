@@ -38,13 +38,30 @@ export function resolveBuildInfo(options: BuildInfoOptions = {}): {
   return { hash, date }
 }
 
-const buildInfo = resolveBuildInfo()
-
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
-  define: {
-    __APP_BUILD_HASH__: JSON.stringify(buildInfo.hash),
-    __APP_BUILD_DATE__: JSON.stringify(buildInfo.date),
-  },
+export default defineConfig(() => {
+  const buildInfo = resolveBuildInfo()
+  const apiProxyTarget = process.env.VERCEL_DEV_URL?.trim()
+  const apiProxy = apiProxyTarget
+    ? {
+        '/api': {
+          target: apiProxyTarget,
+          changeOrigin: true,
+        },
+      }
+    : undefined
+
+  return {
+    plugins: [react()],
+    define: {
+      __APP_BUILD_HASH__: JSON.stringify(buildInfo.hash),
+      __APP_BUILD_DATE__: JSON.stringify(buildInfo.date),
+    },
+    ...(apiProxy
+      ? {
+          server: { proxy: apiProxy },
+          preview: { proxy: apiProxy },
+        }
+      : {}),
+  }
 })

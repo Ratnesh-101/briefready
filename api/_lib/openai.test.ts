@@ -633,4 +633,52 @@ describe("callOpenAIMultiPass", () => {
       expect(result.points[39]?.value).toBe("feature p2 [14]");
     }
   });
+
+  it("drops unknown decision keys, caps note length to 200 chars, and ignores out-of-range temperature", async () => {
+    vi.stubEnv("OPENAI_TEMPERATURE", "5");
+
+    const longNote = "n".repeat(350);
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      makeOpenAIResponse({
+        points: [
+          {
+            decision: "invented_decision",
+            value: "something",
+            suggested_label: "confirmed",
+            quotes: ["something"],
+            note: "",
+          },
+          {
+            decision: "budget",
+            value: "$500",
+            suggested_label: "unclear",
+            quotes: ["around $500"],
+            note: `  ${longNote}  `,
+          },
+        ],
+      }),
+    );
+
+    const result = await callOpenAI(
+      "around $500",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      points: [
+        {
+          decision: "budget",
+          value: "$500",
+          suggested_label: "unclear",
+          quotes: ["around $500"],
+          note: "n".repeat(200),
+        },
+      ],
+    });
+
+    const sentBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    expect(sentBody).not.toHaveProperty("temperature");
+  });
 });

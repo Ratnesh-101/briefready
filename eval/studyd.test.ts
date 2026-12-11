@@ -1251,10 +1251,12 @@ describe("Study D evaluation harness", () => {
   it(
     "evaluates all 20 Study D stimuli live when OPENAI_API_KEY and OPENAI_MODEL are set",
     async () => {
+      const liveEnabled =
+        process.env.LIVE === "1" || process.env.RUN_LIVE_EVAL === "1";
       const apiKey = process.env.OPENAI_API_KEY?.trim();
       const model = process.env.OPENAI_MODEL?.trim();
 
-      if (!apiKey || !model) {
+      if (!liveEnabled || !apiKey || !model) {
         liveReport = null;
         return;
       }
@@ -1280,12 +1282,15 @@ describe("Study D evaluation harness", () => {
       expect(liveReport.acrossRuns.runTotalStats.inventedConfirmed.total).toBe(
         0,
       );
+      expect(liveReport.failedRunsTotal).toBe(0);
     },
     Math.max(300_000, liveRunsCount * 240_000),
   );
 
   afterAll(() => {
-    if (!liveReport) {
+    const liveEnabled =
+      process.env.LIVE === "1" || process.env.RUN_LIVE_EVAL === "1";
+    if (!liveEnabled || !liveReport) {
       return;
     }
     writeStudyDOutputs(liveReport);

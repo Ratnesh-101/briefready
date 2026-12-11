@@ -1058,6 +1058,13 @@ describe("BriefReady evaluation harness", () => {
       0,
     );
     expect(totalInvented).toBe(0);
+    expect(
+      trickyRows.every((row) => row.passed),
+      trickyRows
+        .filter((row) => !row.passed)
+        .map((row) => `${row.id}: ${row.reasons.join("; ")}`)
+        .join("\n"),
+    ).toBe(true);
   });
 
   it("evaluates replies.json (>= 30 clean and ambiguous replies)", () => {
@@ -1089,15 +1096,28 @@ describe("BriefReady evaluation harness", () => {
         actualSummary: `ans:[${actualAnswers.join(",")}] open:[${actualUnresolved.join(",")}]`,
       };
     });
+
+    expect(
+      replyRows.every((row) => row.passed),
+      replyRows
+        .filter((row) => !row.passed)
+        .map(
+          (row) =>
+            `${row.id}: expected ${row.expectedSummary}, got ${row.actualSummary}`,
+        )
+        .join("\n"),
+    ).toBe(true);
   });
 
   it(
     "evaluates requests.json through live OpenAI model when OPENAI_API_KEY and OPENAI_MODEL are set",
     async () => {
+      const liveEnabled =
+        process.env.LIVE === "1" || process.env.RUN_LIVE_EVAL === "1";
       const apiKey = process.env.OPENAI_API_KEY?.trim();
       const model = process.env.OPENAI_MODEL?.trim();
 
-      if (!apiKey || !model) {
+      if (!liveEnabled || !apiKey || !model) {
         liveRan = false;
         liveModelName = "";
         liveRows = [];
@@ -1187,13 +1207,23 @@ describe("BriefReady evaluation harness", () => {
         0,
       );
       expect(totalStabilityInvented).toBe(0);
+
+      const totalFailedRuns = liveStabilityRows.reduce(
+        (sum, row) => sum + row.failedRuns,
+        0,
+      );
+      expect(totalFailedRuns).toBe(0);
     },
     Math.max(120_000, liveRuns * 120_000),
   );
 
   afterAll(() => {
     const today = new Date().toISOString().slice(0, 10);
-    const { printableSummary } = writeEvalOutputs({
+    const shouldWriteOutputs =
+      process.env.LIVE === "1" ||
+      process.env.RUN_LIVE_EVAL === "1" ||
+      process.env.WRITE_EVAL_RESULTS === "1";
+    const data: EvalOutputData = {
       today,
       requestRows,
       stimuliPresent,
@@ -1206,8 +1236,15 @@ describe("BriefReady evaluation harness", () => {
       liveRows,
       liveTraceEntries,
       liveStabilityRows,
-    });
-    console.log(`\n${printableSummary}`);
+    };
+
+    if (shouldWriteOutputs) {
+      const { printableSummary } = writeEvalOutputs(data);
+      console.log(`\n${printableSummary}`);
+    } else {
+      const { printableSummary } = renderOfflineResultsMarkdown(data);
+      console.log(`\n${printableSummary}`);
+    }
   });
 });
 

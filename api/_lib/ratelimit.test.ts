@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkRate, checkRateAsync } from "./ratelimit.js";
+import {
+  checkRate,
+  checkRateAsync,
+  getInMemoryRateLimitBucketCount,
+  MAX_RATE_LIMIT_MAP_ENTRIES,
+} from "./ratelimit.js";
 
 describe("checkRate", () => {
   it("allows 15 requests, blocks the 16th, and allows again after the 10-minute window", () => {
@@ -29,6 +34,15 @@ describe("checkRate", () => {
     }
     expect(checkRate("198.51.100.1", start + 20).allowed).toBe(false);
     expect(checkRate("198.51.100.2", start + 20).allowed).toBe(true);
+  });
+
+  it("normalizes IPv6 hex casing into the same rate-limit bucket", () => {
+    const start = 1_700_000_000_000;
+    for (let i = 0; i < 15; i += 1) {
+      const addr = i % 2 === 0 ? "2001:DB8::A1" : "2001:db8::a1";
+      expect(checkRate(addr, start + i * 100).allowed).toBe(true);
+    }
+    expect(checkRate("2001:db8::a1", start + 2000).allowed).toBe(false);
   });
 });
 
@@ -185,5 +199,48 @@ describe("checkRateAsync", () => {
         expect(serialized).not.toContain(clientIp);
       }
     }
+  });
+
+  it("caps the in-memory rate-limit Map size and normalizes invalid/oversized IP keys", () => {
+    const start = 1_800_000_000_000;
+    for (let i = 0; i < MAX_RATE_LIMIT_MAP_ENTRIES + 200; i += 1) {
+      const a = Math.floor(i / 256);
+      const b = i % 256;
+      const res = checkRate(`10.10.${a}.${b}`, start + i);
+      expect(res.allowed).toBe(true);
+    }
+    expect(getInMemoryRateLimitBucketCount()).toBeLessThanOrEqual(
+      MAX_RATE_LIMIT_MAP_ENTRIES,
+    );
+
+    const invalid1 = "not-an-ip-" + "x".repeat(200);
+    const invalid2 = "also-invalid";
+    for (let i = 0; i < 15; i += 1) {
+      expect(checkRate(invalid1, start + 5000 + i).allowed).toBe(true);
+    }
+    expect(checkRate(invalid2, start + 5020).allowed).toBe(false);
+  });
+
+  it("short-circuits repeated blocked requests in the same Upstash window without calling INCR again", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.example.upstash.io");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "upstash-secret-token");
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify([{ result: 16 }, { result: 1 }]), {
+          status: 200,
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const start = 1_800_000_600_000;
+    const firstBlocked = await checkRateAsync("198.51.100.99", start);
+    expect(firstBlocked.allowed).toBe(false);
+
+    const secondBlocked = await checkRateAsync("198.51.100.99", start + 1_000);
+    expect(secondBlocked.allowed).toBe(false);
+    expect(secondBlocked.retryAfterSeconds).toBeGreaterThan(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
