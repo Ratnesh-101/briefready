@@ -1,6 +1,6 @@
 # BriefReady Live Model Trace
 
-Generated on 2026-12-10.
+Generated on 2026-12-11.
 
 - Model: `gpt-6-luna`
 - Requests run: 5
@@ -17,12 +17,12 @@ Generated on 2026-12-10.
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | deliverable | website | confirmed | "I need a website for my bakery" | — | confirmed | — | — | false |
 | 2 | design_style | modern and simple | confirmed | "something modern and simple" | — | unclear | — | vague style words | false |
-| 3 | features | menu | confirmed | "Should have our menu" | — | confirmed | — | — | false |
+| 3 | features | menu | confirmed | "our menu" | — | confirmed | — | — | false |
 | 4 | features | order cakes | confirmed | "a way for people to order cakes" | — | confirmed | — | — | false |
 | 5 | features | blog | unclear | "Maybe a blog later." | — | unclear | hedged | hedged wording | false |
 | 6 | features | mobile app | confirmed | "No need for a mobile app." | — | confirmed | excluded | — | false |
-| 7 | deadline | 15 Jan | confirmed | "Can you finish before our launch on 15 Jan?" | — | confirmed | — | — | false |
-| 8 | budget | flexible | unclear | "Budget is flexible." | — | unclear | — | no amount given | false |
+| 7 | deadline | 15 Jan | confirmed | "before our launch on 15 Jan" | — | confirmed | — | — | false |
+| 8 | budget | Budget | unclear | "Budget is flexible." | flexible | unclear | — | no amount given | false |
 
 ### Checklist Status
 
@@ -55,7 +55,7 @@ Generated on 2026-12-10.
 | 4 | features | online test series | unclear | "Maybe an online test series later." | — | unclear | hedged | hedged wording | false |
 | 5 | content_provider | Text and photos | confirmed | "Text and photos I will send." | — | confirmed | — | — | false |
 | 6 | deadline | asap | unclear | "I run maths coaching classes and want a clean, user-friendly website asap." | — | unclear | — | — | false |
-| 7 | budget | Budget | unclear | "Budget depends on features." | — | unclear | hedged | hedged wording | false |
+| 7 | budget | Budget | unclear | "Budget depends on features." | Depends on features | unclear | hedged | hedged wording | false |
 
 ### Checklist Status
 
@@ -82,14 +82,13 @@ Generated on 2026-12-10.
 
 | # | Decision | Value | Suggested Label | Quotes | Note | Final Label | SubLabel | Reason | Snapped |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | deliverable | e-commerce website | confirmed | "We need an e-commerce website" | — | confirmed | — | — | false |
-| 2 | other | clothing store | confirmed | "for a clothing store" | — | confirmed | — | — | false |
-| 3 | features | online payments | confirmed | "with online payments" | — | confirmed | — | — | false |
-| 4 | features | 20 products | confirmed | "20 products" | — | confirmed | — | — | false |
-| 5 | pages | 5 pages | unclear | "around 5 pages" | — | unclear | — | — | false |
-| 6 | deadline | 30 March | confirmed | "Deadline is 30 March" | — | confirmed | — | — | false |
-| 7 | budget | 30000 | confirmed | "budget is 30000" | — | confirmed | — | — | false |
-| 8 | hosting_domain | domain | confirmed | "We already have the domain." | — | confirmed | — | — | false |
+| 1 | deliverable | e-commerce website | confirmed | "We need an e-commerce website for a clothing store with online payments and 20 products, around 5 pages." | — | confirmed | — | — | false |
+| 2 | other | clothing store | confirmed | "We need an e-commerce website for a clothing store with online payments and 20 products, around 5 pages." | — | confirmed | — | — | false |
+| 3 | features | online payments | confirmed | "We need an e-commerce website for a clothing store with online payments and 20 products, around 5 pages." | — | confirmed | — | — | false |
+| 4 | pages | 5 pages | unclear | "We need an e-commerce website for a clothing store with online payments and 20 products, around 5 pages." | — | unclear | — | — | false |
+| 5 | deadline | 30 March | confirmed | "Deadline is 30 March, budget is 30000." | — | confirmed | — | — | false |
+| 6 | budget | 30000 | confirmed | "Deadline is 30 March, budget is 30000." | — | confirmed | — | — | false |
+| 7 | hosting_domain | domain | confirmed | "We already have the domain." | — | confirmed | — | — | false |
 
 ### Checklist Status
 
@@ -116,12 +115,13 @@ Generated on 2026-12-10.
 
 | # | Decision | Value | Suggested Label | Quotes | Note | Final Label | SubLabel | Reason | Snapped |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | deliverable | simple website | confirmed | "ek simple website chahiye" | — | confirmed | — | — | false |
+| 1 | deliverable | simple website | confirmed | "ek simple website chahiye jaldi, mera gym ka" | — | confirmed | — | — | false |
 | 2 | features | timings aur fees | confirmed | "timings aur fees dikhane ke liye" | — | confirmed | — | — | false |
 | 3 | deadline | Kal tak | unclear | "Kal tak ho jaye toh best." | — | unclear | — | — | false |
 | 4 | budget | Budget | unclear | "Budget zyada nahi hai." | — | unclear | excluded | — | false |
-| 5 | other | gym | confirmed | "mera gym ka" | — | confirmed | — | — | false |
-| 6 | deadline | jaldi | confirmed | "jaldi" | — | confirmed | — | — | false |
+| 5 | deliverable | gym website | confirmed | "mera gym ka"; "website chahiye" | — | confirmed | — | — | false |
+| 6 | design_style | simple | confirmed | "simple website" | — | unclear | — | vague style words | false |
+| 7 | deadline | jaldi | unclear | "jaldi" | — | unclear | — | — | false |
 
 ### Checklist Status
 
@@ -136,7 +136,7 @@ Generated on 2026-12-10.
 | hosting_domain | Hosting and domain | missing |
 | maintenance | Maintenance after launch | missing |
 | payment_terms | Payment terms | missing |
-| design_style | Design style | missing |
+| design_style | Design style | unclear |
 
 ## 5. `architect-portfolio` — Architect portfolio (short & vague)
 
@@ -148,12 +148,13 @@ Generated on 2026-12-10.
 
 | # | Decision | Value | Suggested Label | Quotes | Note | Final Label | SubLabel | Reason | Snapped |
 | ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | deliverable | portfolio site | confirmed | "Looking for a minimal, professional portfolio site" | — | confirmed | — | — | false |
-| 2 | pages | 4 pages | confirmed | "4 pages" | — | confirmed | — | — | false |
-| 3 | features | contact form | confirmed | "a contact form" | — | confirmed | — | — | false |
-| 4 | revisions | 2 rounds of revisions | confirmed | "2 rounds of revisions included" | — | confirmed | — | — | false |
-| 5 | design_style | minimal, professional | confirmed | "minimal, professional" | — | unclear | — | vague style words | false |
-| 6 | features | blog | confirmed | "No blog needed." | — | confirmed | excluded | — | false |
+| 1 | deliverable | portfolio site | confirmed | "portfolio site" | — | confirmed | — | — | false |
+| 2 | design_style | minimal, professional | confirmed | "minimal, professional" | — | unclear | — | vague style words | false |
+| 3 | pages | 4 pages | confirmed | "4 pages" | — | confirmed | — | — | false |
+| 4 | features | contact form | confirmed | "contact form" | — | confirmed | — | — | false |
+| 5 | revisions | 2 rounds of revisions | confirmed | "2 rounds of revisions included" | — | confirmed | — | — | false |
+| 6 | other | blog | confirmed | "No blog needed." | Not needed. | confirmed | excluded | — | false |
+| 7 | features | blog | confirmed | "No blog needed." | — | confirmed | excluded | — | false |
 
 ### Checklist Status
 

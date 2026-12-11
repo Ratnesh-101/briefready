@@ -1,0 +1,142 @@
+[
+ {
+  "id": "R01",
+  "source_id": "J01",
+  "project_type": "website",
+  "message": "Hi, I need a developer who can take my idea from concept to a live, fully functional website. I haven't decided the type yet, it could be e-commerce, a portfolio or a blog. I want a fast, modern UI, maintainable code, easy content updates and basic SEO. I'll provide the branding and copy. Please share your approach, stack, timeline and 2-3 sites you've built.",
+  "request": "Hi, I need a developer who can take my idea from concept to a live, fully functional website. I haven't decided the type yet, it could be e-commerce, a portfolio or a blog. I want a fast, modern UI, maintainable code, easy content updates and basic SEO. I'll provide the branding and copy. Please share your approach, stack, timeline and 2-3 sites you've built."
+ },
+ {
+  "id": "R02",
+  "source_id": "J02",
+  "project_type": "website",
+  "message": "Hi, I have a domain, a blank canvas and need a fully functioning website. I haven't decided the purpose, look or pages yet, so I need guidance from concept to launch: discovery, responsive mock-ups, a secure back end, an easy CMS, testing and moving it to my domain. What stack would you recommend? Please send a timeline and your portfolio.",
+  "request": "Hi, I have a domain, a blank canvas and need a fully functioning website. I haven't decided the purpose, look or pages yet, so I need guidance from concept to launch: discovery, responsive mock-ups, a secure back end, an easy CMS, testing and moving it to my domain. What stack would you recommend? Please send a timeline and your portfolio."
+ },
+ {
+  "id": "R03",
+  "source_id": "J03",
+  "project_type": "website",
+  "message": "Hi, I'm ready to take my business online and need a complete website built from the ground up. I have the domain, brand colours and my product/service idea. It should be mobile-first and SEO-ready, with an easy CMS, contact forms and analytics, and room to add e-commerce or booking later. Can you share examples, your stack and a milestone timeline?",
+  "request": "Hi, I'm ready to take my business online and need a complete website built from the ground up. I have the domain, brand colours and my product/service idea. It should be mobile-first and SEO-ready, with an easy CMS, contact forms and analytics, and room to add e-commerce or booking later. Can you share examples, your stack and a milestone timeline?"
+ },
+ {
+  "id": "R04",
+  "source_id": "J04",
+  "project_type": "website",
+  "message": "Hi, I need a clean, professional website just to present my business information, focused on my services. Responsive, with one page per service, each 300+ words covering scope, benefits, what makes us different and a call to action. Basic on-page SEO, deployed to my hosting, and a simple CMS so I can add services.",
+  "request": "Hi, I need a clean, professional website just to present my business information, focused on my services. Responsive, with one page per service, each 300+ words covering scope, benefits, what makes us different and a call to action. Basic on-page SEO, deployed to my hosting, and a simple CMS so I can add services."
+ },
+ {
+  "id": "R05",
+  "source_id": "J05",
+  "project_type": "website",
+  "message": "Hi, we provide safety boats for events and need a new website from scratch. We need a CMS so we can add our own content. We already have domain and hosting.",
+  "request": "Hi, we provide safety boats for events and need a new website from scratch. We need a CMS so we can add our own content. We already have domain and hosting."
+ },
+ {
+  "id": "R06",
+  "source_id": "J06",
+  "project_type": "website",
+  "message": "Hi, I need an e-commerce website designed and developed. Features: CSV product import with linked images, customer accounts and guest checkout, discount codes, stock alerts, product reviews, a blog, and PayPal plus other payment gateways.",
+  "request": "Hi, I need an e-commerce website designed and developed. Features: CSV product import with linked images, customer accounts and guest checkout, discount codes, stock alerts, product reviews, a blog, and PayPal plus other payment gateways."
+ },
+ {
+  "id": "R07",
+  "source_id": "J07",
+  "project_type": "web_app",
+  "message": "Hi, I need a seasoned full-stack developer who is a native English speaker to take my new business website from concept to launch: responsive front end, back-end APIs, auth, database design and deployment guidance. Core features aren't fixed yet. A contact channel is the minimum; a blog or gated user area depends on scope and budget.",
+  "request": "Hi, I need a seasoned full-stack developer who is a native English speaker to take my new business website from concept to launch: responsive front end, back-end APIs, auth, database design and deployment guidance. Core features aren't fixed yet. A contact channel is the minimum; a blog or gated user area depends on scope and budget."
+ },
+ {
+  "id": "R08",
+  "source_id": "J08",
+  "project_type": "website",
+  "message": "Hi, I'm launching a small business website whose only purpose is to give visitors clear, trustworthy information. It should be on an editable CMS, maybe WordPress or Webflow, I haven't chosen. Responsive, an About page, on-page SEO, sitemap submitted to Search Console, performance tuning and a handover guide. Let me know your approach and timeline.",
+  "request": "Hi, I'm launching a small business website whose only purpose is to give visitors clear, trustworthy information. It should be on an editable CMS, maybe WordPress or Webflow, I haven't chosen. Responsive, an About page, on-page SEO, sitemap submitted to Search Console, performance tuning and a handover guide. Let me know your approach and timeline."
+ },
+ {
+  "id": "R09",
+  "source_id": "J09",
+  "project_type": "website",
+  "message": "Hi, I'm moving my business online and need a clean, professional corporate website built from the ground up. Pages: Home, About, Services, Packages with pricing tiers, Gallery, Testimonials, and a contact form that emails me inquiries. I'm open on platform: WordPress/Elementor, Webflow or custom. What goes in each package isn't decided yet.",
+  "request": "Hi, I'm moving my business online and need a clean, professional corporate website built from the ground up. Pages: Home, About, Services, Packages with pricing tiers, Gallery, Testimonials, and a contact form that emails me inquiries. I'm open on platform: WordPress/Elementor, Webflow or custom. What goes in each package isn't decided yet."
+ },
+ {
+  "id": "R10",
+  "source_id": "J10",
+  "project_type": "website",
+  "message": "Hi, I need a complete website built from the ground up: choosing the platform, wireframes/mock-ups, a responsive and accessible build, testing, launch and handover. I haven't decided on the platform (WordPress, Webflow, Shopify or custom), the content structure or the visual identity yet.",
+  "request": "Hi, I need a complete website built from the ground up: choosing the platform, wireframes/mock-ups, a responsive and accessible build, testing, launch and handover. I haven't decided on the platform (WordPress, Webflow, Shopify or custom), the content structure or the visual identity yet."
+ },
+ {
+  "id": "R11",
+  "source_id": "J11",
+  "project_type": "website",
+  "message": "Hi, I'm taking my brick-and-mortar boutique online and need a full-featured e-commerce site for traditional Indian attire, starting with sarees. It needs reviews, wishlist, live chat, payments, shipping, inventory, SEO and an admin dashboard. Platform, payment gateway and shipping setup are still open.",
+  "request": "Hi, I'm taking my brick-and-mortar boutique online and need a full-featured e-commerce site for traditional Indian attire, starting with sarees. It needs reviews, wishlist, live chat, payments, shipping, inventory, SEO and an admin dashboard. Platform, payment gateway and shipping setup are still open."
+ },
+ {
+  "id": "R12",
+  "source_id": "J12",
+  "project_type": "mobile_app",
+  "message": "Hi, I want to turn my working title [BUSINESS] into a fully-featured native Android app (Kotlin/Java), from concept to Play Store: backend integration, secure local storage, testing, signed APK/AAB, Android 8.0+. The feature set, backend choice and the app's core purpose are still open.",
+  "request": "Hi, I want to turn my working title [BUSINESS] into a fully-featured native Android app (Kotlin/Java), from concept to Play Store: backend integration, secure local storage, testing, signed APK/AAB, Android 8.0+. The feature set, backend choice and the app's core purpose are still open."
+ },
+ {
+  "id": "R13",
+  "source_id": "J13",
+  "project_type": "mobile_app",
+  "message": "Hi, I run a building-material wholesale operation and need a cross-platform mobile app, native or a well-built hybrid. It should track retailer sales and credit and mason loyalty points, with push notifications, OTP/social login, role dashboards, CSV backup and a web analytics panel. Reward rules aren't final, so I want multipliers and expiry editable. Not sure yet about bringing in existing data.",
+  "request": "Hi, I run a building-material wholesale operation and need a cross-platform mobile app, native or a well-built hybrid. It should track retailer sales and credit and mason loyalty points, with push notifications, OTP/social login, role dashboards, CSV backup and a web analytics panel. Reward rules aren't final, so I want multipliers and expiry editable. Not sure yet about bringing in existing data."
+ },
+ {
+  "id": "R14",
+  "source_id": "J14",
+  "project_type": "mobile_app",
+  "message": "Hi, hum ek solar energy company hain aur apne customers ke liye ek professional mobile app banwana chahte hain, Android aur iOS dono, saath mein web admin bhi. Features: OTP login, product listings, savings calculator, quote/site-survey request, installation tracking, support tickets, push notifications, payments, invoices/warranty. Stack aap suggest karo, payment provider abhi decide nahi kiya. Budget ₹20000-50000 fixed, timeline 2 weeks.",
+  "request": "Hi, hum ek solar energy company hain aur apne customers ke liye ek professional mobile app banwana chahte hain, Android aur iOS dono, saath mein web admin bhi. Features: OTP login, product listings, savings calculator, quote/site-survey request, installation tracking, support tickets, push notifications, payments, invoices/warranty. Stack aap suggest karo, payment provider abhi decide nahi kiya. Budget ₹20000-50000 fixed, timeline 2 weeks."
+ },
+ {
+  "id": "R15",
+  "source_id": "J15",
+  "project_type": "design",
+  "message": "Hi, I need a distinctive logo for my mobile app [BUSINESS], slogan \"Tap. Bill. Done.\" I want a memorable initials icon that works as the app icon, modern and clean, in colour and mono, with vector and raster files. Colour: blue, something like a hex I have in mind. Please give a fixed quote including concepts and revisions.",
+  "request": "Hi, I need a distinctive logo for my mobile app [BUSINESS], slogan \"Tap. Bill. Done.\" I want a memorable initials icon that works as the app icon, modern and clean, in colour and mono, with vector and raster files. Colour: blue, something like a hex I have in mind. Please give a fixed quote including concepts and revisions."
+ },
+ {
+  "id": "R16",
+  "source_id": "J16",
+  "project_type": "design",
+  "message": "Hi, I'm looking for a UI/UX designer who also has some coding knowledge. I need my eight app screenshots redesigned, the logo changed for iOS and Android, and the entry video in the app swapped for one I'll give you.",
+  "request": "Hi, I'm looking for a UI/UX designer who also has some coding knowledge. I need my eight app screenshots redesigned, the logo changed for iOS and Android, and the entry video in the app swapped for one I'll give you."
+ },
+ {
+  "id": "R17",
+  "source_id": "J17",
+  "project_type": "website",
+  "message": "Hi, we need a professional website that clearly communicates our brand, builds trust and converts visitors into leads. It should be visually appealing, mobile-friendly, fast and SEO-optimised.",
+  "request": "Hi, we need a professional website that clearly communicates our brand, builds trust and converts visitors into leads. It should be visually appealing, mobile-friendly, fast and SEO-optimised."
+ },
+ {
+  "id": "R18",
+  "source_id": "J18",
+  "project_type": "website",
+  "message": "Hi, I need someone to design a simple website to promote my new business offering motorcycle touring holidays in central Italy. I've made my own draft site at [URL] as a rough reference. I'm open to your input on budget and design.",
+  "request": "Hi, I need someone to design a simple website to promote my new business offering motorcycle touring holidays in central Italy. I've made my own draft site at [URL] as a rough reference. I'm open to your input on budget and design."
+ },
+ {
+  "id": "R19",
+  "source_id": "J19",
+  "project_type": "website",
+  "message": "Hi, I need a complete, production-ready e-commerce site for my agarbatti brand [BUSINESS], delivered today. Catalogue, cart, Razorpay-only checkout, and an admin console for orders, products and customers. It must deploy on cPanel shared hosting. Stack is your choice, just keep it basic yet solid.",
+  "request": "Hi, I need a complete, production-ready e-commerce site for my agarbatti brand [BUSINESS], delivered today. Catalogue, cart, Razorpay-only checkout, and an admin console for orders, products and customers. It must deploy on cPanel shared hosting. Stack is your choice, just keep it basic yet solid."
+ },
+ {
+  "id": "R20",
+  "source_id": "J20",
+  "project_type": "design",
+  "message": "Hi, we're working on a consumer and business solution and need an excellent user interface/front-end designer for wireframes, logos and UI graphics for web and mobile apps (CSS, HTML5, JS, jQuery, Illustrator, Dreamweaver). Remote, working with our team, starting mid-March, possibly around 3 months.",
+  "request": "Hi, we're working on a consumer and business solution and need an excellent user interface/front-end designer for wireframes, logos and UI graphics for web and mobile apps (CSS, HTML5, JS, jQuery, Illustrator, Dreamweaver). Remote, working with our team, starting mid-March, possibly around 3 months."
+ }
+]
