@@ -77,6 +77,20 @@ export function BriefEditor({
     hasV2 && !showingV1
       ? getChangedBriefLineKeys(v1Brief, displayedBrief)
       : new Set<string>();
+  let firstChangedKey: string | null = null;
+  if (changedKeys.size > 0) {
+    for (let sIdx = 0; sIdx < displayedBrief.sections.length; sIdx += 1) {
+      const section = displayedBrief.sections[sIdx];
+      for (let lIdx = 0; lIdx < section.lines.length; lIdx += 1) {
+        const candidateKey = `${sIdx}:${lIdx}`;
+        if (changedKeys.has(candidateKey)) {
+          firstChangedKey = candidateKey;
+          break;
+        }
+      }
+      if (firstChangedKey !== null) break;
+    }
+  }
 
   async function handleCopy(format: "plain" | "markdown") {
     const content =
@@ -112,7 +126,11 @@ export function BriefEditor({
   const hasEdits = Object.keys(edits).length > 0;
 
   return (
-    <section className="card brief-sheet" aria-labelledby="brief-heading">
+    <section
+      className="card brief-sheet"
+      aria-labelledby="brief-heading"
+      data-tour="brief-sheet"
+    >
       <div className="pane-header brief-header">
         <div className="brief-title-group">
           <h2 id="brief-heading" className="pane-title">
@@ -237,6 +255,7 @@ export function BriefEditor({
                   return (
                     <li
                       key={key}
+                      data-tour={key === firstChangedKey ? "v2-changes" : undefined}
                       className={`brief-line-row${isChanged ? " brief-line-changed" : ""}${isMissing ? " brief-line-missing" : ""}${isToBeConfirmed ? " brief-line-tbc" : ""}`}
                     >
                       <div className="brief-line-control">

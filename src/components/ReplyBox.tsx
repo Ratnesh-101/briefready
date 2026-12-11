@@ -39,6 +39,7 @@ export function ReplyBox({
     <section
       className={`card reply-box-card${feedback ? " reply-has-feedback" : ""}`}
       data-reply-applied={feedback ? String(feedback.appliedCount) : undefined}
+      data-tour="reply-box"
       aria-labelledby="reply-heading"
     >
       <div className="pane-header">

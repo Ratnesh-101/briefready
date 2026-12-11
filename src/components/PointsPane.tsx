@@ -66,6 +66,18 @@ export function PointsPane({
   const missingItems = aiAvailable
     ? checklist.filter((item) => item.status === "missing")
     : [];
+  const firstMissingDecision =
+    (
+      missingItems.find((item) => questionNumbers?.[item.decision] !== undefined) ??
+      missingItems[0]
+    )?.decision ?? null;
+  const firstConfirmedId =
+    points.find(
+      (p) =>
+        p.label === "confirmed" &&
+        p.subLabel !== "excluded" &&
+        p.spans.length > 0,
+    )?.id ?? null;
 
   return (
     <section
@@ -103,7 +115,15 @@ export function PointsPane({
             {missingItems.map((item) => {
               const qNum = questionNumbers?.[item.decision];
               return (
-                <li key={item.decision} className="missing-item">
+                <li
+                  key={item.decision}
+                  className="missing-item"
+                  data-tour={
+                    item.decision === firstMissingDecision
+                      ? "missing-decision"
+                      : undefined
+                  }
+                >
                   <div className="missing-item-main">
                     <span className="missing-item-title">{item.title}</span>
                     <Badge kind="missing" />
@@ -182,6 +202,9 @@ export function PointsPane({
             return (
               <li
                 key={point.id}
+                data-tour={
+                  point.id === firstConfirmedId ? "confirmed-point" : undefined
+                }
                 className={`point-card${isSelected ? " point-card-selected" : ""}${isSuperseded ? " point-card-superseded" : ""}`}
               >
                 <div className="point-row">

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BriefEditor } from "./components/BriefEditor";
+import { DemoTour, stepTourIndex, type DemoTourStep } from "./components/layout/DemoTour";
 import { ErrorBoundary } from "./components/layout/ErrorBoundary";
 import { HowItWorks } from "./components/layout/HowItWorks";
 import { LoadingProgress } from "./components/layout/LoadingProgress";
@@ -19,12 +20,41 @@ import { SpreadDrawer } from "./components/SpreadDrawer";
 import { SpreadPanel } from "./components/SpreadPanel";
 import { useToast } from "./components/Toast";
 import { briefToMarkdown, briefToPlainText } from "./core/brief";
-import { EXAMPLES } from "./examples";
+import { DEMO_RECORDED_FALLBACK_LABEL } from "./demo/bakeryRecorded";
+import { BAKERY_REQUEST, EXAMPLES } from "./examples";
 import { useAnalysis } from "./hooks/useAnalysis";
-import { useBriefState } from "./hooks/useBriefState";
+import {
+  readRawPersistedStorage,
+  useBriefState,
+  type BriefStateSnapshot,
+} from "./hooks/useBriefState";
+import { getChangedBriefLineKeys, type AiInput } from "./pipeline";
+
+type PreTourSnapshot = {
+  rawStorage: string | null;
+  brief: BriefStateSnapshot;
+  preview: ReturnType<ReturnType<typeof useAnalysis>["getPreviewSnapshot"]>;
+  activeTab: ResultsTab;
+  drawerOpen: boolean;
+  editingRequest: boolean;
+  statusMessage: string | null;
+};
+
+const DEMO_SAMPLE_REPLY = "1b 2b 3a 4b 5b 6b";
 
 export default function App() {
-  const brief = useBriefState();
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [demoStepIndex, setDemoStepIndex] = useState(0);
+  const [demoUsedFallback, setDemoUsedFallback] = useState(false);
+  const [cachedBakeryAi, setCachedBakeryAi] = useState<{
+    aiInput: AiInput;
+    usedFallback: boolean;
+  } | null>(null);
+  const preTourSnapshotRef = useRef<PreTourSnapshot | null>(null);
+  const demoAbortRef = useRef<AbortController | null>(null);
+  const copyQuestionsBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const brief = useBriefState({ pausePersistence: demoOpen });
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<ResultsTab>("original");
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -66,6 +96,296 @@ export default function App() {
   );
   const retryText =
     analysedText && analysis.previewText.trim().length > 0 ? analysis.previewText : (analysedText ?? "");
+
+  const demoSteps = useMemo<DemoTourStep[]>(() => {
+    const confirmedPoint =
+      computedResult?.points.find(
+        (p) =>
+          p.label === "confirmed" &&
+          p.subLabel !== "excluded" &&
+          p.spans.length > 0,
+      ) ?? null;
+    const missingItems = computedResult?.aiAvailable
+      ? computedResult.checklist.filter((item) => item.status === "missing")
+      : [];
+    const missingItem =
+      missingItems.find((item) => questionNumbers[item.decision] !== undefined) ??
+      missingItems[0] ??
+      null;
+    const missingQNum = missingItem
+      ? questionNumbers[missingItem.decision]
+      : undefined;
+    const changedLinesCount =
+      brief.hasReplyV2 && brief.v1Result && computedResult
+        ? getChangedBriefLineKeys(brief.v1Result.brief, computedResult.brief).size
+        : 0;
+
+    return [
+      {
+        id: "fill-example",
+        title: "1. Paste a client request",
+        description:
+          "Start with a messy WhatsApp or email message. Here we filled the Bakery website example.",
+        targetSelector: '[data-tour="request-input"]',
+      },
+      {
+        id: "masked-preview",
+        title: "2. Review the masked preview",
+        description:
+          "Contacts, IDs, names, and addresses are masked locally in your browser before anything is sent.",
+        targetSelector: '[data-tour="masked-preview"]',
+        fallbackSelector: '[data-tour="request-input"]',
+      },
+      {
+        id: "run-analysis",
+        title: analysis.isLoading
+          ? "3. Analysing request…"
+          : "3. AI proposes, code verifies",
+        description: analysis.isLoading
+          ? "Checking rules and proposing points from the masked message…"
+          : "AI proposes candidate points, then deterministic code verifies every quote and marks missing items.",
+        targetSelector: analysis.isLoading
+          ? '[data-tour="loading-progress"]'
+          : '[data-tour="analysis-summary"]',
+        fallbackSelector: '[data-tour="loading-progress"]',
+      },
+      {
+        id: "confirmed-point",
+        title: "4. Confirmed point & quote",
+        description: confirmedPoint
+          ? `Confirmed "${confirmedPoint.value}" is grounded to the client's exact words: "${confirmedPoint.quotes[0] ?? ""}".`
+          : "Every Confirmed point must quote the client's exact words.",
+        targetSelector: '[data-tour="confirmed-point"]',
+        fallbackSelector: '[data-tour="analysis-summary"]',
+      },
+      {
+        id: "missing-decision",
+        title: "5. Missing decision & question",
+        description: missingItem
+          ? `${missingItem.title} wasn't stated, so it's flagged under Missing decisions${missingQNum !== undefined ? ` with a direct Ask → Q${missingQNum} link` : ""}.`
+          : "Unmentioned scope items are flagged under Missing decisions with links to follow-up questions.",
+        targetSelector: '[data-tour="missing-decision"]',
+        fallbackSelector: '[data-tour="analysis-summary"]',
+      },
+      {
+        id: "copy-questions",
+        title: "6. Copy WhatsApp questions",
+        description:
+          "Plain-text numbered questions are ready and copied for WhatsApp so the client can reply with short codes.",
+        targetSelector: '[data-tour="copy-questions"]',
+        fallbackSelector: '[data-tour="questions-pane"]',
+      },
+      {
+        id: "apply-reply",
+        title: "7. Apply client reply",
+        description: `Applying the sample reply "${DEMO_SAMPLE_REPLY}" parses all 6 clean answers strictly without guessing.`,
+        targetSelector: '[data-tour="reply-box"]',
+      },
+      {
+        id: "v2-changes",
+        title: "8. Inspect v2 brief changes",
+        description:
+          changedLinesCount > 0
+            ? `The brief updated to v2 with ${changedLinesCount} highlighted change(s) and a Show v1 / Show v2 toggle.`
+            : "Confirmed answers update the brief to v2 with Updated badges and a Show v1 / Show v2 toggle.",
+        targetSelector: '[data-tour="v2-changes"]',
+        fallbackSelector: '[data-tour="brief-sheet"]',
+      },
+    ];
+  }, [
+    analysis.isLoading,
+    brief.hasReplyV2,
+    brief.v1Result,
+    computedResult,
+    questionNumbers,
+  ]);
+
+  function handleStartDemo() {
+    if (analysis.isLoading) {
+      return;
+    }
+    preTourSnapshotRef.current = {
+      rawStorage: readRawPersistedStorage(),
+      brief: brief.getSnapshot(),
+      preview: analysis.getPreviewSnapshot(),
+      activeTab,
+      drawerOpen,
+      editingRequest,
+      statusMessage,
+    };
+    setCachedBakeryAi(null);
+    setDemoUsedFallback(false);
+    setDemoStepIndex(0);
+    setDemoOpen(true);
+
+    brief.loadDemoRequest(BAKERY_REQUEST);
+    analysis.handleSelectExample(BAKERY_REQUEST);
+    setActiveTab("original");
+    setDrawerOpen(false);
+    setEditingRequest(false);
+    setStatusMessage(null);
+  }
+
+  function handleDemoNext() {
+    if (demoStepIndex >= demoSteps.length - 1) {
+      demoAbortRef.current?.abort();
+      demoAbortRef.current = null;
+      preTourSnapshotRef.current = null;
+      setDemoOpen(false);
+      return;
+    }
+
+    const nextIndex = stepTourIndex(demoStepIndex, "next", demoSteps.length);
+    if (nextIndex === 1) {
+      setDemoStepIndex(1);
+      analysis.handlePreparePreview(BAKERY_REQUEST);
+      return;
+    }
+
+    if (nextIndex === 2) {
+      setDemoStepIndex(2);
+      demoAbortRef.current?.abort();
+      const controller = new AbortController();
+      demoAbortRef.current = controller;
+      setStatusMessage(null);
+      setEditingRequest(false);
+      void analysis
+        .runBakeryDemoAnalysis(BAKERY_REQUEST, {
+          signal: controller.signal,
+          cachedAiInput: cachedBakeryAi?.aiInput ?? null,
+          cachedUsedFallback: cachedBakeryAi?.usedFallback ?? false,
+        })
+        .then((res) => {
+          if (res.aborted || controller.signal.aborted) {
+            return;
+          }
+          setCachedBakeryAi({
+            aiInput: res.aiInput,
+            usedFallback: res.usedRecordedFallback,
+          });
+          setDemoUsedFallback(res.usedRecordedFallback);
+        });
+      return;
+    }
+
+    if (nextIndex === 3) {
+      const firstConfirmed =
+        computedResult?.points.find(
+          (p) =>
+            p.label === "confirmed" &&
+            p.subLabel !== "excluded" &&
+            p.spans.length > 0,
+        ) ?? null;
+      brief.setSelectedPointId(firstConfirmed?.id ?? null);
+      setActiveTab("points");
+      setDemoStepIndex(3);
+      return;
+    }
+
+    if (nextIndex === 4) {
+      brief.setSelectedPointId(null);
+      setActiveTab("points");
+      setDemoStepIndex(4);
+      return;
+    }
+
+    if (nextIndex === 5) {
+      setActiveTab("questions");
+      copyQuestionsBtnRef.current?.click();
+      setDemoStepIndex(5);
+      return;
+    }
+
+    if (nextIndex === 6) {
+      setActiveTab("questions");
+      brief.setReplyText(DEMO_SAMPLE_REPLY);
+      brief.handleApplyReply(DEMO_SAMPLE_REPLY);
+      setDemoStepIndex(6);
+      return;
+    }
+
+    if (nextIndex === 7) {
+      setActiveTab("brief");
+      brief.setBriefVersion("v2");
+      setDemoStepIndex(7);
+    }
+  }
+
+  function handleDemoBack() {
+    const prevIndex = stepTourIndex(demoStepIndex, "back", demoSteps.length);
+    if (prevIndex === 0) {
+      analysis.setShowPreview(false);
+      brief.loadDemoRequest(BAKERY_REQUEST);
+      setDemoStepIndex(0);
+      return;
+    }
+
+    if (prevIndex === 1) {
+      brief.clearAnalysisForDemo();
+      analysis.handlePreparePreview(BAKERY_REQUEST);
+      setDemoStepIndex(1);
+      return;
+    }
+
+    if (prevIndex === 2) {
+      brief.setSelectedPointId(null);
+      setActiveTab("original");
+      setDemoStepIndex(2);
+      return;
+    }
+
+    if (prevIndex === 3) {
+      const firstConfirmed =
+        computedResult?.points.find(
+          (p) =>
+            p.label === "confirmed" &&
+            p.subLabel !== "excluded" &&
+            p.spans.length > 0,
+        ) ?? null;
+      brief.setSelectedPointId(firstConfirmed?.id ?? null);
+      setActiveTab("points");
+      setDemoStepIndex(3);
+      return;
+    }
+
+    if (prevIndex === 4) {
+      brief.setSelectedPointId(null);
+      setActiveTab("points");
+      setDemoStepIndex(4);
+      return;
+    }
+
+    if (prevIndex === 5) {
+      brief.clearReplyForDemo();
+      setActiveTab("questions");
+      setDemoStepIndex(5);
+      return;
+    }
+
+    if (prevIndex === 6) {
+      setActiveTab("questions");
+      setDemoStepIndex(6);
+    }
+  }
+
+  function handleDemoSkip() {
+    demoAbortRef.current?.abort();
+    demoAbortRef.current = null;
+    const snap = preTourSnapshotRef.current;
+    preTourSnapshotRef.current = null;
+    if (snap) {
+      brief.restoreSnapshot(snap.brief, snap.rawStorage);
+      analysis.restorePreviewSnapshot(snap.preview);
+      setActiveTab(snap.activeTab);
+      setDrawerOpen(snap.drawerOpen);
+      setEditingRequest(snap.editingRequest);
+      setStatusMessage(snap.statusMessage);
+    }
+    setDemoOpen(false);
+    setDemoStepIndex(0);
+    setDemoUsedFallback(false);
+    setCachedBakeryAi(null);
+  }
 
   function handleChooseExample(text: string) {
     analysis.handleSelectExample(text);
@@ -127,6 +447,7 @@ export default function App() {
           onClear={analysis.handleClear}
           compact={isCompactRequest}
           onEdit={() => setEditingRequest(true)}
+          onStartDemo={!resultsVisible && !analysis.isLoading ? handleStartDemo : undefined}
           disabled={analysis.isLoading}
           error={!analysis.showPreview ? analysis.errorMsg : null}
         >
@@ -221,7 +542,11 @@ export default function App() {
               questions={
                 <div className="stack-gap">
                   {brief.spreadMode !== "off" && <p className="questions-order-note">Ordered by effort impact</p>}
-                  <QuestionsView questions={brief.activeQuestions} rulesOnly={!computedResult.aiAvailable} />
+                  <QuestionsView
+                    questions={brief.activeQuestions}
+                    rulesOnly={!computedResult.aiAvailable}
+                    copyButtonRef={copyQuestionsBtnRef}
+                  />
                   <ReplyBox
                     questions={brief.activeQuestions}
                     replyText={brief.replyText}
@@ -255,6 +580,21 @@ export default function App() {
         label={activeTab === "questions" ? "Apply reply" : "Send questions"}
         disabled={activeTab === "questions" && brief.activeQuestions.length === 0}
         onClick={handleMobileAction}
+      />
+
+      <DemoTour
+        open={demoOpen}
+        steps={demoSteps}
+        stepIndex={demoStepIndex}
+        busy={demoStepIndex === 2 && analysis.isLoading}
+        recordedFallbackLabel={
+          demoUsedFallback && demoStepIndex >= 2
+            ? DEMO_RECORDED_FALLBACK_LABEL
+            : null
+        }
+        onNext={handleDemoNext}
+        onBack={handleDemoBack}
+        onSkip={handleDemoSkip}
       />
     </div>
   );

@@ -26,6 +26,7 @@ export type RequestInputProps = {
   onClear?: () => void;
   compact?: boolean;
   onEdit?: () => void;
+  onStartDemo?: () => void;
   children?: ReactNode;
 };
 
@@ -60,6 +61,7 @@ export function RequestInput({
   onClear,
   compact = false,
   onEdit,
+  onStartDemo,
   children,
 }: RequestInputProps) {
   const textareaId = useId();
@@ -127,7 +129,7 @@ export function RequestInput({
           </p>
         </div>
 
-        <div className="card prompt-card">
+        <div className="card prompt-card" data-tour="request-input">
           <div className="request-field-group">
             <label htmlFor={textareaId} className="sr-only">
               Paste client message (WhatsApp, email or notes)
@@ -215,6 +217,20 @@ export function RequestInput({
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {onStartDemo && (
+          <div className="demo-launch-row">
+            <button
+              type="button"
+              className="btn btn-secondary demo-launch-btn"
+              disabled={disabled}
+              onClick={onStartDemo}
+            >
+              <Sparkles size={14} />
+              <span>Watch a 60-second demo</span>
+            </button>
           </div>
         )}
       </div>

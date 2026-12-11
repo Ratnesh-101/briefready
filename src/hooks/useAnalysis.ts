@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import {
+  DEMO_LIVE_TIMEOUT_MS,
+  getRecordedBakeryAiInput,
+} from "../demo/bakeryRecorded";
 import { maskPersonalInfo, type MaskResult } from "../core/mask";
 import {
   applyNameAndAddressMasksDetailed,
@@ -282,6 +286,7 @@ export function validateRequestInput(
 export type FetchAnalyseOptions = {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  signal?: AbortSignal;
 };
 
 export type ExecuteAnalysisOptions = FetchAnalyseOptions & {
@@ -289,14 +294,36 @@ export type ExecuteAnalysisOptions = FetchAnalyseOptions & {
   onStillWorking?: (active: boolean) => void;
 };
 
+export type BakeryDemoAnalysisResult = {
+  aiInput: AiInput;
+  usedRecordedFallback: boolean;
+  aborted: boolean;
+};
+
 async function fetchAnalyseOnce(
   requestText: string,
   fetchImpl: typeof fetch,
   timeoutMs: number,
-): Promise<{ result: AiInput; retryable: boolean }> {
+  externalSignal?: AbortSignal,
+): Promise<{ result: AiInput; retryable: boolean; abortedByCaller: boolean }> {
+  if (externalSignal?.aborted) {
+    return {
+      result: { ok: false, error: "Request cancelled." },
+      retryable: false,
+      abortedByCaller: true,
+    };
+  }
+
   const controller = new AbortController();
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
+  let abortedByCaller = false;
+
+  const onExternalAbort = () => {
+    abortedByCaller = true;
+    controller.abort();
+  };
+  externalSignal?.addEventListener("abort", onExternalAbort, { once: true });
 
   const timeoutPromise = new Promise<never>((_, reject) => {
     timeoutId = setTimeout(() => {
@@ -330,12 +357,14 @@ async function fetchAnalyseOnce(
       return {
         result: { ok: false, error },
         retryable: response.status >= 500,
+        abortedByCaller,
       };
     }
 
     return {
       result: parseAnalyseResponse(payload),
       retryable: false,
+      abortedByCaller,
     };
   } catch (error: unknown) {
     const isAbort =
@@ -345,17 +374,72 @@ async function fetchAnalyseOnce(
     return {
       result: {
         ok: false,
-        error: isAbort
-          ? "Request timed out reaching /api/analyse."
-          : "Network error reaching /api/analyse.",
+        error: abortedByCaller
+          ? "Request cancelled."
+          : isAbort
+            ? "Request timed out reaching /api/analyse."
+            : "Network error reaching /api/analyse.",
       },
-      retryable: true,
+      retryable: !abortedByCaller,
+      abortedByCaller,
     };
   } finally {
+    externalSignal?.removeEventListener("abort", onExternalAbort);
     if (timeoutId !== undefined) {
       clearTimeout(timeoutId);
     }
   }
+}
+
+/**
+ * Runs `/api/analyse` with an ~8 s timeout for the guided bakery demo tour,
+ * falling back to the recorded real-model bakery response ONLY when the input
+ * is the bakery example and the live call fails or exceeds the timeout.
+ */
+export async function executeBakeryDemoAnalysis(
+  requestText: string,
+  options: FetchAnalyseOptions = {},
+): Promise<BakeryDemoAnalysisResult> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? DEMO_LIVE_TIMEOUT_MS;
+
+  const { result, abortedByCaller } = await fetchAnalyseOnce(
+    requestText,
+    fetchImpl,
+    timeoutMs,
+    options.signal,
+  );
+
+  if (abortedByCaller || options.signal?.aborted) {
+    return {
+      aiInput: { ok: false, error: "Request cancelled." },
+      usedRecordedFallback: false,
+      aborted: true,
+    };
+  }
+
+  if (result.ok) {
+    return {
+      aiInput: result,
+      usedRecordedFallback: false,
+      aborted: false,
+    };
+  }
+
+  const recorded = getRecordedBakeryAiInput(requestText);
+  if (recorded && recorded.ok) {
+    return {
+      aiInput: recorded,
+      usedRecordedFallback: true,
+      aborted: false,
+    };
+  }
+
+  return {
+    aiInput: result,
+    usedRecordedFallback: false,
+    aborted: false,
+  };
 }
 
 /**
@@ -569,6 +653,113 @@ export function useAnalysis({
     return true;
   }
 
+  async function runBakeryDemoAnalysis(
+    overrideText?: string,
+    options?: {
+      signal?: AbortSignal;
+      cachedAiInput?: AiInput | null;
+      cachedUsedFallback?: boolean;
+    },
+  ): Promise<BakeryDemoAnalysisResult> {
+    const textToSend = overrideText ?? previewText;
+    const validationError = validateRequestInput(
+      textToSend,
+      "The preview text to send cannot be empty.",
+    );
+    if (validationError !== null) {
+      setErrorMsg(validationError);
+      return {
+        aiInput: { ok: false, error: validationError },
+        usedRecordedFallback: false,
+        aborted: false,
+      };
+    }
+
+    if (overrideText !== undefined) {
+      setPreviewText(overrideText);
+    }
+    setErrorMsg(null);
+    setAiNotice(null);
+    setStillWorking(false);
+    setShowPreview(false);
+
+    if (options?.cachedAiInput) {
+      onApplyAnalysis(textToSend, options.cachedAiInput);
+      setIsLoading(false);
+      setProgressStage("idle");
+      return {
+        aiInput: options.cachedAiInput,
+        usedRecordedFallback: Boolean(options.cachedUsedFallback),
+        aborted: false,
+      };
+    }
+
+    setIsLoading(true);
+    setProgressStage("masked");
+    setProgressStage("rules");
+    setProgressStage("ai");
+
+    const demoResult = await executeBakeryDemoAnalysis(textToSend, {
+      fetchImpl,
+      signal: options?.signal,
+    });
+
+    if (!mountedRef.current) {
+      return { ...demoResult, aborted: true };
+    }
+
+    if (demoResult.aborted || options?.signal?.aborted) {
+      setIsLoading(false);
+      setStillWorking(false);
+      setProgressStage("idle");
+      return { ...demoResult, aborted: true };
+    }
+
+    setProgressStage("verifying");
+
+    if (!demoResult.aiInput.ok) {
+      setAiNotice(AI_UNAVAILABLE_NOTICE);
+    } else {
+      setAiNotice(null);
+    }
+
+    onApplyAnalysis(textToSend, demoResult.aiInput);
+    setIsLoading(false);
+    setStillWorking(false);
+    setProgressStage("idle");
+    return demoResult;
+  }
+
+  function getPreviewSnapshot() {
+    return {
+      maskResult,
+      previewMaskState,
+      previewText,
+      showPreview,
+      errorMsg,
+      aiNotice,
+    };
+  }
+
+  function restorePreviewSnapshot(snapshot: {
+    maskResult: MaskResult | null;
+    previewMaskState: PreviewMaskState | null;
+    previewText: string;
+    showPreview: boolean;
+    errorMsg: string | null;
+    aiNotice: string | null;
+  }) {
+    setMaskResult(snapshot.maskResult);
+    setPreviewMaskState(snapshot.previewMaskState);
+    setPreviewTextState(snapshot.previewText);
+    setShowPreview(snapshot.showPreview);
+    setErrorMsg(snapshot.errorMsg);
+    setAiNotice(snapshot.aiNotice);
+    setIsLoading(false);
+    setStillWorking(false);
+    setProgressStage("idle");
+  }
+
   function handleClear() {
     onResetBriefState();
     setMaskResult(null);
@@ -603,6 +794,9 @@ export function useAnalysis({
     handleRemoveChip,
     handleMarkPrivate,
     handleSendAndAnalyse,
+    runBakeryDemoAnalysis,
+    getPreviewSnapshot,
+    restorePreviewSnapshot,
     handleClear,
   };
 }

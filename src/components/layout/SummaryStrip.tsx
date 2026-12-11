@@ -239,7 +239,7 @@ export function SummaryStrip({
         </div>
       )}
 
-      <div className="card summary-card">
+      <div className="card summary-card" data-tour="analysis-summary">
         <div className="summary-card-main">
           <div className="summary-heading-group">
             <h2 className="pane-title summary-title">{title}</h2>

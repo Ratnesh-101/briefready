@@ -138,7 +138,11 @@ export function PreviewBox({
   }
 
   return (
-    <section className={rootClass} aria-labelledby={headingId}>
+    <section
+      className={rootClass}
+      aria-labelledby={headingId}
+      data-tour="masked-preview"
+    >
       <div className="preview-box-header">
         <div className="preview-heading-group">
           <Lock size={15} className="preview-lock-icon" />

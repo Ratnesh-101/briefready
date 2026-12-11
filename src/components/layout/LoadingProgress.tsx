@@ -54,6 +54,7 @@ export function LoadingProgress({
       className="loading-progress"
       aria-label="Analysis progress"
       aria-busy="true"
+      data-tour="loading-progress"
     >
       <div className="loading-layout">
         <div className="card loading-status-card">

@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { formatQuestionsMessage, type Question } from "../core/questions";
 import { Check, Copy, MessageCircle } from "./icons";
 
 type QuestionsViewProps = {
   questions: Question[];
   rulesOnly?: boolean;
+  copyButtonRef?: RefObject<HTMLButtonElement | null>;
 };
 
 export function QuestionsView({
   questions,
   rulesOnly = false,
+  copyButtonRef,
 }: QuestionsViewProps) {
   const [copyStatus, setCopyStatus] = useState<string>("");
   const [copied, setCopied] = useState<boolean>(false);
@@ -60,6 +62,7 @@ export function QuestionsView({
     <section
       className="card questions-pane"
       aria-labelledby="questions-heading"
+      data-tour="questions-pane"
     >
       <div className="pane-header">
         <h2 id="questions-heading" className="pane-title">
@@ -67,7 +70,9 @@ export function QuestionsView({
         </h2>
         {message.length > 0 && (
           <button
+            ref={copyButtonRef}
             type="button"
+            data-tour="copy-questions"
             className={`btn btn-primary btn-copy${copied ? " is-copied" : ""}`}
             onClick={() => void handleCopyQuestions()}
           >

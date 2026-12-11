@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { SummaryCounts } from "../components/layout/SummaryStrip";
 import type { ReplyFeedback } from "../components/ReplyBox";
 import type { SpreadMode } from "../components/SpreadPanel";
@@ -29,9 +29,44 @@ import {
   clonePreset,
   loadPersistedState,
   savePersistedState,
+  STORAGE_KEY,
+  type PersistedState,
 } from "../state/persistence";
 
-export function useBriefState() {
+export type BriefStateSnapshot = {
+  persisted: PersistedState;
+  replyText: string;
+  replyFeedback: ReplyFeedback | null;
+  briefVersion: "v1" | "v2";
+  selectedPointId: string | null;
+};
+
+export function readRawPersistedStorage(): string | null {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function restoreRawPersistedStorage(rawStorage: string | null): void {
+  try {
+    if (rawStorage === null) {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(STORAGE_KEY, rawStorage);
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export type UseBriefStateOptions = {
+  pausePersistence?: boolean;
+};
+
+export function useBriefState(options: UseBriefStateOptions = {}) {
+  const { pausePersistence = false } = options;
   const initial = useMemo(() => loadPersistedState(), []);
 
   const [requestText, setRequestText] = useState<string>(initial.requestText);
@@ -58,10 +93,14 @@ export function useBriefState() {
     initial.spreadRates,
   );
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
+  const skipPersistJsonRef = useRef<string | null>(null);
 
   // Persist request text, edits, and spread preset/rates safely in localStorage.
   useEffect(() => {
-    savePersistedState({
+    if (pausePersistence) {
+      return;
+    }
+    const payload: PersistedState = {
       requestText,
       analysedText,
       aiInput,
@@ -70,8 +109,16 @@ export function useBriefState() {
       replyPoints,
       spreadMode,
       spreadRates,
-    });
+    };
+    if (skipPersistJsonRef.current !== null) {
+      if (JSON.stringify(payload) === skipPersistJsonRef.current) {
+        return;
+      }
+      skipPersistJsonRef.current = null;
+    }
+    savePersistedState(payload);
   }, [
+    pausePersistence,
     requestText,
     analysedText,
     aiInput,
@@ -346,6 +393,7 @@ export function useBriefState() {
   }
 
   function resetBriefState() {
+    skipPersistJsonRef.current = null;
     clearPersistedState();
     setRequestText("");
     setAnalysedText(null);
@@ -359,6 +407,81 @@ export function useBriefState() {
     setSpreadMode("off");
     setSpreadRates(clonePreset(PRESETS.mid));
     setSelectedPointId(null);
+  }
+
+  function getSnapshot(): BriefStateSnapshot {
+    return {
+      persisted: {
+        requestText,
+        analysedText,
+        aiInput,
+        labelOverrides: { ...labelOverrides },
+        briefEdits: { ...briefEdits },
+        replyPoints: [...replyPoints],
+        spreadMode,
+        spreadRates: clonePreset(spreadRates),
+      },
+      replyText,
+      replyFeedback,
+      briefVersion,
+      selectedPointId,
+    };
+  }
+
+  function restoreSnapshot(
+    snapshot: BriefStateSnapshot,
+    rawStorage: string | null,
+  ) {
+    const { persisted } = snapshot;
+    skipPersistJsonRef.current = JSON.stringify(persisted);
+    restoreRawPersistedStorage(rawStorage);
+    setRequestText(persisted.requestText);
+    setAnalysedText(persisted.analysedText);
+    setAiInput(persisted.aiInput);
+    setLabelOverrides(persisted.labelOverrides);
+    setBriefEdits(persisted.briefEdits);
+    setReplyPoints(persisted.replyPoints);
+    setSpreadMode(persisted.spreadMode);
+    setSpreadRates(clonePreset(persisted.spreadRates));
+    setReplyText(snapshot.replyText);
+    setReplyFeedback(snapshot.replyFeedback);
+    setBriefVersion(snapshot.briefVersion);
+    setSelectedPointId(snapshot.selectedPointId);
+  }
+
+  function loadDemoRequest(text: string) {
+    setRequestText(text);
+    setAnalysedText(null);
+    setAiInput(null);
+    setLabelOverrides({});
+    setBriefEdits({});
+    setReplyPoints([]);
+    setReplyText("");
+    setReplyFeedback(null);
+    setBriefVersion("v2");
+    setSpreadMode("off");
+    setSpreadRates(clonePreset(PRESETS.mid));
+    setSelectedPointId(null);
+  }
+
+  function clearAnalysisForDemo() {
+    setAnalysedText(null);
+    setAiInput(null);
+    setLabelOverrides({});
+    setBriefEdits({});
+    setReplyPoints([]);
+    setReplyText("");
+    setReplyFeedback(null);
+    setBriefVersion("v2");
+    setSelectedPointId(null);
+  }
+
+  function clearReplyForDemo() {
+    setReplyPoints([]);
+    setReplyText("");
+    setReplyFeedback(null);
+    setBriefVersion("v2");
+    setBriefEdits({});
   }
 
   return {
@@ -399,5 +522,10 @@ export function useBriefState() {
     handleChangeSpreadRates,
     applyAnalysisResult,
     resetBriefState,
+    getSnapshot,
+    restoreSnapshot,
+    loadDemoRequest,
+    clearAnalysisForDemo,
+    clearReplyForDemo,
   };
 }

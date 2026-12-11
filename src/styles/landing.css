@@ -1054,6 +1054,20 @@
   background: var(--bg-subtle);
 }
 
+.demo-launch-row {
+  max-width: 780px;
+  margin: var(--space-3) auto 0;
+  display: flex;
+  justify-content: center;
+}
+
+.demo-launch-btn {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+}
+
 /* Compact collapsed request bar */
 .request-compact {
   margin-bottom: var(--space-4);
@@ -1642,6 +1656,7 @@
   .site-brand,
   .site-header-link,
   .btn.example-chip,
+  .demo-launch-btn,
   .site-footer-link,
   .masked-chip-removable,
   .preview-mark-private-btn {
