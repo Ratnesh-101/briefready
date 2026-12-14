@@ -144,3 +144,11 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 ot_checked in the brief.
 - The standard questions are always produced in rules-only mode (skableChecklist), so Build a modern website quickly gets vague terms, missing decisions and at least 5 questions.
 - Tests changed deliberately: rules-only tests that expected zero questions now expect the standard set; the rules-only point checks allow the new ound by rules, confirm facts; the Study D fallback run now covers 2/9 (the rule facts) and has questions; the bakery fallback has the deadline fact as a second point. Added tests for the vague example and for rule-found cards.
+
+## Non-website projects get non-website questions (C2)
+
+- src/core/projectKind.ts (projectKindOf) detects mobile app, branding (logo, brand, print pieces) or web app from the request. A request that names a website stays a website, even if it mentions a logo or an admin panel. Otherwise the earliest kind word wins, so "logo for my mobile app" is branding.
+- For those kinds, pages, ordering (features) and hosting questions are not asked. The questions are scope and platform or file formats (new scope decision, text per kind), then budget, revisions, payment terms and deadline. Website-only checklist rows are kept in the checklist for status (so the Study D precision measure is unchanged) but are marked 
+otApplicable: they are left out of the brief, the Missing decisions list and the summary count.
+- Tests added for the R14 mobile app and R15 logo texts from eval/stimuli.json, and for a website that mentions a logo or admin panel. No existing test expectations changed for this item.
+- The kind is detected from the request text, not from the deliverable point, which is a limitation.

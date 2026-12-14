@@ -1,5 +1,6 @@
 import { buildBrief, type Brief } from "./core/brief";
 import { briefLineKey } from "./core/briefEdits";
+import { projectKindOf, type ProjectKind } from "./core/projectKind";
 import type { MaskResult } from "./core/mask";
 import {
   askableChecklist,
@@ -96,6 +97,7 @@ const VALID_DECISIONS: ReadonlySet<string> = new Set<Decision>([
   "maintenance",
   "payment_terms",
   "design_style",
+  "scope",
   "platform",
   "other",
 ]);
@@ -103,6 +105,7 @@ const VALID_DECISIONS: ReadonlySet<string> = new Set<Decision>([
 const DECISION_LABELS = new Map<Decision, string>([
   ...CHECKLIST_DECISIONS.map((d): [Decision, string] => [d.decision, d.title]),
   ["deliverable", "Project / deliverable"],
+  ["scope", "Scope"],
   ["platform", "Platform"],
   ["other", "Other"],
 ]);
@@ -284,18 +287,23 @@ export function recomputeFromPoints(
 } {
   const foundDates = findDates(request);
   const ruleFoundDeadline = foundDates.length > 0;
+  const kind = projectKindOf(request);
   const checklist = buildChecklist(
     points,
     aiAvailable,
     ruleFoundDeadline,
     foundDates,
+    kind,
   );
   const brief = applyOverrideReasonsToBrief(
     buildBrief(points, checklist),
     points,
   );
   // The standard questions are asked in rules-only mode too (see askableChecklist).
-  const questions = buildQuestions(askableChecklist(checklist, aiAvailable));
+  const questions = buildQuestions(
+    askableChecklist(checklist, aiAvailable),
+    kind,
+  );
   const vague = findVagueTerms(request);
 
   return { checklist, brief, questions, vague };
@@ -940,8 +948,9 @@ export function orderQuestionsBySpread(
   checklist: ChecklistItem[],
   spreadInput: SpreadInput,
   preset: RatePreset,
+  kind: ProjectKind = "website",
 ): Question[] {
-  const allOpen = buildQuestions(checklist);
+  const allOpen = buildQuestions(checklist, kind);
   if (allOpen.length === 0) {
     return [];
   }

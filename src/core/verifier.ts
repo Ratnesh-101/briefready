@@ -31,6 +31,7 @@ export type Decision =
   | "maintenance"
   | "payment_terms"
   | "design_style"
+  | "scope"
   | "platform"
   | "other";
 

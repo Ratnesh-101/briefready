@@ -36,6 +36,8 @@ export function countSummaryTiles(
       unclear += 1;
     }
   }
-  const missing = checklist.filter((item) => item.status === "missing").length;
+  const missing = checklist.filter(
+    (item) => item.status === "missing" && !item.notApplicable,
+  ).length;
   return { confirmed, unclear, excluded, missing };
 }

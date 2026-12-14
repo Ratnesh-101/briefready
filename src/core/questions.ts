@@ -1,4 +1,5 @@
 import type { ChecklistItem } from "./checklist";
+import type { ProjectKind } from "./projectKind";
 import type { Decision, VerifiedPoint } from "./verifier";
 
 /**
@@ -126,6 +127,34 @@ const REPLY_BRIEF_WORDING: Partial<
       "Monthly plan": "monthly plan",
     },
   },
+  scope: {
+    label: "Scope",
+    values: {
+      "Core screens only": "core screens only",
+      "Core screens plus web admin": "core screens plus web admin",
+      "The full list as described": "full list as described",
+      "Logo only": "logo only",
+      "Logo plus brand colours and fonts": "logo plus brand colours and fonts",
+      "Logo plus stationery or social media kit":
+        "logo plus stationery or social media kit",
+      "Core modules only": "core modules only",
+      "Core modules plus admin panel": "core modules plus admin panel",
+    },
+  },
+  platform: {
+    label: "Platforms or formats",
+    values: {
+      "Android only": "Android only",
+      "iOS only": "iOS only",
+      "Android and iOS": "Android and iOS",
+      "Vector and raster": "vector and raster",
+      "Raster only": "raster only",
+      "Print-ready PDF too": "print-ready PDF too",
+      "Desktop browser only": "desktop browser only",
+      "Mobile too": "mobile too",
+      "Desktop and mobile": "desktop and mobile",
+    },
+  },
 };
 
 /**
@@ -164,6 +193,55 @@ export const QUESTION_PRIORITY: Decision[] = [
 ];
 
 /**
+ * Questions for a project that is not a website. They replace the website-only
+ * ones (pages, ordering, hosting), which are not asked for these kinds.
+ */
+const NON_WEBSITE_OPTIONS: Record<
+  Exclude<ProjectKind, "website">,
+  Partial<Record<Decision, { question: string; options: string[] }>>
+> = {
+  mobile_app: {
+    scope: {
+      question: "Which screens or features do you need?",
+      options: ["Core screens only", "Core screens plus web admin", "The full list as described"],
+    },
+    platform: {
+      question: "Which platforms do you need?",
+      options: ["Android only", "iOS only", "Android and iOS"],
+    },
+  },
+  branding: {
+    scope: {
+      question: "What exactly do you need?",
+      options: ["Logo only", "Logo plus brand colours and fonts", "Logo plus stationery or social media kit"],
+    },
+    platform: {
+      question: "Which file formats do you need?",
+      options: ["Vector and raster", "Raster only", "Print-ready PDF too"],
+    },
+  },
+  web_app: {
+    scope: {
+      question: "Which modules do you need?",
+      options: ["Core modules only", "Core modules plus admin panel", "The full list as described"],
+    },
+    platform: {
+      question: "Which platforms do you need?",
+      options: ["Desktop browser only", "Mobile too", "Desktop and mobile"],
+    },
+  },
+};
+
+const NON_WEBSITE_PRIORITY: Decision[] = [
+  "scope",
+  "platform",
+  "budget",
+  "revisions",
+  "payment_terms",
+  "deadline",
+];
+
+/**
  * How many questions make up the main list. Questions after them are listed
  * under "More questions (optional)" but keep their numbers, so they can be answered too.
  */
@@ -184,20 +262,27 @@ const INTRO_LINE =
  * main questions; the rest are optional. `"not_checked"` and `"confirmed"` items
  * are never asked.
  */
-export function buildQuestions(checklist: ChecklistItem[]): Question[] {
+export function buildQuestions(
+  checklist: ChecklistItem[],
+  kind: ProjectKind = "website",
+): Question[] {
   const byDecision = new Map<Decision, ChecklistItem>(
     checklist.map((item) => [item.decision, item]),
   );
+  const priority = kind === "website" ? QUESTION_PRIORITY : NON_WEBSITE_PRIORITY;
 
   const questions: Question[] = [];
 
-  for (const decision of QUESTION_PRIORITY) {
+  for (const decision of priority) {
     const item = byDecision.get(decision);
     if (!item || (item.status !== "missing" && item.status !== "unclear")) {
       continue;
     }
 
-    const entry = OPTIONS[decision];
+    const entry =
+      kind === "website"
+        ? OPTIONS[decision]
+        : (NON_WEBSITE_OPTIONS[kind]?.[decision] ?? OPTIONS[decision]);
     if (!entry) {
       continue;
     }

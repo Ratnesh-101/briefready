@@ -1,4 +1,5 @@
 import type { Span } from "./types";
+import type { ProjectKind } from "./projectKind";
 import type { Decision, VerifiedPoint } from "./verifier";
 
 /**
@@ -18,6 +19,19 @@ export const CHECKLIST_DECISIONS: { decision: Decision; title: string }[] = [
   { decision: "design_style", title: "Design style" },
 ];
 
+/** Decisions that only apply to websites. Non-website projects mark them not applicable. */
+const WEBSITE_ONLY_DECISIONS: ReadonlySet<Decision> = new Set<Decision>([
+  "pages",
+  "features",
+  "hosting_domain",
+]);
+
+/** Extra decisions for non-website projects (mobile app, logo, web app). */
+const NON_WEBSITE_EXTRA_DECISIONS: { decision: Decision; title: string }[] = [
+  { decision: "scope", title: "Scope" },
+  { decision: "platform", title: "Platform or file formats" },
+];
+
 export type ChecklistStatus =
   | "confirmed"
   | "unclear"
@@ -29,6 +43,8 @@ export type ChecklistItem = {
   title: string;
   status: ChecklistStatus;
   points: VerifiedPoint[];
+  /** Set for website-only decisions on a non-website project: not shown or asked. */
+  notApplicable?: true;
 };
 
 export type RuleDeadlineDate = {
@@ -89,6 +105,7 @@ export function buildChecklist(
   aiAvailable: boolean,
   ruleFoundDeadline: boolean,
   ruleDeadlineDates: readonly RuleDeadlineDate[] = [],
+  kind: ProjectKind = "website",
 ): ChecklistItem[] {
   const byDecision = new Map<Decision, VerifiedPoint[]>();
   for (const point of points) {
@@ -97,7 +114,11 @@ export function buildChecklist(
     byDecision.set(point.decision, existing);
   }
 
-  return CHECKLIST_DECISIONS.map(({ decision, title }) => {
+  const decisions =
+    kind === "website"
+      ? CHECKLIST_DECISIONS
+      : [...CHECKLIST_DECISIONS, ...NON_WEBSITE_EXTRA_DECISIONS];
+  return decisions.map(({ decision, title }) => {
     const decisionPoints = byDecision.get(decision) ?? [];
     const itemPoints =
       !aiAvailable &&
@@ -127,6 +148,9 @@ export function buildChecklist(
         ruleFoundDeadline,
       ),
       points: itemPoints,
+      ...(kind !== "website" && WEBSITE_ONLY_DECISIONS.has(decision)
+        ? { notApplicable: true as const }
+        : {}),
     };
   });
 }
@@ -142,8 +166,9 @@ export function missingDecisionItems(
 ): ChecklistItem[] {
   return checklist.filter(
     (item) =>
-      item.status === "missing" ||
-      (!aiAvailable && item.status === "not_checked"),
+      !item.notApplicable &&
+      (item.status === "missing" ||
+        (!aiAvailable && item.status === "not_checked")),
   );
 }
 

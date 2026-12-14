@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { buildChecklist, type ChecklistItem } from "./checklist";
 import { parsePersistedQuestions } from "../state/persistence";
+import { projectKindOf } from "./projectKind";
 import { parseReply } from "./replyparser";
 import {
   CORE_QUESTION_COUNT,
@@ -191,5 +192,41 @@ describe("payment terms and maintenance questions", () => {
 
     const persisted = parsePersistedQuestions(JSON.parse(JSON.stringify(oldFrozen)));
     expect(persisted).toEqual(oldFrozen);
+  });
+});
+describe("non-website projects", () => {
+  it("detects the project kind from the request, with a website mention taking precedence", () => {
+    expect(
+      projectKindOf(
+        'Hi, I need a distinctive logo for my mobile app [BUSINESS], slogan "Tap. Bill. Done."',
+      ),
+    ).toBe("branding");
+    expect(
+      projectKindOf(
+        "Hi, hum ek solar energy company hain aur ek professional mobile app banwana chahte hain, saath mein web admin bhi.",
+      ),
+    ).toBe("mobile_app");
+    expect(projectKindOf("We need an admin dashboard web app for our team")).toBe("web_app");
+    expect(projectKindOf("Need a website for my bakery with a logo and an admin panel")).toBe("website");
+    expect(projectKindOf("Build a modern website quickly")).toBe("website");
+  });
+
+  it("asks scope and platform, plus budget, revisions, payment terms and timeline, for a logo", () => {
+    const checklist = buildChecklist([], true, false, [], "branding");
+    const questions = buildQuestions(checklist, "branding");
+
+    expect(questions.map((q) => q.decision)).toEqual([
+      "scope",
+      "platform",
+      "budget",
+      "revisions",
+      "payment_terms",
+      "deadline",
+    ]);
+    expect(questions[0].text).toBe("What exactly do you need?");
+    expect(questions[1].text).toBe("Which file formats do you need?");
+    expect(questions.map((q) => q.decision)).not.toContain("pages");
+    expect(questions.map((q) => q.decision)).not.toContain("hosting_domain");
+    expect(questions.map((q) => q.decision)).not.toContain("features");
   });
 });

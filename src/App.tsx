@@ -138,7 +138,9 @@ export default function App() {
           p.spans.length > 0,
       ) ?? null;
     const missingItems = computedResult?.aiAvailable
-      ? computedResult.checklist.filter((item) => item.status === "missing")
+      ? computedResult.checklist.filter(
+          (item) => item.status === "missing" && !item.notApplicable,
+        )
       : [];
     const missingItem =
       missingItems.find((item) => questionNumbers[item.decision] !== undefined) ??

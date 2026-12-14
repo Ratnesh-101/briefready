@@ -3,6 +3,7 @@ import type { SummaryCounts } from "../components/layout/SummaryStrip";
 import type { ReplyFeedback } from "../components/ReplyBox";
 import type { SpreadMode } from "../components/SpreadPanel";
 import type { Brief } from "../core/brief";
+import { projectKindOf } from "../core/projectKind";
 import {
   applyBriefEdits,
   reconcileBriefEdits,
@@ -368,8 +369,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       computedResult.checklist,
       spreadInput,
       activePreset,
+      projectKindOf(requestText),
     );
-  }, [computedResult, activePreset, spreadInput]);
+  }, [computedResult, activePreset, spreadInput, requestText]);
 
   // The numbers the client sees are frozen the first time the list is shown, so
   // effort ordering or later checklist changes never renumber them.

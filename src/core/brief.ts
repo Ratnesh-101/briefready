@@ -29,6 +29,7 @@ export type Brief = {
 
 const EXTRA_DECISION_TITLES: Partial<Record<Decision, string>> = {
   deliverable: "Project",
+  scope: "Scope",
   platform: "Platform",
   other: "Other",
 };
@@ -182,19 +183,18 @@ export function buildBrief(
   const checklistByDecision = new Map<Decision, ChecklistItem>(
     checklist.map((item) => [item.decision, item]),
   );
-  const checklistEntries: KeyedLine[] = CHECKLIST_DECISIONS.filter(
-    ({ decision }) => decision !== "deadline",
-  ).map(
-    ({ decision, title }) => ({
+  // Rows follow the checklist passed in (website or non-website, see buildChecklist).
+  const checklistEntries: KeyedLine[] = checklist
+    .filter((item) => item.decision !== "deadline" && !item.notApplicable)
+    .map((item) => ({
       text: formatChecklistLine(
-        decision,
-        title,
-        checklistByDecision.get(decision),
+        item.decision,
+        item.title,
+        checklistByDecision.get(item.decision),
         points,
       ),
-      key: `checklist:${decision}`,
-    }),
-  );
+      key: `checklist:${item.decision}`,
+    }));
 
   // 6. Open questions (all unclear points)
   const unclearPoints = points.filter((p) => p.label === "unclear");

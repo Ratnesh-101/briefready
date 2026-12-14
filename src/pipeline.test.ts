@@ -1063,3 +1063,48 @@ describe("rules-only fallback (AI unavailable)", () => {
     expect(openQuestions.some((l) => l.startsWith("Budget:"))).toBe(true);
   });
 });
+describe("non-website projects in the pipeline (C2)", () => {
+  it("R15 logo request is not asked how many pages or about hosting", () => {
+    const request =
+      'Hi, I need a distinctive logo for my mobile app [BUSINESS], slogan "Tap. Bill. Done." I want a memorable initials icon that works as the app icon, modern and clean, in colour and mono, with vector and raster files. Colour: blue, something like a hex I have in mind. Please give a fixed quote including concepts and revisions.';
+    const result = runPipeline(request, { ok: true, points: [] });
+    const message = formatQuestionsMessage(result.questions);
+
+    expect(message).not.toContain("How many pages?");
+    expect(message).not.toContain("Hosting and domain?");
+    expect(result.questions.map((q) => q.decision)).toContain("scope");
+    const hosting = result.checklist.find((c) => c.decision === "hosting_domain");
+    expect(hosting?.notApplicable).toBe(true);
+    expect(briefToPlainText(result.brief)).not.toContain("Hosting and domain");
+  });
+
+  it("R14 mobile app with payments confirmed is not asked how to order or pay", () => {
+    const request =
+      "Hi, hum ek solar energy company hain aur apne customers ke liye ek professional mobile app banwana chahte hain, Android aur iOS dono, saath mein web admin bhi. Features: OTP login, product listings, payments, invoices/warranty. Budget ₹20000-50000 fixed, timeline 2 weeks.";
+    const result = runPipeline(request, {
+      ok: true,
+      points: [
+        {
+          decision: "features",
+          value: "payments",
+          suggested_label: "confirmed",
+          quotes: ["payments"],
+        },
+      ],
+    });
+
+    expect(result.questions.map((q) => q.decision)).not.toContain("features");
+    expect(result.questions.map((q) => q.decision)).toContain("scope");
+    expect(result.questions.map((q) => q.decision)).toContain("platform");
+  });
+
+  it("a website that mentions a logo or an admin panel is still asked website questions", () => {
+    const request =
+      "We need a website for our bakery with a logo and an admin panel to edit the menu.";
+    const result = runPipeline(request, { ok: true, points: [] });
+
+    expect(result.questions.map((q) => q.decision)).toEqual(
+      expect.arrayContaining(["pages", "features", "hosting_domain"]),
+    );
+  });
+});
