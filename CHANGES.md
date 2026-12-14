@@ -195,3 +195,15 @@ Offline on `eval/gold.json` (AI-reviewed, not human-reviewed; in-sample): Confir
 
 - `orderQuestionsBySpread()` (`src/pipeline.ts`) keeps every open question for mobile app, web app and branding requests. `scope` and `platform` were dropped because only website decisions were ranked. Regression test added in `src/pipeline.test.ts`.
 - Positional replies (`src/core/replyparser.ts`) map letters, in order, to the main-list questions (the first `CORE_QUESTION_COUNT`) that have options. The free-text deadline is skipped; optional questions past the main list are answered by number. The letter count must equal that number, so short strings such as `b a a` and `bac` stay unresolved. This is a behaviour change: the old rule required one letter per question in the whole list. No existing expectation was changed; the new cases are in `src/core/replyparser.test.ts`.
+
+## Final browser pass (Edge, 1440 and 390, light and dark)
+
+Checked on the live site with Playwright driving installed Edge. One live analysis was used; the rest replayed the recorded state from `briefready:state:v1`, and the demo tour and fail mode ran with `/api/analyse` blocked.
+
+- **Landing hid the summary bar under the header.** After "Send and analyse" or the tour's Done, the results h1 was scrolled to the very top, so the sticky header (57px) covered the summary bar. The h1 now has `scroll-margin-top: 5rem` (`.results-heading` in `workspace.css`). Focus still goes to the h1.
+- **Out of scope listed "mobile app" twice** for the bakery request (the model reported it under Platform and under Project). `buildBrief` now keeps one line per excluded value (`src/core/brief.ts`). Evidence still shows both points.
+- **Rules-only mode showed no questions.** The pipeline builds the standard questions in rules-only mode (C3), but the UI dropped them (`useBriefState`). They are now shown (`displayQuestionList` in `src/pipeline.ts`; effort ordering is not applied in rules-only mode). The banner now reads "Rules-only mode: vague terms, dates and missing decisions were checked; AI extraction was skipped."
+- **Ask -> Q7 pointed at the "More questions (optional)" header,** and Q8 at Q7: anchors were numbered by message block. They now use the question's own number (`QuestionsView.tsx`).
+- **Answered questions are left out of the message** after a reply or label change. The rest keep their numbers and their main/optional place, so codes still match (`formatQuestionsMessage(questions, answered)`). The frozen list used for parsing is unchanged. The summary count is the number still open.
+- **"Suggested order by effort" shows only when the order really differs** from the default (`isReorderedFrom`); before, it showed whenever a preset was on, even when the list had frozen in the default order.
+- Test expectation changed: `src/components/frontendFixes.regression.test.tsx` expected the old banner text ("...AI extraction and questions were skipped."), which was no longer true. New tests: `src/components/layout/finalPass.regression.test.tsx`.

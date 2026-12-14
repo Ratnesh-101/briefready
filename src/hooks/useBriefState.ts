@@ -12,6 +12,7 @@ import {
 import {
   activeQuestionList,
   freezeQuestionList,
+  isReorderedFrom,
   type Question,
 } from "../core/questions";
 import { parseReply } from "../core/replyparser";
@@ -29,7 +30,7 @@ import {
   deriveSpreadInput,
   addReplyNote,
   mergeReplyAnswers,
-  orderQuestionsBySpread,
+  displayQuestionList,
   parseBudgetMaxRupees,
   recomputeFromPoints,
   runPipeline,
@@ -359,16 +360,13 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   }, [clientBudgetMax, spread]);
 
   const liveQuestions = useMemo(() => {
-    if (!computedResult || !computedResult.aiAvailable) {
+    if (!computedResult) {
       return [];
     }
-    if (!activePreset || !spreadInput) {
-      return computedResult.questions;
-    }
-    return orderQuestionsBySpread(
-      computedResult.checklist,
-      spreadInput,
+    return displayQuestionList(
+      computedResult,
       activePreset,
+      spreadInput,
       projectKindOf(requestText),
     );
   }, [computedResult, activePreset, spreadInput, requestText]);
@@ -385,6 +383,27 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   const activeQuestions = useMemo(
     () => activeQuestionList(frozenQuestions, liveQuestions),
     [frozenQuestions, liveQuestions],
+  );
+
+  // Frozen questions that are no longer open (answered by a reply or confirmed by
+  // a label change). They stay numbered for parsing but are left out of the message.
+  const answeredDecisions = useMemo(() => {
+    const open = new Set(liveQuestions.map((question) => question.decision));
+    return new Set(
+      activeQuestions
+        .map((question) => question.decision)
+        .filter((decision) => !open.has(decision)),
+    );
+  }, [activeQuestions, liveQuestions]);
+  const openQuestionCount = activeQuestions.length - answeredDecisions.size;
+
+  // "Suggested order by effort" is claimed only when the numbered list really
+  // differs from the default order (a preset chosen before the list froze).
+  const questionsReordered = useMemo(
+    () =>
+      computedResult !== null &&
+      isReorderedFrom(activeQuestions, computedResult.questions),
+    [activeQuestions, computedResult],
   );
 
   function handleToggleOverride(point: VerifiedPoint) {
@@ -696,6 +715,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     clientBudgetMax,
     spreadBudgetWarning,
     activeQuestions,
+    answeredDecisions,
+    openQuestionCount,
+    questionsReordered,
     handleToggleOverride,
     handleChangeOverrideReason,
     handleEditBriefLine,

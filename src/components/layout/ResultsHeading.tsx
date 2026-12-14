@@ -11,7 +11,7 @@ export function ResultsHeading({
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   return (
-    <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+    <h1 ref={headingRef} tabIndex={-1} className="sr-only results-heading">
       Analysis results
     </h1>
   );

@@ -384,7 +384,7 @@ export const STILL_WORKING_DELAY_MS = 8_000;
 const DEFAULT_RATE_LIMIT_COOLDOWN_SECONDS = 30;
 
 const AI_UNAVAILABLE_NOTICE =
-  "AI unavailable — showing rules-only fallback (only vague terms and dates are checked; AI extraction and follow-up questions are skipped).";
+  "AI unavailable — showing rules-only fallback (vague terms, dates and missing decisions are checked; AI extraction is skipped).";
 
 /**
  * Parses an HTTP `Retry-After` header (integer seconds or HTTP-date) into

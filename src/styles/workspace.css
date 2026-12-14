@@ -4,6 +4,12 @@
  * Consolidated in exact cascade order without changing visual output.
  * ========================================================================== */
 
+/* The results h1 is scrolled to the top after an analysis; keep the summary bar
+ * below the sticky site header (about 57px) instead of under it. */
+.results-heading {
+  scroll-margin-top: 5rem;
+}
+
 /* --- original-pane.css --- */
 .original-pane {
   display: flex;

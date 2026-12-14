@@ -979,6 +979,27 @@ export function parseBudgetMaxRupees(
 }
 
 /**
+ * The open questions to show: the result's own list, re-ranked by effort when a
+ * rate preset is active. Rules-only results keep the standard list as is, because
+ * their checklist rows are `not_checked` and effort ranking would drop them all.
+ */
+export function displayQuestionList(
+  result: {
+    questions: Question[];
+    checklist: ChecklistItem[];
+    aiAvailable: boolean;
+  },
+  preset: RatePreset | null,
+  spreadInput: SpreadInput | null,
+  kind: ProjectKind = "website",
+): Question[] {
+  if (!result.aiAvailable || !preset || !spreadInput) {
+    return result.questions;
+  }
+  return orderQuestionsBySpread(result.checklist, spreadInput, preset, kind);
+}
+
+/**
  * Re-ranks open follow-up questions by spread removed when a rate preset is active.
  * Every open question is kept (the first `CORE_QUESTION_COUNT` are the main ones),
  * and `budget`, `revisions`, and `hosting_domain` rank ahead of non-spread questions.

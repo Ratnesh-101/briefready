@@ -348,6 +348,22 @@ export function freezeQuestionList(
  * The list clients are numbered against and replies are parsed against:
  * the frozen list when one exists, otherwise the live (effort-ordered) list.
  */
+/**
+ * True when `shown` asks the decisions it shares with `defaultOrder` in a
+ * different order, i.e. effort ordering really moved something. Decisions only
+ * in one list (answered or added later) are ignored.
+ */
+export function isReorderedFrom(
+  shown: Question[],
+  defaultOrder: Question[],
+): boolean {
+  const inDefault = new Set(defaultOrder.map((question) => question.decision));
+  const inShown = new Set(shown.map((question) => question.decision));
+  const a = shown.filter((question) => inDefault.has(question.decision));
+  const b = defaultOrder.filter((question) => inShown.has(question.decision));
+  return a.some((question, index) => question.decision !== b[index].decision);
+}
+
 export function activeQuestionList(
   frozen: Question[] | null,
   live: Question[],
@@ -359,12 +375,16 @@ export function activeQuestionList(
  * Formats follow-up questions into a plain-text WhatsApp/chat message
  * with no Markdown syntax. Returns `""` when there are no questions.
  */
-export function formatQuestionsMessage(questions: Question[]): string {
-  if (questions.length === 0) {
-    return "";
-  }
-
+export function formatQuestionsMessage(
+  questions: Question[],
+  answered: ReadonlySet<Decision> = new Set(),
+): string {
+  // Answered questions are left out, but the rest keep their numbers (and their
+  // main/optional place), so a reply code still points at the question it means.
   const blocks = questions.map((question, index) => {
+    if (answered.has(question.decision)) {
+      return null;
+    }
     const header = `${index + 1}. ${question.text}`;
     if (question.options.length === 0) {
       return header;
@@ -374,9 +394,13 @@ export function formatQuestionsMessage(questions: Question[]): string {
     );
     return [header, ...optionLines].join("\n");
   });
+  const isBlock = (block: string | null): block is string => block !== null;
 
-  const core = blocks.slice(0, CORE_QUESTION_COUNT);
-  const optional = blocks.slice(CORE_QUESTION_COUNT);
+  const core = blocks.slice(0, CORE_QUESTION_COUNT).filter(isBlock);
+  const optional = blocks.slice(CORE_QUESTION_COUNT).filter(isBlock);
+  if (core.length === 0 && optional.length === 0) {
+    return "";
+  }
   const optionalSection =
     optional.length > 0
       ? [["More questions (optional):", ...optional].join("\n\n")]

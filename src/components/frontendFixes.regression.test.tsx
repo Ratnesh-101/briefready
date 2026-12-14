@@ -86,7 +86,7 @@ describe("Frontend audit regression checks", () => {
       }),
     );
     expect(normalRulesOnlyHtml).toContain(
-      "Rules-only mode: vague terms and dates were checked; AI extraction and questions were skipped.",
+      "Rules-only mode: vague terms, dates and missing decisions were checked; AI extraction was skipped.",
     );
     expect(normalRulesOnlyHtml).not.toContain('disabled=""');
   });

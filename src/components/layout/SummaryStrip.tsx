@@ -247,8 +247,8 @@ export function SummaryStrip({
   const isRateLimitBanner =
     rateLimited || /too many requests|rate limit/i.test(trimmedAiError);
   const bannerMessage = isRateLimitBanner
-    ? `${trimmedAiError || "Rate limit reached."} Rules-only mode: vague terms and dates were checked; AI extraction and questions were skipped.`
-    : "Rules-only mode: vague terms and dates were checked; AI extraction and questions were skipped.";
+    ? `${trimmedAiError || "Rate limit reached."} Rules-only mode: vague terms, dates and missing decisions were checked; AI extraction was skipped.`
+    : "Rules-only mode: vague terms, dates and missing decisions were checked; AI extraction was skipped.";
 
   return (
     <section className="summary-strip" aria-label="Analysis summary">

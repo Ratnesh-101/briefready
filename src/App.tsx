@@ -641,7 +641,7 @@ export default function App() {
                 <SummaryStrip
                   title="Brief"
                   counts={brief.summaryCounts}
-                  questionCount={brief.activeQuestions.length}
+                  questionCount={brief.openQuestionCount}
                   briefVersion={brief.effectiveBriefVersion}
                   aiAvailable={computedResult.aiAvailable}
                   aiError={
@@ -721,9 +721,10 @@ export default function App() {
                   }
                   questions={
                     <div className="stack-gap">
-                      {brief.spreadMode !== "off" && <p className="questions-order-note">Suggested order by effort</p>}
+                      {brief.questionsReordered && <p className="questions-order-note">Suggested order by effort</p>}
                       <QuestionsView
                         questions={brief.activeQuestions}
+                        answered={brief.answeredDecisions}
                         rulesOnly={!computedResult.aiAvailable}
                         openDecisionCount={brief.summaryCounts.missing}
                         openDecisionTitles={openDecisionTitles}
@@ -763,7 +764,7 @@ export default function App() {
       <MobileActionBar
         hidden={!resultsVisible}
         label={getMobileActionLabel(activeTab, brief.replyText)}
-        disabled={activeTab === "questions" && brief.activeQuestions.length === 0}
+        disabled={activeTab === "questions" && brief.openQuestionCount === 0}
         onClick={handleMobileAction}
       />
 

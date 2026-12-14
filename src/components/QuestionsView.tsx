@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { formatQuestionsMessage, type Question } from "../core/questions";
+import type { Decision } from "../core/verifier";
 import { Check, Copy, MessageCircle } from "./icons";
 
 type QuestionsViewProps = {
   questions: Question[];
+  /** Decisions a reply or label change has settled; left out, the rest keep their numbers. */
+  answered?: ReadonlySet<Decision>;
   rulesOnly?: boolean;
   /** Decisions still missing; shown when there is no question to send. */
   openDecisionCount?: number;
@@ -14,6 +17,7 @@ type QuestionsViewProps = {
 
 export function QuestionsView({
   questions,
+  answered,
   rulesOnly = false,
   openDecisionCount = 0,
   openDecisionTitles = [],
@@ -34,7 +38,7 @@ export function QuestionsView({
     };
   }, []);
 
-  const message = formatQuestionsMessage(questions);
+  const message = formatQuestionsMessage(questions, answered);
   const blocks = message.length > 0 ? message.split("\n\n") : [];
 
   async function handleCopyQuestions() {
@@ -105,7 +109,7 @@ export function QuestionsView({
           <MessageCircle size={18} className="questions-empty-icon" />
           <p className="muted-note">
             {rulesOnly
-              ? "No questions in rules-only mode."
+              ? "No open questions left."
               : openDecisionCount > 0
                 ? `${openDecisionCount} ${openDecisionCount === 1 ? "decision" : "decisions"} still open with no question yet${openDecisionTitles.length > 0 ? `: ${openDecisionTitles.join(", ")}` : ""}. Ask the client about ${openDecisionCount === 1 ? "it" : "them"} directly.`
                 : "No follow-up questions needed: every priority item is confirmed or not checked."}
@@ -120,11 +124,14 @@ export function QuestionsView({
             tabIndex={0}
           >
             {blocks.map((block, blockIdx) => {
-              const isGreeting = blockIdx === 0;
+              // Anchors use the question's own number, so the "More questions"
+              // header or a left-out answered question never shifts them.
+              const number = /^(\d+)\. /.exec(block)?.[1];
+              const isGreeting = number === undefined;
               return (
                 <p
                   key={blockIdx}
-                  id={isGreeting ? undefined : `question-${blockIdx}`}
+                  id={isGreeting ? undefined : `question-${number}`}
                   className={`wa-bubble-block${isGreeting ? " wa-bubble-greeting" : " wa-bubble-question"}`}
                 >
                   {block.split("\n").map((line, lineIdx) => (

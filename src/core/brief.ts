@@ -177,7 +177,20 @@ export function buildBrief(
     });
 
   // 4. Out of scope (omitted when there are no excluded points)
-  const excludedPoints = points.filter((p) => p.subLabel === "excluded");
+  // One line per excluded thing: the AI can report the same exclusion under two
+  // decisions (bakery: "mobile app" as platform and as deliverable).
+  const seenExcluded = new Set<string>();
+  const excludedPoints = points.filter((p) => {
+    if (p.subLabel !== "excluded") {
+      return false;
+    }
+    const key = p.value.trim().toLowerCase().replace(/\s+/g, " ");
+    if (seenExcluded.has(key)) {
+      return false;
+    }
+    seenExcluded.add(key);
+    return true;
+  });
 
   // 5. Deliverables checklist
   const checklistByDecision = new Map<Decision, ChecklistItem>(
