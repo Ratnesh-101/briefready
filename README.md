@@ -187,7 +187,7 @@ npx vercel dev
 npm test
 ```
 
-Runs `vitest run` across the test suite (`770` tests passed and `1` skipped across `69` test files on `2026-12-14`, working tree).
+Runs `vitest run` across the test suite (`775` tests passed and `1` skipped across `69` test files on `2026-12-14`, commit `2216d73`).
 
 ### Evaluation harness
 
@@ -289,7 +289,7 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 - **Live-model eval requires credentials**: Simulated AI suites test the verifier and pipeline deterministically using `simulatedAi` fixtures; live OpenAI extraction accuracy and `LIVE_RUNS` stability are only measured when `LIVE=1` (or `RUN_LIVE_EVAL=1`), `OPENAI_API_KEY`, and `OPENAI_MODEL` are provided.
 - **Maintenance and payment terms**: the `0/60` figure was measured before these questions were added to `src/core/questions.ts`. In the live run (`eval/study-d-live-raw.json`), `payment_terms` was asked in 60/60 runs, always in the main 6, and `maintenance` in 42/60 runs, but only 9 times in the main 6; the other 33 times it was under "More questions (optional)".
 - **No human audit of Confirmed points**: Confirmed precision is measured only against a gold set drafted and reviewed by AI, not yet reviewed by a human ([`eval/precision.md`](eval/precision.md)). The 0 invented-Confirmed figure only checks that quotes are grounded in the client's words.
-- **Automated accessibility scan**: the deployed site had 0 axe violations across 8 desktop/phone, light/dark, landing/saved-results combinations ([scan details and limitations](docs/audit/accessibility-live-2026-12-14.md)). Incomplete axe checks still need manual review. Phone checks ran in Chromium and WebKit emulation, not on a physical iPhone. Auto-growing brief lines fall back to the mirror-sized layout where `field-sizing` is unsupported.
+- **Automated accessibility scan**: the deployed site had 0 axe violations across 8 desktop/phone, light/dark, landing/saved-results combinations; keyboard smoke checks also passed for the estimate preset, stale-edit choices and **File under** selector ([scan details and limitations](docs/audit/accessibility-live-2026-12-14.md)). Incomplete axe checks still need manual review. Phone checks ran in Chromium and WebKit emulation, not on a physical iPhone. Auto-growing brief lines fall back to the mirror-sized layout where `field-sizing` is unsupported.
 
 ## Disclosure
 

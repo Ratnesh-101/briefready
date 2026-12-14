@@ -1,0 +1,52 @@
+PASS landing no h-scroll 1440 
+PASS focus ring visible on 2nd tab stop A:BriefReady outline=solid 2px shadow=color(srgb 0.309804 0.27451 0.898039 / 0.25) 0px 0px 0px 3px
+PASS focus ring visible on 6th tab stop TEXTAREA: DIV.card prompt-card: outline=none 3px shadow=rgba(0, 0, 0, 0.08) 0px 8px 30px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px
+PASS preview shows Send and analyse 
+PASS landing console errors 
+INFO results h1 doc-top=182 header=57
+PASS results no h-scroll 1440 
+PASS copy questions has numbered list len=848
+PASS brief line edit possible 
+PASS Mid-level does not renumber questions 
+INFO "Suggested order by effort" shown=false
+PASS unused reply text listed "From the client, not matched to a question\n\"Also please add a gallery page\"\nFile under\nOther\nPayment terms\nMaintenance\nBudget\nTimeline\nPages / size\nFeatures\nContent\nRevisions\nHosting and domain\nDesign"
+PASS Add to brief line present 
+PASS edit survives reply 
+PASS Ignore hides part ""
+PASS edit survives label change 
+PASS edit survives reload 
+PASS Add-to-brief survives reload 
+PASS answered questions left out of copy, numbers kept "se, just write it and I'll update the brief 🙂\r\n\r\n7. Hosting and domain?\r\na) I already have them\r\nb) Please set them up\r\n\r\n8. Support after launch?\r\na) Not needed\r\nb) 1 month included\r\nc) Monthly plan"
+PASS New request asks to confirm Start over? Your brief edits and the client reply will be discarded.
+PASS results still shown after cancel 
+PASS results console errors 
+PASS dark console errors 
+PASS results no h-scroll 390 
+PASS 390 tab Review no h-scroll 
+PASS 390 tab Brief no h-scroll 
+PASS 390 tab Questions no h-scroll 
+PASS 390 tab Message no h-scroll 
+PASS 390 estimate sheet no h-scroll 
+PASS phone reply switches to v2 brief action View v2 brief
+PASS phone reply selects Brief tab 
+PASS phone console errors 
+PASS landing no h-scroll 390 
+INFO fail 1440 focus before tab click=H1
+PASS fail mode 1440: rules-only banner 
+PASS fail mode 1440: questions present 
+PASS fail mode 1440: no h-scroll 
+PASS fail : h1 focused, summary bar below header {"tag":"H1","y":0,"stripTop":183,"headerBottom":81}
+INFO fail 1440 focus={"tag":"H1","y":0,"stripTop":183,"headerBottom":81}
+INFO fail mode 1440 console errors (expected network): Failed to load resource: net::ERR_FAILED | Failed to load resource: net::ERR_FAILED
+INFO fail 390 focus before tab click=H1
+PASS fail mode 390: rules-only banner 
+PASS fail mode 390: questions present 
+PASS fail mode 390: no h-scroll 
+PASS fail : h1 focused, summary bar below header {"tag":"H1","y":76,"stripTop":201,"headerBottom":61}
+INFO fail 390 focus={"tag":"H1","y":76,"stripTop":201,"headerBottom":61}
+INFO fail mode 390 console errors (expected network): Failed to load resource: net::ERR_FAILED | Failed to load resource: net::ERR_FAILED
+PASS tour 1440 light reached end steps=8 {"stripTop":183,"headerBottom":81,"tourVisible":false,"focus":"H1:Analysis results","y":0}
+PASS tour 1440 console errors Failed to load resource: net::ERR_FAILED
+PASS tour 390 dark reached end steps=8 {"stripTop":201,"headerBottom":61,"tourVisible":false,"focus":"H1:Analysis results","y":76}
+PASS tour 390 console errors Failed to load resource: net::ERR_FAILED
+apiCalls (all blocked or none expected): 6

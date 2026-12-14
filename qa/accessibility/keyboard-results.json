@@ -1,5 +1,7 @@
 {
-  "siteUrl": "http://127.0.0.1:4173",
+  "generatedAt": "2026-12-14T16:03:28.185Z",
+  "siteUrl": "https://briefready-flame.vercel.app",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
   "checks": [
     {
       "control": "Estimate preset",

@@ -9,6 +9,7 @@ Running log: what changed and why.
 - Old saved briefs with positional line keys can still show **Keep mine** / **Use reply** when a client reply replaces an edited line. Coverage is in src/core/briefEdits.regression.test.ts and the keyboard smoke check.
 - Rules-only analysis now has an end-to-end regression for the Hinglish low-budget cue ("budget zyada nahi") in src/pipeline.test.ts.
 - Added repeatable axe and keyboard scans under qa/accessibility/, with a generic saved-results fixture and raw reports. The scans cover eight axe states and keyboard use of the estimate preset, stale-edit choices, and **File under**.
+- Retook the 10 submission screenshots on deployed build 2216d73 and added a phone v2 screenshot. The deployed browser walkthrough assertions are recorded in qa/accessibility/screenshot-results.txt.
 
 ## Live accessibility check (2026-12-14)
 

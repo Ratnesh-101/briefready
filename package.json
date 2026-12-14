@@ -15,7 +15,8 @@
     "eval": "vitest run eval",
     "eval:study-d": "vitest run eval/studyd.test.ts",
     "qa:accessibility": "node qa/accessibility/scan.mjs",
-    "qa:keyboard": "node qa/accessibility/keyboard.mjs"
+    "qa:keyboard": "node qa/accessibility/keyboard.mjs",
+    "qa:screenshots": "node qa/accessibility/capture-screenshots.cjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
