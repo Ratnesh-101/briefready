@@ -169,7 +169,7 @@ export function SpreadDrawer({
         aria-labelledby={titleId}
         tabIndex={-1}
       >
-        <header className="drawer-header">
+        <div className="drawer-header">
           <h2 id={titleId} className="drawer-title">
             {title}
           </h2>
@@ -183,16 +183,16 @@ export function SpreadDrawer({
           >
             <X size={18} />
           </button>
-        </header>
+        </div>
 
         <div className="drawer-body">{children}</div>
 
-        <footer className="drawer-footer">
+        <div className="drawer-footer">
           <p className="drawer-footer-note">
             <Lock size={14} className="drawer-lock-icon" />
             <span>Private: never included in anything you copy.</span>
           </p>
-        </footer>
+        </div>
       </div>
     </div>
   );

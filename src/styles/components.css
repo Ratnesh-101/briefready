@@ -35,7 +35,8 @@
 }
 
 .btn:focus-visible {
-  outline: none;
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
   border-color: var(--brand);
   box-shadow: var(--focus-ring);
 }
@@ -276,7 +277,8 @@
 }
 
 .segmented-item:focus-visible {
-  outline: none;
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
   box-shadow: var(--focus-ring);
 }
 
@@ -701,7 +703,8 @@
 }
 
 .toast-dismiss:focus-visible {
-  outline: none;
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
   box-shadow: var(--focus-ring);
 }
 

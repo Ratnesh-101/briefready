@@ -2705,7 +2705,8 @@ section[aria-labelledby="brief-heading"]::before,
   flex: 0 0 auto;
   align-self: center;
   background: var(--brand-soft);
-  color: var(--brand);
+  /* brand-hover is the lighter indigo in dark mode, so the badge text keeps contrast there */
+  color: var(--brand-hover);
   border-color: color-mix(in srgb, var(--brand) 30%, transparent);
   font-weight: 600;
 }

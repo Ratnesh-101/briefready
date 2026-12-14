@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DEMO_LIVE_TIMEOUT_MS } from "../../demo/bakeryRecorded";
+import { SpreadDrawer } from "../SpreadDrawer";
 import { getMobileActionLabel } from "./mobileActionLabel";
 import { PreviewBox } from "./PreviewBox";
 import { RequestInput } from "./RequestInput";
@@ -80,6 +82,31 @@ describe("open decisions without a question are listed, not described as nothing
     expect(html).toContain("Budget, Deadline");
     expect(html).toContain("Add a question for them.");
     expect(html).not.toContain("nothing to send");
+  });
+});
+
+describe("keyboard focus is visible on every button", () => {
+  it("gives .btn and segmented buttons a 2px brand outline on focus-visible", () => {
+    const css = readFileSync(new URL("../../styles/components.css", import.meta.url), "utf8");
+    for (const selector of [".btn:focus-visible {", ".segmented-item:focus-visible {"]) {
+      const start = css.indexOf(selector);
+      expect(start).toBeGreaterThan(-1);
+      const block = css.slice(start, css.indexOf("}", start));
+      expect(block).toContain("outline: 2px solid var(--brand);");
+      expect(block).toContain("outline-offset: 2px;");
+      expect(block).not.toContain("outline: none");
+    }
+  });
+});
+
+describe("drawer and toast landmarks", () => {
+  it("renders the estimate drawer with divs, not header or footer elements", () => {
+    const html = renderToStaticMarkup(
+      createElement(SpreadDrawer, { open: true, onClose: () => {}, children: "BODY" }),
+    );
+    expect(html).toContain("BODY");
+    expect(html).not.toMatch(/<header[\s>]/);
+    expect(html).not.toMatch(/<footer[\s>]/);
   });
 });
 
