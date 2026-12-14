@@ -1189,11 +1189,13 @@ describe("Study D evaluation harness", () => {
     const s01Summary = report.perRequestSummaries.find((s) => s.id === "S01");
     expect(s01Summary).toBeDefined();
     expect(s01Summary!.failedRuns).toBe(1);
-    // Run 1 & 3 cover all 9 (confirmed/unclear/missing); Run 2 failed -> 0/9 (all not_checked since no date)
-    expect(s01Summary!.perRunCovered).toEqual([9, 0, 9]);
+    // Run 1 & 3 cover all 9 (confirmed/unclear/missing); Run 2 failed, so only the
+    // facts the rules find (dates, amounts, page counts) are covered: 2/9, and the rest are not_checked.
+    expect(s01Summary!.perRunCovered).toEqual([9, 2, 9]);
     expect(s01Summary!.perRunDowngraded).toEqual([1, 0, 1]);
     expect(s01Summary!.perRunDropped).toEqual([1, 0, 1]);
-    expect(s01Summary!.questionsCount.min).toBe(0);
+    // Rules-only runs still ask the standard questions, so the failed run is no longer 0.
+    expect(s01Summary!.questionsCount.min).toBeGreaterThan(0);
     expect(s01Summary!.questionsCount.max).toBeGreaterThan(0);
 
     const s02Summary = report.perRequestSummaries.find((s) => s.id === "S02");

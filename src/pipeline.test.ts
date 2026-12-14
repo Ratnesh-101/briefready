@@ -5,6 +5,7 @@ import { BriefEditor } from "./components/BriefEditor";
 import { OriginalPane } from "./components/OriginalPane";
 import { PointsPane } from "./components/PointsPane";
 import { briefToMarkdown, briefToPlainText } from "./core/brief";
+import { missingDecisionItems } from "./core/checklist";
 import { maskPersonalInfo } from "./core/mask";
 import { formatQuestionsMessage } from "./core/questions";
 import { parseReply } from "./core/replyparser";
@@ -158,7 +159,8 @@ describe("runPipeline", () => {
     expect(result.checklist.every((item) => item.status === "not_checked")).toBe(
       true,
     );
-    expect(result.questions).toEqual([]);
+    // Rules-only mode still asks the standard questions.
+    expect(result.questions.length).toBeGreaterThanOrEqual(5);
     expect(result.vague.map((v) => v.term)).toEqual(["modern", "quickly"]);
   });
 
@@ -169,12 +171,19 @@ describe("runPipeline", () => {
     });
 
     expect(result.aiAvailable).toBe(false);
-    expect(result.verified.points).toHaveLength(1);
+    expect(result.verified.points).toHaveLength(2);
     expect(result.verified.points[0]).toMatchObject({
       decision: "platform",
       value: "mobile app",
       label: "confirmed",
       subLabel: "excluded",
+      source: "rules",
+    });
+    // The rule-found date is an unclear card to confirm.
+    expect(result.verified.points[1]).toMatchObject({
+      decision: "deadline",
+      label: "unclear",
+      reason: "found by rules, confirm",
       source: "rules",
     });
 
@@ -189,7 +198,8 @@ describe("runPipeline", () => {
     );
     expect(deadline?.status).toBe("unclear");
     expect(deadline?.points.map((p) => p.value)).toEqual(["on 15 Jan"]);
-    expect(result.questions).toEqual([]);
+    // Rules-only mode still asks the standard questions.
+    expect(result.questions.length).toBeGreaterThanOrEqual(5);
     expect(result.vague.map((v) => v.term)).toEqual([
       "modern",
       "simple",
@@ -1004,5 +1014,52 @@ describe("rule-based exclusion safety net", () => {
 
     expect(html).toContain("found by rules");
     expect(html).toContain("Excluded");
+  });
+});
+
+describe("rules-only fallback (AI unavailable)", () => {
+  it('"Build a modern website quickly" shows vague terms, missing decisions and at least 5 questions', () => {
+    const result = runPipeline("Build a modern website quickly", {
+      ok: false,
+      error: "AI request failed.",
+    });
+
+    expect(result.aiAvailable).toBe(false);
+    expect(result.vague.map((v) => v.term)).toEqual(
+      expect.arrayContaining(["modern", "quickly"]),
+    );
+    const missing = missingDecisionItems(result.checklist, false).map(
+      (item) => item.decision,
+    );
+    expect(missing).toEqual(
+      expect.arrayContaining(["pages", "features", "budget", "hosting_domain"]),
+    );
+    expect(result.questions.length).toBeGreaterThanOrEqual(5);
+    expect(result.questions.map((q) => q.decision)).toContain("pages");
+  });
+
+  it("shows rule-found dates, amounts and page counts as Unclear cards with highlights", () => {
+    const request =
+      "Need a 5 page website, budget 20k, launch on 15 Jan. Pay with Rs 12000 on delivery.";
+    const result = runPipeline(request, { ok: false, error: "AI request failed." });
+
+    const found = result.verified.points.filter(
+      (p) => p.reason === "found by rules, confirm",
+    );
+    expect(found.map((p) => p.decision).sort()).toEqual(
+      ["budget", "budget", "deadline", "pages"].sort(),
+    );
+    for (const point of found) {
+      expect(point.label).toBe("unclear");
+      expect(point.spans.length).toBeGreaterThan(0);
+    }
+    const budgetValues = found
+      .filter((p) => p.decision === "budget")
+      .map((p) => p.value);
+    expect(budgetValues).toEqual(expect.arrayContaining(["20k", "Rs 12000"]));
+
+    const openQuestions =
+      result.brief.sections.find((s) => s.heading === "Open questions")?.lines ?? [];
+    expect(openQuestions.some((l) => l.startsWith("Budget:"))).toBe(true);
   });
 });

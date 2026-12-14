@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import type { ChecklistItem } from "../core/checklist";
+import { missingDecisionItems, type ChecklistItem } from "../core/checklist";
 import { linkedQuestionId } from "../core/questions";
 import type { VagueHit } from "../core/rules";
 import type { VerifiedPoint } from "../core/verifier";
@@ -66,9 +66,7 @@ export function PointsPane({
   onAskQuestion,
 }: PointsPaneProps) {
   const [editingReasonId, setEditingReasonId] = useState<string | null>(null);
-  const missingItems = aiAvailable
-    ? checklist.filter((item) => item.status === "missing")
-    : [];
+  const missingItems = missingDecisionItems(checklist, aiAvailable);
   const firstMissingDecision =
     (
       missingItems.find((item) => questionNumbers?.[item.decision] !== undefined) ??
@@ -96,8 +94,9 @@ export function PointsPane({
 
       {!aiAvailable && (
         <p className="callout callout-warning points-rules-note">
-          Rules-only mode: AI extraction was unavailable, so only vague terms
-          and date checks were run.
+          Rules-only mode: AI extraction was unavailable. Vague terms and facts
+          the rules found (dates, amounts, page counts) are listed to confirm;
+          decisions the rules did not find are listed as missing.
         </p>
       )}
 

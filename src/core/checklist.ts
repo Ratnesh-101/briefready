@@ -49,18 +49,14 @@ function resolveStatus(
   aiAvailable: boolean,
   ruleFoundDeadline: boolean,
 ): ChecklistStatus {
-  // Without AI extraction, we cannot claim a decision is missing because the
-  // client may have mentioned it in a way deterministic rules do not parse.
-  // Only `deadline` can still be checked reliably via rule-based date parsing.
-  if (!aiAvailable && !(decision === "deadline" && ruleFoundDeadline)) {
-    return "not_checked";
-  }
-
   if (decisionPoints.length === 0) {
-    // In rules-only mode when rule-based date parsing found a date, mark Deadline
-    // as "unclear" (with rule date evidence) rather than "missing".
-    if (!aiAvailable && decision === "deadline" && ruleFoundDeadline) {
-      return "unclear";
+    // Without AI extraction, a decision with no rule-found point is "not checked":
+    // the client may have mentioned it in a way the rules do not parse. Rule-found
+    // dates are shown as unclear (with rule date evidence) rather than missing.
+    if (!aiAvailable) {
+      return decision === "deadline" && ruleFoundDeadline
+        ? "unclear"
+        : "not_checked";
     }
     return "missing";
   }
@@ -133,4 +129,36 @@ export function buildChecklist(
       points: itemPoints,
     };
   });
+}
+
+/**
+ * Decisions shown under "Missing decisions". With AI unavailable, the decisions
+ * the rules did not find are "not checked", and they are listed as missing so the
+ * freelancer can confirm them.
+ */
+export function missingDecisionItems(
+  checklist: ChecklistItem[],
+  aiAvailable: boolean,
+): ChecklistItem[] {
+  return checklist.filter(
+    (item) =>
+      item.status === "missing" ||
+      (!aiAvailable && item.status === "not_checked"),
+  );
+}
+
+/**
+ * The checklist as questions see it. With AI unavailable, "not checked" decisions
+ * are asked about too, so the standard questions are always produced.
+ */
+export function askableChecklist(
+  checklist: ChecklistItem[],
+  aiAvailable: boolean,
+): ChecklistItem[] {
+  if (aiAvailable) {
+    return checklist;
+  }
+  return checklist.map((item) =>
+    item.status === "not_checked" ? { ...item, status: "missing" } : item,
+  );
 }

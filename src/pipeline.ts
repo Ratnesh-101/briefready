@@ -2,6 +2,7 @@ import { buildBrief, type Brief } from "./core/brief";
 import { briefLineKey } from "./core/briefEdits";
 import type { MaskResult } from "./core/mask";
 import {
+  askableChecklist,
   buildChecklist,
   CHECKLIST_DECISIONS,
   type ChecklistItem,
@@ -293,8 +294,8 @@ export function recomputeFromPoints(
     buildBrief(points, checklist),
     points,
   );
-  // Follow-up questions are skipped in rules-only mode (AI unavailable).
-  const questions = aiAvailable ? buildQuestions(checklist) : [];
+  // The standard questions are asked in rules-only mode too (see askableChecklist).
+  const questions = buildQuestions(askableChecklist(checklist, aiAvailable));
   const vague = findVagueTerms(request);
 
   return { checklist, brief, questions, vague };
@@ -425,6 +426,39 @@ function filterUncoveredRuleExclusions(
   });
 }
 
+const RULE_FACT_NOTE = "found by rules, confirm";
+const RULE_AMOUNT_REGEX =
+  /(?:₹|\bRs\.?\s*|\bINR\s*)\s?\d[\d,]*(?:\.\d+)?\s*k?\b|\b\d[\d,]*(?:\.\d+)?\s*k\b/gi;
+const RULE_PAGES_REGEX = /\b\d+\s*(?:-|–|to)?\s*\d*\s*pages?\b/gi;
+
+/**
+ * Facts the rules find without AI (dates, rupee or "k" amounts, page counts).
+ * Each becomes an unclear point that asks the freelancer to confirm it.
+ */
+function ruleFactPoints(request: string): AiPoint[] {
+  const facts: AiPoint[] = [];
+  const add = (decision: Decision, text: string) =>
+    facts.push({
+      decision,
+      value: text,
+      suggested_label: "unclear",
+      quotes: [text],
+      note: RULE_FACT_NOTE,
+      source: "rules",
+    });
+
+  for (const date of findDates(request)) {
+    add("deadline", date.text);
+  }
+  for (const match of request.matchAll(RULE_AMOUNT_REGEX)) {
+    add("budget", match[0].trim());
+  }
+  for (const match of request.matchAll(RULE_PAGES_REGEX)) {
+    add("pages", match[0].trim());
+  }
+  return facts;
+}
+
 /**
  * Runs the full deterministic BriefReady pipeline over a (masked) client request
  * and the AI extraction result. When `ai.ok` is false, zero AI points are used
@@ -442,7 +476,10 @@ export function runPipeline(request: string, ai: AiInput): PipelineResult {
     ...aiPoints,
     ...ruleExclusions.map((p) => ({ ...p, source: "rules" as const })),
   ];
-  const verified = verify(request, combinedPoints);
+  const verified = verify(
+    request,
+    ai.ok ? combinedPoints : [...combinedPoints, ...ruleFactPoints(request)],
+  );
   const { checklist, brief, questions, vague } = recomputeFromPoints(
     request,
     verified.points,

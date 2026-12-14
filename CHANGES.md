@@ -136,3 +136,11 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 - The main list is still 6 questions (CORE_QUESTION_COUNT). Later questions are numbered as before and listed under "More questions (optional):", so replies to them still parse.
 - uildQuestions and orderQuestionsBySpread no longer cap the list; the max argument is gone. Frozen lists from before this change still load and the new questions are appended after them.
 - Tests changed deliberately: question lists for the bakery example (now 8 with payment and support), the sample reply's sixth answer is now payment terms (hosting is 7th; the spread test uses 7b), out-of-range token 7a became 9a, and max-based assertions now check the optional section. Added tests for the new questions, optional section, parsing and old frozen lists.
+
+## Rules-only fallback is useful (C3)
+
+- With AI unavailable, facts the rules find (dates via findDates, rupee or k amounts, page counts) become Unclear cards with the note "found by rules, confirm" and highlights (uleFactPoints in src/pipeline.ts).
+- Decisions the rules did not find are listed under Missing decisions in rules-only mode (missingDecisionItems in src/core/checklist.ts), and their status stays 
+ot_checked in the brief.
+- The standard questions are always produced in rules-only mode (skableChecklist), so Build a modern website quickly gets vague terms, missing decisions and at least 5 questions.
+- Tests changed deliberately: rules-only tests that expected zero questions now expect the standard set; the rules-only point checks allow the new ound by rules, confirm facts; the Study D fallback run now covers 2/9 (the rule facts) and has questions; the bakery fallback has the deadline fact as a second point. Added tests for the vague example and for rule-found cards.

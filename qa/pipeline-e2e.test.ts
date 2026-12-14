@@ -232,12 +232,18 @@ describe("pipeline end-to-end across all 4 examples", () => {
       expect(result.aiAvailable).toBe(false);
       for (const point of result.verified.points) {
         expect(point.source).toBe("rules");
-        expect(point.subLabel).toBe("excluded");
+        // Rule facts are unclear cards to confirm; rule exclusions are excluded.
+        if (point.reason !== "found by rules, confirm") {
+          expect(point.subLabel).toBe("excluded");
+        }
       }
       if (example.id === "bakery") {
         expect(result.verified.points.length).toBeGreaterThan(0);
       } else {
-        expect(result.verified.points).toHaveLength(0);
+        // Only rule-found facts (for example an end-of-month date) may appear.
+        for (const point of result.verified.points) {
+          expect(point.reason).toBe("found by rules, confirm");
+        }
       }
       expect(result.checklist).toHaveLength(10);
       expect(formatQuestionsMessage(result.questions).includes("More questions (optional):")).toBe(result.questions.length > 6);
@@ -270,7 +276,7 @@ describe("pipeline end-to-end across all 4 examples", () => {
   }
 
   it(
-    "rules-only mode marks Deadline 'unclear' with date evidence and emits zero follow-up questions when findDates detects a date",
+    "rules-only mode marks Deadline 'unclear' with date evidence and still asks the standard questions when findDates detects a date",
     () => {
       const bakery = EXAMPLES.find((e) => e.id === "bakery")!;
       const result = runPipeline(bakery.text, { ok: false, error: "offline" });
@@ -280,7 +286,8 @@ describe("pipeline end-to-end across all 4 examples", () => {
       expect(deadlineItem?.status).not.toBe("missing");
       expect(deadlineItem?.status).toBe("unclear");
       expect(deadlineItem?.points.map((p) => p.value)).toContain("on 15 Jan");
-      expect(result.questions).toHaveLength(0);
+      // Rules-only mode still asks the standard questions.
+      expect(result.questions.length).toBeGreaterThanOrEqual(5);
     },
   );
 
