@@ -1,5 +1,5 @@
 import type { ChecklistItem } from "./checklist";
-import type { Decision } from "./verifier";
+import type { Decision, VerifiedPoint } from "./verifier";
 
 /**
  * Multiple-choice (and free-text for deadline) question catalogue keyed by decision.
@@ -111,6 +111,28 @@ export function buildQuestions(
   }
 
   return questions;
+}
+
+/**
+ * Id of the follow-up question for a decision. A list has at most one question
+ * per decision, so the id is stable across renumbering.
+ */
+export function questionIdFor(decision: Decision): string {
+  return `q-${decision}`;
+}
+
+/**
+ * Id of the question an evidence point is linked to, or `null` when it has none.
+ * Only unclear points that are not hedged are linked. Hedged wording ("maybe a
+ * blog later") has no question of its own, so answering a question never closes it.
+ */
+export function linkedQuestionId(
+  point: Pick<VerifiedPoint, "decision" | "label" | "subLabel">,
+): string | null {
+  if (point.label !== "unclear" || point.subLabel === "hedged") {
+    return null;
+  }
+  return questionIdFor(point.decision);
 }
 
 /**

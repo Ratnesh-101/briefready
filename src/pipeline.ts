@@ -7,6 +7,8 @@ import {
 } from "./core/checklist";
 import {
   buildQuestions,
+  linkedQuestionId,
+  questionIdFor,
   QUESTION_PRIORITY,
   type Question,
 } from "./core/questions";
@@ -491,9 +493,10 @@ export function mergeReplyAnswers(
 
 /**
  * Re-derives the full point list from v1 points plus all confirmed reply points
- * so far. Existing `unclear` points whose decision has a confirmed reply point
- * are marked `superseded: true` and excluded from `activePoints` (hidden from
- * the checklist and brief), while existing `confirmed` points stay active.
+ * so far. Existing `unclear` points linked to an answered question (see
+ * `linkedQuestionId`) are marked `superseded: true` and excluded from
+ * `activePoints` (hidden from the checklist and brief). Hedged points and
+ * points with no question stay open, as do `confirmed` points.
  */
 export function applyReplyPoints(
   v1Points: VerifiedPoint[],
@@ -502,15 +505,18 @@ export function applyReplyPoints(
   points: PipelinePoint[];
   activePoints: PipelinePoint[];
 } {
-  const answeredDecisions = new Set<Decision>(
-    replyPoints.filter((p) => p.label === "confirmed").map((p) => p.decision),
+  const answeredQuestionIds = new Set<string>(
+    replyPoints
+      .filter((p) => p.label === "confirmed")
+      .map((p) => questionIdFor(p.decision)),
   );
 
-  const annotatedV1: PipelinePoint[] = v1Points.map((point) =>
-    point.label === "unclear" && answeredDecisions.has(point.decision)
+  const annotatedV1: PipelinePoint[] = v1Points.map((point) => {
+    const questionId = linkedQuestionId(point);
+    return questionId !== null && answeredQuestionIds.has(questionId)
       ? { ...point, superseded: true }
-      : point,
-  );
+      : point;
+  });
 
   const points: PipelinePoint[] = [...annotatedV1, ...replyPoints];
   const activePoints = points.filter((p) => !p.superseded);

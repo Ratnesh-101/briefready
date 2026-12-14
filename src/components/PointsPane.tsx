@@ -1,5 +1,6 @@
 import { Fragment, useState } from "react";
 import type { ChecklistItem } from "../core/checklist";
+import { linkedQuestionId } from "../core/questions";
 import type { VagueHit } from "../core/rules";
 import type { VerifiedPoint } from "../core/verifier";
 import {
@@ -189,7 +190,7 @@ export function PointsPane({
 
             const badgeKind = getPointBadgeKind(point);
             const questionNumber =
-              !isSuperseded && point.label === "unclear"
+              !isSuperseded && linkedQuestionId(point) !== null
                 ? questionNumbers?.[point.decision]
                 : undefined;
 

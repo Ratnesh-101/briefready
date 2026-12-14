@@ -40,9 +40,12 @@ function isConfirmedAndIncluded(point: VerifiedPoint): boolean {
   return point.label === "confirmed" && point.subLabel !== "excluded";
 }
 
+// Points may carry `fromReply` once a client reply has been applied.
+type ChecklistPoint = VerifiedPoint & { fromReply?: boolean };
+
 function resolveStatus(
   decision: Decision,
-  decisionPoints: VerifiedPoint[],
+  decisionPoints: ChecklistPoint[],
   aiAvailable: boolean,
   ruleFoundDeadline: boolean,
 ): ChecklistStatus {
@@ -63,7 +66,16 @@ function resolveStatus(
   }
 
   const hasConfirmed = decisionPoints.some(isConfirmedAndIncluded);
-  const hasUnclear = decisionPoints.some((p) => p.label === "unclear");
+  // Once the client's reply has answered this decision, a hedged point left open
+  // (it has no question of its own) does not reopen the decision.
+  const answeredByReply = decisionPoints.some(
+    (p) => p.fromReply === true && isConfirmedAndIncluded(p),
+  );
+  const hasUnclear = decisionPoints.some(
+    (p) =>
+      p.label === "unclear" &&
+      !(answeredByReply && p.subLabel === "hedged"),
+  );
 
   if (hasConfirmed && !hasUnclear) {
     return "confirmed";

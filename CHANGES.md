@@ -63,3 +63,10 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 - Test count on disk at this pass: `npm test` 50 files and 574 tests passed (the earlier entry above records 560 tests on the committed build). `npm run lint` exits 0.
 - Recorded the stability drop as a labelled hypothesis, and added two known limits: maintenance and payment terms are not asked, and no hand audit of Confirmed points has been done.
 - Re-captured all screenshots against the final UI and added the name-masking preview and demo tour (10 total).
+
+## Fixes: question numbers and reply scope (A1, A2)
+
+- **Question numbers freeze once shown or copied.** The numbered list is frozen the first time it is displayed for an analysis (persisted as optional `frozenQuestions`), and replies are parsed only against it. Effort ordering can only reorder before that point and is hinted as "Suggested order by effort". Re-analysing or a new request creates a new frozen list. Before, opening "Your estimate" and picking Mid-level renumbered the copied questions, so "4b" confirmed Hosting instead of Budget.
+- **A reply only closes the item it answers.** Only unclear, non-hedged points are linked to their decision's question (`linkedQuestionId`), and only those are superseded. Hedged points such as "Maybe a blog later" have no question of their own, so they stay in Open questions and show no "Ask" link.
+- **Test expectations changed by A2** (`src/pipeline.test.ts`, "confirms bakery decisions for reply..."): the hedged "blog" point is no longer expected in `superseded`, and the Open questions section now also lists it. Reason: the old test pinned the bug where answering Q2 closed the blog.
+- **Checklist status after a reply** (`src/core/checklist.ts`): a hedged point left open does not reopen a decision that a reply has answered. Without this, answering Q2 would leave Features unclear and ask it again. Status before any reply is unchanged.

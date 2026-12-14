@@ -316,13 +316,15 @@ describe("applyClientReply and reply merging / diffing", () => {
     }
     expect(v2.questions).toEqual([]);
 
-    // Existing unclear points for answered decisions are marked superseded and hidden from activePoints/brief.
+    // Existing unclear points linked to answered questions are marked superseded and hidden from activePoints/brief.
+    // The hedged "blog" point has no question of its own, so it stays open.
     const supersededValues = v2.points
       .filter((p) => p.superseded)
       .map((p) => p.value);
     expect(supersededValues).toEqual(
-      expect.arrayContaining(["order cakes", "blog", "flexible"]),
+      expect.arrayContaining(["order cakes", "flexible"]),
     );
+    expect(supersededValues).not.toContain("blog");
     expect(v2.activePoints.some((p) => p.value === "order cakes")).toBe(false);
     expect(v2.activePoints.some((p) => p.value === "flexible")).toBe(false);
 
@@ -337,6 +339,7 @@ describe("applyClientReply and reply merging / diffing", () => {
     );
     expect(openQuestionsSection?.lines).toEqual([
       'Design style: "something modern and simple" (vague style words)',
+      'Features (e.g. orders, payments): "Maybe a blog later" (hedged wording)',
     ]);
 
     const checklistSection = v2.brief.sections.find(
