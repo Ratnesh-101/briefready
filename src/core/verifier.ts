@@ -203,19 +203,26 @@ const RELATIVE_PERIOD_DEADLINE_REGEX =
 
 // Asks of the freelancer rather than requirements of the client's project. Checked against the
 // whole sentence (commas included), so "Please share your approach, stack, timeline" matches.
+// "native X speaker" only counts when it describes who does the work ("from a native English
+// speaker", "you are a native speaker"), not the audience ("for native Spanish speakers").
 const REQUEST_TO_FREELANCER_REGEX =
-  /\b(?:share|send|suggest|recommend|propose|give|provide|tell\s+us|let\s+us\s+know|what(?:'s|\s+is))\s+(?:us\s+a\s+|us\s+|your\s+|a\s+|the\s+)?(?:[\w'-]+[\s,]+){0,4}?(?:timelines?|schedules?|estimates?|dates?|timeframes?|deadlines?|stacks?|portfolios?|approach|references?|sites?\s+you)\b|\b(?:is|are)\s+your\s+(?:choice|call|decision|pick)\b|\b(?:aap|tum)\s+(?:suggest|recommend|batao|bataiye|bata\s+do|share|bhejo|bhejiye)\b|\bsuggest\s+karo\b|\bnative\s+(?:english|hindi|\w+)\s+speakers?\b/i;
+  /\b(?:share|send|suggest|recommend|propose|give|provide|tell\s+us|let\s+us\s+know|what(?:'s|\s+is))\s+(?:us\s+a\s+|us\s+|your\s+|a\s+|the\s+)?(?:[\w'-]+[\s,]+){0,4}?(?:timelines?|schedules?|estimates?|dates?|timeframes?|deadlines?|stacks?|portfolios?|approach|references?|sites?\s+you)\b|\b(?:is|are)\s+your\s+(?:choice|call|decision|pick)\b|\b(?:aap|tum)\s+(?:suggest|recommend|batao|bataiye|bata\s+do|share|bhejo|bhejiye)\b|\bsuggest\s+karo\b|\b(?:from|by|be|hire|need|want|looking\s+for|prefer|you(?:'re|\s+are))\s+(?:an?\s+)?native\s+\w+\s+speakers?\b/i;
 
 const ASKED_OF_YOU_REASON = "asked of you, not a requirement";
+
+/** Reason on a point capped at unclear because its own value has a vague word. */
+export const VAGUE_WORDING_REASON = "vague wording";
 
 // Conditional wording: a point whose own clause is conditional is hedged.
 const CONDITIONAL_REGEX = /\b(?:if|unless|depends\s+on|agar)\b/i;
 
 const CONTENT_PROVIDER_REGEX =
-  /\b(?:i|we|you|client|our\s+team|our|my\s+team|hum|hum\s+log|main|aap|tum|hamari\s+team)\b[^.;:]{0,40}?\b(?:provide|provides|send|sending|write|writing|give|gives|have|supply|share|bhejunga|bhejenge|bhejoge|dunga|dungi|denge|likhunga|likhenge|likhoge|karenge|karunga|bhejna)\b|\b(?:provided|supplied|written)\s+by\s+(?:us|me|you|our\s+team|the\s+client)\b/i;
+  /\b(?:i|we|you|client|our\s+team|our|my\s+team|hum|hum\s+log|main|aap|tum|hamari\s+team)\b[^.;:]{0,40}?\b(?:provide|provides|send|sending|write|writing|give|gives|have|supply|share|bhejunga|bhejenge|bhejoge|dunga|dungi|denge|likhunga|likhenge|likhoge|karenge|karunga|bhejna)\b|\b(?:provided|supplied|written)\s+by\s+(?:us|me|you|our\s+team|the\s+client)\b|\b(?:our|my)\s+own\s+(?:content|text|copy|photos?|images?|pictures?|videos?)\b/i;
 
+// A payment schedule: a share, an advance or deposit, or a payment tied to a project event
+// ("balance on launch", "rest after handover").
 const PAYMENT_TERMS_REGEX =
-  /%|\b(?:advances?|percent|milestones?|instal{1,2}ments?|upfront|on\s+delivery|50[-\s]?50)\b/i;
+  /%|\b(?:advances?|deposits?|percent|milestones?|instal{1,2}ments?|upfront|50[-\s]?50)\b|\b(?:on|after|at|upon)\s+(?:delivery|launch|go[-\s]?live|completion|handover|sign[-\s]?off|signing|approval)\b/i;
 
 const HOSTING_DOMAIN_REGEX = /\b(?:domains?|hosting|servers?)\b/i;
 
@@ -276,8 +283,13 @@ function countNamedPages(text: string): number {
 }
 
 // The sentence (split on . ! ? and newlines) around a span, for freelancer-request checks.
+// A quote that already ends its sentence ("I'll provide the copy.") is not extended into the
+// next sentence.
 function sentenceAround(request: string, span: Span): string {
   const start = /[.!?\r\n][^.!?\r\n]*$/.exec(request.slice(0, span.start));
+  if (/[.!?]\s*$/.test(request.slice(span.start, span.end))) {
+    return request.slice(start ? start.index + 1 : 0, span.end);
+  }
   const end = /^[^.!?\r\n]*/.exec(request.slice(span.end));
   return request.slice(
     start ? start.index + 1 : 0,
@@ -453,10 +465,23 @@ function isPlaceholderOnly(value: string): boolean {
 const PROVIDER_CUE_REGEX =
   /\b(?:i|we|my|our|us|send|sending|provide|provides|provided|supply|share|bring)\b/;
 
-// A confirmed "pages" value needs a page count or two named pages; a bare noun such as "menu"
-// from "our menu", or a single "About page", is not a page count or list.
+// A confirmed "pages" value needs a page count, two or more named pages (inline or as a
+// "Pages:" list) or an explicit single-page site; a bare noun such as "menu" from "our menu",
+// or a single "About page", is not a page count or list.
+// "Pages: Home, About, Services" or "pages - home, about and contact": a labelled list of two or
+// more names.
+const PAGE_LIST_REGEX =
+  /\bpages?\s*[:\-–—]\s*[^,.;:\n]+(?:,\s*|\s+(?:and|&)\s+)[^,.;:\n]+/i;
+// A one-page site stated without a digit or number word: "single-page site", "a one-pager".
+const SINGLE_PAGE_REGEX = /\bsingle[-\s]pages?\b|\bone[-\s]?pager\b/i;
+
 function isConcretePages(spansText: string): boolean {
-  return hasCountNear(spansText, "pages?") || countNamedPages(spansText) >= 2;
+  return (
+    hasCountNear(spansText, "pages?") ||
+    countNamedPages(spansText) >= 2 ||
+    PAGE_LIST_REGEX.test(spansText) ||
+    SINGLE_PAGE_REGEX.test(spansText)
+  );
 }
 
 function getParsedDayMonth(item: chrono.ParsedResult): {
@@ -820,6 +845,38 @@ function markConflicts(points: VerifiedPoint[]): void {
   }
 }
 
+// Decisions whose value is a list of independent items (one point per item).
+const LIST_DECISIONS: ReadonlySet<Decision> = new Set(["features"]);
+
+/**
+ * A comma-listed features value with a vague word in it ("discovery, an easy CMS, testing") is
+ * split into one point per item, so the vague cap applies to the vague item only and the
+ * concrete items are judged on their own. Each item quotes itself when it occurs inside the
+ * original quotes, otherwise it keeps the original quotes.
+ */
+function splitVagueList(point: AiPoint): AiPoint[] {
+  if (
+    !LIST_DECISIONS.has(point.decision) ||
+    !point.value.includes(",") ||
+    findVagueTerms(point.value).length === 0
+  ) {
+    return [point];
+  }
+  const items = point.value
+    .split(/\s*,\s*(?:and\s+|&\s+)?|\s+(?:and|&)\s+(?=[^,]*$)/i)
+    .map((item) => item.trim())
+    .filter((item) => extractContentWords(item).length > 0);
+  if (items.length < 2) {
+    return [point];
+  }
+  return items.map((item) => {
+    const inQuote = point.quotes.some(
+      (quote) => findAllExactInOriginal(quote, item).length > 0,
+    );
+    return { ...point, value: item, quotes: inQuote ? [item] : point.quotes };
+  });
+}
+
 /**
  * Deterministic verifier for AI-extracted brief points.
  * Only this function may mark a point as `"confirmed"`, after checking that:
@@ -835,7 +892,7 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
   const points: VerifiedPoint[] = [];
   const dropped: { point: AiPoint; reason: string }[] = [];
 
-  for (const point of aiPoints) {
+  for (const point of aiPoints.flatMap((p) => splitVagueList(p))) {
     if (isPlaceholderOnly(point.value)) {
       dropped.push({ point, reason: "masked placeholder, not a requirement" });
       continue;
@@ -993,7 +1050,7 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
         findVagueTerms(effectiveValue).length > 0
       ) {
         label = "unclear";
-        reason = "vague wording";
+        reason = VAGUE_WORDING_REASON;
       }
 
       // AI "unclear" stays at most unclear, using its sanitised note as the reason.
@@ -1020,7 +1077,38 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
     });
   }
 
-  markConflicts(points);
+  // The same quote and value already listed under a specific decision is not repeated under
+  // "other" ("builds trust" under both features and other).
+  const sameSpans = (a: VerifiedPoint, b: VerifiedPoint): boolean =>
+    a.spans.length === b.spans.length &&
+    a.spans.every((s, i) => s.start === b.spans[i].start && s.end === b.spans[i].end);
+  const kept = points.filter((p) => {
+    const duplicate =
+      p.decision === "other" &&
+      points.some(
+        (o) =>
+          o.decision !== "other" &&
+          sameSpans(o, p) &&
+          normalise(o.value).text.trim() === normalise(p.value).text.trim(),
+      );
+    if (duplicate) {
+      dropped.push({
+        point: aiPoints.find((a) => a.decision === "other" && a.value === p.value) ?? {
+          decision: p.decision,
+          value: p.value,
+          suggested_label: p.label,
+          quotes: p.quotes,
+        },
+        reason: "already listed under another decision",
+      });
+    }
+    return !duplicate;
+  });
+  kept.forEach((p, idx) => {
+    p.id = `p${idx + 1}`;
+  });
 
-  return { points, dropped };
+  markConflicts(kept);
+
+  return { points: kept, dropped };
 }

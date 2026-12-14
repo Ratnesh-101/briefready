@@ -314,14 +314,11 @@ describe("core verifier/rules/normalise regressions", () => {
       );
 
       expect(res.points.every((p) => p.subLabel !== "conflict")).toBe(true);
-      // B2 gates: "text" and "photos" name no supplier, and "balance on launch" has no listed
-      // payment-term cue, so these three are unclear; every other point stays confirmed.
+      // B2 gates: "text" and "photos" name no supplier, so these two are unclear. "balance on
+      // launch" ties a payment to a project event, which is a payment schedule, so it stays
+      // confirmed like every other point.
       const unclear = res.points.filter((p) => p.label !== "confirmed");
-      expect(unclear.map((p) => p.value)).toEqual([
-        "text",
-        "photos",
-        "balance on launch",
-      ]);
+      expect(unclear.map((p) => p.value)).toEqual(["text", "photos"]);
     });
 
     it("still flags genuine scalar conflicts (different dates, currencies, amounts)", () => {

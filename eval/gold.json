@@ -1,5 +1,5 @@
 {
-  "provenance": "drafted and reviewed by Claude (AI); not yet reviewed by a human",
+  "provenance": "drafted and reviewed by AI; not yet reviewed by a human",
   "source": "eval/study-d-raw.json (the 20 Study D request texts, field runs[].message); decision definitions from api/_lib/prompt.ts",
   "method": "Labels were written from the request text and the decision definitions only, before looking at any verifier output or gate code, then re-checked cell by cell in a second pass. They were not changed after seeing verifier output.",
   "labelingRules": [

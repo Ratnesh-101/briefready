@@ -1,6 +1,6 @@
 import type { Span } from "./types";
 import type { ProjectKind } from "./projectKind";
-import type { Decision, VerifiedPoint } from "./verifier";
+import { VAGUE_WORDING_REASON, type Decision, type VerifiedPoint } from "./verifier";
 
 /**
  * Fixed list of website scope decisions tracked on every brief,
@@ -31,6 +31,9 @@ const NON_WEBSITE_EXTRA_DECISIONS: { decision: Decision; title: string }[] = [
   { decision: "scope", title: "Scope" },
   { decision: "platform", title: "Platform or file formats" },
 ];
+
+/** Decisions made of independent items, where one confirmed item confirms the decision. */
+const LIST_STATUS_DECISIONS: ReadonlySet<Decision> = new Set<Decision>(["features"]);
 
 export type ChecklistStatus =
   | "confirmed"
@@ -90,6 +93,24 @@ function resolveStatus(
   );
 
   if (hasConfirmed && !hasUnclear) {
+    return "confirmed";
+  }
+
+  // A list decision (features) is a set of independent items: a clearly confirmed item
+  // confirms it when the only open items are items with vague wording ("easy CMS"); those
+  // stay unclear points under Open questions. Hedged extras ("maybe a blog later") still keep
+  // it open, because the client has not decided the scope; so do items the AI itself marked
+  // open ("how customers order is unclear") and conflicts. Single-answer decisions (pages,
+  // budget, ...) are not affected.
+  if (
+    hasConfirmed &&
+    LIST_STATUS_DECISIONS.has(decision) &&
+    decisionPoints.every(
+      (p) =>
+        p.label !== "unclear" ||
+        (p.subLabel === undefined && p.reason === VAGUE_WORDING_REASON),
+    )
+  ) {
     return "confirmed";
   }
 
