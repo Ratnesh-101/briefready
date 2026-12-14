@@ -42,7 +42,7 @@ Goal: judges open the live link cold and decide in 10 seconds. The logic works a
 **Empty state (first screen):**
 ```
 BriefReady
-Turn a vague client message into a verified brief and the questions to send back.
+Turn a vague client message into a quote-grounded, code-checked brief and the questions to send back.
 [ Paste client message (WhatsApp, email or notes) ]  textarea, placeholder = start of the bakery example
 Try an example: [paper-strip chips with the first words of each example]
 Contacts are masked before anything is sent.   [Check this message]
@@ -111,12 +111,12 @@ No dark mode.
 - Example chips: small paper strips (white, 1px border, 2px radius) with the first words of each example in Literata italic.
 - Spread meter: horizontal rupee ruler with ticks; the estimate as a ballpoint bracket from low to high with figures above the ends; presets as tick-box options; lock note "Private: never sent to the client."
 
-**Motion (one moment):** after results load, the highlighter sweeps across each verified quote in the source, in reading order: 280ms each (clip-path), 70ms stagger; then the margin marks fade in (150ms each). Override -> the mark redraws (120ms); copy -> button text "Copied" for 1.5s plus aria-live text; reply applied -> changed lines pulse once (600ms). `prefers-reduced-motion: reduce` -> everything appears in its final state.
+**Motion (one moment):** after results load, the highlighter sweeps across each quote that passed verification in the source, in reading order: 280ms each (clip-path), 70ms stagger; then the margin marks fade in (150ms each). Override -> the mark redraws (120ms); copy -> button text "Copied" for 1.5s plus aria-live text; reply applied -> changed lines pulse once (600ms). `prefers-reduced-motion: reduce` -> everything appears in its final state.
 
 **Avoid:** pastel pill badges, identical rounded grey cards, gradient washes, ALL-CAPS eyebrow labels, monospace labels, arrows in button text, middle-dot strings as decoration.
 
 ## 4. Copy
-- Title "BriefReady". Subtitle "Turn a vague client message into a verified brief and the questions to send back."
+- Title "BriefReady". Subtitle "Turn a vague client message into a quote-grounded, code-checked brief and the questions to send back."
 - Footer: "AI proposes, code verifies. Nothing is stored on a server. Remove client names before pasting." + GitHub link.
 - Same action name throughout a flow (button "Apply reply" -> status "Reply applied"; "Copy brief" -> "Copied"). Sentence case, plain verbs, no filler.
 
