@@ -10,7 +10,7 @@ import {
   removedEditsMessage,
 } from "../core/briefEdits";
 import { getChangedBriefLineKeys } from "../pipeline";
-import { Check, ChevronDown, Copy } from "./icons";
+import { Check, ChevronDown, Copy, Edit } from "./icons";
 
 type BriefEditorProps = {
   brief: Brief;
@@ -252,6 +252,12 @@ export function BriefEditor({
         {copyStatus}
       </p>
 
+      {!showingV1 && !hasEdits && (
+        <p className="muted-note brief-edit-hint">
+          Tip: every line is editable. Click a line, or hover it to see the pencil.
+        </p>
+      )}
+
       {fallbackText !== null && (
         <div className="fallback-box">
           <label htmlFor="brief-copy-fallback" className="field-label">
@@ -323,6 +329,11 @@ export function BriefEditor({
                           }}
                         />
                       </div>
+                      {!showingV1 && (
+                        <span className="brief-edit-icon" aria-hidden="true">
+                          <Edit size={13} />
+                        </span>
+                      )}
                       {isChanged && (
                         <span className="badge brief-updated-badge">
                           Updated

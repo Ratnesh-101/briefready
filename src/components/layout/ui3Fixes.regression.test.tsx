@@ -5,6 +5,7 @@ import { DEMO_LIVE_TIMEOUT_MS } from "../../demo/bakeryRecorded";
 import { getMobileActionLabel } from "./mobileActionLabel";
 import { PreviewBox } from "./PreviewBox";
 import { RequestInput } from "./RequestInput";
+import { ResultsLayout } from "./ResultsLayout";
 
 const baseInputProps = {
   value: "",
@@ -46,6 +47,23 @@ describe("one primary action while the preview is open", () => {
     );
     expect(html).not.toContain("Analyse message");
     expect(html).toContain("preview");
+  });
+});
+
+describe("verified brief sits directly under the summary, Evidence below it", () => {
+  it("renders the brief panel before the points panel in the sheet column", () => {
+    const html = renderToStaticMarkup(
+      createElement(ResultsLayout, {
+        original: createElement("p", null, "ORIGINAL"),
+        points: createElement("p", null, "POINTS_MARK"),
+        brief: createElement("p", null, "BRIEF_MARK"),
+        questions: createElement("p", null, "QUESTIONS"),
+        activeTab: "brief",
+        onChangeTab: () => {},
+      }),
+    );
+    expect(html.indexOf("BRIEF_MARK")).toBeGreaterThan(-1);
+    expect(html.indexOf("BRIEF_MARK")).toBeLessThan(html.indexOf("POINTS_MARK"));
   });
 });
 
