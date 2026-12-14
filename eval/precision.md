@@ -63,6 +63,37 @@ Because these fixes were chosen after looking at errors on this same set, **93.0
 
 Remaining false negatives (29): R16 (7 cells: 6 with no AI point, 1 "value goes beyond the quote"), R08 pages (3, lone "About page", specified), R07/R12/R11 r2/R13 r2 features (8, a point the AI itself marked open, e.g. "Core features aren't fixed yet"), R03/R09 r1/R13 r1/R14 r1/R14 r3 features (7, a hedged item; R14 r3 has only the hedged point), R01 features (2, all items vague), R03 r2 hosting_domain (1, filed under content_provider), R04 r2 pages (1, borderline). Remaining false positives (5): R10 features x3 (borderline), R18 r2 features, R03 r2 content_provider (borderline).
 
+## Live run on the current pipeline (out-of-sample for the verifier fixes)
+
+[`study-d-live-raw.json`](study-d-live-raw.json) holds a second, later live run of the same 20 requests x 3 runs (`gpt-6-luna`, 2 passes, current prompt; see [`study-d-live-results.md`](study-d-live-results.md)). Its stored `rawAiPoints` were re-run offline through the final B8 verifier, scored against the same gold with the same pooled rules. No API calls. **These outputs were not looked at or used when choosing the B7/B8 fixes**, so for the verifier they are out-of-sample; the gold set is the same, still AI-reviewed only, and the prompt changed between the two runs, so this is not a clean held-out test of the whole system.
+
+| Decision | Live precision | Live recall |
+|---|---|---|
+| pages | 100.0% (3/3) | 25.0% (3/12) |
+| features | 86.1% (31/36) | 60.7% (31/51) |
+| deadline | 100.0% (6/6) | 100.0% (6/6) |
+| budget | 100.0% (3/3) | 100.0% (3/3) |
+| content_provider | 75.0% (3/4) | 33.3% (3/9) |
+| revisions | n/a (0/0) | n/a (0/0) |
+| hosting_domain | 100.0% (15/15) | 100.0% (15/15) |
+| maintenance | n/a (0/0) | n/a (0/0) |
+| payment_terms | n/a (0/0) | n/a (0/0) |
+| **All (pooled)** | **91.0% (61/67)** | **63.5% (61/96)** |
+| All, borderline gold cells excluded | 94.2% (49/52) | 62.8% (49/78) |
+
+Live is lower than the in-sample figures (93.0% / 69.7%), as expected for fixes chosen on the original run. Its 6 false positives are R10 features x2 (borderline), R18 features x3 (gold missing) and R03 content_provider x1 (borderline).
+
+**Cross-run flips.** Unit: one (request, decision) cell, all 3 runs of that request re-run offline through the current code. A cell flips when its 3 runs do not all get the same checklist status (`confirmed` / `unclear` / `missing`). Gold is not used for this count.
+
+| Runs (current code) | Any status flip, 9 gold decisions | Confirmed vs not Confirmed flip, 9 gold decisions | Any status flip, 10 checklist decisions (9 + `design_style`) |
+|---|---|---|---|
+| original run (`study-d-raw.json`) | 18/180 | 10/180 | 19/200 |
+| live run (`study-d-live-raw.json`) | 9/180 | 8/180 | 9/200 |
+
+The last column is the 20 x 10 count; on the original run it gives 19/200, the figure reported for that run. The "Confirmed vs not" column counts only flips that can move precision or recall.
+
+Reproduce: the same `PRECISION_REPORT` command writes the live tables and the live error list.
+
 ## CI test
 
 `eval/precision.test.ts` runs as part of `npm test` and fails if pooled Confirmed precision drops below 0.9 (`CONFIRMED_PRECISION_FLOOR`). It also checks that every gold quote is a verbatim substring and that the provenance line is unchanged. Gold must not be edited to make it pass.
