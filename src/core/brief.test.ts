@@ -252,4 +252,15 @@ describe("briefToMarkdown and briefToPlainText", () => {
     expect(brief.sections.some((section) => section.heading === "Your terms")).toBe(false);
     expect(briefToPlainText(brief)).not.toContain("add to your quote");
   });
+
+  it("does not add a maintenance quote reminder for branding projects", () => {
+    const points: VerifiedPoint[] = [
+      makePoint({ id: "logo", decision: "deliverable", value: "logo design", label: "confirmed" }),
+    ];
+    const checklist = buildChecklist(points, true, false, [], "branding");
+    const brief = buildBrief(points, checklist);
+    expect(checklist.find((item) => item.decision === "maintenance")?.notApplicable).toBe(true);
+    expect(brief.sections.some((section) => section.heading === "Your terms" &&
+      section.lines.some((line) => line.startsWith("Maintenance:")))).toBe(false);
+  });
 });

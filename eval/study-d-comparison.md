@@ -15,16 +15,16 @@ Study D uses the same 20 freelance-project requests adapted from public listings
 
 ## Latest BriefReady live run
 
-Source: [`study-d-live-results.md`](study-d-live-results.md) and [`study-d-live-raw.json`](study-d-live-raw.json), generated 2026-12-14 13:37 UTC. Model `gpt-6-luna`, two extraction passes, 60 analyses, no failed runs.
+Source: [`study-d-live-results.md`](study-d-live-results.md) and [`study-d-live-raw.json`](study-d-live-raw.json), generated 2026-12-14 15:17 UTC. Model `gpt-6-luna`, two extraction passes, 60 analyses, no failed runs. The prior Dec 14 live run is archived as [`study-d-live-raw-2026-12-14-prior.json`](study-d-live-raw-2026-12-14-prior.json) and [`study-d-live-results-2026-12-14-prior.md`](study-d-live-results-2026-12-14-prior.md).
 
 | Measure | Result | Notes |
 |---|---:|---|
 | Decisions extracted (Confirmed + Unclear) | 110/540 = **1.83 per request** | 85 Confirmed, 25 Unclear, 430 Missing; 540 request × decision × run cells |
-| Questions generated | 420 = **7.00 per request** | 20 requests × 3 runs |
+| Questions generated | 416 = **6.93 per request** | 20 requests × 3 runs |
 | Payment terms asked | 60/60 | Main question list |
-| Maintenance asked | 42/60 | 9 main list; 33 optional |
-| Verifier downgrades | 122 = 2.03 per request | Confirmed → Unclear |
-| Verifier drops | 20 = 0.33 per request | AI points excluded by verification |
+| Maintenance asked | 42/60 | 12 main list; 30 optional |
+| Verifier downgrades | 120 = 2.00 per request | Confirmed → Unclear |
+| Verifier drops | 22 = 0.37 per request | AI points excluded by verification |
 | `inventedConfirmed` self-check | 0/60 | Reuses the verifier's own grounding checks; not an independent accuracy measure |
 
 The latest 1.83 extracted decisions per request is below the Round 1 careful-prompt range of 4.6–5.7. BriefReady shows unanswered decisions as Missing and asks follow-up questions; the Round 1 number records topics the chatbot spontaneously covered. Their denominators and outputs differ.
@@ -36,17 +36,17 @@ The gold set covers 20 requests × 9 decisions, repeated across three runs. “B
 | Raw run | Before precision / recall | Current precision / recall |
 |---|---:|---:|
 | Stored (`study-d-raw.json`, 2026-12-11) | 92.5% (62/67) / 86.1% (62/72) | **100.0% (69/69) / 95.8% (69/72)** |
-| Latest live (`study-d-live-raw.json`, 2026-12-14) | 86.4% (51/59) / 70.8% (51/72) | **100.0% (70/70) / 97.2% (70/72)** |
+| Latest live (`study-d-live-raw.json`, 2026-12-14 15:17 UTC) | 88.8% (56/63) / 77.7% (56/72) | **100.0% (72/72) / 100.0% (72/72)** |
 
 The gold labels were drafted by AI and have not been reviewed by a human. The accuracy changes were selected using these requests, so results are in-sample. Status agreement does not score quote correctness or decisions outside the nine-item Study D mapping.
 
 ## Earlier extraction decrease
 
-The 2026-12-11 raw run extracted 145/540 cells (2.42/request); the prior 2026-12-14 live run extracted 108/540 (1.80/request), and the latest live run extracted 110/540 (1.83/request). Comparing the stored and latest live outputs at matching request and run indices, 45 cells extracted in the stored run are Missing in the latest run; 40 of those 45 are labelled Missing in the AI-drafted gold set. This supports the assessment that most of the earlier decrease came from transient or unsupported extractions that the model no longer returned. It does not establish the model's reason for changing its output.
+The 2026-12-11 stored run extracted 145/540 decisions (2.42/request). The prior and latest Dec 14 live runs each extracted 110/540 (1.83/request). Comparing the stored and latest live outputs at matching request and run indices, 45 cells extracted in the stored run are Missing in the latest run; 41 are labelled Missing in the AI-drafted gold set. Comparing the two Dec 14 live runs, two previously extracted cells became Missing; one is labelled Missing in the gold set. These counts describe observed model output and do not establish why it changed.
 
 ## Run-to-run variation
 
-Current-code cross-run flips are computed from the three repetitions for each request. Among visible cells, the stored run has 10/159 any-status flips and the latest live run 3/159; Confirmed-versus-not flips are 3/159 and 2/159 respectively. For all 10 checklist decisions, including the additional `design_style` row where applicable, flips are 11/179 stored and 3/179 live. Precision and recall floors are gated in CI; the flip counts are reported, not gated.
+Current-code cross-run flips are computed from the three repetitions for each request. Among visible cells, the stored run has 10/159 any-status flips and the latest live run 1/159; Confirmed-versus-not flips are 3/159 and 0/159 respectively. For all 10 checklist decisions, including the additional `design_style` row where applicable, flips are 11/179 stored and 1/179 live. Precision and recall floors are gated in CI; the flip counts are reported, not gated.
 
 ## Limits
 

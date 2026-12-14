@@ -3522,7 +3522,7 @@
       "run": "R05",
       "runIndex": 1,
       "decision": "content_provider",
-      "status": "missing"
+      "status": "confirmed"
     },
     {
       "run": "R05",
@@ -3894,7 +3894,7 @@
       "run": "R07",
       "runIndex": 2,
       "decision": "budget",
-      "status": "missing"
+      "status": "unclear"
     },
     {
       "run": "R07",
@@ -5028,7 +5028,7 @@
       "run": "R15",
       "runIndex": 2,
       "decision": "revisions",
-      "status": "unclear"
+      "status": "missing"
     },
     {
       "run": "R15",
@@ -5100,7 +5100,7 @@
       "run": "R16",
       "runIndex": 2,
       "decision": "content_provider",
-      "status": "unclear"
+      "status": "confirmed"
     },
     {
       "run": "R16",

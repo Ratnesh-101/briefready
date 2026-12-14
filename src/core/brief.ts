@@ -221,7 +221,11 @@ export function buildBrief(
   if (!confirmedIncluded.some((p) => p.decision === "payment_terms")) {
     termsEntries.push({ text: "Payment terms: add to your quote", key: "terms:payment" });
   }
-  if (!confirmedIncluded.some((p) => p.decision === "maintenance")) {
+  const maintenanceItem = checklist.find((item) => item.decision === "maintenance");
+  if (
+    !maintenanceItem?.notApplicable &&
+    !confirmedIncluded.some((p) => p.decision === "maintenance")
+  ) {
     termsEntries.push({ text: "Maintenance: add to your quote", key: "terms:maintenance" });
   }
 

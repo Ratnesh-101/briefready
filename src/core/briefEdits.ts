@@ -104,10 +104,21 @@ export function findStaleBriefEdits(
       return [];
     }
     const decision = /^([^:]+):/.exec(oldKey)?.[1];
-    if (!decision || decision === "checklist" || decision === "out_of_scope") {
+    if (decision === "checklist" || decision === "out_of_scope") {
       return [];
     }
-    const replacement = afterRows.find((row) => row.key.startsWith(`${decision}:`));
+    const usesPositionalKey = decision === undefined || decision.includes("#");
+    const oldLine = before.sections.flatMap((section) =>
+      section.lines.map((line, index) => ({ key: briefLineKey(section, index), line })),
+    ).find((row) => row.key === oldKey)?.line;
+    const oldLabel = usesPositionalKey
+      ? oldLine?.split(":", 1)[0]?.trim()
+      : undefined;
+    const replacement = afterRows.find((row) =>
+      usesPositionalKey
+        ? oldLabel !== undefined && row.line.split(":", 1)[0]?.trim() === oldLabel
+        : row.key.startsWith(`${decision}:`),
+    );
     return replacement
       ? [{ oldKey, newKey: replacement.key, mine, reply: replacement.line }]
       : [];

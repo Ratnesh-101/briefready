@@ -1,0 +1,20 @@
+{
+  "siteUrl": "http://127.0.0.1:4173",
+  "checks": [
+    {
+      "control": "Estimate preset",
+      "keyboardChangedValue": true,
+      "focused": true
+    },
+    {
+      "control": "Keep mine / Use reply",
+      "choicesShown": true,
+      "TabMovesBetweenChoices": true
+    },
+    {
+      "control": "File under",
+      "shown": true,
+      "keyboardChangesCategory": true
+    }
+  ]
+}

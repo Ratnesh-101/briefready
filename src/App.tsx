@@ -593,7 +593,7 @@ export default function App() {
   }
 
   function handleMobileAction() {
-    if (brief.hasReplyV2 && brief.openQuestionCount === 0) {
+    if (brief.hasReplyV2) {
       brief.setBriefVersion("v2");
       setActiveTab("brief");
       return;

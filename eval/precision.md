@@ -15,7 +15,7 @@ Each run file has 477 visible decision rows across its 60 analyses; rows not app
 | Run file | Before precision | Before recall | After precision | After recall |
 |---|---:|---:|---:|---:|
 | Stored (`study-d-raw.json`) | 92.5% (62/67) | 86.1% (62/72) | **100.0% (69/69)** | **95.8% (69/72)** |
-| Latest live (`study-d-live-raw.json`, 2026-12-14 13:37 UTC) | 86.4% (51/59) | 70.8% (51/72) | **100.0% (70/70)** | **97.2% (70/72)** |
+| Latest live (`study-d-live-raw.json`, 2026-12-14 15:17 UTC) | 88.8% (56/63) | 77.7% (56/72) | **100.0% (72/72)** | **100.0% (72/72)** |
 
 | Decision | Stored after precision | Stored after recall | Latest live after precision | Latest live after recall |
 |---|---:|---:|---:|---:|
@@ -23,18 +23,18 @@ Each run file has 477 visible decision rows across its 60 analyses; rows not app
 | Features | 100.0% (33/33) | 100.0% (33/33) | 100.0% (33/33) | 100.0% (33/33) |
 | Deadline | 100.0% (6/6) | 100.0% (6/6) | 100.0% (6/6) | 100.0% (6/6) |
 | Budget | 100.0% (3/3) | 100.0% (3/3) | 100.0% (3/3) | 100.0% (3/3) |
-| Content provider | 100.0% (8/8) | 88.8% (8/9) | 100.0% (7/7) | 77.7% (7/9) |
+| Content provider | 100.0% (8/8) | 88.8% (8/9) | 100.0% (9/9) | 100.0% (9/9) |
 | Revisions | n/a | n/a | n/a | n/a |
 | Hosting/domain | 100.0% (14/14) | 93.3% (14/15) | 100.0% (15/15) | 100.0% (15/15) |
 | Maintenance | n/a | n/a | n/a | n/a |
 | Payment terms | n/a | n/a | n/a | n/a |
 
-After excluding borderline gold cells, stored precision/recall are 100.0% (59/59) / 98.3% (59/60); latest live precision/recall are 100.0% (58/58) / 96.6% (58/60).
+After excluding borderline gold cells, stored precision/recall are 100.0% (59/59) / 98.3% (59/60); latest live precision/recall are 100.0% (60/60) / 100.0% (60/60).
 
 | Current-code cross-run flips | Any status, 9 gold decisions | Confirmed vs not, 9 decisions | Any status, 10 checklist decisions |
 |---|---:|---:|---:|
 | Stored run | 10/159 | 3/159 | 11/179 |
-| Latest live run | 3/159 | 2/159 | 3/179 |
+| Latest live run | 1/159 | 0/159 | 1/179 |
 
 ## CI and reproduction
 

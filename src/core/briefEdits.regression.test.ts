@@ -41,6 +41,23 @@ describe("stale brief edits", () => {
       },
     ]);
   });
+
+  it("finds the replacement decision for a positional line from an older saved brief", () => {
+    const before: Brief = {
+      sections: [{ heading: "Open questions", lines: ['Budget: "Budget is flexible" (no amount)'] }],
+    };
+    const after: Brief = {
+      sections: [{ heading: "Budget and revisions", lines: ["Budget: ₹10–20k"], keys: ["budget:reply-budget"] }],
+    };
+    expect(findStaleBriefEdits(before, after, { "Open questions#0": "Budget: around ₹15k" })).toEqual([
+      {
+        oldKey: "Open questions#0",
+        newKey: "budget:reply-budget",
+        mine: "Budget: around ₹15k",
+        reply: "Budget: ₹10–20k",
+      },
+    ]);
+  });
 });
 
 function findLineKey(brief: Brief, includes: string, heading?: string): string {

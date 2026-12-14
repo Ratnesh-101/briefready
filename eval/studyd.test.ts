@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -301,6 +301,34 @@ export function getStudyDOutputPaths(live: boolean): StudyDOutputPaths {
         rawJsonPath: STUDY_D_LIVE_RAW_PATH,
       }
     : { resultsPath: STUDY_D_RESULTS_PATH, rawJsonPath: STUDY_D_RAW_PATH };
+}
+
+function archiveExistingLiveOutputs(
+  paths: StudyDOutputPaths,
+  archiveDirectory: string,
+  generatedAt = new Date(),
+): StudyDOutputPaths | null {
+  const hasResults = existsSync(paths.resultsPath);
+  const hasRawJson = existsSync(paths.rawJsonPath);
+  if (!hasResults && !hasRawJson) {
+    return null;
+  }
+  const timestamp = generatedAt.toISOString().replace(/[:.]/g, "-");
+  let suffix = 0;
+  let archived = {
+    resultsPath: join(archiveDirectory, `study-d-live-results-${timestamp}.md`),
+    rawJsonPath: join(archiveDirectory, `study-d-live-raw-${timestamp}.json`),
+  };
+  while (existsSync(archived.resultsPath) || existsSync(archived.rawJsonPath)) {
+    suffix += 1;
+    archived = {
+      resultsPath: join(archiveDirectory, `study-d-live-results-${timestamp}-${suffix}.md`),
+      rawJsonPath: join(archiveDirectory, `study-d-live-raw-${timestamp}-${suffix}.json`),
+    };
+  }
+  if (hasResults) copyFileSync(paths.resultsPath, archived.resultsPath);
+  if (hasRawJson) copyFileSync(paths.rawJsonPath, archived.rawJsonPath);
+  return archived;
 }
 
 export function parseStudyDRuns(rawValue: string | undefined): number {
@@ -1265,6 +1293,58 @@ describe("Study D evaluation harness", () => {
     expect(live).not.toEqual(stored);
   });
 
+  it("archives existing live outputs before a later live run replaces them", () => {
+    const tempDir = mkdtempSync(join(tmpdir(), "study-d-live-archive-"));
+    try {
+      const paths = {
+        resultsPath: join(tempDir, "study-d-live-results.md"),
+        rawJsonPath: join(tempDir, "study-d-live-raw.json"),
+      };
+      writeFileSync(paths.resultsPath, "previous report", "utf8");
+      writeFileSync(paths.rawJsonPath, "previous raw output", "utf8");
+      const archived = archiveExistingLiveOutputs(
+        paths,
+        tempDir,
+        new Date("2026-12-14T15:17:28.069Z"),
+      );
+      expect(archived).not.toBeNull();
+      expect(readFileSync(archived!.resultsPath, "utf8")).toBe("previous report");
+      expect(readFileSync(archived!.rawJsonPath, "utf8")).toBe("previous raw output");
+      expect(readFileSync(paths.resultsPath, "utf8")).toBe("previous report");
+      expect(readFileSync(paths.rawJsonPath, "utf8")).toBe("previous raw output");
+      const secondArchive = archiveExistingLiveOutputs(
+        paths,
+        tempDir,
+        new Date("2026-12-14T15:17:28.069Z"),
+      );
+      expect(secondArchive?.resultsPath).not.toBe(archived!.resultsPath);
+      expect(readFileSync(archived!.resultsPath, "utf8")).toBe("previous report");
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("preserves a lone live output before rewriting a partial pair", () => {
+    const tempDir = mkdtempSync(join(tmpdir(), "study-d-live-partial-archive-"));
+    try {
+      const paths = {
+        resultsPath: join(tempDir, "study-d-live-results.md"),
+        rawJsonPath: join(tempDir, "study-d-live-raw.json"),
+      };
+      writeFileSync(paths.resultsPath, "partial previous report", "utf8");
+      const archived = archiveExistingLiveOutputs(
+        paths,
+        tempDir,
+        new Date("2026-12-14T15:17:28.069Z"),
+      );
+      expect(archived).not.toBeNull();
+      expect(readFileSync(archived!.resultsPath, "utf8")).toBe("partial previous report");
+      expect(existsSync(archived!.rawJsonPath)).toBe(false);
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
   it(
     "evaluates all 20 Study D stimuli live when OPENAI_API_KEY and OPENAI_MODEL are set",
     async () => {
@@ -1310,7 +1390,9 @@ describe("Study D evaluation harness", () => {
     if (!liveEnabled || !liveReport) {
       return;
     }
-    writeStudyDOutputs(liveReport, getStudyDOutputPaths(true));
+    const livePaths = getStudyDOutputPaths(true);
+    archiveExistingLiveOutputs(livePaths, EVAL_DIR);
+    writeStudyDOutputs(liveReport, livePaths);
     console.log(
       `\n[Study D] model=${liveReport.model} passes=${liveReport.passes} runs=${liveReport.studyDRuns} total=${liveReport.totalRuns} failed=${liveReport.failedRunsTotal} inventedConfirmed=${liveReport.acrossRuns.runTotalStats.inventedConfirmed.total}`,
     );

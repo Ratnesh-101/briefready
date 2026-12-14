@@ -17,7 +17,7 @@ describe("assigned UI accessibility fixes", () => {
 
   it("labels the answered phone action as View v2 brief", () => {
     expect(getMobileActionLabel("questions", "", 0, true)).toBe("View v2 brief");
-    expect(getMobileActionLabel("questions", "", 2, true)).toBe("Paste client reply");
+    expect(getMobileActionLabel("questions", "", 2, true)).toBe("View v2 brief");
   });
 
   it("gives unused reply actions item-specific accessible names and one live announcement", () => {

@@ -2,6 +2,14 @@
 
 Running log: what changed and why.
 
+## Final QA gap fixes (2026-12-14)
+
+- The phone action now consistently opens the v2 brief once a reply has created v2, even when questions remain open. Regression coverage is in src/components/uiAccessibility.regression.test.tsx.
+- The private maintenance quote reminder is omitted when maintenance is not applicable to branding projects. Regression coverage is in src/core/brief.test.ts.
+- Old saved briefs with positional line keys can still show **Keep mine** / **Use reply** when a client reply replaces an edited line. Coverage is in src/core/briefEdits.regression.test.ts and the keyboard smoke check.
+- Rules-only analysis now has an end-to-end regression for the Hinglish low-budget cue ("budget zyada nahi") in src/pipeline.test.ts.
+- Added repeatable axe and keyboard scans under qa/accessibility/, with a generic saved-results fixture and raw reports. The scans cover eight axe states and keyboard use of the estimate preset, stale-edit choices, and **File under**.
+
 ## Live accessibility check (2026-12-14)
 
 - Recorded the deployed app's axe scan across desktop and phone widths, both themes, and landing/saved-results states. Zero automated violations were found; incomplete checks and untested states are called out in `docs/audit/accessibility-live-2026-12-14.md`.

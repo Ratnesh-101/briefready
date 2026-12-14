@@ -1099,6 +1099,19 @@ describe("rules-only fallback (AI unavailable)", () => {
       result.brief.sections.find((s) => s.heading === "Open questions")?.lines ?? [];
     expect(openQuestions.some((l) => l.startsWith("Budget:"))).toBe(true);
   });
+
+  it("finds a vague Hinglish budget in rules-only mode and leaves it open", () => {
+    const result = runPipeline("Budget zyada nahi hai, make an Android app.", {
+      ok: false,
+      error: "AI request failed.",
+    });
+    const point = result.verified.points.find(
+      (candidate) => candidate.decision === "budget" && candidate.source === "rules",
+    );
+    expect(point?.label).toBe("unclear");
+    expect(point?.value.toLowerCase()).toContain("budget zyada nahi");
+    expect(result.questions.some((question) => question.decision === "budget")).toBe(true);
+  });
 });
 describe("non-website projects in the pipeline (C2)", () => {
   it("R15 logo request is not asked how many pages or about hosting", () => {

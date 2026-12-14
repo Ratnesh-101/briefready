@@ -8,10 +8,10 @@ import type { ResultsTab } from "./ResultsLayout";
 export function getMobileActionLabel(
   activeTab: ResultsTab,
   replyText: string,
-  openQuestionCount?: number,
+  _openQuestionCount?: number,
   hasReplyV2 = false,
 ): string {
-  if (hasReplyV2 && openQuestionCount === 0) return "View v2 brief";
+  if (hasReplyV2) return "View v2 brief";
   if (activeTab !== "questions") {
     return "Send questions";
   }

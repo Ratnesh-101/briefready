@@ -13,7 +13,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "eval": "vitest run eval",
-    "eval:study-d": "vitest run eval/studyd.test.ts"
+    "eval:study-d": "vitest run eval/studyd.test.ts",
+    "qa:accessibility": "node qa/accessibility/scan.mjs",
+    "qa:keyboard": "node qa/accessibility/keyboard.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
@@ -28,7 +30,9 @@
     "@types/react-dom": "^19.3.0",
     "@vercel/node": "^38.0.0",
     "@vitejs/plugin-react": "^4.7.0",
+    "axe-core": "4.14.1",
     "oxlint": "^1.94.0",
+    "playwright": "1.66.0",
     "typescript": "~7.0.2",
     "vite": "^6.4.6",
     "vitest": "^4.1.12"
