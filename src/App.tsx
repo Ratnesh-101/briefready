@@ -456,6 +456,21 @@ export default function App() {
     }
   }
 
+  // Starting over discards brief edits and the client reply, so ask first.
+  // The guided demo calls the brief state directly and never goes through here.
+  function confirmThenStartOver() {
+    const hasWork = Object.keys(brief.briefEdits).length > 0 || brief.hasReplyV2;
+    if (
+      hasWork &&
+      !window.confirm(
+        "Start over? Your brief edits and the client reply will be discarded.",
+      )
+    ) {
+      return;
+    }
+    analysis.handleClear();
+  }
+
   function handleResetResultsError() {
     const hasTransientUiOrEdits =
       Object.keys(brief.briefEdits).length > 0 ||
@@ -539,10 +554,10 @@ export default function App() {
           examples={EXAMPLES}
           onSelectExample={handleChooseExample}
           onCheck={() => analysis.handlePreparePreview()}
-          onClear={analysis.handleClear}
+          onClear={confirmThenStartOver}
           compact={isCompactRequest}
           onEdit={() => setEditingRequest(true)}
-          onNewRequest={analysis.handleClear}
+          onNewRequest={confirmThenStartOver}
           onStartDemo={!resultsVisible && !analysis.isLoading ? handleStartDemo : undefined}
           disabled={analysis.isLoading}
           error={!analysis.showPreview ? analysis.errorMsg : null}
@@ -655,6 +670,9 @@ export default function App() {
                       onEditLine={brief.handleEditBriefLine}
                       onResetEdits={brief.handleResetBriefEdits}
                       externalFallback={briefFallback}
+                      removedEditCount={brief.editRemovedCount}
+                      canUndoRemovedEdits={brief.canUndoEditRemoval}
+                      onUndoRemovedEdits={brief.handleUndoEditRemoval}
                     />
                   }
                   questions={

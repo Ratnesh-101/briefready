@@ -75,3 +75,12 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 
 - **Decisions that open after freezing get a question.** reezeQuestionList (src/core/questions.ts) now appends a question for any decision not yet in the frozen list, at the end. Frozen questions are never renumbered, reordered or removed. Before, a decision that became open after a label change never got a question. Test: src/core/questionFreeze.regression.test.ts, the appended-decision test.
 
+
+## Fixes: brief edits survive replies and label changes (A3)
+
+- **Edits are keyed by stable line id.** Each brief line has a key `decision:pointId` (`checklist:decision` for checklist lines, see `buildBrief` in `src/core/brief.ts`). Edits in `briefEdits` are keyed by it instead of by position, so they follow their line through a reply or label change. The logic is in `src/core/briefEdits.ts`.
+- **Edits are re-applied after every recompute.** Applying a reply or toggling a label no longer clears them (`setBriefEdits({})` removed from those handlers). An edit is dropped only when its line no longer exists. The brief then shows "N edit(s) removed because the line changed" with an Undo that reverts the reply or label change and restores the edit. Old positional keys (`"0:0"`) are moved to the line now at that position.
+- **Edits show in v1 too**, so an edit made before a reply is still visible in "Show v1".
+- **New request and Clear ask first** (`window.confirm`) when edits or a reply exist (`src/App.tsx`). The guided demo calls the brief state directly and is not affected.
+- Persisted key `briefready:state:v1` is unchanged. Old drafts still load, including positional `briefEdits` (test: `loads an old-shape draft...` in `src/core/briefEdits.regression.test.ts`).
+- Test expectations changed: none. New tests are in `src/core/briefEdits.regression.test.ts`.

@@ -4,6 +4,11 @@ import type { ReplyFeedback } from "../components/ReplyBox";
 import type { SpreadMode } from "../components/SpreadPanel";
 import type { Brief } from "../core/brief";
 import {
+  applyBriefEdits,
+  reconcileBriefEdits,
+  type BriefEdits,
+} from "../core/briefEdits";
+import {
   activeQuestionList,
   freezeQuestionList,
   type Question,
@@ -70,6 +75,21 @@ export type UseBriefStateOptions = {
   pausePersistence?: boolean;
 };
 
+type UndoSnapshot = {
+  labelOverrides: Record<string, LabelOverride>;
+  replyPoints: PipelinePoint[];
+  replyFeedback: ReplyFeedback | null;
+  replyText: string;
+  briefVersion: "v1" | "v2";
+};
+
+type EditRemoval = {
+  /** The edits whose line was removed, keyed as they were. */
+  edits: BriefEdits;
+  /** Restores the state before the label change or reply that removed them. */
+  undo: UndoSnapshot | null;
+};
+
 export function useBriefState(options: UseBriefStateOptions = {}) {
   const { pausePersistence = false } = options;
   const initial = useMemo(() => loadPersistedState(), []);
@@ -82,9 +102,10 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   const [labelOverrides, setLabelOverrides] = useState<
     Record<string, LabelOverride>
   >(initial.labelOverrides);
-  const [briefEdits, setBriefEdits] = useState<Record<string, string>>(
-    initial.briefEdits,
-  );
+  const [briefEdits, setBriefEdits] = useState<BriefEdits>(initial.briefEdits);
+  const [editRemoval, setEditRemoval] = useState<EditRemoval | null>(null);
+  // State before the last label change or reply, so "Undo" can bring back a removed edit's line.
+  const pendingUndoRef = useRef<UndoSnapshot | null>(null);
   const [replyPoints, setReplyPoints] = useState<PipelinePoint[]>(
     initial.replyPoints,
   );
@@ -242,18 +263,29 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       return null;
     }
     if (hasReplyV2 && v1Result && effectiveBriefVersion === "v1") {
-      return v1Result.brief;
+      return applyBriefEdits(v1Result.brief, briefEdits);
     }
-    return {
-      sections: computedResult.brief.sections.map((section, sectionIndex) => ({
-        heading: section.heading,
-        lines: section.lines.map((line, lineIndex) => {
-          const key = `${sectionIndex}:${lineIndex}`;
-          return briefEdits[key] ?? line;
-        }),
-      })),
-    };
+    return applyBriefEdits(computedResult.brief, briefEdits);
   }, [computedResult, hasReplyV2, v1Result, effectiveBriefVersion, briefEdits]);
+
+  // Edits follow their line by stable key. After every recompute, an edit whose
+  // line no longer exists is dropped and reported, so the user can undo it.
+  useEffect(() => {
+    if (!computedResult) {
+      return;
+    }
+    const undo = pendingUndoRef.current;
+    pendingUndoRef.current = null;
+    const reconciled = reconcileBriefEdits(briefEdits, computedResult.brief);
+    if (Object.keys(reconciled.removed).length === 0) {
+      if (JSON.stringify(reconciled.edits) !== JSON.stringify(briefEdits)) {
+        setBriefEdits(reconciled.edits);
+      }
+      return;
+    }
+    setBriefEdits(reconciled.edits);
+    setEditRemoval({ edits: reconciled.removed, undo });
+  }, [computedResult, briefEdits]);
 
   const summaryCounts = useMemo<SummaryCounts>(() => {
     if (!computedResult) {
@@ -362,6 +394,8 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     const nextLabel: Label =
       point.label === "confirmed" ? "unclear" : "confirmed";
 
+    pendingUndoRef.current = snapshotForUndo(replyText);
+    setEditRemoval(null);
     setLabelOverrides((prev) => {
       const next = { ...prev };
       if (basePoint && basePoint.label === nextLabel) {
@@ -371,8 +405,17 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       }
       return next;
     });
-    // Reset manual line edits so the recomputed brief reflects the overridden label.
-    setBriefEdits({});
+  }
+
+  /** The state a label change or reply can be undone back to. */
+  function snapshotForUndo(replyTextValue: string): UndoSnapshot {
+    return {
+      labelOverrides,
+      replyPoints,
+      replyFeedback,
+      replyText: replyTextValue,
+      briefVersion,
+    };
   }
 
   function handleChangeOverrideReason(pointId: string, reason: string) {
@@ -389,15 +432,32 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
         },
       };
     });
-    setBriefEdits({});
   }
 
   function handleEditBriefLine(key: string, value: string) {
+    setEditRemoval(null);
     setBriefEdits((prev) => ({ ...prev, [key]: value }));
   }
 
   function handleResetBriefEdits() {
+    setEditRemoval(null);
     setBriefEdits({});
+  }
+
+  function handleUndoEditRemoval() {
+    if (!editRemoval) {
+      return;
+    }
+    const { edits, undo } = editRemoval;
+    if (undo) {
+      setLabelOverrides(undo.labelOverrides);
+      setReplyPoints(undo.replyPoints);
+      setReplyFeedback(undo.replyFeedback);
+      setReplyText(undo.replyText);
+      setBriefVersion(undo.briefVersion);
+    }
+    setBriefEdits((prev) => ({ ...prev, ...edits }));
+    setEditRemoval(null);
   }
 
   function handleApplyReply(rawReply: string) {
@@ -411,10 +471,11 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     });
 
     if (parsed.answers.length > 0) {
+      pendingUndoRef.current = snapshotForUndo(rawReply);
+      setEditRemoval(null);
       setReplyPoints((prev) =>
         mergeReplyAnswers(prev, parsed.answers, rawReply),
       );
-      setBriefEdits({});
       setBriefVersion("v2");
       setReplyText("");
     }
@@ -440,6 +501,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAiInput(nextAi);
     setFrozenQuestions(null);
     setLabelOverrides({});
+    setEditRemoval(null);
     setBriefEdits({});
     setReplyPoints([]);
     setReplyText("");
@@ -456,6 +518,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAiInput(null);
     setFrozenQuestions(null);
     setLabelOverrides({});
+    setEditRemoval(null);
     setBriefEdits({});
     setReplyPoints([]);
     setReplyText("");
@@ -514,6 +577,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAiInput(null);
     setFrozenQuestions(null);
     setLabelOverrides({});
+    setEditRemoval(null);
     setBriefEdits({});
     setReplyPoints([]);
     setReplyText("");
@@ -529,6 +593,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAiInput(null);
     setFrozenQuestions(null);
     setLabelOverrides({});
+    setEditRemoval(null);
     setBriefEdits({});
     setReplyPoints([]);
     setReplyText("");
@@ -542,11 +607,13 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setReplyText("");
     setReplyFeedback(null);
     setBriefVersion("v2");
+    setEditRemoval(null);
     setBriefEdits({});
   }
 
   function clearOverridesAndReplies() {
     setLabelOverrides({});
+    setEditRemoval(null);
     setBriefEdits({});
     setReplyPoints([]);
     setReplyText("");
@@ -560,6 +627,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAiInput(null);
     setFrozenQuestions(null);
     setLabelOverrides({});
+    setEditRemoval(null);
     setBriefEdits({});
     setReplyPoints([]);
     setReplyText("");
@@ -602,6 +670,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     handleChangeOverrideReason,
     handleEditBriefLine,
     handleResetBriefEdits,
+    editRemovedCount: editRemoval ? Object.keys(editRemoval.edits).length : 0,
+    canUndoEditRemoval: editRemoval?.undo != null,
+    handleUndoEditRemoval,
     handleApplyReply,
     handleSelectSpreadPreset,
     handleChangeSpreadRates,

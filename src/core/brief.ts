@@ -4,7 +4,23 @@ import type { Decision, VerifiedPoint } from "./verifier";
 export type BriefSection = {
   heading: string;
   lines: string[];
+  /**
+   * Stable id per line (parallel to `lines`), e.g. `features:p3`. Edits are keyed
+   * by it so they follow their line when the brief is recomputed. Optional so
+   * hand-built briefs still work; see `briefLineKey` in `./briefEdits`.
+   */
+  keys?: string[];
 };
+
+type KeyedLine = { text: string; key: string };
+
+function keyedSection(heading: string, entries: KeyedLine[]): BriefSection {
+  return {
+    heading,
+    lines: entries.map((entry) => entry.text),
+    keys: entries.map((entry) => entry.key),
+  };
+}
 
 export type Brief = {
   sections: BriefSection[];
@@ -74,31 +90,42 @@ export function buildBrief(
 ): Brief {
   const confirmedIncluded = points.filter(isConfirmedAndIncluded);
 
+  // Line keys are "decision:pointId" (or "checklist:decision"), so a line keeps its
+  // key when its point changes section, e.g. after a label change.
+
   // 1. Project
   const projectPoints = confirmedIncluded.filter(
     (p) => p.decision === "deliverable",
   );
-  const projectLines =
+  const projectEntries: KeyedLine[] =
     projectPoints.length > 0
-      ? projectPoints.map((p) => `Project: ${p.value}`)
-      : ["Project: To be confirmed"];
+      ? projectPoints.map((p) => ({
+          text: `Project: ${p.value}`,
+          key: `deliverable:${p.id}`,
+        }))
+      : [{ text: "Project: To be confirmed", key: "deliverable:none" }];
 
   // 2. Deadline
   const deadlinePoint = confirmedIncluded.find(
     (p) => p.decision === "deadline",
   );
-  const deadlineLines = [
-    deadlinePoint ? deadlinePoint.value : "To be confirmed",
+  const deadlineEntries: KeyedLine[] = [
+    deadlinePoint
+      ? { text: deadlinePoint.value, key: `deadline:${deadlinePoint.id}` }
+      : { text: "To be confirmed", key: "deadline:none" },
   ];
 
   // 3. Confirmed requirements (everything confirmed except Project & Deadline)
   const requirementPoints = confirmedIncluded.filter(
     (p) => p.decision !== "deliverable" && p.decision !== "deadline",
   );
-  const requirementLines =
+  const requirementEntries: KeyedLine[] =
     requirementPoints.length > 0
-      ? requirementPoints.map((p) => p.value)
-      : ["To be confirmed"];
+      ? requirementPoints.map((p) => ({
+          text: p.value,
+          key: `${p.decision}:${p.id}`,
+        }))
+      : [{ text: "To be confirmed", key: "requirements:none" }];
 
   // 4. Out of scope (omitted when there are no excluded points)
   const excludedPoints = points.filter((p) => p.subLabel === "excluded");
@@ -107,42 +134,53 @@ export function buildBrief(
   const checklistByDecision = new Map<Decision, ChecklistItem>(
     checklist.map((item) => [item.decision, item]),
   );
-  const checklistLines = CHECKLIST_DECISIONS.map(({ decision, title }) =>
-    formatChecklistLine(
-      decision,
-      title,
-      checklistByDecision.get(decision),
-      points,
-    ),
+  const checklistEntries: KeyedLine[] = CHECKLIST_DECISIONS.map(
+    ({ decision, title }) => ({
+      text: formatChecklistLine(
+        decision,
+        title,
+        checklistByDecision.get(decision),
+        points,
+      ),
+      key: `checklist:${decision}`,
+    }),
   );
 
   // 6. Open questions (all unclear points)
   const unclearPoints = points.filter((p) => p.label === "unclear");
-  const openQuestionLines = unclearPoints.map(formatOpenQuestionLine);
+  const openQuestionEntries: KeyedLine[] = unclearPoints.map((p) => ({
+    text: formatOpenQuestionLine(p),
+    key: `${p.decision}:${p.id}`,
+  }));
 
   // 7. Your terms (fixed freelancer reminders)
-  const termsLines = [
-    "Payment terms: add to your quote",
-    "Maintenance: add to your quote",
+  const termsEntries: KeyedLine[] = [
+    { text: "Payment terms: add to your quote", key: "terms:payment" },
+    { text: "Maintenance: add to your quote", key: "terms:maintenance" },
   ];
 
   const sections: BriefSection[] = [
-    { heading: "Project", lines: projectLines },
-    { heading: "Deadline", lines: deadlineLines },
-    { heading: "Confirmed requirements", lines: requirementLines },
+    keyedSection("Project", projectEntries),
+    keyedSection("Deadline", deadlineEntries),
+    keyedSection("Confirmed requirements", requirementEntries),
   ];
 
   if (excludedPoints.length > 0) {
-    sections.push({
-      heading: "Out of scope",
-      lines: excludedPoints.map((p) => `Not included: ${p.value}`),
-    });
+    sections.push(
+      keyedSection(
+        "Out of scope",
+        excludedPoints.map((p) => ({
+          text: `Not included: ${p.value}`,
+          key: `out_of_scope:${p.id}`,
+        })),
+      ),
+    );
   }
 
   sections.push(
-    { heading: "Deliverables checklist", lines: checklistLines },
-    { heading: "Open questions", lines: openQuestionLines },
-    { heading: "Your terms", lines: termsLines },
+    keyedSection("Deliverables checklist", checklistEntries),
+    keyedSection("Open questions", openQuestionEntries),
+    keyedSection("Your terms", termsEntries),
   );
 
   return { sections };

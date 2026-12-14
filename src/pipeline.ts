@@ -1,4 +1,5 @@
 import { buildBrief, type Brief } from "./core/brief";
+import { briefLineKey } from "./core/briefEdits";
 import type { MaskResult } from "./core/mask";
 import {
   buildChecklist,
@@ -621,7 +622,7 @@ export function diffPlainTextLines(v1Text: string, v2Text: string): DiffLine[] {
 }
 
 /**
- * Returns `"${sectionIndex}:${lineIndex}"` keys for lines in `v2Brief` that
+ * Returns the stable line keys (see `briefLineKey`) of lines in `v2Brief` that
  * changed or were added compared to the matching section in `v1Brief`.
  */
 export function getChangedBriefLineKeys(
@@ -633,20 +634,15 @@ export function getChangedBriefLineKeys(
   );
   const changedKeys = new Set<string>();
 
-  v2Brief.sections.forEach((section, sectionIndex) => {
+  for (const section of v2Brief.sections) {
     const v1Lines = v1ByHeading.get(section.heading);
-    if (!v1Lines) {
-      section.lines.forEach((_, lineIndex) => {
-        changedKeys.add(`${sectionIndex}:${lineIndex}`);
-      });
-      return;
-    }
-
-    const changedIndices = findChangedLineIndices(v1Lines, section.lines);
+    const changedIndices = v1Lines
+      ? findChangedLineIndices(v1Lines, section.lines)
+      : new Set(section.lines.map((_, lineIndex) => lineIndex));
     for (const lineIndex of changedIndices) {
-      changedKeys.add(`${sectionIndex}:${lineIndex}`);
+      changedKeys.add(briefLineKey(section, lineIndex));
     }
-  });
+  }
 
   return changedKeys;
 }

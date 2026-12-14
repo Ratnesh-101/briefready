@@ -4,6 +4,11 @@ import {
   briefToPlainText,
   type Brief,
 } from "../core/brief";
+import {
+  applyBriefEdits,
+  briefLineKey,
+  removedEditsMessage,
+} from "../core/briefEdits";
 import { getChangedBriefLineKeys } from "../pipeline";
 import { Check, ChevronDown, Copy } from "./icons";
 
@@ -16,6 +21,10 @@ type BriefEditorProps = {
   onEditLine: (key: string, value: string) => void;
   onResetEdits: () => void;
   externalFallback?: { format: "plain" | "markdown"; seq: number } | null;
+  /** Edits dropped after the recompute because their line no longer exists. */
+  removedEditCount?: number;
+  canUndoRemovedEdits?: boolean;
+  onUndoRemovedEdits?: () => void;
 };
 
 type LineKind = "missing" | "unclear" | "hedged" | "excluded";
@@ -45,6 +54,9 @@ export function BriefEditor({
   onEditLine,
   onResetEdits,
   externalFallback = null,
+  removedEditCount = 0,
+  canUndoRemovedEdits = false,
+  onUndoRemovedEdits,
 }: BriefEditorProps) {
   const [copyStatus, setCopyStatus] = useState<string>("");
   const [copiedFormat, setCopiedFormat] = useState<"plain" | "markdown" | null>(
@@ -67,17 +79,11 @@ export function BriefEditor({
   const hasV2 = v1Brief !== null;
   const showingV1 = hasV2 && briefVersion === "v1";
 
-  const effectiveV2Brief: Brief = {
-    sections: brief.sections.map((section, sectionIndex) => ({
-      heading: section.heading,
-      lines: section.lines.map((line, lineIndex) => {
-        const key = `${sectionIndex}:${lineIndex}`;
-        return edits[key] ?? line;
-      }),
-    })),
-  };
-
-  const displayedBrief = showingV1 ? v1Brief : effectiveV2Brief;
+  const effectiveV2Brief = applyBriefEdits(brief, edits);
+  const displayedBrief =
+    showingV1 && v1Brief
+      ? applyBriefEdits(v1Brief, edits)
+      : effectiveV2Brief;
   const fallbackText =
     fallbackFormat === "plain"
       ? briefToPlainText(displayedBrief)
@@ -109,7 +115,7 @@ export function BriefEditor({
     for (let sIdx = 0; sIdx < displayedBrief.sections.length; sIdx += 1) {
       const section = displayedBrief.sections[sIdx];
       for (let lIdx = 0; lIdx < section.lines.length; lIdx += 1) {
-        const candidateKey = `${sIdx}:${lIdx}`;
+        const candidateKey = briefLineKey(section, lIdx);
         if (changedKeys.has(candidateKey)) {
           firstChangedKey = candidateKey;
           break;
@@ -261,8 +267,23 @@ export function BriefEditor({
         </div>
       )}
 
+      {removedEditCount > 0 && (
+        <div className="muted-note brief-removed-edits" role="status">
+          <span>{removedEditsMessage(removedEditCount)}</span>{" "}
+          {canUndoRemovedEdits && onUndoRemovedEdits && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={onUndoRemovedEdits}
+            >
+              Undo
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="brief-sections">
-        {displayedBrief.sections.map((section, sectionIndex) => {
+        {displayedBrief.sections.map((section) => {
           const isTermsSection = section.heading === "Your terms";
           const sectionBody =
             section.lines.length === 0 ? (
@@ -270,7 +291,7 @@ export function BriefEditor({
             ) : (
               <ul className="brief-lines">
                 {section.lines.map((line, lineIndex) => {
-                  const key = `${sectionIndex}:${lineIndex}`;
+                  const key = briefLineKey(section, lineIndex);
                   const isChanged = changedKeys.has(key);
                   const lineKind = getLineKind(section.heading, line);
                   const isToBeConfirmed = /to be confirmed/i.test(line);
