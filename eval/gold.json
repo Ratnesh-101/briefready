@@ -1,0 +1,811 @@
+{
+  "provenance": "drafted and reviewed by Claude (AI); not yet reviewed by a human",
+  "source": "eval/study-d-raw.json (the 20 Study D request texts, field runs[].message); decision definitions from api/_lib/prompt.ts",
+  "method": "Labels were written from the request text and the decision definitions only, before looking at any verifier output or gate code, then re-checked cell by cell in a second pass. They were not changed after seeing verifier output.",
+  "labelingRules": [
+    "confirmed: the request itself states a committed answer for the decision (at least one concrete, unhedged point). The quote is a verbatim substring that supports it.",
+    "unclear: the request raises the decision but leaves it open, hedged, undecided or vague. The quote is a verbatim substring showing this.",
+    "missing: the request says nothing that answers the decision. Quote is empty.",
+    "A request for the freelancer's timeline or estimate ('share your timeline', 'give a fixed quote') is not a deadline or budget (prompt.ts puts it under other), so it alone gives missing.",
+    "Content itself without a named supplier ('300+ words', a slogan) is not content_provider (prompt.ts counter-example).",
+    "SEO, CMS, contact forms, logins and similar are features; pure qualities (responsive, fast, accessible, modern) alone are not.",
+    "borderline: true marks cells where a careful reader could defensibly choose another status; see eval/precision.md for figures with and without them."
+  ],
+  "decisions": [
+    "pages",
+    "features",
+    "deadline",
+    "budget",
+    "content_provider",
+    "revisions",
+    "hosting_domain",
+    "maintenance",
+    "payment_terms"
+  ],
+  "requests": {
+    "R01": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "easy content updates and basic SEO"
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "confirmed",
+        "quote": "I'll provide the branding and copy."
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R02": {
+      "pages": {
+        "status": "unclear",
+        "quote": "I haven't decided the purpose, look or pages yet"
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "a secure back end, an easy CMS"
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "confirmed",
+        "quote": "I have a domain"
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R03": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "an easy CMS, contact forms and analytics"
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "unclear",
+        "quote": "I have the domain, brand colours and my product/service idea",
+        "borderline": true,
+        "note": "Client has brand colours but does not say who supplies text or photos."
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "confirmed",
+        "quote": "I have the domain"
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R04": {
+      "pages": {
+        "status": "confirmed",
+        "quote": "one page per service",
+        "borderline": true,
+        "note": "Page structure fixed (one per service) but the number of services is not given."
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "a simple CMS so I can add services"
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": "",
+        "borderline": true,
+        "note": "'300+ words' is content with no supplier named; 'so I can add services' is about later edits."
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "confirmed",
+        "quote": "deployed to my hosting"
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R05": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "We need a CMS"
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "confirmed",
+        "quote": "we can add our own content"
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "confirmed",
+        "quote": "We already have domain and hosting."
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R06": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "CSV product import with linked images, customer accounts and guest checkout"
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R07": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "A contact channel is the minimum"
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "unclear",
+        "quote": "depends on scope and budget"
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R08": {
+      "pages": {
+        "status": "confirmed",
+        "quote": "an About page"
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "sitemap submitted to Search Console"
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R09": {
+      "pages": {
+        "status": "confirmed",
+        "quote": "Pages: Home, About, Services, Packages with pricing tiers, Gallery, Testimonials"
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "a contact form that emails me inquiries"
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R10": {
+      "pages": {
+        "status": "unclear",
+        "quote": "the content structure",
+        "borderline": true,
+        "note": "Undecided content structure read as undecided pages."
+      },
+      "features": {
+        "status": "missing",
+        "quote": "",
+        "borderline": true,
+        "note": "Only qualities (responsive, accessible) and services (testing, launch, handover)."
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R11": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "reviews, wishlist, live chat, payments, shipping, inventory, SEO and an admin dashboard"
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R12": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "secure local storage",
+        "borderline": true,
+        "note": "Some features stated, but 'The feature set ... still open'."
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R13": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "push notifications, OTP/social login, role dashboards, CSV backup and a web analytics panel"
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "unclear",
+        "quote": "Not sure yet about bringing in existing data."
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R14": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "OTP login, product listings, savings calculator"
+      },
+      "deadline": {
+        "status": "confirmed",
+        "quote": "timeline 2 weeks"
+      },
+      "budget": {
+        "status": "confirmed",
+        "quote": "Budget ₹20000-50000 fixed"
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R15": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "works as the app icon",
+        "borderline": true,
+        "note": "Logo job: a functional requirement on the deliverable, could be read as deliverable/design_style."
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "unclear",
+        "quote": "including concepts and revisions"
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R16": {
+      "pages": {
+        "status": "confirmed",
+        "quote": "my eight app screenshots redesigned",
+        "borderline": true,
+        "note": "Scope size of a design job (8 screens); not site pages in the strict prompt.ts sense."
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "the entry video in the app swapped for one I'll give you",
+        "borderline": true,
+        "note": "Change to what the app shows; could be read as deliverable."
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "confirmed",
+        "quote": "one I'll give you"
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R17": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "SEO-optimised",
+        "borderline": true,
+        "note": "Only SEO counts as a feature here; the rest are goals or qualities."
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R18": {
+      "pages": {
+        "status": "unclear",
+        "quote": "a simple website",
+        "borderline": true,
+        "note": "'simple' hints at size without stating pages."
+      },
+      "features": {
+        "status": "missing",
+        "quote": ""
+      },
+      "deadline": {
+        "status": "missing",
+        "quote": ""
+      },
+      "budget": {
+        "status": "unclear",
+        "quote": "I'm open to your input on budget",
+        "borderline": true,
+        "note": "Budget raised as open; could be read as a request for an estimate (missing)."
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R19": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "confirmed",
+        "quote": "Catalogue, cart, Razorpay-only checkout"
+      },
+      "deadline": {
+        "status": "confirmed",
+        "quote": "delivered today"
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "confirmed",
+        "quote": "It must deploy on cPanel shared hosting."
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    },
+    "R20": {
+      "pages": {
+        "status": "missing",
+        "quote": ""
+      },
+      "features": {
+        "status": "missing",
+        "quote": ""
+      },
+      "deadline": {
+        "status": "unclear",
+        "quote": "starting mid-March, possibly around 3 months"
+      },
+      "budget": {
+        "status": "missing",
+        "quote": ""
+      },
+      "content_provider": {
+        "status": "missing",
+        "quote": ""
+      },
+      "revisions": {
+        "status": "missing",
+        "quote": ""
+      },
+      "hosting_domain": {
+        "status": "missing",
+        "quote": ""
+      },
+      "maintenance": {
+        "status": "missing",
+        "quote": ""
+      },
+      "payment_terms": {
+        "status": "missing",
+        "quote": ""
+      }
+    }
+  }
+}
