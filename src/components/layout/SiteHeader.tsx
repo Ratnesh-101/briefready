@@ -7,6 +7,7 @@ export type SiteHeaderProps = {
   resultsVisible: boolean;
   onOpenEstimate: () => void;
   onCopyBrief: () => void;
+  onHomeClick: () => void;
   copyLabel?: string;
   compact?: boolean;
 };
@@ -63,6 +64,7 @@ export function SiteHeader({
   resultsVisible,
   onOpenEstimate,
   onCopyBrief,
+  onHomeClick,
   copyLabel,
   compact = false,
 }: SiteHeaderProps) {
@@ -92,7 +94,7 @@ export function SiteHeader({
   return (
     <header className={headerClass}>
       <div className="site-header-inner">
-        <a href="#main-content" className="site-brand">
+        <a href="#main-content" className="site-brand" onClick={(event) => { event.preventDefault(); onHomeClick(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
           <span className="site-brand-icon">
             <BrandLogoMark />
           </span>

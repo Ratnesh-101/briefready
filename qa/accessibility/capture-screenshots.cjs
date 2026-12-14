@@ -15,7 +15,7 @@ const check = (name, ok, extra = '') => {
 };
 let apiCalls = 0;
 
-async function newPage(browser, { width, theme = 'light', state = true, blockApi = false, height }) {
+async function newPage(browser, { width, theme = 'light', state = true, resumeSaved = true, blockApi = false, height }) {
   const ctx = await browser.newContext({ viewport: { width, height: height || (width < 500 ? 844 : 900) }, colorScheme: theme, deviceScaleFactor: width < 500 ? 2 : 1 });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL });
   await ctx.addInitScript(([s, t, useState]) => {
@@ -34,6 +34,13 @@ async function newPage(browser, { width, theme = 'light', state = true, blockApi
   if (blockApi) await page.route('**/api/analyse**', (r) => r.abort());
   await page.goto(URL);
   await page.waitForTimeout(800);
+  if (state && resumeSaved) {
+    const savedChat = page.locator('.saved-chat-item').first();
+    if (await savedChat.count()) {
+      await savedChat.click();
+      await page.waitForTimeout(300);
+    }
+  }
   return page;
 }
 const noHScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
@@ -45,8 +52,17 @@ const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
     ...(process.env.A11Y_BROWSER_PATH ? { executablePath: process.env.A11Y_BROWSER_PATH } : {}),
   });
 
+  // ---------- opening a saved browser profile should still start on the landing page
+  let p = await newPage(browser, { width: 1440, resumeSaved: false });
+  check('saved profile opens on landing page', await p.locator('.request-input.landing-hero').isVisible() && !(await p.locator('.summary-strip').count()));
+  check('saved request starts with an empty prompt', await p.locator('textarea').first().inputValue() === '');
+  check('saved chats listed on home', await p.locator('.saved-chat-item').count() > 0);
+  await p.locator('.saved-chat-item').first().click();
+  check('saved analysis can be resumed', await p.locator('.summary-strip').isVisible());
+  await p.context().close();
+
   // ---------- desktop light: landing (no state)
-  let p = await newPage(browser, { width: 1440, state: false });
+  p = await newPage(browser, { width: 1440, state: false });
   await p.screenshot({ path: `${OUT}/01-landing-light-desktop.png` });
   check('landing no h-scroll 1440', await noHScroll(p));
   // focus rings
@@ -157,6 +173,10 @@ const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
   await p.waitForTimeout(400);
   check('New request asks to confirm', !!dialogMsg, dialogMsg || '');
   check('results still shown after cancel', await p.locator('.summary-strip').isVisible());
+  await p.locator('.site-brand').click();
+  check('BriefReady logo returns to saved chats', await p.locator('.saved-chat-history').isVisible() && !(await p.locator('.summary-strip').count()));
+  await p.locator('.saved-chat-item').first().click();
+  check('saved chat restores results from home', await p.locator('.summary-strip').isVisible());
   check('results console errors', p.errors.length === 0, p.errors.join(' | '));
   await p.context().close();
 

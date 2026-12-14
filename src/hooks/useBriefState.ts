@@ -677,6 +677,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
         spreadMode,
         spreadRates: clonePreset(spreadRates),
         frozenQuestions,
+        ignoredReplyParts,
       },
       replyText,
       replyFeedback,
@@ -701,6 +702,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setReplyPoints(persisted.replyPoints);
     setSpreadMode(persisted.spreadMode);
     setSpreadRates(clonePreset(persisted.spreadRates));
+    setIgnoredReplyParts(persisted.ignoredReplyParts ?? []);
     setReplyText(snapshot.replyText);
     setReplyFeedback(snapshot.replyFeedback);
     setBriefVersion(snapshot.briefVersion);
@@ -778,6 +780,8 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     labelOverrides,
     briefEdits,
     replyText,
+    replyPoints,
+    ignoredReplyParts,
     setReplyText,
     replyFeedback,
     briefVersion,

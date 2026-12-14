@@ -2,6 +2,12 @@
 
 Running log: what changed and why.
 
+## Saved chat home (2026-12-14)
+
+- The BriefReady logo now returns to a home screen with the request composer and locally saved analyses. Opening the site starts on this home screen, and selecting a saved chat restores its brief, labels, edits, replies, and question numbering. Chats remain in this browser only.
+- Saved chat snapshots and titles mask personal information before they are written to browser storage.
+- Added `src/state/chatHistory.test.ts` for multiple chats, updates, PII masking, and malformed history. The browser walkthrough now checks that a saved profile opens on the home screen and can resume a saved analysis.
+
 ## Final QA gap fixes (2026-12-14)
 
 - The phone action now consistently opens the v2 brief once a reply has created v2, even when questions remain open. Regression coverage is in src/components/uiAccessibility.regression.test.tsx.

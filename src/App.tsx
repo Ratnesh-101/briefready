@@ -22,6 +22,7 @@ import { ReplyBox } from "./components/ReplyBox";
 import { SpreadDrawer } from "./components/SpreadDrawer";
 import { SpreadPanel } from "./components/SpreadPanel";
 import { useToast } from "./components/Toast";
+import { loadSavedChats, saveChat, type SavedChat } from "./state/chatHistory";
 import { briefToMarkdown, briefToPlainText } from "./core/brief";
 import { missingDecisionItems } from "./core/checklist";
 import { buildSampleReply } from "./core/questions";
@@ -66,6 +67,10 @@ export default function App() {
   const [demoOpen, setDemoOpen] = useState(false);
   const [demoStepIndex, setDemoStepIndex] = useState(0);
   const [demoUsedFallback, setDemoUsedFallback] = useState(false);
+  const [showSavedAnalysis, setShowSavedAnalysis] = useState(false);
+  const [editedRequestFromHome, setEditedRequestFromHome] = useState(false);
+  const [savedChats, setSavedChats] = useState<SavedChat[]>(() => loadSavedChats());
+  const activeChatIdRef = useRef<string | null>(null);
   const [cachedBakeryAi, setCachedBakeryAi] = useState<{
     aiInput: AiInput;
     usedFallback: boolean;
@@ -100,6 +105,9 @@ export default function App() {
       setEditingRequest(false);
       setStatusMessage(null);
       setBriefFallback(null);
+      setShowSavedAnalysis(false);
+      setEditedRequestFromHome(false);
+      activeChatIdRef.current = null;
       errorResetStageRef.current = 0;
     },
   });
@@ -139,7 +147,15 @@ export default function App() {
 
   const { computedResult, analysedText } = brief;
   const displayedResult = brief.displayedResult;
-  const resultsVisible = !analysis.isLoading && computedResult !== null && analysedText !== null;
+  const hasSavedAnalysis = computedResult !== null && analysedText !== null;
+  const resultsVisible = showSavedAnalysis && !analysis.isLoading && hasSavedAnalysis;
+
+  useEffect(() => {
+    if (!hasSavedAnalysis || demoOpen) return;
+    const id = activeChatIdRef.current ?? globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`;
+    activeChatIdRef.current = id;
+    setSavedChats(saveChat(id, brief.getSnapshot()));
+  }, [hasSavedAnalysis, demoOpen, brief.analysedText, brief.aiInput, brief.labelOverrides, brief.briefEdits, brief.replyPoints, brief.ignoredReplyParts, brief.replyEventId, brief.spreadMode, brief.hasReplyV2, brief.computedResult]);
   const isCompactRequest =
     (resultsVisible || (analysis.isLoading && computedResult !== null && !analysis.showPreview)) &&
     !editingRequest;
@@ -303,6 +319,7 @@ export default function App() {
       demoAbortRef.current = null;
       preTourSnapshotRef.current = null;
       setDemoOpen(false);
+      setShowSavedAnalysis(true);
       landOnResultsPendingRef.current = true;
       return;
     }
@@ -464,8 +481,25 @@ export default function App() {
   }
 
   function handleChooseExample(text: string) {
+    setEditedRequestFromHome(true);
     analysis.handleSelectExample(text);
     analysis.handlePreparePreview(text);
+  }
+
+  function handleOpenHome() {
+    setShowSavedAnalysis(false);
+    setEditedRequestFromHome(false);
+    setActiveTab(RESULTS_DEFAULT_TAB);
+  }
+
+  function handleSelectSavedChat(chat: SavedChat) {
+    activeChatIdRef.current = chat.id;
+    brief.restoreSnapshot(chat.snapshot, JSON.stringify(chat.snapshot.persisted));
+    analysis.setShowPreview(false);
+    setShowSavedAnalysis(true);
+    setEditedRequestFromHome(false);
+    setActiveTab(RESULTS_DEFAULT_TAB);
+    landOnResultsPendingRef.current = true;
   }
 
   async function handleRunAnalysis(overrideText?: string) {
@@ -480,10 +514,13 @@ export default function App() {
     ) {
       return false;
     }
+    activeChatIdRef.current = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`;
     setStatusMessage(null);
     setBriefFallback(null);
     const ran = await analysis.handleSendAndAnalyse(overrideText);
     if (ran) {
+      setShowSavedAnalysis(true);
+      setEditedRequestFromHome(false);
       setEditingRequest(false);
       setActiveTab(RESULTS_DEFAULT_TAB);
       landOnResultsPendingRef.current = true;
@@ -619,12 +656,14 @@ export default function App() {
         compact={resultsVisible}
         onOpenEstimate={() => setDrawerOpen(true)}
         onCopyBrief={() => void handleCopyBrief("plain")}
+        onHomeClick={handleOpenHome}
       />
 
       <main id="main-content" tabIndex={-1}>
         <RequestInput
-          value={brief.requestText}
+          value={hasSavedAnalysis && !showSavedAnalysis && !editedRequestFromHome ? "" : brief.requestText}
           onChange={(nextText) => {
+            setEditedRequestFromHome(true);
             if (analysis.showPreview) {
               analysis.setShowPreview(false);
             }
@@ -662,6 +701,20 @@ export default function App() {
             />
           ) : null}
         </RequestInput>
+
+        {!resultsVisible && savedChats.length > 0 && (
+          <section className="saved-chat-history" aria-labelledby="saved-chat-heading">
+            <h2 id="saved-chat-heading">Your saved chats</h2>
+            <div className="saved-chat-list">
+              {savedChats.map((chat) => (
+                <button key={chat.id} type="button" className="saved-chat-item" onClick={() => handleSelectSavedChat(chat)}>
+                  <span className="saved-chat-title">{chat.title}</span>
+                  <time dateTime={new Date(chat.updatedAt).toISOString()}>{new Date(chat.updatedAt).toLocaleDateString()}</time>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         <StatusRegion message={statusMessage} />
 
