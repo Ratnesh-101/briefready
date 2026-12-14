@@ -260,6 +260,60 @@ describe("category gates (B2)", () => {
     });
   });
 
+  describe("vague words in a confirmed value cap it at unclear, for any decision (B3)", () => {
+    it("caps 'basic SEO' and 'easy content updates' (judge examples from R01)", () => {
+      const seo = verifyOne("We want basic SEO.", {
+        decision: "features",
+        value: "basic SEO",
+        suggested_label: "confirmed",
+        quotes: ["basic SEO"],
+      });
+      const updates = verifyOne("Easy content updates matter to us.", {
+        decision: "features",
+        value: "easy content updates",
+        suggested_label: "confirmed",
+        quotes: ["Easy content updates"],
+      });
+      expect(seo.label).toBe("unclear");
+      expect(seo.reason).toBe("vague wording");
+      expect(updates.label).toBe("unclear");
+    });
+
+    it("caps newly listed words: appealing, solid, trustworthy", () => {
+      const appealing = verifyOne("It should be visually appealing.", {
+        decision: "features",
+        value: "visually appealing",
+        suggested_label: "confirmed",
+        quotes: ["visually appealing"],
+      });
+      const solid = verifyOne("We need a solid backend.", {
+        decision: "features",
+        value: "solid backend",
+        suggested_label: "confirmed",
+        quotes: ["solid backend"],
+      });
+      const trustworthy = verifyOne("A trustworthy booking site.", {
+        decision: "deliverable",
+        value: "trustworthy booking site",
+        suggested_label: "confirmed",
+        quotes: ["trustworthy booking site"],
+      });
+      expect(appealing.label).toBe("unclear");
+      expect(solid.label).toBe("unclear");
+      expect(trustworthy.label).toBe("unclear");
+    });
+
+    it("does NOT match 'clean' inside 'cleaning service' (whole words only)", () => {
+      const point = verifyOne("We are a cleaning service website.", {
+        decision: "deliverable",
+        value: "cleaning service website",
+        suggested_label: "confirmed",
+        quotes: ["cleaning service website"],
+      });
+      expect(point.label).toBe("confirmed");
+    });
+  });
+
   describe("conditional wording is judged per clause", () => {
     it("downgrades a point whose own clause starts with 'if' as hedged", () => {
       const point = verifyOne("If you want a blog, we need a contact form.", {

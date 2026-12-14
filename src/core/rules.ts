@@ -33,6 +33,10 @@ export const VAGUE_TERMS: string[] = [
   "elegant",
   "intuitive",
   "smooth",
+  "appealing",
+  "basic",
+  "solid",
+  "trustworthy",
   "etc",
   // Hindi-English vague words
   "jaldi-se",

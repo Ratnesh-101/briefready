@@ -449,6 +449,56 @@ describe("callOpenAIMultiPass", () => {
     }
   });
 
+  it("keeps one point when both passes report the same decision and value with overlapping quotes (R17 'builds trust')", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        makeOpenAIResponse({
+          points: [
+            {
+              decision: "features",
+              value: "builds trust",
+              suggested_label: "confirmed",
+              quotes: ["builds trust"],
+              note: "",
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        makeOpenAIResponse({
+          points: [
+            {
+              decision: "features",
+              value: "builds trust",
+              suggested_label: "confirmed",
+              quotes: ["clearly communicates our brand, builds trust"],
+              note: "",
+            },
+          ],
+        }),
+      );
+
+    const result = await callOpenAIMultiPass(
+      "clearly communicates our brand, builds trust",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      points: [
+        {
+          decision: "features",
+          value: "builds trust",
+          suggested_label: "confirmed",
+          quotes: ["builds trust"],
+          note: "",
+        },
+      ],
+    });
+  });
+
   it("does not dedupe points with different decisions or empty quotes", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

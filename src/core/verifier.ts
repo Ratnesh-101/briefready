@@ -959,6 +959,17 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
         }
       }
 
+      // A vague word in the value ("basic SEO", "easy content updates") is not a requirement,
+      // whatever the decision. design_style is already handled above, with its own reason.
+      if (
+        label === "confirmed" &&
+        subLabel !== "excluded" &&
+        findVagueTerms(effectiveValue).length > 0
+      ) {
+        label = "unclear";
+        reason = "vague wording";
+      }
+
       // AI "unclear" stays at most unclear, using its sanitised note as the reason.
       if (label === "confirmed" && point.suggested_label === "unclear") {
         label = "unclear";
