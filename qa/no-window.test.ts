@@ -111,7 +111,7 @@ describe("localStorage-less & window-less environment", () => {
 
     const checklist = buildChecklist(verified.points, true, true);
     const brief = buildBrief(verified.points, checklist);
-    expect(briefToPlainText(brief)).toContain("website for my bakery");
+    expect(briefToPlainText(brief)).toContain("website for a bakery");
     expect(briefToMarkdown(brief)).toContain("## Project");
 
     const questions = buildQuestions(checklist);

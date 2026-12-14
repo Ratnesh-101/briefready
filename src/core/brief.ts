@@ -1,4 +1,5 @@
 import { CHECKLIST_DECISIONS, type ChecklistItem } from "./checklist";
+import { replyAnswerWording } from "./questions";
 import type { Decision, VerifiedPoint } from "./verifier";
 
 export type BriefSection = {
@@ -41,6 +42,15 @@ function isConfirmedAndIncluded(point: VerifiedPoint): boolean {
   return point.label === "confirmed" && point.subLabel !== "excluded";
 }
 
+const BUDGET_LINE_LABELS: Partial<Record<Decision, string>> = {
+  budget: "Budget",
+  revisions: "Revisions",
+};
+
+function isBudgetPoint(point: VerifiedPoint): boolean {
+  return point.decision === "budget" || point.decision === "revisions";
+}
+
 function getDecisionTitle(decision: Decision): string {
   return DECISION_TITLES.get(decision) ?? decision;
 }
@@ -57,20 +67,43 @@ function formatChecklistLine(
     return `[ ] ${title}: Not checked`;
   }
 
+  const sourcePoints =
+    item && item.points.length > 0
+      ? item.points
+      : allPoints.filter((p) => p.decision === decision);
+  const confirmedValues = sourcePoints
+    .filter(isConfirmedAndIncluded)
+    .map(pointValue);
+
   if (status === "confirmed") {
-    const sourcePoints =
-      item && item.points.length > 0
-        ? item.points
-        : allPoints.filter((p) => p.decision === decision);
-    const values = sourcePoints
-      .filter(isConfirmedAndIncluded)
-      .map((p) => p.value);
     const valueText =
-      values.length > 0 ? values.join(", ") : "To be confirmed";
+      confirmedValues.length > 0
+        ? confirmedValues.join(", ")
+        : "To be confirmed";
     return `[x] ${title}: ${valueText}`;
   }
 
-  return `[ ] ${title}: To be confirmed`;
+  // Open items read as "To be confirmed" after any confirmed values.
+  return `[ ] ${title}: ${[...confirmedValues, "To be confirmed"].join(", ")}`;
+}
+
+/** The value a point shows in the brief: reply answers use their brief wording. */
+function pointValue(point: VerifiedPoint & { fromReply?: boolean }): string {
+  return replyAnswerWording(point)?.value ?? point.value;
+}
+
+/** A requirement line. Reply answers read as "Label: value", other points keep their text. */
+function requirementText(point: VerifiedPoint & { fromReply?: boolean }): string {
+  const answer = replyAnswerWording(point);
+  return answer ? `${answer.label}: ${answer.value}` : point.value;
+}
+
+/** Project wording: first-person possessives become the object's article ("my bakery" -> "a bakery"). */
+function projectWording(value: string): string {
+  return value.replace(
+    /\b(?:my|our)\s+([a-z])/gi,
+    (_match, letter: string) => `${/[aeiou]/i.test(letter) ? "an" : "a"} ${letter}`,
+  );
 }
 
 function formatOpenQuestionLine(point: VerifiedPoint): string {
@@ -100,32 +133,47 @@ export function buildBrief(
   const projectEntries: KeyedLine[] =
     projectPoints.length > 0
       ? projectPoints.map((p) => ({
-          text: `Project: ${p.value}`,
+          text: `Project: ${projectWording(p.value)}`,
           key: `deliverable:${p.id}`,
         }))
       : [{ text: "Project: To be confirmed", key: "deliverable:none" }];
 
-  // 2. Deadline
+  // 2. Timeline (the deadline is shown here, not as a checklist item)
   const deadlinePoint = confirmedIncluded.find(
     (p) => p.decision === "deadline",
   );
-  const deadlineEntries: KeyedLine[] = [
+  const timelineEntries: KeyedLine[] = [
     deadlinePoint
       ? { text: deadlinePoint.value, key: `deadline:${deadlinePoint.id}` }
       : { text: "To be confirmed", key: "deadline:none" },
   ];
 
-  // 3. Confirmed requirements (everything confirmed except Project & Deadline)
+  // 3. Confirmed requirements (everything confirmed except Project, Timeline, Budget and Revisions)
   const requirementPoints = confirmedIncluded.filter(
-    (p) => p.decision !== "deliverable" && p.decision !== "deadline",
+    (p) =>
+      p.decision !== "deliverable" &&
+      p.decision !== "deadline" &&
+      !isBudgetPoint(p),
   );
   const requirementEntries: KeyedLine[] =
     requirementPoints.length > 0
       ? requirementPoints.map((p) => ({
-          text: p.value,
+          text: requirementText(p),
           key: `${p.decision}:${p.id}`,
         }))
       : [{ text: "To be confirmed", key: "requirements:none" }];
+
+  // 3b. Budget and revisions (omitted when none is confirmed)
+  const budgetEntries: KeyedLine[] = confirmedIncluded
+    .filter(isBudgetPoint)
+    .map((p) => {
+      const answer = replyAnswerWording(p);
+      const label = answer?.label ?? BUDGET_LINE_LABELS[p.decision];
+      return {
+        text: `${label}: ${answer?.value ?? p.value}`,
+        key: `${p.decision}:${p.id}`,
+      };
+    });
 
   // 4. Out of scope (omitted when there are no excluded points)
   const excludedPoints = points.filter((p) => p.subLabel === "excluded");
@@ -134,7 +182,9 @@ export function buildBrief(
   const checklistByDecision = new Map<Decision, ChecklistItem>(
     checklist.map((item) => [item.decision, item]),
   );
-  const checklistEntries: KeyedLine[] = CHECKLIST_DECISIONS.map(
+  const checklistEntries: KeyedLine[] = CHECKLIST_DECISIONS.filter(
+    ({ decision }) => decision !== "deadline",
+  ).map(
     ({ decision, title }) => ({
       text: formatChecklistLine(
         decision,
@@ -161,9 +211,13 @@ export function buildBrief(
 
   const sections: BriefSection[] = [
     keyedSection("Project", projectEntries),
-    keyedSection("Deadline", deadlineEntries),
+    keyedSection("Timeline", timelineEntries),
     keyedSection("Confirmed requirements", requirementEntries),
   ];
+
+  if (budgetEntries.length > 0) {
+    sections.push(keyedSection("Budget and revisions", budgetEntries));
+  }
 
   if (excludedPoints.length > 0) {
     sections.push(

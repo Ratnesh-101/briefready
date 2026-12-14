@@ -347,7 +347,7 @@ describe("applyClientReply and reply merging / diffing", () => {
     );
     expect(checklistSection?.lines).toContain("[x] Pages / size: 3–5");
     expect(checklistSection?.lines).toContain(
-      "[x] Features (e.g. orders, payments): menu, Order request form",
+      "[x] Features (e.g. orders, payments): menu, order request form",
     );
     expect(checklistSection?.lines).toContain("[x] Budget: ₹10–20k");
 
@@ -359,20 +359,72 @@ describe("applyClientReply and reply merging / diffing", () => {
     const changedTexts = diffLines
       .filter((line) => line.changed)
       .map((line) => line.text);
-    expect(changedTexts).toContain("3–5");
-    expect(changedTexts).toContain("Order request form");
+    expect(changedTexts).toContain("Pages: 3–5");
+    expect(changedTexts).toContain("Ordering: order request form");
     expect(changedTexts).toContain("[x] Pages / size: 3–5");
     expect(changedTexts).toContain("[x] Budget: ₹10–20k");
 
     const unchangedTexts = diffLines
       .filter((line) => !line.changed && line.text.length > 0)
       .map((line) => line.text);
-    expect(unchangedTexts).toContain("Project: website for my bakery");
+    expect(unchangedTexts).toContain("Project: website for a bakery");
     expect(unchangedTexts).toContain("Not included: mobile app");
-    expect(unchangedTexts).toContain("[x] Deadline: 15 Jan");
+    expect(unchangedTexts).toContain("15 Jan");
 
     const changedKeys = getChangedBriefLineKeys(v1.brief, v2.brief);
     expect(changedKeys.size).toBeGreaterThan(0);
+  });
+
+  it("renders the v2 bakery brief as plain text with brief-point-of-view reply lines", () => {
+    const v1 = runPipeline(BAKERY_REQUEST, {
+      ok: true,
+      points: BAKERY_AI_POINTS,
+    });
+    const v2 = applyClientReply({
+      request: BAKERY_REQUEST,
+      v1Points: v1.verified.points,
+      existingReplyPoints: [],
+      questions: v1.questions,
+      replyText: "1b 2b 3a 4b 5b 6b",
+      aiAvailable: v1.aiAvailable,
+    });
+
+    expect(briefToPlainText(v2.brief)).toBe(
+      [
+        "Project\nProject: website for a bakery",
+        "Timeline\n15 Jan",
+        [
+          "Confirmed requirements",
+          "menu",
+          "Pages: 3–5",
+          "Ordering: order request form",
+          "Content: client provides text and photos",
+          "Hosting and domain: freelancer sets them up",
+        ].join("\n"),
+        ["Budget and revisions", "Budget: ₹10–20k", "Revisions: 2 rounds"].join(
+          "\n",
+        ),
+        "Out of scope\nNot included: mobile app",
+        [
+          "Deliverables checklist",
+          "[x] Pages / size: 3–5",
+          "[x] Features (e.g. orders, payments): menu, order request form",
+          "[x] Budget: ₹10–20k",
+          "[x] Who provides the content: client provides text and photos",
+          "[x] Rounds of revisions: 2 rounds",
+          "[x] Hosting and domain: freelancer sets them up",
+          "[ ] Maintenance after launch: To be confirmed",
+          "[ ] Payment terms: To be confirmed",
+          "[ ] Design style: To be confirmed",
+        ].join("\n"),
+        [
+          "Open questions",
+          'Design style: "something modern and simple" (vague style words)',
+          'Features (e.g. orders, payments): "Maybe a blog later" (hedged wording)',
+        ].join("\n"),
+        "Your terms\nPayment terms: add to your quote\nMaintenance: add to your quote",
+      ].join("\n\n"),
+    );
   });
 
   it("leaves ambiguous reply items open without guessing or superseding unanswered decisions", () => {

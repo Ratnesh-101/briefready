@@ -122,3 +122,10 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 - Test expectations changed: none. Bakery impact: still 5 Confirmed points, none lost or gained.
 
 - **B1, decision definitions in the prompt** (`api/_lib/prompt.ts`, `DECISION_GUIDE`): the system prompt now defines each of the 13 decisions in one line, with one "Not:" counter-example that names where the point belongs instead (for example, payment_terms is how and when the client pays; the payment gateway such as Razorpay is features). Test: `defines every decision with a one-line meaning and one 'Not:' counter-example (B1)` in `api/_lib/prompt.test.ts`. The decision enum in `schema.ts` is unchanged. Test expectations changed: none. The live model's output is not verified here (no LIVE run); the recorded bakery payload is unchanged.
+
+## Brief wording after client replies (A5)
+
+- Reply answers now read as labelled brief lines from the freelancer's point of view ("Pages: 3-5", "Ordering: order request form", "Content: client provides text and photos", "Hosting and domain: freelancer sets them up", "Revisions: 2 rounds"); wording table in src/core/questions.ts (eplyAnswerWording).
+- Budget and revisions lines move to a "Budget and revisions" section; the deadline is shown under "Timeline" (renamed from "Deadline") and is no longer a checklist line.
+- Features checklist line lists confirmed values and adds "To be confirmed" for open items; Project wording turns "my bakery" into "a bakery".
+- Tests changed deliberately: brief/pipeline/qa tests pinning the Deadline heading, the [x] Deadline checklist line, the old reply wording and my bakery project text. Added a plain-text snapshot of the v2 bakery brief.

@@ -187,7 +187,14 @@ function applyOverrideReasonsToBrief(
     (p) => p.decision === "deadline",
   );
   const requirementPoints = confirmedIncluded.filter(
-    (p) => p.decision !== "deliverable" && p.decision !== "deadline",
+    (p) =>
+      p.decision !== "deliverable" &&
+      p.decision !== "deadline" &&
+      p.decision !== "budget" &&
+      p.decision !== "revisions",
+  );
+  const budgetLinePoints = confirmedIncluded.filter(
+    (p) => p.decision === "budget" || p.decision === "revisions",
   );
   const unclearPoints = points.filter((p) => p.label === "unclear");
 
@@ -203,7 +210,17 @@ function applyOverrideReasonsToBrief(
         };
       }
 
-      if (section.heading === "Deadline" && deadlinePoint) {
+      if (section.heading === "Budget and revisions") {
+        return {
+          heading: section.heading,
+          lines: section.lines.map((line, idx) => {
+            const reason = budgetLinePoints[idx]?.overrideReason?.trim();
+            return reason ? `${line} (overridden by you: ${reason})` : line;
+          }),
+        };
+      }
+
+      if (section.heading === "Timeline" && deadlinePoint) {
         const reason = deadlinePoint.overrideReason?.trim();
         return {
           heading: section.heading,

@@ -160,7 +160,7 @@ const PLAUSIBLE_AI_BY_EXAMPLE: Record<string, AiPoint[]> = {
 
 const REQUIRED_BASE_SECTIONS = [
   "Project",
-  "Deadline",
+  "Timeline",
   "Confirmed requirements",
   "Deliverables checklist",
   "Open questions",
@@ -196,10 +196,14 @@ describe("pipeline end-to-end across all 4 examples", () => {
         (s) => s.heading === "Deliverables checklist",
       );
       expect(checklistSection).toBeDefined();
-      expect(checklistSection!.lines).toHaveLength(10);
+      // The deadline is shown under Timeline, so the checklist has one line less.
+      expect(checklistSection!.lines).toHaveLength(9);
 
       for (const item of result.checklist) {
-        if (item.status === "missing" || item.status === "unclear") {
+        if (
+          item.decision !== "deadline" &&
+          (item.status === "missing" || item.status === "unclear")
+        ) {
           const line = checklistSection!.lines.find((l) =>
             l.includes(item.title),
           );
@@ -247,7 +251,7 @@ describe("pipeline end-to-end across all 4 examples", () => {
         (s) => s.heading === "Project",
       );
       const deadlineSection = result.brief.sections.find(
-        (s) => s.heading === "Deadline",
+        (s) => s.heading === "Timeline",
       );
       const reqSection = result.brief.sections.find(
         (s) => s.heading === "Confirmed requirements",

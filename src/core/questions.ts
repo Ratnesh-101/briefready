@@ -44,6 +44,80 @@ export const OPTIONS: Partial<
 };
 
 /**
+ * How a client's answer reads in the brief, written from the freelancer's point of
+ * view (no "you" or "I"). Keyed by decision, then by the option label the client picked.
+ */
+const REPLY_BRIEF_WORDING: Partial<
+  Record<Decision, { label: string; values: Record<string, string> }>
+> = {
+  pages: {
+    label: "Pages",
+    values: {
+      "1–2": "1–2",
+      "3–5": "3–5",
+      "6–8": "6–8",
+      More: "more than 8",
+    },
+  },
+  features: {
+    label: "Ordering",
+    values: {
+      "WhatsApp button": "WhatsApp button",
+      "Order request form": "order request form",
+      "Online payment": "online payment",
+      Other: "other method, to be confirmed",
+    },
+  },
+  content_provider: {
+    label: "Content",
+    values: {
+      "You'll send them": "client provides text and photos",
+      "I write them": "written by the freelancer",
+      "A mix": "shared between client and freelancer",
+    },
+  },
+  budget: {
+    label: "Budget",
+    values: {
+      "under ₹10k": "under ₹10k",
+      "₹10–20k": "₹10–20k",
+      "₹20–40k": "₹20–40k",
+      "above ₹40k": "above ₹40k",
+    },
+  },
+  revisions: {
+    label: "Revisions",
+    values: { "1": "1 round", "2": "2 rounds", "3 or more": "3 or more rounds" },
+  },
+  hosting_domain: {
+    label: "Hosting and domain",
+    values: {
+      "I already have them": "client already has them",
+      "Please set them up": "freelancer sets them up",
+    },
+  },
+};
+
+/**
+ * The brief wording for a point that came from a client reply: its line label
+ * and value. Returns `null` for other points, which keep their own text.
+ */
+export function replyAnswerWording(point: {
+  decision: Decision;
+  value: string;
+  fromReply?: boolean;
+}): { label: string; value: string } | null {
+  if (point.fromReply !== true) {
+    return null;
+  }
+  const wording = REPLY_BRIEF_WORDING[point.decision];
+  const value = wording?.values[point.value];
+  return wording && value !== undefined
+    ? { label: wording.label, value }
+    : null;
+}
+
+/**
  * Order in which follow-up questions are asked so the most important
  * scope-sizing questions come first and the message stays short.
  */

@@ -88,7 +88,7 @@ describe("buildBrief", () => {
 
     expect(brief.sections.map((s) => s.heading)).toEqual([
       "Project",
-      "Deadline",
+      "Timeline",
       "Confirmed requirements",
       "Out of scope",
       "Deliverables checklist",
@@ -101,17 +101,16 @@ describe("buildBrief", () => {
     );
 
     expect(byHeading.get("Project")).toEqual([
-      "Project: website for my bakery",
+      "Project: website for a bakery",
     ]);
-    expect(byHeading.get("Deadline")).toEqual(["15 Jan"]);
+    expect(byHeading.get("Timeline")).toEqual(["15 Jan"]);
     expect(byHeading.get("Confirmed requirements")).toEqual(["menu"]);
     expect(byHeading.get("Out of scope")).toEqual([
       "Not included: mobile app",
     ]);
     expect(byHeading.get("Deliverables checklist")).toEqual([
       "[ ] Pages / size: To be confirmed",
-      "[ ] Features (e.g. orders, payments): To be confirmed",
-      "[x] Deadline: 15 Jan",
+      "[ ] Features (e.g. orders, payments): menu, To be confirmed",
       "[ ] Budget: To be confirmed",
       "[ ] Who provides the content: To be confirmed",
       "[ ] Rounds of revisions: To be confirmed",
@@ -134,7 +133,7 @@ describe("buildBrief", () => {
     // Ensure every output line contains only verified values, quotes, reasons, or fixed wording.
     const plain = briefToPlainText(brief);
     expect(plain).not.toContain("undefined");
-    expect(plain).toContain("Project: website for my bakery");
+    expect(plain).toContain("Project: website for a bakery");
     expect(plain).toContain("Not included: mobile app");
     expect(plain).toContain("Payment terms: add to your quote");
   });
@@ -145,7 +144,7 @@ describe("buildBrief", () => {
 
     expect(brief.sections.map((s) => s.heading)).toEqual([
       "Project",
-      "Deadline",
+      "Timeline",
       "Confirmed requirements",
       "Deliverables checklist",
       "Open questions",
@@ -157,7 +156,7 @@ describe("buildBrief", () => {
     );
 
     expect(byHeading.get("Project")).toEqual(["Project: To be confirmed"]);
-    expect(byHeading.get("Deadline")).toEqual(["To be confirmed"]);
+    expect(byHeading.get("Timeline")).toEqual(["To be confirmed"]);
     expect(byHeading.get("Confirmed requirements")).toEqual([
       "To be confirmed",
     ]);
@@ -185,7 +184,8 @@ describe("buildBrief", () => {
       brief.sections.find((s) => s.heading === "Deliverables checklist")
         ?.lines ?? [];
 
-    expect(checklistLines).toContain("[x] Deadline: 15 Jan");
+    // The deadline is shown under Timeline, not as a ticked checklist item.
+    expect(checklistLines).not.toContain("[x] Deadline: 15 Jan");
     expect(checklistLines).toContain("[ ] Pages / size: Not checked");
     expect(checklistLines).toContain("[ ] Budget: Not checked");
   });
@@ -231,14 +231,14 @@ describe("briefToMarkdown and briefToPlainText", () => {
 
     const md = briefToMarkdown(brief);
     expect(md).toContain("## Project\n- Project: bakery site");
-    expect(md).toContain("## Deadline\n- 15 Jan");
-    expect(md).toContain("- [x] Deadline: 15 Jan");
+    expect(md).toContain("## Timeline\n- 15 Jan");
+    expect(md).not.toContain("- [x] Deadline: 15 Jan");
     expect(md).toContain("- [ ] Pages / size: To be confirmed");
     expect(md).toContain("## Your terms\n- Payment terms: add to your quote");
 
     const plain = briefToPlainText(brief);
     expect(plain).toContain("Project\nProject: bakery site");
-    expect(plain).toContain("[x] Deadline: 15 Jan");
+    expect(plain).toContain("Timeline\n15 Jan");
     expect(plain).not.toContain("## ");
   });
 });
