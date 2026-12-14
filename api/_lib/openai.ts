@@ -101,14 +101,9 @@ function normaliseText(text: string): string {
     .trim();
 }
 
-function normaliseQuoteText(quotes: string[]): string {
-  return normaliseText(quotes.join(" "));
-}
-
 interface NormalisedPointEntry {
   point: AnalysePoint;
   normValue: string;
-  normQuote: string;
 }
 
 function isDuplicatePoint(
@@ -122,10 +117,10 @@ function isDuplicatePoint(
     return true;
   }
   return (
-    candidate.normQuote.length > 0 &&
-    kept.normQuote.length > 0 &&
-    (candidate.normQuote.includes(kept.normQuote) ||
-      kept.normQuote.includes(candidate.normQuote))
+    candidate.normValue.length > 0 &&
+    kept.normValue.length > 0 &&
+    (candidate.normValue.includes(kept.normValue) ||
+      kept.normValue.includes(candidate.normValue))
   );
 }
 
@@ -140,7 +135,6 @@ function mergePassPoints(passResults: CallOpenAIResult[]): AnalysePoint[] {
       const entry: NormalisedPointEntry = {
         point,
         normValue: normaliseText(point.value),
-        normQuote: normaliseQuoteText(point.quotes),
       };
       if (kept.some((existing) => isDuplicatePoint(entry, existing))) {
         continue;

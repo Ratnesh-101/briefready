@@ -404,6 +404,51 @@ describe("callOpenAIMultiPass", () => {
     });
   });
 
+  it("does not dedupe distinct values when one quote contains the other (R01: 'fast, modern UI' vs 'maintainable code')", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        makeOpenAIResponse({
+          points: [
+            {
+              decision: "features",
+              value: "fast, modern UI",
+              suggested_label: "confirmed",
+              quotes: ["fast, modern UI"],
+              note: "",
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        makeOpenAIResponse({
+          points: [
+            {
+              decision: "features",
+              value: "maintainable code",
+              suggested_label: "confirmed",
+              quotes: ["fast, modern UI, maintainable code"],
+              note: "",
+            },
+          ],
+        }),
+      );
+
+    const result = await callOpenAIMultiPass(
+      "fast, modern UI, maintainable code",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.points.map((point) => point.value)).toEqual([
+        "fast, modern UI",
+        "maintainable code",
+      ]);
+    }
+  });
+
   it("does not dedupe points with different decisions or empty quotes", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

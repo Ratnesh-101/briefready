@@ -98,3 +98,7 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 - **Results heading is the focus target.** After a successful "Send and analyse", and after the demo tour's Done, the page scrolls the results heading to the top and focuses it (`src/components/layout/resultsFocus.ts`, wired in `src/App.tsx`). Before, the page stayed scrolled down and focus fell to the body.
 - **The heading is `<h1 tabIndex={-1}>`** (`src/components/layout/ResultsHeading.tsx`), visually hidden with `sr-only`, so the layout does not change. It renders only in compact mode, where the hero title is not rendered, so the page keeps exactly one h1. This also fixes axe `page-has-heading-one` on the results view.
 - Test expectations changed: none. New test: `src/components/layout/resultsLanding.regression.test.tsx`. Scroll and focus are not verified in a real browser yet.
+
+## Fixes: judge-review round (B1-B4)
+
+- **B4, dedupe by value, not by quote** (`api/_lib/openai.ts`, `isDuplicatePoint`): two points are duplicates only when their normalised values match or one value contains the other. Before, one quote containing another dropped "maintainable code" and "easy content updates" behind "fast, modern UI" (R01). New test: `does not dedupe distinct values when one quote contains the other (R01...)` in `api/_lib/openai.test.ts`. Test expectations changed: none.
