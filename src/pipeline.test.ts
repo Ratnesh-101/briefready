@@ -125,7 +125,7 @@ describe("runPipeline", () => {
       result.checklist.map((item) => [item.decision, item.status]),
     );
     expect(statusByDecision.get("deadline")).toBe("confirmed");
-    expect(statusByDecision.get("features")).toBe("unclear");
+    expect(statusByDecision.get("features")).toBe("confirmed");
     expect(statusByDecision.get("budget")).toBe("unclear");
     expect(statusByDecision.get("design_style")).toBe("unclear");
 

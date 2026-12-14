@@ -280,6 +280,7 @@ export function buildQuestions(
       item?.points.some(
         (point) =>
           point.label === "unclear" &&
+          point.subLabel !== "hedged" &&
           !isWholeFeatureSetOpen(point),
       );
     if (

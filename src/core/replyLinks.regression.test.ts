@@ -83,7 +83,7 @@ describe("A2: a reply only closes the item it answers", () => {
       true,
     );
 
-    // The answered ordering question is closed and not asked again because of the hedged blog.
+    // The answered ordering question is closed; the hedged blog remains open without its own question.
     const features = v2.checklist.find((item) => item.decision === "features");
     expect(features?.status).toBe("confirmed");
     expect(v2.questions.map((q) => q.decision)).not.toContain("features");
