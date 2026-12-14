@@ -6,7 +6,7 @@
 - **Current-code visible-row precision/recall:** stored run 100.0% (69/69) / 95.8% (69/72); latest live run 100.0% (70/70) / 97.2% (70/72), in-sample against an AI-drafted, not human-reviewed gold set. See [`eval/precision.md`](../eval/precision.md).
 - Secondary, self-consistency check only: **0 invented Confirmed points** in all 60 runs (the verifier's own grounding functions; not a test of accuracy).
 - **Known weak spots:** live stability is 57.0% across 3 runs (explained in section (e)); maintenance and payment terms were not asked in the earlier 0/60 measurement (they are asked in the live run, see the Study D section); the estimate is priced in INR for websites, and the checklist and questions use a keyword guard for non-website kinds (see section (i)).
-- **Screenshots:** 10 captures in `docs/screenshots/`, refreshed on 2026-12-14 against the final UI.
+- **Screenshots:** 10 captures in `docs/screenshots/`, refreshed on 2026-12-14 against deployed build `159cc8e`.
 - **Round 3:** three planned improvements, none built (section (i)).
 
 ---
@@ -332,7 +332,7 @@ This is the only Round 3 list. It replaces the earlier three proposals: the old 
 
 ## (j) Screenshots
 
-> **Capture note:** The 10 captures in `docs/screenshots/` were taken on 2026-12-14 in installed Edge (Playwright) from a local production build. They predate the current QA-addendum changes and need to be refreshed against the pushed build before being treated as final. The bakery results were replayed from `localStorage`; rules-only and tour captures ran with `/api/analyse` blocked.
+> **Capture note:** All 10 captures in `docs/screenshots/` were taken on 2026-12-14 in installed Edge (Playwright) against deployed build `159cc8e`. The bakery results were replayed from saved browser state; rules-only and tour captures ran with `/api/analyse` blocked. The screenshots show the deployed UI and did not make additional model calls.
 
 
 - `docs/screenshots/01-landing-light-desktop.png` — Light-theme desktop landing page showing the `"AI proposes · code verifies"` badge, prompt card, example chips, four **How it works** cards, and trust row.
