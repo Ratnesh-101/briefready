@@ -59,6 +59,8 @@ export function BriefEditor({
   onUndoRemovedEdits,
 }: BriefEditorProps) {
   const [copyStatus, setCopyStatus] = useState<string>("");
+  // Copy success is announced only (button label plus live region); other messages stay visible.
+  const [copyStatusVisible, setCopyStatusVisible] = useState<boolean>(false);
   const [copiedFormat, setCopiedFormat] = useState<"plain" | "markdown" | null>(
     null,
   );
@@ -104,6 +106,7 @@ export function BriefEditor({
       setCopyStatus(
         `Clipboard unavailable — copy the ${label} manually from the box below.`,
       );
+      setCopyStatusVisible(true);
     }
   }, [externalFallback]);
   const changedKeys =
@@ -140,6 +143,7 @@ export function BriefEditor({
       setFallbackFormat(null);
       setCopiedFormat(format);
       setCopyStatus(`Copied brief as ${label}.`);
+      setCopyStatusVisible(false);
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
@@ -153,6 +157,7 @@ export function BriefEditor({
       setCopyStatus(
         `Clipboard unavailable — copy the ${label} manually from the box below.`,
       );
+      setCopyStatusVisible(true);
     }
   }
 
@@ -233,6 +238,7 @@ export function BriefEditor({
               onClick={() => {
                 onResetEdits();
                 setCopyStatus("Brief edits reset to verified values.");
+                setCopyStatusVisible(true);
                 setFallbackFormat(null);
               }}
             >
@@ -248,7 +254,7 @@ export function BriefEditor({
         </p>
       )}
 
-      <p className="sr-status" aria-live="polite">
+      <p className={copyStatusVisible ? "sr-status" : "sr-only"} aria-live="polite">
         {copyStatus}
       </p>
 

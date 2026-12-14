@@ -126,6 +126,13 @@ export default function App() {
     () => Object.fromEntries(brief.activeQuestions.map((q, i) => [q.decision, i + 1])),
     [brief.activeQuestions],
   );
+  const openDecisionTitles = useMemo(
+    () =>
+      computedResult?.checklist
+        .filter((item) => item.status === "missing")
+        .map((item) => item.title) ?? [],
+    [computedResult],
+  );
   const retryText = getRetryAnalysisText(analysedText);
   const demoSampleReply = buildSampleReply(brief.activeQuestions);
   const demoSampleReplyRef = useRef("");
@@ -448,8 +455,7 @@ export default function App() {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
       await navigator.clipboard.writeText(content);
       setBriefFallback(null);
-      setStatusMessage(`Copied brief as ${label}.`);
-      toast("Copied", { kind: "success" });
+      // Success is shown by the button label and announced by SummaryStrip's live region only.
       return true;
     } catch {
       setStatusMessage(`Clipboard unavailable — use Copy as ${label} in the Verified brief section.`);
@@ -645,7 +651,6 @@ export default function App() {
                       void handleRunAnalysis(retryText);
                     }
                   }}
-                  replySummary={brief.replySummary}
                   onCopyPlain={() => handleCopyBrief("plain")}
                   onCopyMarkdown={() => handleCopyBrief("markdown")}
                   onOpenEstimate={() => setDrawerOpen(true)}
@@ -705,6 +710,7 @@ export default function App() {
                         questions={brief.activeQuestions}
                         rulesOnly={!computedResult.aiAvailable}
                         openDecisionCount={brief.summaryCounts.missing}
+                        openDecisionTitles={openDecisionTitles}
                       />
                       <ReplyBox
                         questions={brief.activeQuestions}

@@ -6,6 +6,7 @@ import { getMobileActionLabel } from "./mobileActionLabel";
 import { PreviewBox } from "./PreviewBox";
 import { RequestInput } from "./RequestInput";
 import { ResultsLayout } from "./ResultsLayout";
+import { QuestionsView } from "../QuestionsView";
 
 const baseInputProps = {
   value: "",
@@ -64,6 +65,21 @@ describe("verified brief sits directly under the summary, Evidence below it", ()
     );
     expect(html.indexOf("BRIEF_MARK")).toBeGreaterThan(-1);
     expect(html.indexOf("BRIEF_MARK")).toBeLessThan(html.indexOf("POINTS_MARK"));
+  });
+});
+
+describe("open decisions without a question are listed, not described as nothing to send", () => {
+  it("names the open decisions and asks for a question", () => {
+    const html = renderToStaticMarkup(
+      createElement(QuestionsView, {
+        questions: [],
+        openDecisionCount: 2,
+        openDecisionTitles: ["Budget", "Deadline"],
+      }),
+    );
+    expect(html).toContain("Budget, Deadline");
+    expect(html).toContain("Add a question for them.");
+    expect(html).not.toContain("nothing to send");
   });
 });
 
