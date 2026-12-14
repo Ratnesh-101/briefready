@@ -1,4 +1,4 @@
-# Fix-ui4: UI bugs from the judge reviews (Claude Code)
+# Fix-ui4: UI bugs from the judge reviews
 
 Scope: the four items in the fix brief, checked against `docs/audit/judge-usability.md` and `docs/audit/judge-technical.md`. No new dependencies, no edits to existing tests, localStorage key and shape unchanged, no commits.
 
