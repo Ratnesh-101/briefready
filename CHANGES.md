@@ -70,3 +70,8 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 - **A reply only closes the item it answers.** Only unclear, non-hedged points are linked to their decision's question (`linkedQuestionId`), and only those are superseded. Hedged points such as "Maybe a blog later" have no question of their own, so they stay in Open questions and show no "Ask" link.
 - **Test expectations changed by A2** (`src/pipeline.test.ts`, "confirms bakery decisions for reply..."): the hedged "blog" point is no longer expected in `superseded`, and the Open questions section now also lists it. Reason: the old test pinned the bug where answering Q2 closed the blog.
 - **Checklist status after a reply** (`src/core/checklist.ts`): a hedged point left open does not reopen a decision that a reply has answered. Without this, answering Q2 would leave Features unclear and ask it again. Status before any reply is unchanged.
+
+## Fixes: follow-up questions (0)
+
+- **Decisions that open after freezing get a question.** reezeQuestionList (src/core/questions.ts) now appends a question for any decision not yet in the frozen list, at the end. Frozen questions are never renumbered, reordered or removed. Before, a decision that became open after a label change never got a question. Test: src/core/questionFreeze.regression.test.ts, the appended-decision test.
+

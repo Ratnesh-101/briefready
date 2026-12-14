@@ -112,4 +112,24 @@ describe("A1: question numbers stay fixed after display or copy", () => {
     expect(freezeQuestionList(frozen, reordered)).toBe(frozen);
     expect(activeQuestionList(frozen, reordered)).toEqual(v1.questions);
   });
+
+  it("appends a question for a decision that becomes open after freezing, never renumbering the frozen ones", () => {
+    const frozenList = [
+      { decision: "pages" as const, text: "How many pages?", options: [{ letter: "a", label: "1-2" }] },
+      { decision: "features" as const, text: "How should people order or pay?", options: [{ letter: "a", label: "WhatsApp button" }] },
+    ];
+    const live = [
+      { decision: "features" as const, text: "How should people order or pay?", options: [{ letter: "a", label: "WhatsApp button" }] },
+      { decision: "budget" as const, text: "What budget range?", options: [{ letter: "a", label: "under 10k" }] },
+      { decision: "pages" as const, text: "How many pages?", options: [{ letter: "a", label: "1-2" }] },
+    ];
+
+    const frozen = freezeQuestionList(null, frozenList);
+    const next = freezeQuestionList(frozen, live);
+    expect(next?.map((q) => q.decision)).toEqual(["pages", "features", "budget"]);
+    expect(next?.slice(0, 2)).toEqual(frozenList);
+    expect(next?.[2].text).toBe("What budget range?");
+    // Nothing new opened: the frozen list is returned unchanged.
+    expect(freezeQuestionList(next, live)).toBe(next);
+  });
 });

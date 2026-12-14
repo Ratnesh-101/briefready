@@ -137,17 +137,24 @@ export function linkedQuestionId(
 
 /**
  * Freezes the numbered question list the first time it is shown or copied for an
- * analysis. Once frozen, the numbers never change; an empty live list is not
- * frozen, so questions that appear later can still be numbered.
+ * analysis. Frozen questions never move or change number. A decision that becomes
+ * open after freezing (for example after a label change) is appended at the end,
+ * so it gets a question without renumbering the ones the client already has.
+ * An empty live list is not frozen, so questions that appear later can still be numbered.
  */
 export function freezeQuestionList(
   frozen: Question[] | null,
   live: Question[],
 ): Question[] | null {
-  if (frozen !== null || live.length === 0) {
+  if (live.length === 0) {
     return frozen;
   }
-  return live;
+  if (frozen === null) {
+    return live;
+  }
+  const shown = new Set(frozen.map((question) => question.decision));
+  const added = live.filter((question) => !shown.has(question.decision));
+  return added.length === 0 ? frozen : [...frozen, ...added];
 }
 
 /**
