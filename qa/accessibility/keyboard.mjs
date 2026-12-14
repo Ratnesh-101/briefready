@@ -31,6 +31,10 @@ try {
   await context.addInitScript((state) => localStorage.setItem("briefready:state:v1", state), savedState);
   const page = await context.newPage();
   await page.goto(siteUrl, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1000);
+  const savedChat = page.locator(".saved-chat-item").first();
+  if (!(await savedChat.count())) throw new Error("Saved home has no chat to open");
+  await savedChat.click();
   await page.waitForSelector("#brief-heading", { timeout: 10000 });
   await page.waitForTimeout(1200);
   await page.getByRole("tab", { name: "Brief" }).click();

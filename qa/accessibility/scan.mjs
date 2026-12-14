@@ -36,6 +36,12 @@ try {
         try {
           await page.goto(siteUrl, { waitUntil: "domcontentloaded" });
           await page.waitForTimeout(1200);
+          if (state === "saved-results") {
+            const savedChat = page.locator(".saved-chat-item").first();
+            if (!(await savedChat.count())) throw new Error("Saved home has no chat to open");
+            await savedChat.click();
+            await page.waitForSelector("#brief-heading", { timeout: 10000 });
+          }
           const appState = await page.evaluate(() => ({
             theme: document.documentElement.dataset.theme,
             userAgent: navigator.userAgent,
