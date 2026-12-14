@@ -4,6 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DEMO_LIVE_TIMEOUT_MS } from "../../demo/bakeryRecorded";
 import { SpreadDrawer } from "../SpreadDrawer";
+import { isSameDayDeadline } from "../BriefEditor";
+import { clampDraft, isOutOfRange } from "../SpreadPanel";
+import { MAX_REQUEST_CHARS } from "../../core/types";
 import { getMobileActionLabel } from "./mobileActionLabel";
 import { PreviewBox } from "./PreviewBox";
 import { RequestInput } from "./RequestInput";
@@ -107,6 +110,50 @@ describe("drawer and toast landmarks", () => {
     expect(html).toContain("BODY");
     expect(html).not.toMatch(/<header[\s>]/);
     expect(html).not.toMatch(/<footer[\s>]/);
+  });
+});
+
+describe("request bar preview and counter", () => {
+  it("does not cut an emoji in half in the compact preview", () => {
+    const text = `${"a".repeat(94)}😀😀😀`;
+    const html = renderToStaticMarkup(
+      createElement(RequestInput, { ...baseInputProps, value: text, compact: true, onEdit: () => {} }),
+    );
+    expect(html).toContain("😀…");
+    expect(html).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+  });
+
+  it("shows the character count against the limit and turns amber near it", () => {
+    const low = renderToStaticMarkup(createElement(RequestInput, { ...baseInputProps, value: "x".repeat(100) }));
+    expect(low).toContain(`100 / ${MAX_REQUEST_CHARS}`);
+    expect(low).not.toContain("is-near-limit");
+    const high = renderToStaticMarkup(
+      createElement(RequestInput, { ...baseInputProps, value: "x".repeat(5500) }),
+    );
+    expect(high).toContain(`5500 / ${MAX_REQUEST_CHARS}`);
+    expect(high).toContain("is-near-limit");
+  });
+});
+
+describe("custom rates are kept within their limits", () => {
+  it("clamps negative and oversized day values to the field range", () => {
+    expect(isOutOfRange("setupDays", "-50")).toBe(true);
+    expect(clampDraft("setupDays", "-50")).toBe("0");
+    expect(isOutOfRange("dayRate", "99999999999")).toBe(true);
+    expect(clampDraft("dayRate", "99999999999")).toBe("100000");
+    expect(isOutOfRange("perPageDays", "2")).toBe(false);
+    expect(clampDraft("perPageDays", "2")).toBe("2");
+    expect(isOutOfRange("dayRate", "")).toBe(false);
+    expect(clampDraft("dayRate", "")).toBeNull();
+  });
+});
+
+describe("same-day deadlines need confirmation", () => {
+  it("flags Today and same-day deadlines only in the Deadline section", () => {
+    expect(isSameDayDeadline("Deadline", "Today")).toBe(true);
+    expect(isSameDayDeadline("Deadline", "Same day")).toBe(true);
+    expect(isSameDayDeadline("Deadline", "2 weeks")).toBe(false);
+    expect(isSameDayDeadline("Project", "Today")).toBe(false);
   });
 });
 

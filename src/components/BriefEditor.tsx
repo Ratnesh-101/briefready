@@ -45,6 +45,11 @@ function getLineKind(heading: string, line: string): LineKind | null {
   return null;
 }
 
+/** A deadline of today (or same day) leaves no time to work, so it needs a confirmation chip. */
+export function isSameDayDeadline(heading: string, line: string): boolean {
+  return heading === "Deadline" && /\b(today|same[\s-]day|tonight|aaj)\b/i.test(line);
+}
+
 export function BriefEditor({
   brief,
   v1Brief,
@@ -338,6 +343,11 @@ export function BriefEditor({
                       {!showingV1 && (
                         <span className="brief-edit-icon" aria-hidden="true">
                           <Edit size={13} />
+                        </span>
+                      )}
+                      {isSameDayDeadline(section.heading, line) && (
+                        <span className="badge badge-unclear brief-deadline-chip">
+                          very tight deadline: confirm
                         </span>
                       )}
                       {isChanged && (

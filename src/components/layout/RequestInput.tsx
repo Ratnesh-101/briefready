@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useId } from "react";
 import { maskAllPersonalInfo } from "../../core/mask";
+import { MAX_REQUEST_CHARS } from "../../core/types";
 import {
   Edit,
   HelpCircle,
@@ -44,9 +45,14 @@ function ExampleIcon({ id }: { id: string }) {
 function getCompactPreview(text: string, maxChars = 96): string {
   const normalized = text.trim().replace(/\s+/g, " ");
   if (normalized.length === 0) return "No client message entered";
-  if (normalized.length <= maxChars) return normalized;
-  return `${normalized.slice(0, maxChars - 1)}…`;
+  // Array.from splits by code point, so an emoji is never cut in half.
+  const chars = Array.from(normalized);
+  if (chars.length <= maxChars) return normalized;
+  return `${chars.slice(0, maxChars - 1).join("")}…`;
 }
+
+/** Share of MAX_REQUEST_CHARS from which the counter turns amber. */
+const COUNTER_WARN_RATIO = 0.9;
 
 /**
  * Hero intake section with prompt card, privacy hint, keyboard shortcut,
@@ -190,8 +196,11 @@ export function RequestInput({
                 Contacts, names, and addresses are masked before sending
               </p>
               {value.length > 0 && (
-                <span className="prompt-char-count" aria-live="off">
-                  {value.length} chars
+                <span
+                  className={`prompt-char-count${value.length >= MAX_REQUEST_CHARS * COUNTER_WARN_RATIO ? " is-near-limit" : ""}`}
+                  aria-live="off"
+                >
+                  {value.length} / {MAX_REQUEST_CHARS}
                 </span>
               )}
             </div>
