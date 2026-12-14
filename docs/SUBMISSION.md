@@ -7,7 +7,7 @@
 - Secondary, self-consistency check only: **0 invented Confirmed points** in all 60 runs (the verifier's own grounding functions; not a test of accuracy).
 - **Known weak spots:** live stability is 57.0% across 3 runs (explained in section (e)); maintenance and payment terms are never asked; the checklist is website-only and priced in INR.
 - **Screenshots:** 10 captures in `docs/screenshots/`, refreshed on 2026-12-11 against the final UI.
-- **Round 3:** three proposals, none built (section (i)).
+- **Round 3:** three planned improvements, none built (section (i)).
 
 ---
 
@@ -241,7 +241,7 @@ Following an internal audit (see [`docs/audit/`](audit/)), the codebase was hard
 - The two-pass merge can keep a `confirmed` label when the other pass said `unclear`.
 - `api/` and `eval/` are outside `tsc -b`.
 - Name and address masking is best-effort; the `[pan]` / `[phone]` badges are explained in the UI but cannot be removed.
-- Round 3 items in section (i) above are proposals only and are not implemented.
+- Round 3 items in section (i) above are planned only and are not implemented.
 
 ---
 
@@ -276,33 +276,40 @@ Following an internal audit (see [`docs/audit/`](audit/)), the codebase was hard
 
 ---
 
-## (i) Round 3 proposals (PROPOSALS ONLY, none built)
+## (i) Round 3 improvements (planned, NOT built)
 
-Each proposal states what it adds, the baseline today, how it would be measured (metric and target), and its order. Sizes (S, M, L) are rough estimates. **Order: 1 = Proposal 2, 2 = Proposal 1, 3 = Proposal 3.** Proposal 2 comes first because it addresses a gap that the Study D data shows directly.
+This is the only Round 3 list. It replaces the earlier three proposals: the old Proposal 2 (templates and Hinglish cues) is now items 1 and 2, the old Proposal 3 (approval export) is item 3, and the old Proposal 1 (editing a point's value or quote with re-verification) is not carried forward. Nothing in this section is built. Sizes (S, M, L) are rough estimates. **Order: 1, 2, 3.**
 
-### Proposal 1: Edit a point's value or quote, with re-verification
+### 1. Project-type templates
 
-- **What it adds:** the freelancer can correct an extracted point's value or pick a different quote span, and the verifier checks the correction again before it can count as Confirmed.
-- **Baseline today:** a point can be switched between Confirmed and Unclear with an optional reason, and brief lines can be edited by hand in `BriefEditor`. Neither kind of edit is re-checked against the client's words, and the value and quote of a point cannot be changed.
-- **How it will be measured:** (a) 0 ungrounded edits end as Confirmed, target 0 in a test set of at least 30 edits; (b) share of corrections made as verified point edits rather than raw brief text, baseline 0% because no verified edit exists yet; (c) median time per correction on the 3 sample messages, baseline not yet measured, so the first step is to measure it.
-- **Order:** 2. Size M (the verifier and the point editor already exist).
+- **What it adds:** the project type is detected from the client message as **website**, **web app**, **mobile app**, or **design / branding**, and shown as a chip the user can change. Each type has its own 8–10 decisions, question options and estimate items.
+- **Baseline today:** one website checklist of 10 decisions, one question set and INR pricing. In Study D, all 7 non-website requests (R07, R12–R16, R20) receive website questions such as "How many pages?". Baseline: 7 of 7 non-website requests get website-only questions, 39 questions per run across those 7 (sum of the per-request means in `eval/study-d-raw.json`, `questionsCount`). No type detector exists yet.
+- **How it will be measured:**
+  - (a) Offline re-run of Study D's 7 non-website requests: **target 0 website-only questions** on those 7.
+  - (b) Type detection on the 20 Study D requests against a type label per request written before the change: **target at least 18 of 20 correct**.
+- **Order:** 1. Size M to L, because each type needs its own checklist, questions and tests.
 
-### Proposal 2: Project-type templates and wider Hinglish cues
+### 2. Verified free-text and Hinglish replies
 
-- **What it adds:** project-type templates (mobile app, design, web app) with their own checklist, questions and currency tiers, and a larger Hinglish cue vocabulary.
-- **Baseline today:**
-  - *Templates:* one website checklist of 10 decisions, one question set and INR pricing. In Study D, all 7 non-website requests (R07, R12–R16, R20) receive website questions such as "How many pages?". Baseline: 7 of 7 non-website requests get website-only questions, about 39 questions per run across those 7 (sum of per-request means).
-  - *Hinglish today:* the rule vocabulary in `src/core/rules.ts` and `src/core/exclusions.ts` has 16 Hinglish vague terms (of 44 in total), 14 Hindi negation cues, 22 Hinglish hedge cues (of 76), and 4 date words (`aaj`, `parso`, `agle hafte`, `agle mahine`; `kal` is ignored as ambiguous). The spellings are Romanised only, with no Devanagari. The exclusion audit covers 59 texts and 7 Hinglish cases with 0 misses and 0 false positives (`docs/EXCLUSIONS_AUDIT.md`). Those cases informed the expansion, so the result is not a held-out test.
-  - *Not in scope:* languages other than Hinglish are not named in this proposal, because no client set needs them yet.
-- **How it will be measured:** (a) templates: re-run Study D's 7 non-website requests; target 0 website-only questions on non-website templates (baseline 7 of 7); (b) Hinglish: a new held-out set of at least 50 Hinglish client messages, written before the change; target 0 missed exclusions and 0 false positives. The baseline on that held-out set is not yet measured.
-- **Order:** 1. Size M to L, because each template needs its own checklist, questions and tests.
+- **What it adds:** for replies that are not in the numbered or positional format, the AI proposes (question number, answer, quote from the reply). Code accepts a proposal only if the quote exists in the reply, using the same normalisation as the quote check for the client message. Any sentence that no accepted proposal covers becomes a **New from client** line; no sentence is dropped.
+- **Baseline today:** the hand-written reply set (`eval/replies.json`, 38 cases: 18 clean, 20 ambiguous) contains no free-text or Hinglish replies, so it does not measure this. Free-text replies are not turned into answers; unused reply text is listed under **From the client, not matched to a question** with **Add to brief** / **Ignore** (`src/components/ReplyBox.tsx`). No accuracy figure exists for free-text or Hinglish replies.
+- **How it will be measured, on 40 held-out replies** (mixed, prose and Hinglish; written and frozen before the change):
+  - (a) **at least 80%** of answerable items applied correctly, with the answerable items labelled in advance;
+  - (b) **0** applied answers without a quote that exists in the reply (checked by code and by a test);
+  - (c) **0** sentences silently dropped: every sentence of every reply is either inside an applied answer's quote or shown as a New from client line.
+- **Order:** 2. Size M.
 
-### Proposal 3: Client-approval export
+### 3. Client-ready scope and quote pack
 
-- **What it adds:** a read-only export of the brief (PDF or link) with an approval state that the client can set, so that the v2 brief has a sign-off step.
-- **Baseline today:** briefs are copied as plain text or Markdown. Nothing is exported, shared or approved, and the only storage is browser `localStorage`, so there is no approval state.
-- **How it will be measured:** (a) export parity: the exported text matches the displayed v1 or v2 brief exactly for all 20 Study D briefs, target 20 of 20; (b) Scope Spread leakage: 0 spread figures in any export, checked by test, target 0 of 20; (c) approval round trip on desktop and phone viewports, target 100% of test runs.
-- **Order:** 3. Size L, because an approval state needs server-side storage or signed links. That conflicts with the current no-storage design and would need a privacy review first.
+- **What it adds:** a 1–2 page print / PDF export of the v2 brief with scope, out of scope, assumptions, revisions and payment milestones. Estimate figures are included only if the user opts in. Also a short version code (for example `BR-7F3A`) and a WhatsApp approval message ("Reply APPROVE BR-7F3A").
+- **Baseline today:** the brief is copied as plain text or Markdown (`src/core/brief.ts`). There is no export, no version code, no approval message and no payment-milestone section (the brief's sections are Project, Deadline, Confirmed requirements, Out of scope, Deliverables checklist, Open questions and Your terms). Payment terms are never asked (0/60 Study D runs).
+- **How it will be measured:**
+  - (a) Export matches the on-screen brief for **20 of 20** Study D requests (text comparison).
+  - (b) No first- or second-person leaks: **0** in the text the app generates (the client's quoted words are excluded from the count).
+  - (c) With the opt-in off, **0** estimate figures in any export (checked by test).
+  - (d) Export and message layout checked at **390px** width: **20 of 20** requests without horizontal scrolling.
+- **Scope note:** no server-side approval state is proposed here; the app stores nothing server-side today, and this item does not change that.
+- **Order:** 3. Size M.
 
 ---
 
