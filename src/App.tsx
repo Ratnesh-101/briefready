@@ -10,7 +10,7 @@ import { MOBILE_ACTION_BAR_WRAPPER_CLASS, MobileActionBar } from "./components/l
 import { getMobileActionLabel } from "./components/layout/mobileActionLabel";
 import { PreviewBox } from "./components/layout/PreviewBox";
 import { RequestInput } from "./components/layout/RequestInput";
-import { ResultsLayout, type ResultsTab } from "./components/layout/ResultsLayout";
+import { RESULTS_DEFAULT_TAB, ResultsLayout, type ResultsTab } from "./components/layout/ResultsLayout";
 import { SiteFooter } from "./components/layout/SiteFooter";
 import { SiteHeader } from "./components/layout/SiteHeader";
 import { StatusRegion } from "./components/layout/StatusRegion";
@@ -74,7 +74,7 @@ export default function App() {
 
   const brief = useBriefState({ pausePersistence: demoOpen });
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState<ResultsTab>("original");
+  const [activeTab, setActiveTab] = useState<ResultsTab>(RESULTS_DEFAULT_TAB);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingRequest, setEditingRequest] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -90,7 +90,7 @@ export default function App() {
     onChangeRequestText: brief.setRequestText,
     onResetBriefState: brief.resetBriefState,
     onResetUi: () => {
-      setActiveTab("original");
+      setActiveTab(RESULTS_DEFAULT_TAB);
       setDrawerOpen(false);
       setEditingRequest(false);
       setStatusMessage(null);
@@ -448,6 +448,7 @@ export default function App() {
     const ran = await analysis.handleSendAndAnalyse(overrideText);
     if (ran) {
       setEditingRequest(false);
+      setActiveTab(RESULTS_DEFAULT_TAB);
       landOnResultsPendingRef.current = true;
     }
   }
@@ -508,7 +509,7 @@ export default function App() {
     const hasTransientUiOrEdits =
       Object.keys(brief.briefEdits).length > 0 ||
       brief.selectedPointId !== null ||
-      activeTab !== "original" ||
+      activeTab !== RESULTS_DEFAULT_TAB ||
       drawerOpen ||
       brief.effectiveBriefVersion !== "v2" ||
       briefFallback !== null;
@@ -524,7 +525,7 @@ export default function App() {
       brief.handleResetBriefEdits();
       brief.setSelectedPointId(null);
       brief.setBriefVersion("v2");
-      setActiveTab("original");
+      setActiveTab(RESULTS_DEFAULT_TAB);
       setDrawerOpen(false);
       setBriefFallback(null);
       return;
@@ -537,7 +538,7 @@ export default function App() {
     ) {
       errorResetStageRef.current = 2;
       brief.clearOverridesAndReplies();
-      setActiveTab("original");
+      setActiveTab(RESULTS_DEFAULT_TAB);
       setDrawerOpen(false);
       setBriefFallback(null);
       return;
@@ -545,7 +546,7 @@ export default function App() {
 
     errorResetStageRef.current = 0;
     brief.clearResultsKeepRequest();
-    setActiveTab("original");
+    setActiveTab(RESULTS_DEFAULT_TAB);
     setDrawerOpen(false);
     setBriefFallback(null);
     setStatusMessage(null);

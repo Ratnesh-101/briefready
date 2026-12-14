@@ -13,10 +13,13 @@ export type ResultsLayoutProps = {
   onChangeTab: (tab: ResultsTab) => void;
 };
 
+/** The tab shown when results land. The brief is what the requirement asks for first. */
+export const RESULTS_DEFAULT_TAB: ResultsTab = "brief";
+
 const RESULTS_TABS: readonly { id: ResultsTab; label: string }[] = [
+  { id: "brief", label: "Brief" },
   { id: "original", label: "Message" },
   { id: "points", label: "Review" },
-  { id: "brief", label: "Brief" },
   { id: "questions", label: "Questions" },
 ];
 

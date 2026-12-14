@@ -455,6 +455,17 @@ describe("category gates (B2)", () => {
       expect(point.subLabel).toBe("hedged");
     });
 
+    it("downgrades a point whose own clause starts with 'unless' as hedged", () => {
+      const point = verifyOne("Unless the budget is tight, add a blog.", {
+        decision: "features",
+        value: "blog",
+        suggested_label: "confirmed",
+        quotes: ["Unless the budget is tight, add a blog"],
+      });
+      expect(point.label).toBe("unclear");
+      expect(point.subLabel).toBe("hedged");
+    });
+
     it("does NOT downgrade a point because an unrelated 'if' appears elsewhere", () => {
       const point = verifyOne(
         "We need a contact form. If you can, add a map.",

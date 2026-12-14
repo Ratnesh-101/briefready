@@ -207,3 +207,9 @@ Checked on the live site with Playwright driving installed Edge. One live analys
 - **Answered questions are left out of the message** after a reply or label change. The rest keep their numbers and their main/optional place, so codes still match (`formatQuestionsMessage(questions, answered)`). The frozen list used for parsing is unchanged. The summary count is the number still open.
 - **"Suggested order by effort" shows only when the order really differs** from the default (`isReorderedFrom`); before, it showed whenever a preset was on, even when the list had frozen in the default order.
 - Test expectation changed: `src/components/frontendFixes.regression.test.tsx` expected the old banner text ("...AI extraction and questions were skipped."), which was no longer true. New tests: `src/components/layout/finalPass.regression.test.tsx`.
+
+## Results open on the brief; non-website and conditional tests (Dec 2026)
+
+- **Changed expectation: results open on the Brief tab.** After an analysis (and after results reset), the phone tab is `Brief` (`RESULTS_DEFAULT_TAB` in `src/components/layout/ResultsLayout.tsx`), not `Message`. The tab order is now `Brief`, `Message`, `Review`, `Questions`. Arrow, Home and End keys and the links that switch tabs (`Ask` to a question, copy fallback to the brief, the mobile action) are unchanged. The guided tour still selects `Message` explicitly for its first steps. No existing test asserted the old default; the new one is `src/components/layout/resultsTabs.regression.test.tsx`.
+- **New tests:** `src/core/questions.test.ts` asserts that mobile app, web app and branding questions contain no pages, ordering (`features`) or hosting question. `src/core/verifier.gates.test.ts` adds an `unless` clause case (the `if` case already existed).
+- **Not added:** the plain-text snapshot of the v2 bakery brief. `src/pipeline.test.ts` already asserts it in full (`briefToPlainText(v2.brief)`), so no second copy was added.

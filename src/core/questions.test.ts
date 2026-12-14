@@ -229,4 +229,18 @@ describe("non-website projects", () => {
     expect(questions.map((q) => q.decision)).not.toContain("hosting_domain");
     expect(questions.map((q) => q.decision)).not.toContain("features");
   });
+
+  it("asks no pages, ordering or hosting question for a mobile app, web app or branding, even when open", () => {
+    for (const kind of ["mobile_app", "web_app", "branding"] as const) {
+      const checklist = buildChecklist([], true, false, [], kind);
+      const questions = buildQuestions(checklist, kind);
+      const decisions = questions.map((q) => q.decision);
+
+      expect(questions.length).toBeGreaterThan(0);
+      expect(decisions).not.toContain("pages");
+      expect(decisions).not.toContain("features");
+      expect(decisions).not.toContain("hosting_domain");
+      expect(questions.map((q) => q.text).join(" ")).not.toMatch(/pages|hosting|domain|ordering/i);
+    }
+  });
 });
