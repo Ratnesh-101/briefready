@@ -3,7 +3,8 @@
 ## Summary for a judge
 
 - **2.42/9 extracted** (Confirmed + Unclear of 9) on Study D: the 20 client requests from the Round 1 study, adapted from public freelance listings, each run 3 times (60 runs, 0 failed). The checklist tracks all 9 decisions (gaps shown as `Missing`).
-- **0 invented Confirmed points** in all 60 runs. This is an internal-consistency check using the verifier's own grounding functions, not a test of accuracy.
+- **Confirmed precision 90.1% vs a Claude-reviewed gold set (n = 51 Confirmed cells), not human-reviewed.** In-sample, offline re-run of the 60 stored runs; recall 47.9%. See [`eval/precision.md`](../eval/precision.md).
+- Secondary, self-consistency check only: **0 invented Confirmed points** in all 60 runs (the verifier's own grounding functions; not a test of accuracy).
 - **Known weak spots:** live stability is 57.0% across 3 runs (explained in section (e)); maintenance and payment terms are never asked; the checklist is website-only and priced in INR.
 - **Screenshots:** 10 captures in `docs/screenshots/`, refreshed on 2026-12-11 against the final UI.
 - **Round 3:** three proposals, none built (section (i)).
@@ -169,8 +170,8 @@ The verifier kept `Invented-Confirmed` at **0** in all 15 runs (`0/15` failed). 
 Measured live on the 20 Study D requests in [`../eval/stimuli.json`](../eval/stimuli.json) (`gpt-6-luna`, `OPENAI_PASSES=2`, `STUDY_D_RUNS=3`, **60 total runs**, generated `2026-12-11T13:31:54.914Z`):
 
 - **Decisions extracted (Confirmed + Unclear, of 9): 2.42/9** (145 of 540 decision slots, which is 145/60 = 2.417 per request: 94 Confirmed and 51 Unclear). The checklist tracks all 9 decisions (gaps shown as `Missing`), so the other 395 of 540 slots (6.58/9) show as `Missing`. Per-run extracted totals: 47, 51 and 47 of 180.
-- **Coverage:** 9.00/9, because `Missing` counts as covered. This is a coverage count, not an extraction count.
-- **Invented Confirmed points: 0** across all 60 runs (target 0). This is an internal-consistency check that reuses the verifier's own grounding functions (`findInOriginal`, `valueInSpans`). It does not test semantic accuracy: `content_provider: "menu"` from "our menu" passes (deferred in `docs/audit/fix-core3.md`).
+- **Confirmed precision 90.1% vs a Claude-reviewed gold set (n = 51 Confirmed cells), not human-reviewed.** Recall 47.9% (46/96). Offline re-run of the stored Study D AI points; cells are request x decision x run, 3 runs pooled. Measured in-sample (one verifier fix was chosen on this set); at commit `3d7a70e`, before the category gates, it was 76.5% (72/94). Details and limits: [`eval/precision.md`](../eval/precision.md).
+- **Self-consistency check (not a precision measure), invented Confirmed points: 0** across all 60 runs (target 0). This is an internal-consistency check that reuses the verifier's own grounding functions (`findInOriginal`, `valueInSpans`). It does not test semantic accuracy: `content_provider: "menu"` from "our menu" passes (deferred in `docs/audit/fix-core3.md`).
 - **Failed runs:** 0/60.
 - **Questions per request:** 5.23 mean (314 in total; 104 to 106 per run; 3 to 6 per request). `maintenance` and `payment_terms` were asked in 0/60 runs because `src/core/questions.ts` does not include them.
 - **Verifier downgrades (Confirmed to Unclear):** 0.62 per request (37/60 = 0.617; 10, 16 and 11 per run). 0 points were dropped. Two downgrades are `two statements disagree` on `pages` (R04, run 2).
@@ -255,7 +256,7 @@ Following an internal audit (see [`docs/audit/`](audit/)), the codebase was hard
 - **Stateless AI call & verbatim string quotes**: Each analysis is stateless (max 6,000 chars); the model returns quote strings rather than character offsets, and `findInOriginal()` resolves spans deterministically.
 - **Safari tested via WebKit emulation**: Cross-browser testing covered Safari-engine behavior via WebKit emulation rather than a physical iPhone.
 - **Maintenance and payment terms are not asked**: both appear as `Missing` on the checklist, but no WhatsApp question is generated for either (0/60 Study D runs). This is a known limit, not a fixed item.
-- **No hand audit of Confirmed points**: the 0 invented-Confirmed figure checks that quotes are grounded in the client's words. It is not a precision measurement, and no hand-labelled sample has been checked yet.
+- **No human audit of Confirmed points**: Confirmed precision is measured only against a gold set drafted and reviewed by Claude (AI), not yet reviewed by a human ([`eval/precision.md`](../eval/precision.md)). The 0 invented-Confirmed figure only checks that quotes are grounded in the client's words.
 
 ---
 
