@@ -284,7 +284,7 @@ function removeVagueWords(value: string): { value: string; removed: boolean } {
   }
   result = result
     .replace(/\s+([,.;:])/g, "$1")
-    .replace(/(?:\band\b|[,/&])+\s*$/i, "")
+    .replace(/(?:\b(?:and|aur)\b|[,/&])+\s*$/i, "")
     .replace(/^\s*(?:and|or)\s+/i, "")
     .replace(/^\s*(?:a|an|the)\s+/i, "")
     .replace(/\s+/g, " ")

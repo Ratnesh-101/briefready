@@ -464,6 +464,18 @@ describe("category gates (B2)", () => {
       }
     });
 
+    it("keeps an all-vague Hinglish value open instead of confirming its leftover connector", () => {
+      const point = verifyOne("The design should be sundar aur mast.", {
+        decision: "features",
+        value: "sundar aur mast",
+        suggested_label: "confirmed",
+        quotes: ["sundar aur mast"],
+      });
+      expect(point.value).toBe("sundar aur mast");
+      expect(point.label).toBe("unclear");
+      expect(point.reason).toBe("vague wording");
+    });
+
     it.each([
       "builds trust",
       "converts visitors",

@@ -22,7 +22,7 @@
       "run": "R01",
       "runIndex": 1,
       "decision": "features",
-      "status": "unclear"
+      "status": "confirmed"
     },
     {
       "run": "R01",
@@ -130,7 +130,7 @@
       "run": "R01",
       "runIndex": 3,
       "decision": "features",
-      "status": "unclear"
+      "status": "confirmed"
     },
     {
       "run": "R01",
@@ -2940,7 +2940,7 @@
       "run": "R01",
       "runIndex": 1,
       "decision": "features",
-      "status": "unclear"
+      "status": "confirmed"
     },
     {
       "run": "R01",
@@ -3048,7 +3048,7 @@
       "run": "R01",
       "runIndex": 3,
       "decision": "features",
-      "status": "unclear"
+      "status": "confirmed"
     },
     {
       "run": "R01",
@@ -3119,65 +3119,65 @@
     {
       "run": "R02",
       "runIndex": 1,
-      "decision": "pages",
-      "status": "unclear"
-    },
-    {
-      "run": "R02",
-      "runIndex": 1,
-      "decision": "payment_terms",
-      "status": "missing"
-    },
-    {
-      "run": "R02",
-      "runIndex": 1,
-      "decision": "revisions",
-      "status": "missing"
-    },
-    {
-      "run": "R02",
-      "runIndex": 2,
-      "decision": "budget",
-      "status": "missing"
-    },
-    {
-      "run": "R02",
-      "runIndex": 2,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R02",
-      "runIndex": 2,
-      "decision": "deadline",
-      "status": "missing"
-    },
-    {
-      "run": "R02",
-      "runIndex": 2,
-      "decision": "features",
-      "status": "confirmed"
-    },
-    {
-      "run": "R02",
-      "runIndex": 2,
-      "decision": "hosting_domain",
-      "status": "confirmed"
-    },
-    {
-      "run": "R02",
-      "runIndex": 2,
-      "decision": "maintenance",
-      "status": "missing"
-    },
-    {
-      "run": "R02",
-      "runIndex": 2,
       "decision": "pages",
       "status": "unclear"
     },
     {
       "run": "R02",
+      "runIndex": 1,
+      "decision": "payment_terms",
+      "status": "missing"
+    },
+    {
+      "run": "R02",
+      "runIndex": 1,
+      "decision": "revisions",
+      "status": "missing"
+    },
+    {
+      "run": "R02",
+      "runIndex": 2,
+      "decision": "budget",
+      "status": "missing"
+    },
+    {
+      "run": "R02",
+      "runIndex": 2,
+      "decision": "content_provider",
+      "status": "missing"
+    },
+    {
+      "run": "R02",
+      "runIndex": 2,
+      "decision": "deadline",
+      "status": "missing"
+    },
+    {
+      "run": "R02",
+      "runIndex": 2,
+      "decision": "features",
+      "status": "confirmed"
+    },
+    {
+      "run": "R02",
+      "runIndex": 2,
+      "decision": "hosting_domain",
+      "status": "confirmed"
+    },
+    {
+      "run": "R02",
+      "runIndex": 2,
+      "decision": "maintenance",
+      "status": "missing"
+    },
+    {
+      "run": "R02",
+      "runIndex": 2,
+      "decision": "pages",
+      "status": "unclear"
+    },
+    {
+      "run": "R02",
       "runIndex": 2,
       "decision": "payment_terms",
       "status": "missing"
@@ -3630,7 +3630,7 @@
       "run": "R05",
       "runIndex": 2,
       "decision": "content_provider",
-      "status": "unclear"
+      "status": "confirmed"
     },
     {
       "run": "R05",
@@ -4452,7 +4452,7 @@
       "run": "R10",
       "runIndex": 2,
       "decision": "features",
-      "status": "confirmed"
+      "status": "missing"
     },
     {
       "run": "R10",
@@ -4506,7 +4506,7 @@
       "run": "R10",
       "runIndex": 3,
       "decision": "features",
-      "status": "confirmed"
+      "status": "missing"
     },
     {
       "run": "R10",
@@ -5136,23 +5136,23 @@
       "run": "R16",
       "runIndex": 1,
       "decision": "budget",
-      "status": "missing"
-    },
-    {
-      "run": "R16",
-      "runIndex": 1,
-      "decision": "content_provider",
-      "status": "confirmed"
-    },
-    {
-      "run": "R16",
-      "runIndex": 1,
-      "decision": "deadline",
       "status": "missing"
     },
     {
       "run": "R16",
       "runIndex": 1,
+      "decision": "content_provider",
+      "status": "confirmed"
+    },
+    {
+      "run": "R16",
+      "runIndex": 1,
+      "decision": "deadline",
+      "status": "missing"
+    },
+    {
+      "run": "R16",
+      "runIndex": 1,
       "decision": "maintenance",
       "status": "missing"
     },
@@ -5178,7 +5178,7 @@
       "run": "R16",
       "runIndex": 2,
       "decision": "content_provider",
-      "status": "unclear"
+      "status": "confirmed"
     },
     {
       "run": "R16",
@@ -5214,7 +5214,7 @@
       "run": "R16",
       "runIndex": 3,
       "decision": "content_provider",
-      "status": "unclear"
+      "status": "confirmed"
     },
     {
       "run": "R16",
