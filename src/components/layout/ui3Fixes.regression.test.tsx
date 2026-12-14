@@ -83,7 +83,7 @@ describe("open decisions without a question are listed, not described as nothing
       }),
     );
     expect(html).toContain("Budget, Deadline");
-    expect(html).toContain("Add a question for them.");
+    expect(html).toContain("Ask the client about them directly.");
     expect(html).not.toContain("nothing to send");
   });
 });

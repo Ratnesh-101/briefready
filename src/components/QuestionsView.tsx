@@ -107,7 +107,7 @@ export function QuestionsView({
             {rulesOnly
               ? "No questions in rules-only mode."
               : openDecisionCount > 0
-                ? `${openDecisionCount} ${openDecisionCount === 1 ? "decision" : "decisions"} still open with no question yet${openDecisionTitles.length > 0 ? `: ${openDecisionTitles.join(", ")}` : ""}. Add a question for ${openDecisionCount === 1 ? "it" : "them"}.`
+                ? `${openDecisionCount} ${openDecisionCount === 1 ? "decision" : "decisions"} still open with no question yet${openDecisionTitles.length > 0 ? `: ${openDecisionTitles.join(", ")}` : ""}. Ask the client about ${openDecisionCount === 1 ? "it" : "them"} directly.`
                 : "No follow-up questions needed: every priority item is confirmed or not checked."}
           </p>
         </div>
