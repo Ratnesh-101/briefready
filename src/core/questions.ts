@@ -275,12 +275,15 @@ export function buildQuestions(
 
   for (const decision of priority) {
     const item = byDecision.get(decision);
+    const answeredByReply = item?.points.some(
+      (point) => point.fromReply === true && point.label === "confirmed",
+    );
     const hasOpenListItem =
       decision === "features" &&
       item?.points.some(
         (point) =>
           point.label === "unclear" &&
-          point.subLabel !== "hedged" &&
+          !(answeredByReply && point.subLabel === "hedged") &&
           !isWholeFeatureSetOpen(point),
       );
     if (

@@ -45,7 +45,7 @@ export type ChecklistItem = {
   decision: Decision;
   title: string;
   status: ChecklistStatus;
-  points: VerifiedPoint[];
+  points: (VerifiedPoint & { fromReply?: boolean })[];
   /** Set for website-only decisions on a non-website project: not shown or asked. */
   notApplicable?: true;
 };
