@@ -96,6 +96,7 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 ## UI polish round (D1-D8)
 
 - **D5, demo tour step 7:** the sample reply is kept in a ref in `App.tsx` (set when the reply is applied), so step 7 no longer reads `sample reply ""` after the questions are answered. Landing button renamed to **Take a 60-second guided tour**. `DemoTour.test.ts` expectation changed to match (deliberate copy change).
+- **D2, one primary button:** while the masked preview is open, `RequestInput` no longer renders the **Analyse message** button (or its Ctrl/Cmd hint); **Send and analyse** in the preview is the only primary action. Test added in `ui3Fixes.regression.test.tsx`; the existing "Analyse message stays enabled when empty" test is unchanged.
 
 ## Fixes: land at the top of the results (A6)
 

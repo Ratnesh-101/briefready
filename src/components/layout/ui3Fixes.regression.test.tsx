@@ -35,6 +35,20 @@ describe("empty submit shows the inline validation, not a dead button", () => {
   });
 });
 
+describe("one primary action while the preview is open", () => {
+  it("hides Analyse message when the embedded preview is shown", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        RequestInput,
+        { ...baseInputProps, value: "Bakery website" },
+        createElement("p", null, "preview"),
+      ),
+    );
+    expect(html).not.toContain("Analyse message");
+    expect(html).toContain("preview");
+  });
+});
+
 describe("New request action after a result", () => {
   it("shows a New request button next to Edit request in compact mode", () => {
     const html = renderToStaticMarkup(

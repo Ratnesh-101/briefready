@@ -196,19 +196,22 @@ export function RequestInput({
               )}
             </div>
 
-            <div className="prompt-actions">
-              <span className="kbd prompt-kbd" aria-hidden="true">
-                Ctrl/⌘ ↵
-              </span>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={disabled}
-                onClick={onCheck}
-              >
-                Analyse message
-              </button>
-            </div>
+            {/* With the preview open, its own "Send and analyse" is the one primary action. */}
+            {!children && (
+              <div className="prompt-actions">
+                <span className="kbd prompt-kbd" aria-hidden="true">
+                  Ctrl/⌘ ↵
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={disabled}
+                  onClick={onCheck}
+                >
+                  Analyse message
+                </button>
+              </div>
+            )}
           </div>
 
           {children && <div className="prompt-card-slot">{children}</div>}
