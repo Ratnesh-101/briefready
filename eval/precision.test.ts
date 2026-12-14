@@ -19,7 +19,6 @@
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -56,7 +55,13 @@ interface RawRun {
 type Pipeline = (
   request: string,
   ai: { ok: true; points: AiPoint[] } | { ok: false; error: string },
-) => { checklist: ReadonlyArray<{ decision: string; status: string }> };
+) => {
+  checklist: ReadonlyArray<{
+    decision: string;
+    status: string;
+    notApplicable?: boolean;
+  }>;
+};
 
 export interface Counts {
   tp: number;
@@ -67,6 +72,7 @@ export interface PrecisionReport {
   perDecision: Record<string, Counts>;
   total: Counts;
   totalNonBorderline: Counts;
+  visibleCells: number;
   errors: string[];
 }
 
@@ -105,10 +111,12 @@ export function countFlips(
       ? { ok: true as const, points: run.rawAiPoints }
       : { ok: false as const, error: "failed run" };
     const statuses = new Map(
-      pipeline(run.message, ai).checklist.map((i) => [i.decision, i.status]),
+      pipeline(run.message, ai).checklist.map((i) => [i.decision, i]),
     );
     for (const d of decisions) {
-      const status = statuses.get(d) ?? "absent";
+      const row = statuses.get(d);
+      if (row?.notApplicable) continue;
+      const status = row?.status ?? "absent";
       const key = `${run.id}/${d}`;
       const set = byCell.get(key) ?? new Set<string>();
       set.add(confirmedOnly ? String(status === "confirmed") : status);
@@ -128,19 +136,23 @@ export function evaluatePrecision(
   for (const d of gold.decisions) perDecision[d] = { tp: 0, fp: 0, fn: 0 };
   const total: Counts = { tp: 0, fp: 0, fn: 0 };
   const totalNonBorderline: Counts = { tp: 0, fp: 0, fn: 0 };
+  let visibleCells = 0;
   const errors: string[] = [];
 
   for (const run of runs) {
     const ai = run.ok
       ? { ok: true as const, points: run.rawAiPoints }
       : { ok: false as const, error: "failed run" };
-    const statuses = new Map(
-      pipeline(run.message, ai).checklist.map((i) => [i.decision, i.status]),
+    const rows = new Map(
+      pipeline(run.message, ai).checklist.map((i) => [i.decision, i]),
     );
     for (const d of gold.decisions) {
       const cell = gold.requests[run.id]?.[d];
       if (!cell) throw new Error(`gold.json has no cell for ${run.id}/${d}`);
-      const predicted = statuses.get(d) === "confirmed";
+      const row = rows.get(d);
+      if (row?.notApplicable) continue;
+      visibleCells += 1;
+      const predicted = row?.status === "confirmed";
       const actual = cell.status === "confirmed";
       const key: keyof Counts | null =
         predicted && actual ? "tp" : predicted ? "fp" : actual ? "fn" : null;
@@ -150,12 +162,39 @@ export function evaluatePrecision(
       if (!cell.borderline) totalNonBorderline[key] += 1;
       if (key !== "tp") {
         errors.push(
-          `${key.toUpperCase()} ${run.id} run${run.runIndex} ${d}: pipeline=${statuses.get(d)} gold=${cell.status}`,
+          `${key.toUpperCase()} ${run.id} run${run.runIndex} ${d}: pipeline=${row?.status} gold=${cell.status}`,
         );
       }
     }
   }
-  return { perDecision, total, totalNonBorderline, errors };
+  return { perDecision, total, totalNonBorderline, visibleCells, errors };
+}
+
+export function visibleStatusSnapshot(
+  pipeline: Pipeline,
+  gold: GoldFile,
+  runs: readonly RawRun[],
+) {
+  return runs
+    .flatMap((run) => {
+      const ai = run.ok
+        ? { ok: true as const, points: run.rawAiPoints }
+        : { ok: false as const, error: "failed run" };
+      const rows = new Map(
+        pipeline(run.message, ai).checklist.map((row) => [row.decision, row]),
+      );
+      return gold.decisions.flatMap((decision) => {
+        const row = rows.get(decision);
+        if (row?.notApplicable) return [];
+        return [{
+          run: run.id,
+          runIndex: run.runIndex,
+          decision,
+          status: row?.status ?? "absent",
+        }];
+      });
+    })
+    .sort((a, b) => a.run.localeCompare(b.run) || a.runIndex - b.runIndex || a.decision.localeCompare(b.decision));
 }
 
 export const precisionOf = (c: Counts): number =>
@@ -178,6 +217,7 @@ function formatRow(name: string, b: Counts, a: Counts): string {
 describe("offline Confirmed precision vs AI-reviewed gold set", () => {
   const gold = loadGold();
   const runs = loadRuns();
+  const liveRuns = loadLiveRuns();
 
   it("gold.json covers all 20 x 9 cells with verbatim quotes and AI-only provenance", () => {
     expect(gold.provenance).toBe(
@@ -205,35 +245,53 @@ describe("offline Confirmed precision vs AI-reviewed gold set", () => {
     ).toBeGreaterThanOrEqual(CONFIRMED_PRECISION_FLOOR);
   });
 
+  it("scores only visible checklist rows and records a current-code per-cell snapshot for both runs", () => {
+    const snapshotPath = join(EVAL_DIR, "status-snapshot.json");
+    const current = {
+      original: visibleStatusSnapshot(runPipeline, gold, runs),
+      live: visibleStatusSnapshot(runPipeline, gold, liveRuns),
+    };
+    if (process.env.WRITE_STATUS_SNAPSHOT === "1") {
+      writeFileSync(snapshotPath, `${JSON.stringify(current, null, 2)}\n`);
+    }
+    const expected = JSON.parse(readFileSync(snapshotPath, "utf8")) as unknown;
+    expect(current).toEqual(expected);
+  });
+
   it.runIf(Boolean(process.env.PRECISION_REPORT))(
-    "writes the before (3d7a70e) / after (HEAD working tree) table",
+    "writes the before (cc323b9) / after (HEAD working tree) table for both run files",
     async () => {
-      const dir = mkdtempSync(join(tmpdir(), "briefready-before-"));
+      const dir = mkdtempSync(join(REPO_DIR, ".precision-before-"));
       try {
         const zip = join(dir, "src.zip");
-        execFileSync("git", ["archive", "--format=zip", "-o", zip, "3d7a70e", "src"], {
+        execFileSync("git", ["archive", "--format=zip", "-o", zip, "cc323b9", "src"], {
           cwd: REPO_DIR,
         });
         execFileSync("tar", ["-xf", zip, "-C", dir]);
         const before = (await import(
           pathToFileURL(join(dir, "src", "pipeline.ts")).href
         )) as { runPipeline: Pipeline };
-        const b = evaluatePrecision(before.runPipeline, gold, runs);
-        const a = evaluatePrecision(runPipeline, gold, runs);
-        const lines = [
+        const beforeStored = evaluatePrecision(before.runPipeline, gold, runs);
+        const afterStored = evaluatePrecision(runPipeline, gold, runs);
+        const beforeLive = evaluatePrecision(before.runPipeline, gold, liveRuns);
+        const afterLive = evaluatePrecision(runPipeline, gold, liveRuns);
+        const reportLines = (
+          runName: string,
+          b: PrecisionReport,
+          a: PrecisionReport,
+        ) => [
+          `## ${runName} (visible rows; ${a.visibleCells} cells)`,
           "| Decision | Before precision | Before recall | After precision | After recall |",
           "|---|---|---|---|---|",
           ...gold.decisions.map((d) => formatRow(d, b.perDecision[d], a.perDecision[d])),
           formatRow("**All (pooled)**", b.total, a.total),
           formatRow("All, borderline gold cells excluded", b.totalNonBorderline, a.totalNonBorderline),
         ];
-        const live = loadLiveRuns();
-        const l = evaluatePrecision(runPipeline, gold, live);
         const ten = [...gold.decisions, "design_style"];
-        const flipLines = (
+        const flipRows = (
           [
             ["original run", runs],
-            ["live run", live],
+            ["live run", liveRuns],
           ] as const
         ).map(([name, rs]) => {
           const f = (ds: readonly string[], c: boolean) => {
@@ -242,21 +300,18 @@ describe("offline Confirmed precision vs AI-reviewed gold set", () => {
           };
           return `| ${name} | ${f(gold.decisions, false)} | ${f(gold.decisions, true)} | ${f(ten, false)} |`;
         });
-        const liveLines = [
-          "| Decision | Live precision | Live recall |",
-          "|---|---|---|",
-          ...[...gold.decisions.map((d) => [d, l.perDecision[d]] as const), ["**All (pooled)**", l.total] as const, ["All, borderline gold cells excluded", l.totalNonBorderline] as const].map(
-            ([name, c]) =>
-              `| ${name} | ${pctFloor(c.tp, c.tp + c.fp)} (${c.tp}/${c.tp + c.fp}) | ${pctFloor(c.tp, c.tp + c.fn)} (${c.tp}/${c.tp + c.fn}) |`,
-          ),
-          "",
+        const flipLines = [
           "| Runs (current code) | Any status flip, 9 gold decisions | Confirmed vs not flip, 9 gold decisions | Any status flip, 10 checklist decisions |",
           "|---|---|---|---|",
-          ...flipLines,
+          ...flipRows,
         ];
+        const snapshot = {
+          original: visibleStatusSnapshot(runPipeline, gold, runs),
+          live: visibleStatusSnapshot(runPipeline, gold, liveRuns),
+        };
         writeFileSync(
           process.env.PRECISION_REPORT as string,
-          `${lines.join("\n")}\n\nLIVE:\n${liveLines.join("\n")}\n\nBEFORE errors:\n${b.errors.join("\n")}\n\nAFTER errors:\n${a.errors.join("\n")}\n\nLIVE errors:\n${l.errors.join("\n")}`,
+          `${[...reportLines("Stored run", beforeStored, afterStored), "", ...reportLines("Live run", beforeLive, afterLive), "", ...flipLines].join("\n")}\n\nSTORED BEFORE errors:\n${beforeStored.errors.join("\n")}\n\nSTORED AFTER errors:\n${afterStored.errors.join("\n")}\n\nLIVE BEFORE errors:\n${beforeLive.errors.join("\n")}\n\nLIVE AFTER errors:\n${afterLive.errors.join("\n")}\n\nSNAPSHOT_JSON:\n${JSON.stringify(snapshot, null, 2)}`,
         );
       } finally {
         rmSync(dir, { recursive: true, force: true });

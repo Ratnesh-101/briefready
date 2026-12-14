@@ -229,3 +229,9 @@ Checked on the live site with Playwright driving installed Edge. One live analys
 - **Pages conflicts:** a conflict is raised only when two confirmed points state different numeric page counts. A named page list no longer conflicts with its count.
 - **Category gates:** the pages and content supplier checks inspect the complete sentence containing the grounded quote, so a short AI quote does not discard relevant context.
 - Regression coverage: `src/core/checklist.test.ts`, `src/core/verifier.regression.test.ts`, and `src/core/verifier.gates.test.ts`.
+
+## Accuracy evaluation now scores visible rows
+
+- The offline evaluator now excludes checklist rows marked `notApplicable`, evaluates both the stored and live Study D runs, and captures a per-cell status snapshot in `eval/status-snapshot.json`.
+- Baseline is commit `cc323b9` (the judge-tested code named in this prompt). Current-code results are regenerated with `PRECISION_REPORT` after the remaining accuracy changes and gold-label corrections.
+- Intermediate A1-A3 measurement (before the remaining A fixes): stored run 90.5% precision / 85.8% recall (67/74, 67/78); live run 88.4% / 88.4% (69/78, 69/78). These are not the final A figures.
