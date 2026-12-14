@@ -998,14 +998,18 @@ export function orderQuestionsBySpread(
     allOpen.map((q) => [q.decision, q]),
   );
 
+  // Non-website questions (scope, platform) are not in the spread ranking or
+  // QUESTION_PRIORITY. They go first, in their own order, so no question is dropped.
+  const nonWebsiteOpen = allOpen
+    .map((q) => q.decision)
+    .filter((decision) => !QUESTION_PRIORITY.includes(decision));
   const rankedDecisions: Decision[] = [
-    ...rankQuestionsBySpread(spreadInput, preset),
+    ...new Set<Decision>([
+      ...nonWebsiteOpen,
+      ...rankQuestionsBySpread(spreadInput, preset),
+      ...QUESTION_PRIORITY,
+    ]),
   ];
-  for (const decision of QUESTION_PRIORITY) {
-    if (!rankedDecisions.includes(decision)) {
-      rankedDecisions.push(decision);
-    }
-  }
 
   const ordered: Question[] = [];
   for (const decision of rankedDecisions) {

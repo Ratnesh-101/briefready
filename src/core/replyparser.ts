@@ -1,6 +1,6 @@
 import * as chrono from "chrono-node";
 import { normalise } from "./normalise";
-import type { Question } from "./questions";
+import { CORE_QUESTION_COUNT, type Question } from "./questions";
 import { findDates, hasHedge, hasHindiNegation, hasNegationBefore } from "./rules";
 import type { Decision, VerifiedPoint } from "./verifier";
 
@@ -769,12 +769,22 @@ function tryParsePositional(
     return null;
   }
 
-  // Never guess if the number of letters doesn't match the number of questions.
-  if (rawLetters.length !== questions.length) {
+  // Letters map, in order, to the main-list questions that have options.
+  // The free-text deadline (no options) and optional questions past the main list get no letter.
+  const positionalTargets = questions
+    .map((question, index) => ({ question, questionNumber: index + 1 }))
+    .slice(0, CORE_QUESTION_COUNT)
+    .filter(({ question }) => question.options.length > 0);
+
+  // Never guess if the number of letters doesn't match the number of those questions.
+  if (rawLetters.length !== positionalTargets.length) {
     return {
       answers: [],
       unresolved: [
-        { token: reply.trim(), reason: "letter count does not match" },
+        {
+          token: reply.trim(),
+          reason: `letter count does not match (expected ${positionalTargets.length})`,
+        },
       ],
       unused: [],
     };
@@ -783,8 +793,8 @@ function tryParsePositional(
   const answers: ParsedAnswer[] = [];
   const unresolved: { token: string; reason: string }[] = [];
 
-  for (let i = 0; i < questions.length; i += 1) {
-    const question = questions[i];
+  for (let i = 0; i < positionalTargets.length; i += 1) {
+    const { question, questionNumber } = positionalTargets[i];
     const rawLetter = rawLetters[i];
     const letter = rawLetter.toLowerCase();
     const option = question.options.find(
@@ -797,7 +807,7 @@ function tryParsePositional(
     }
 
     answers.push({
-      questionNumber: i + 1,
+      questionNumber,
       letter,
       token: rawLetter,
       optionLabel: option.label,

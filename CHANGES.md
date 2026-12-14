@@ -190,3 +190,8 @@ Offline on `eval/gold.json` (AI-reviewed, not human-reviewed; in-sample): Confir
 - Test expectations changed deliberately:
   - `src/core/verifier.regression.test.ts` (Verifier #4): "balance on launch" was expected unclear only because the payment gate had no event cue. It is a payment schedule, so it is now expected confirmed.
 - Not changed: hedged items still keep `features` unclear. Relaxing that too measured 93.6% (74/79) precision and 77.0% (74/96) recall, but it removes the ordering question in the bakery demo ("Maybe a blog later" next to "order cakes"), so it needs a product decision. The tech-name list behind the tech-only gate is kept: it is a general list, but "illustrator" and "dreamweaver" were most likely added after seeing R20.
+
+## Scope Spread ordering and positional replies
+
+- `orderQuestionsBySpread()` (`src/pipeline.ts`) keeps every open question for mobile app, web app and branding requests. `scope` and `platform` were dropped because only website decisions were ranked. Regression test added in `src/pipeline.test.ts`.
+- Positional replies (`src/core/replyparser.ts`) map letters, in order, to the main-list questions (the first `CORE_QUESTION_COUNT`) that have options. The free-text deadline is skipped; optional questions past the main list are answered by number. The letter count must equal that number, so short strings such as `b a a` and `bac` stay unresolved. This is a behaviour change: the old rule required one letter per question in the whole list. No existing expectation was changed; the new cases are in `src/core/replyparser.test.ts`.

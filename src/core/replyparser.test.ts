@@ -443,6 +443,72 @@ describe("parseReply — ambiguous and unresolved replies (never guess)", () => 
   );
 });
 
+/**
+ * Eight questions: the first six are the main list, the last two are optional.
+ * Question 2 is the free-text deadline (no options), so it has no letter.
+ * The main list has five questions with options (1, 3, 4, 5, 6).
+ */
+const POSITIONAL_LIST: Question[] = [
+  QUESTIONS[0],
+  { decision: "deadline", text: "What date do you need it by?", options: [] },
+  QUESTIONS[1],
+  QUESTIONS[3],
+  QUESTIONS[4],
+  QUESTIONS[2],
+  QUESTIONS[5],
+  {
+    decision: "maintenance",
+    text: "Maintenance after launch?",
+    options: [
+      { letter: "a", label: "Not needed" },
+      { letter: "b", label: "1 month included" },
+      { letter: "c", label: "Monthly plan" },
+    ],
+  },
+];
+
+describe("parseReply â€” positional replies map to the main list with options", () => {
+  it("maps letters in order onto main-list questions, skipping the free-text deadline", () => {
+    const result = parseReply("b a c a b", POSITIONAL_LIST);
+    expect(result.unresolved).toEqual([]);
+    expect(result.answers.map((a) => [a.questionNumber, a.letter])).toEqual([
+      [1, "b"],
+      [3, "a"],
+      [4, "c"],
+      [5, "a"],
+      [6, "b"],
+    ]);
+  });
+
+  it.each([
+    ["one letter too many", "b a c a b c"],
+    ["one letter too few", "b a c a"],
+    ["optional questions answered by letter", "b a c a b c a"],
+  ])("does not guess when the count is wrong (%s)", (_name, reply) => {
+    const result = parseReply(reply, POSITIONAL_LIST);
+    expect(result.answers).toEqual([]);
+    expect(result.unresolved.map((u) => u.token)).toEqual([reply.trim()]);
+    expect(result.unresolved[0].reason).toContain("letter count does not match");
+  });
+
+  it("leaves a letter that is not an option unresolved and keeps the others", () => {
+    const result = parseReply("b a z a b", POSITIONAL_LIST);
+    expect(result.answers.map((a) => a.questionNumber)).toEqual([1, 3, 5, 6]);
+    expect(result.unresolved).toEqual([
+      { token: "z", reason: "no such option" },
+    ]);
+  });
+
+  it("keeps numbered replies working on the same list", () => {
+    const result = parseReply("1b 3a 8c", POSITIONAL_LIST);
+    expect(result.answers.map((a) => [a.questionNumber, a.letter])).toEqual([
+      [1, "b"],
+      [3, "a"],
+      [8, "c"],
+    ]);
+  });
+});
+
 describe("answerToPoint", () => {
   it("builds a confirmed VerifiedPoint with reply evidence and empty spans", () => {
     const replyText = "1b 2a";

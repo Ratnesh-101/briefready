@@ -6,9 +6,9 @@ import { OriginalPane } from "./components/OriginalPane";
 import { SummaryStrip } from "./components/layout/SummaryStrip";
 import { PointsPane } from "./components/PointsPane";
 import { briefToMarkdown, briefToPlainText } from "./core/brief";
-import { missingDecisionItems } from "./core/checklist";
+import { missingDecisionItems, type ChecklistItem } from "./core/checklist";
 import { maskPersonalInfo } from "./core/mask";
-import { formatQuestionsMessage } from "./core/questions";
+import { buildQuestions, formatQuestionsMessage } from "./core/questions";
 import { parseReply } from "./core/replyparser";
 import { budgetFlag, estimateSpread, PRESETS } from "./core/spread";
 import { BAKERY_REQUEST } from "./examples";
@@ -28,7 +28,7 @@ import {
   runPipeline,
   summarizeMaskedItems,
 } from "./pipeline";
-import type { AiPoint } from "./core/verifier";
+import type { AiPoint, Decision } from "./core/verifier";
 
 const BAKERY_AI_POINTS: AiPoint[] = [
   {
@@ -676,6 +676,42 @@ describe("deriveSpreadInput, budget parsing, question ranking, and client output
     expect(studentDecisions).toContain("budget");
     expect(studentDecisions).toContain("revisions");
     expect(studentDecisions).toContain("hosting_domain");
+  });
+
+  it("keeps every open question for non-website kinds when a preset is active", () => {
+    const openDecisions: Decision[] = [
+      "scope",
+      "platform",
+      "budget",
+      "revisions",
+      "payment_terms",
+      "deadline",
+    ];
+    const checklist: ChecklistItem[] = openDecisions.map((decision) => ({
+      decision,
+      title: decision,
+      status: "missing",
+      points: [],
+    }));
+    const emptyInput = {
+      pages: null,
+      orders: null,
+      contentBy: null,
+      hosting: null,
+    };
+
+    for (const kind of ["mobile_app", "web_app", "branding"] as const) {
+      const expected = buildQuestions(checklist, kind).map((q) => q.decision);
+      const ranked = orderQuestionsBySpread(
+        checklist,
+        emptyInput,
+        PRESETS.student,
+        kind,
+      ).map((q) => q.decision);
+      expect(ranked, kind).toContain("scope");
+      expect(ranked, kind).toContain("platform");
+      expect([...ranked].sort(), kind).toEqual([...expected].sort());
+    }
   });
 
   it("never includes spread numbers or estimate text in the WhatsApp message or brief strings", () => {
