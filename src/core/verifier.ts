@@ -218,6 +218,28 @@ const PAYMENT_TERMS_REGEX =
 
 const HOSTING_DOMAIN_REGEX = /\b(?:domains?|hosting|servers?)\b/i;
 
+// Languages, frameworks, platforms and design tools. A value made only of these says what the
+// product is built with (platform), not what it must do (features).
+const TECH_TERMS = new Set([
+  "html", "html5", "css", "css3", "js", "javascript", "typescript", "ts", "jquery", "react",
+  "reactjs", "angular", "vue", "vuejs", "svelte", "next.js", "nextjs", "node", "node.js",
+  "nodejs", "express", "php", "laravel", "python", "django", "flask", "ruby", "rails", "java",
+  "kotlin", "swift", "dart", "flutter", "c#", ".net", "go", "golang", "sql", "mysql",
+  "postgresql", "postgres", "mongodb", "firebase", "supabase", "aws", "wordpress", "elementor",
+  "webflow", "shopify", "wix", "squarespace", "woocommerce", "bootstrap", "tailwind", "sass",
+  "figma", "sketch", "xd", "adobe", "photoshop", "illustrator", "dreamweaver", "indesign",
+  "canva",
+]);
+const TECH_LIST_CONNECTORS = new Set(["and", "or", "plus", "with", "using"]);
+
+function isTechOnly(value: string): boolean {
+  const words = value
+    .toLowerCase()
+    .split(/[\s,/&+()]+/)
+    .filter((w) => w.length > 0 && !TECH_LIST_CONNECTORS.has(w));
+  return words.length > 0 && words.every((w) => TECH_TERMS.has(w));
+}
+
 const NUMBER_WORDS = "zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve";
 
 // A number (digits or number words) within a few words of one of the given nouns.
@@ -911,6 +933,9 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
           label = "unclear";
           decision = "other";
           reason = ASKED_OF_YOU_REASON;
+        } else if (decision === "features" && isTechOnly(effectiveValue)) {
+          // "CSS, HTML5, jQuery" is the technology (platform), not a feature.
+          decision = "platform";
         } else if (
           decision === "budget" &&
           !isConcreteBudget(effectiveValue, spansText, clauseTexts)

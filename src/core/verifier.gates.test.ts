@@ -8,6 +8,29 @@ function verifyOne(request: string, point: AiPoint) {
 }
 
 describe("category gates (B2)", () => {
+  describe("features: a list of only technologies or tools is platform", () => {
+    it("moves 'React and Node.js' from features to platform, still confirmed", () => {
+      const point = verifyOne("Build it in React and Node.js please.", {
+        decision: "features",
+        value: "React and Node.js",
+        suggested_label: "confirmed",
+        quotes: ["React and Node.js"],
+      });
+      expect(point.decision).toBe("platform");
+      expect(point.label).toBe("confirmed");
+    });
+
+    it("keeps a real feature that names a technology ('WordPress blog') in features", () => {
+      const point = verifyOne("We need a WordPress blog.", {
+        decision: "features",
+        value: "WordPress blog",
+        suggested_label: "confirmed",
+        quotes: ["WordPress blog"],
+      });
+      expect(point.decision).toBe("features");
+    });
+  });
+
   describe("content_provider: the quote must name who supplies the content", () => {
     it("confirms when the quote names the supplier", () => {
       const point = verifyOne("We will provide the copy and photos.", {
