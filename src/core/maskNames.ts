@@ -909,10 +909,10 @@ const NAME_CUE_REGEXES: readonly NameCueRule[] = [
     ),
     allowLowercase: false,
   },
-  // "Hi, Priya", "Hi Priya,", "Hello, Rahul Mehta" (requires no !/?/. or newline between greeting and name)
+  // "Hi, Priya", "Hi! Priya,", "Hi Priya,", "Hello! Rahul Mehta" (requires no ?/. or newline between greeting and name)
   {
     regex: new RegExp(
-      `(?:^|[\\r\\n]|[.!?]${HS}+)(?:[Hh]i|[Hh]ello|[Hh]ey)(?:,${HS}*|${HS}+)${CAP_PHRASE_PATTERN}`,
+      `(?:^|[\\r\\n]|[.!?]${HS}+)(?:[Hh]i|[Hh]ello|[Hh]ey)(?:[,!]${HS}*|${HS}+)${CAP_PHRASE_PATTERN}`,
       "gu",
     ),
     allowLowercase: false,
@@ -1001,7 +1001,7 @@ const UNIT_LOCALITY_REGEX = new RegExp(
 );
 
 const STANDALONE_PIN_REGEX =
-  /(?<![a-zA-Z0-9₹$€£#./-])([1-9]\d{2}(?:[ \t](?!000)\d{3}|\d{3}))(?![a-zA-Z0-9/-]|\.\d)/g;
+  /(?<![a-zA-Z0-9₹$€£#./])([1-9]\d{2}(?:[ \t](?!000)\d{3}|\d{3}))(?![a-zA-Z0-9/-]|\.\d)/g;
 
 const PIN_LEADING_DISQUALIFIER_REGEX =
   /(?:₹|\$|€|£|\brs\.?|\binr|\bbudget|\bcost|\bprice|\bfees?|\bamount|\badvance|\btotal|\bdeposit|\bquote|\bestimate|\bunder|\bbelow|\babove|\bover|\bupto|\bup\s+to|\bmax|\bmin|\baround|\babout|\bapprox\.?|\border|\binvoice|\bticket|\bref|\bcode|\bid|\bsku|\bserial|\bbatch|\baccount|\ba\/c|\bacct\.?|\bpin(?:code)?)\s*(?:is|of|around|about|approx\.?|(?:can|will|could|may|might|should|would)\s+be|:|=|#|-|~|≈)?\s*(?:~|≈)?\s*$/i;
@@ -1032,28 +1032,35 @@ function isStoplistWord(word: string): boolean {
   return clean.length === 0 || NAME_STOPLIST.has(clean);
 }
 
-function trimCandidateName(raw: string, allowLowercase: boolean): string | null {
-  const tokens = raw.trim().split(/\s+/);
-  const kept: string[] = [];
+function trimCandidateName(
+  raw: string,
+  allowLowercase: boolean,
+): { startOffset: number; endOffset: number; firstWord: string } | null {
+  const tokenMatches = Array.from(raw.matchAll(/\S+/g));
+  const kept: { token: string; start: number; end: number }[] = [];
 
-  for (let i = 0; i < tokens.length; i += 1) {
-    const token = tokens[i];
+  for (let i = 0; i < tokenMatches.length; i += 1) {
+    const m = tokenMatches[i];
+    const token = m[0];
+    const tokenStart = m.index ?? 0;
+    const tokenEnd = tokenStart + token.length;
+
     if (TITLE_REGEX.test(token)) {
-      if (kept.length === 0 && i + 1 < tokens.length) {
-        kept.push(token);
+      if (kept.length === 0 && i + 1 < tokenMatches.length) {
+        kept.push({ token, start: tokenStart, end: tokenEnd });
         continue;
       }
       break;
     }
 
     if (INITIAL_WORD_REGEX.test(token)) {
-      const next = tokens[i + 1];
+      const next = tokenMatches[i + 1]?.[0];
       if (
         next &&
         (CAP_NAME_WORD_REGEX.test(next) || INITIAL_WORD_REGEX.test(next)) &&
         !isStoplistWord(next)
       ) {
-        kept.push(token);
+        kept.push({ token, start: tokenStart, end: tokenEnd });
         continue;
       }
       break;
@@ -1063,7 +1070,7 @@ function trimCandidateName(raw: string, allowLowercase: boolean): string | null 
       const lower = cleanWordLower(token);
       if (
         kept.length > 0 &&
-        !TITLE_REGEX.test(kept[0] ?? "") &&
+        !TITLE_REGEX.test(kept[0]?.token ?? "") &&
         BUSINESS_OR_PROJECT_NOUNS.has(lower)
       ) {
         // Phrases like "Sunrise Bakery" or "Apex Studio" are company/project names, not person names.
@@ -1072,7 +1079,7 @@ function trimCandidateName(raw: string, allowLowercase: boolean): string | null 
       if (isStoplistWord(token)) {
         break;
       }
-      kept.push(token);
+      kept.push({ token, start: tokenStart, end: tokenEnd });
       continue;
     }
 
@@ -1080,7 +1087,7 @@ function trimCandidateName(raw: string, allowLowercase: boolean): string | null 
       const lower = cleanWordLower(token);
       if (
         kept.length > 0 &&
-        !TITLE_REGEX.test(kept[0] ?? "") &&
+        !TITLE_REGEX.test(kept[0]?.token ?? "") &&
         BUSINESS_OR_PROJECT_NOUNS.has(lower)
       ) {
         return null;
@@ -1088,7 +1095,7 @@ function trimCandidateName(raw: string, allowLowercase: boolean): string | null 
       if (isStoplistWord(lower) || LOWERCASE_NAME_CONNECTORS.has(lower)) {
         break;
       }
-      kept.push(token);
+      kept.push({ token, start: tokenStart, end: tokenEnd });
       continue;
     }
 
@@ -1097,13 +1104,17 @@ function trimCandidateName(raw: string, allowLowercase: boolean): string | null 
 
   // Never return a lone title or lone initial without a full name word.
   const hasRealNameWord = kept.some(
-    (t) => !TITLE_REGEX.test(t) && !INITIAL_WORD_REGEX.test(t),
+    (k) => !TITLE_REGEX.test(k.token) && !INITIAL_WORD_REGEX.test(k.token),
   );
   if (!hasRealNameWord || kept.length === 0) {
     return null;
   }
 
-  return kept.join(" ");
+  return {
+    startOffset: kept[0].start,
+    endOffset: kept[kept.length - 1].end,
+    firstWord: kept[0].token,
+  };
 }
 
 function collectPlaceholderSpans(text: string): { start: number; end: number }[] {
@@ -1136,6 +1147,15 @@ function isPinGuarded(text: string, start: number, end: number): boolean {
   }
   if (/\d\s*[-–]\s*$/.test(clauseBefore)) {
     return true;
+  }
+  if (start > 0 && /[-–]/.test(text[start - 1])) {
+    const beforeDash = text.slice(Math.max(0, start - 36), start - 1);
+    if (
+      !/[a-zA-Z]{2,}$/.test(beforeDash) ||
+      /\b(?:plan|package|model|item|offer|version)$/i.test(beforeDash)
+    ) {
+      return true;
+    }
   }
   const after = text.slice(end, Math.min(text.length, end + 24));
   return PIN_TRAILING_DISQUALIFIER_REGEX.test(after);
@@ -1301,14 +1321,13 @@ function detectNames(
         continue;
       }
 
-      const start = groupStart;
-      const end = start + trimmed.length;
+      const start = groupStart + trimmed.startOffset;
+      const end = groupStart + trimmed.endOffset;
       if (overlapsAny(start, end, placeholderSpans)) {
         continue;
       }
 
-      const firstWord = trimmed.split(/\s+/)[0] ?? "";
-      if (!TITLE_REGEX.test(firstWord)) {
+      if (!TITLE_REGEX.test(trimmed.firstWord)) {
         const trailingWordMatch = /^[ \t\u00A0]+([\p{L}\p{M}'’-]+)/u.exec(
           text.slice(end),
         );

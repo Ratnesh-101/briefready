@@ -39,7 +39,7 @@ const EMAIL_REGEX =
 
 // 2. URLs: starts with http://, https://, or www., or a bare domain with a known web TLD.
 const URL_REGEX =
-  /(?<![\p{L}\p{M}\p{N}])(?:https?:\/\/|www\.)[^\s<>"']*|\b(?<![@._-])(?=[a-zA-Z0-9-]{2,}\.)[a-zA-Z0-9-]*[a-zA-Z][a-zA-Z0-9-]*(?:\.[a-zA-Z0-9-]+)*\.(?:com|in|co\.in|org\.in|net\.in|org|net|io|ai|app|dev|co|me|biz|info|shop|store|site|online|tech|xyz|edu|gov|uk|us|ca|au|de|fr)(?![a-zA-Z0-9_-])(?:\/[^\s<>"']*)?/giu;
+  /(?<![\p{L}\p{M}\p{N}])(?:https?:\/\/|www\.)[^\s<>"']*|\b(?<![@._-])(?=(?:[a-zA-Z0-9-]{2,}\.|(?:t\.me|x\.com|g\.co)\/))[a-zA-Z0-9-]*[a-zA-Z][a-zA-Z0-9-]*(?:\.[a-zA-Z0-9-]+)*\.(?:com|in|co\.in|org\.in|net\.in|org|net|io|ai|app|dev|co|me|biz|info|shop|store|site|online|tech|xyz|edu|gov|uk|us|ca|au|de|fr)(?![a-zA-Z0-9_-])(?:[\/?#][^\s<>"']*)?/giu;
 
 // 3. UPI IDs: name@bank with NO dot-word after the @ part (e.g., ravi@oksbi, _ravi@oksbi, shop@ok-axis, r@x, 9876543210@ybl).
 const UPI_REGEX =
@@ -66,7 +66,7 @@ const ACCOUNT_TRIGGER_REGEX =
 const ACCOUNT_LABELED_TRIGGER_REGEX =
   /(?<![a-zA-Z0-9])(?:account\s+(?:holder|name|no\.?|number)|(?:account|a\/c|acct\.?)\s*(?:holder|name|no\.?|number)?\s*[:=-])/i;
 const NON_ACCOUNT_LEADING_REGEX =
-  /(?:order|invoice|ticket|ref|code|id|sku|serial|batch|pin(?:code)?|budget|price|cost|amount|total|balance|limit)\s*(?:no\.?|number|#|:|=|-)?\s*$/i;
+  /(?:order|invoice|ticket|ref|code|id|sku|serial|batch|pin(?:code)?|budget|price|cost|amount|total|balance|limit|phone|mobile|mob\.?|whatsapp|tel|call)\s*(?:no\.?|number|#|:|=|-)?\s*$/i;
 
 // 8. Aadhaar: 4-4-4 grouped with spaces/dashes (including NBSP/en-dash), or 12 plain digits not starting with 0/1.
 const AADHAAR_GROUPED_REGEX = new RegExp(
@@ -91,9 +91,9 @@ const PHONE_REGEX = new RegExp(
   "gu",
 );
 
-// 10. Indian PIN codes: 6 digits (or 3-3 spaced) preceded by pin / pincode / PIN code (no city/state name required).
+// 10. Indian PIN codes: 6 digits (or 3-3 spaced) preceded by pin / pincode / PIN code / postal code / zip code (no city/state name required).
 const PIN_CODE_REGEX = new RegExp(
-  `(?<![a-zA-Z0-9])((?:pin(?:\\s*-?\\s*code|\\s+no\\.?|\\s+number)?|pincode)\\s*[:=-]?\\s*)(\\d{3}[${SPACE_CHARS}]?\\d{3})(?![a-zA-Z0-9])`,
+  `(?<![a-zA-Z0-9])((?:pincode|pin(?:\\s*-?\\s*code|\\s+no\\.?|\\s+number)?|postalcode|zipcode|(?:postal|zip)(?:\\s*-?\\s*code|\\s+no\\.?|\\s+number))(?:\\s+is(?:\\s*[:=-])?|\\s*[:=-]?)\\s*)(\\d{3}[${SPACE_CHARS}]?\\d{3})(?![a-zA-Z0-9])`,
   "gi",
 );
 
@@ -116,10 +116,10 @@ function getTriggerWindow(
   splitComma = true,
 ): string {
   const raw = full.slice(Math.max(0, offset - maxLookback), offset);
-  // Stop at prior placeholders or clause boundaries (while keeping "no." / "acct." abbreviations intact).
+  // Stop at prior numeric-ID placeholders or clause boundaries (while keeping "no." / "acct." and non-numeric placeholders like [ifsc]/[email] intact).
   const splitter = splitComma
-    ? /[,;!?\r\n\]]|(?<!\bno|\bacct)\.(?=\s)/i
-    : /[;!?\r\n\]]|(?<!\bno|\bacct)\.(?=\s)/i;
+    ? /[,;!?\r\n]|\[(?:account|aadhaar|phone)\]|(?<!\bno|\bacct)\.(?=\s)/i
+    : /[;!?\r\n]|\[(?:account|aadhaar|phone)\]|(?<!\bno|\bacct)\.(?=\s)/i;
   const parts = raw.split(splitter);
   return parts[parts.length - 1] ?? "";
 }

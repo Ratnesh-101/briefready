@@ -302,3 +302,7 @@ Checked on the live site with Playwright driving installed Edge. One live analys
 - `eval/replies.json`'s `rep-19` expected result changed for the explicitly requested `1b maybe 2c` behavior; the broader clause-level hedge tests remain unchanged. Rules-only Hinglish E2E expectations now allow the explicit budget cue to appear as Unclear.
 - Unmatched reply fragments marked Ignore are persisted for the request and filtered from subsequent replies; old saved drafts default to an empty ignore list.
 - `src/components/layout/DemoTour.test.ts`'s persisted-draft expectation now includes the defaulted `ignoredReplyParts: []` field. `src/core/verifier.gates.test.ts` adds a regression showing that `wireframes/mock-ups` is a design-process item, not a confirmed website feature; this prevents R10's remaining false-positive feature slot.
+
+## Privacy masking fixes (15 Dec 2026, made between rounds)
+
+Six inputs sent personal data to the server unmasked: "PIN code is" / "postal code" / "zip code" numbers, a bank account number after another masked ID, the end of a name written with double spaces, a name after "Hi!" or "Hello!", a PIN written as "City-400001", and t.me / x.com links and bare-domain query strings. Tests: `src/core/mask.privacy.regression.test.ts`. These are pattern rules, so other formats can still slip through.
