@@ -20,7 +20,7 @@ BriefReady takes a messy client message (from WhatsApp, email, or call notes), m
 
 - **Modern light & dark UI**: Self-hosted `@fontsource-variable/geist` and `@fontsource-variable/geist-mono` fonts, light/dark themes toggled via `ThemeToggle` in `SiteHeader` (stored in `localStorage` under `briefready:theme`, defaulting to `prefers-color-scheme`), hero landing with `"AI proposes · code verifies"` badge, example chips, **How it works** cards, trust row, a 4-step `LoadingProgress` status card (`Masked`, `Rules checked`, `AI proposing points`, `Code verifying`) alongside a 3-column workspace skeleton (`"AI proposing points"` renders while awaiting `/api/analyse`, with `"Still working..."` after `8s`), `ErrorBoundary` staged recovery around the results workspace, and a `SiteFooter` build stamp (`build <hash> - <date>`).
 - **Local masking preview**: `maskPersonalInfo()` (`src/core/mask.ts`) masks emails, URLs, UPI IDs, GSTIN, PAN, IFSC, triggered bank accounts, Aadhaar, phones, and triggered PIN codes locally, and `src/core/maskNames.ts` composes with it to mask likely person names (`[name]`), street addresses, and 6-digit Indian PIN codes (`[address]`) by deterministic rules (best effort, user-controlled) before opening the editable **What will be sent** `PreviewBox` inside the prompt card with removable unmask chips and a **Mark private** (`[private]`) selection action.
-- **Responsive workspace (`ResultsLayout`)**: 3 columns on wide screens (`>= 1280px`), 2 columns + collapsible `Client message` bar at `768–1279px`, and segmented tabs (`Message`, `Review`, `Brief`, `Questions`) with a sticky `MobileActionBar` on phones (`< 768px`).
+- **Responsive workspace (`ResultsLayout`)**: 3 columns on wide screens (`>= 1280px`), 2 columns + collapsible `Client message` bar at `768–1279px`, and segmented tabs (`Brief`, `Message`, `Review`, `Questions`) with a sticky `MobileActionBar` on phones (`< 768px`). Results open on `Brief`.
 - **Guided 60-second demo (`DemoTour`)**: Click **Take a 60-second guided tour** on the landing page to step through the full 8-step bakery workflow (trying `/api/analyse` with an `8s` timeout and falling back to a recorded real-model bakery response if unavailable or slow).
 
 ## Core Principle: "AI proposes, code verifies"
@@ -48,7 +48,7 @@ Client message (browser)
   │ { ok: true, points }                                                     │ { ok: false, error }
   ▼                                                                          ▼
 [3. rule pass + verifier decides]  src/pipeline.ts + src/core/rules.ts + src/core/exclusions.ts + src/core/verifier.ts
-  │  • Rule pass: findVagueTerms() (44 cues), findDates() (chrono-node + aaj/parso/agle hafte/agle mahine),
+  │  • Rule pass: findVagueTerms() (48 cues), findDates() (chrono-node + aaj/parso/agle hafte/agle mahine),
   │    splitClauses(), negation/hedge cues, detectExclusions()
   │  • Verifier: grounds quotes, checks valueInSpans(), flags exclusions/hedges/conflicts
   │  • Rules-only fallback: 0 AI points; vague terms + findDates() + detectExclusions() still run
@@ -85,7 +85,7 @@ In `src/core/verifier.ts` (`verify()`), every AI-proposed point goes through det
    - A `budget` value with no digits (e.g. `"flexible"`) is marked `Unclear` (`no amount given`).
    - A `design_style` point whose quote span contains any vague term (`modern`, `simple`, `clean`, `sleek`, `sundar`, etc.) is marked `Unclear` (`vague style words`).
 6. **AI `unclear` stays `unclear`**: If the AI marked `suggested_label: "unclear"`, the verifier never promotes it to `Confirmed`.
-7. **Conflict detection (`markConflicts`)**: For 8 single-value decisions (`deadline`, `budget`, `pages`, `revisions`, `content_provider`, `hosting_domain`, `payment_terms`, `design_style`), if two or more non-excluded `Confirmed` points have differing normalised values, all of them are marked `Unclear` with sub-label **`Conflict`** (`two statements disagree`).
+7. **Conflict detection (`markConflicts`)**: For 4 single-value decisions (`deadline`, `budget`, `pages`, `revisions`; `SINGLE_VALUE_DECISIONS` in `src/core/verifier.ts`), if two or more non-excluded `Confirmed` points have differing normalised values, all of them are marked `Unclear` with sub-label **`Conflict`** (`two statements disagree`).
 
 ### Missed-exclusion safety net
 
@@ -187,7 +187,7 @@ npx vercel dev
 npm test
 ```
 
-Runs `vitest run` across the test suite (`574` tests across `50` test files on `2026-12-11`, working tree).
+Runs `vitest run` across the test suite (`691` tests passed and `1` skipped across `61` test files on `2026-12-14`, working tree).
 
 ### Evaluation harness
 
@@ -201,7 +201,7 @@ Runs `vitest run eval` (`eval/eval.test.ts`) and splits its output by mode:
 - Live files ([`eval/live-results.md`](eval/live-results.md) and [`eval/live-trace.md`](eval/live-trace.md)) are **only** written when `LIVE=1` (or `RUN_LIVE_EVAL=1`) and both `OPENAI_API_KEY` and `OPENAI_MODEL` are set.
 - `LIVE_RUNS` (default `1`, max `5`) sets how many repeated live runs per request `eval/eval.test.ts` runs to measure cross-run stability.
 
-### Latest Evaluation Numbers (`eval/results.md`, `eval/live-results.md`, & `eval/study-d-results.md`, generated 2026-12-11)
+### Latest Evaluation Numbers (`eval/results.md`, `eval/live-results.md`, & `eval/study-d-results.md`, generated 2026-12-11; Study D live run 2026-12-14)
 
 Study D is the set of 20 client requests from the Round 1 study, adapted from public freelance listings (`eval/stimuli.json`). Each was run 3 times on `gpt-6-luna`.
 
@@ -213,7 +213,7 @@ Study D is the set of 20 client requests from the Round 1 study, adapted from pu
 | Tricky suite (25) | Simulated AI (`eval/tricky.json`, in `eval/results.md`) | **25/25** passed | **0** | Failing IDs: none (negation 4/4, hedge 4/4, conflict 3/3, hidden-instructions 3/3, hindi-english 4/4, empty-or-greeting 2/2, very-long 2/2, non-website 3/3) |
 | Reply parser (38) | Deterministic (`eval/replies.json`, in `eval/results.md`) | **38/38** passed | n/a | Clean parsed: **18/18**; Ambiguous left open: **20/20** |
 | Optional stimuli (20) | Rules-only (`eval/stimuli.json`, in `eval/results.md`) | **20** requests (rules-only) | **0** | `R19`–`R20` `1/10` (`0/1/0/9`); `R01`–`R18` `0/10` (`R14` has `1` unclear point) |
-| Study D stimuli (20) | Live model (`eval/stimuli.json`, `eval/study-d-results.md`) | **2.42/9** extracted (Confirmed + Unclear of 9; 145/540 decision slots). The checklist tracks all 9 decisions (gaps shown as `Missing`). **0/60** failed runs | **0**: internal-consistency check using the verifier's own grounding functions, not a semantic accuracy test | `gpt-6-luna`, `OPENAI_PASSES=2`, `STUDY_D_RUNS=3` (**60** runs); **7.13** questions/req in the live run (428/60; the earlier 5.23 predates the payment and support questions), **0.62** (37/60) downgrades/req |
+| Study D stimuli (20) | Live model (`eval/stimuli.json`; live run `eval/study-d-live-raw.json`, 2026-12-14; earlier run `eval/study-d-raw.json`, 2026-12-11) | **1.80/9** extracted in the live run of 2026-12-14 (Confirmed + Unclear of 9; 108/540 decision slots). This **dropped** from **2.42/9** (145/540) in the earlier run of 2026-12-11. The checklist tracks all 9 decisions (gaps shown as `Missing`). **0/60** failed runs in both | **0**: internal-consistency check using the verifier's own grounding functions, not a semantic accuracy test | `gpt-6-luna`, `OPENAI_PASSES=2`, `STUDY_D_RUNS=3` (**60** runs each); **7.13** questions/req in the live run (428/60) vs 5.23 in the earlier run (314/60, before the payment and support questions); **2.02** (121/60) downgrades/req in the live run vs **0.62** (37/60) in the earlier run |
 | Live model (`eval/live-results.md`) | OpenAI (`api/_lib/openai.ts`, `gpt-6-luna`, 2 passes; trace in `eval/live-trace.md`) | **5/5** succeeded, Avg **4.8/10** checklist decisions covered | **0** | `bakery` 6/10 (4C/5U/1E/0D), `coaching-classes` 5/10 (3C/4U/0E/0D), `clothing-boutique` 6/10 (7C/1U/0E/0D), `gym-hinglish` 3/10 (3C/3U/0E/0D), `architect-portfolio` 4/10 (4C/1U/1E/0D) |
 | Live model stability (`eval/live-results.md`) | `LIVE_RUNS=3` (`eval/eval.test.ts`, `gpt-6-luna`, 2 passes) | **57.0%** mean stability (**0/15** failed runs) | **0** | `bakery` **50.0%** (`exclusion kept in 3/3 runs`), `coaching-classes` **75.0%**, `clothing-boutique` **60.0%**, `gym-hinglish` **37.5%**, `architect-portfolio` **62.5%** (`exclusion kept in 3/3 runs`) |
 
@@ -252,22 +252,27 @@ The verifier kept `Invented-Confirmed` at **0** in all 15 runs (`0/15` failed). 
 
 ### Evaluation on the 20 Study D requests
 
-Measured live on the 20 Study D requests in [`eval/stimuli.json`](eval/stimuli.json) (`gpt-6-luna`, `OPENAI_PASSES=2`, `STUDY_D_RUNS=3`, **60 total runs**, generated `2026-12-11T13:31:54.914Z`):
+Two live runs on the 20 Study D requests in [`eval/stimuli.json`](eval/stimuli.json) (`gpt-6-luna`, `OPENAI_PASSES=2`, `STUDY_D_RUNS=3`, **60 total runs** each). The newer run comes first:
 
-- **Decisions extracted (Confirmed + Unclear, of 9): 2.42/9** (145 of 540 decision slots, which is 145/60 = 2.417 per request: 94 Confirmed and 51 Unclear). The checklist tracks all 9 decisions (gaps shown as `Missing`), so the other 395 of 540 slots (6.58/9) show as `Missing`. Per-run extracted totals: 47, 51 and 47 of 180.
+- **Live run, 2026-12-14** (`eval/study-d-live-raw.json`, generated `2026-12-14T03:43:08.766Z`)
+- **Earlier run, 2026-12-11** (`eval/study-d-raw.json`, generated `2026-12-11T13:31:54.914Z`)
+
+Headline figures dropped from the earlier run to the live run: extracted fell from 2.42/9 to 1.80/9, and downgrades rose from 0.62 to 2.02 per request.
+
+- **Decisions extracted (Confirmed + Unclear, of 9), live run 2026-12-14: 1.80/9** (108 of 540 decision slots, which is 108/60 = 1.80 per request: 51 Confirmed and 57 Unclear; per-run totals 37, 35 and 36 of 180). The checklist tracks all 9 decisions (gaps shown as `Missing`), so the other 432 of 540 slots (7.20/9) show as `Missing`. **This dropped from 2.42/9 in the earlier run of 2026-12-11** (145 of 540: 94 Confirmed and 51 Unclear; per-run totals 47, 51 and 47 of 180). Most of the drop is in Confirmed points (94 to 51).
 - **Confirmed precision 93.0% (67/72) and recall 69.7% (67/96), offline and in-sample, against a gold set drafted and reviewed by AI, not by a human.** Cells are request x decision x run, 3 runs pooled. Live run ([`eval/study-d-live-raw.json`](eval/study-d-live-raw.json), re-scored offline): precision 91.0% (61/67), recall 63.5% (61/96). At commit `3d7a70e`, before the category gates, it was 76.5% (72/94). Details and limits: [`eval/precision.md`](eval/precision.md).
 - **Self-consistency check (not a precision measure), invented Confirmed points: 0** across all 60 runs (target 0). This is an internal-consistency check that reuses the verifier's own grounding functions (`findInOriginal`, `valueInSpans`). It does not test semantic accuracy: `content_provider: "menu"` from "our menu" passes (deferred in `docs/audit/fix-core3.md`).
 - **Failed runs:** 0/60.
 - **Questions per request:** 7.13 mean in the live run ([`eval/study-d-live-raw.json`](eval/study-d-live-raw.json), 428 questions in 60 runs, 0 failed). `payment_terms` was asked in 60/60 runs, always in the main 6; `maintenance` was asked in 42/60 runs, 9 of them in the main 6 and 33 under "More questions (optional)". The earlier 5.23 mean (314 questions) and the `0/60` figure for these two decisions were measured before the payment and support questions were added to `src/core/questions.ts`.
-- **Verifier downgrades (Confirmed to Unclear):** 0.62 per request (37/60 = 0.617; 10, 16 and 11 per run). 0 points were dropped. Two downgrades are `two statements disagree` on `pages` (R04, run 2).
+- **Verifier downgrades (Confirmed to Unclear), live run 2026-12-14:** 2.02 per request (121/60; 35 to 43 per run), with 2 points dropped. **Earlier run 2026-12-11:** 0.62 per request (37/60 = 0.617; 10, 16 and 11 per run), 0 dropped, including two `two statements disagree` downgrades on `pages` (R04, run 2).
 - **Stability:** the live 3-run stability is 57.0%, down from earlier sessions. The reason is explained under the live tables above.
 - **Denominators differ:** the offline and live suites score against the 10-item checklist (for example 4/10); Study D scores 9 decisions, because `design_style` is excluded.
-- **Known limit:** the checklist and questions are website-only and priced in INR, so the seven non-website requests (R07, R12–R16, R20) still get website questions.
+- **Known limit, non-website kinds:** a small keyword guard (`src/core/projectKind.ts`) labels a request as a website, mobile app, web app or branding. Mobile app, web app and branding requests get scope and platform questions instead of pages, ordering or hosting questions, and the checklist marks website-only rows not applicable. Per-type templates are not built (planned, see SUBMISSION section (i)). The estimate is still priced for websites in INR. In the live run, 6 of the 7 non-website-labelled requests (R12–R16 and R20) got no pages, ordering or hosting question. R07 still got them in all 3 runs: it is labelled `web_app` in `eval/stimuli.json`, but its text names a "business website", so the guard keeps it a website.
 
 
 Full data and comparison with the Round 1 chatbot study:
-- Summary & per-request tables: [`eval/study-d-results.md`](eval/study-d-results.md)
-- Raw per-run JSON: [`eval/study-d-raw.json`](eval/study-d-raw.json)
+- Summary & per-request tables: live run 2026-12-14 [`eval/study-d-live-results.md`](eval/study-d-live-results.md); earlier run 2026-12-11 [`eval/study-d-results.md`](eval/study-d-results.md)
+- Raw per-run JSON: live run 2026-12-14 [`eval/study-d-live-raw.json`](eval/study-d-live-raw.json); earlier run 2026-12-11 [`eval/study-d-raw.json`](eval/study-d-raw.json)
 - Comparison, method differences & weaknesses: [`eval/study-d-comparison.md`](eval/study-d-comparison.md)
 
 ## Hardening after audit and independent review
@@ -296,7 +301,7 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 - **In-memory rate limiter resets when Upstash is unconfigured**: `api/_lib/ratelimit.ts` allows 15 requests per 10 minutes per IP, using Upstash Redis REST when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are configured and failing open to a per-instance in-memory `Map` otherwise (so counters reset on cold starts and are not shared across instances when Upstash is unconfigured).
 - **`localStorage` only**: Request text (stored masked via `maskAllPersonalInfo()`), analysis results, label overrides, brief edits, client replies, and theme preference are stored only in browser `localStorage` (`briefready:state:v1`, `briefready:theme`). There is no server-side storage or user accounts.
 - **Stateless AI with no character coordinates & best-effort name/address masking**: Each AI call is stateless with no memory across messages, and the model returns verbatim quote strings rather than character coordinates (`spans` are resolved deterministically in `src/core/verifier.ts` via `findInOriginal`). Client-side masking (`maskPersonalInfo` in `src/core/mask.ts`) masks emails, URLs, UPI IDs, phone numbers, GSTIN, PAN, IFSC, triggered bank account numbers, Aadhaar, and triggered PIN codes, while `src/core/maskNames.ts` masks likely person names (`[name]`), street addresses, and unmasked 6-digit PIN codes (`[address]`) by deterministic rules (best effort, user-controlled: click any removable chip in `PreviewBox` to unmask a false positive, or select any text and click **Mark private** for `[private]`). Unusual names without cues or unmarked place nouns may still pass through—review the preview before sending.
-- **Fixed Hindi-English word list & website-only scope**: Although expanded, Hinglish support in `src/core/rules.ts` uses a fixed deterministic vocabulary of vague words, negation cues, hedge cues, and date cues (`aaj`, `parso`, `agle hafte`, `agle mahine`; `kal` is deliberately ignored as ambiguous), and `CHECKLIST_DECISIONS`, `OPTIONS`, and `spread.ts` assume website projects priced in INR (`₹`).
+- **Fixed Hindi-English word list & website pricing**: Although expanded, Hinglish support in `src/core/rules.ts` uses a fixed deterministic vocabulary of vague words, negation cues, hedge cues, and date cues (`aaj`, `parso`, `agle hafte`, `agle mahine`; `kal` is deliberately ignored as ambiguous). `CHECKLIST_DECISIONS`, `OPTIONS`, and `spread.ts` assume website projects priced in INR (`₹`); the keyword guard in `src/core/projectKind.ts` only changes the questions and checklist rows for non-website kinds.
 - **Model output varies & omissions show as `Missing`**: `gpt-6-luna` output varies across runs (**57.0%** mean stability across 3 runs in `eval/live-results.md`; earlier sessions measured 74.2% and 66.7%); even with two-pass extraction (`OPENAI_PASSES=2`), any checklist decision with zero points that passed verification is marked `Missing` until added manually or via follow-up questions.
 - **Live-model eval requires credentials**: Simulated AI suites test the verifier and pipeline deterministically using `simulatedAi` fixtures; live OpenAI extraction accuracy and `LIVE_RUNS` stability are only measured when `LIVE=1` (or `RUN_LIVE_EVAL=1`), `OPENAI_API_KEY`, and `OPENAI_MODEL` are provided.
 - **Maintenance and payment terms**: the `0/60` figure was measured before these questions were added to `src/core/questions.ts`. In the live run (`eval/study-d-live-raw.json`), `payment_terms` was asked in 60/60 runs, always in the main 6, and `maintenance` in 42/60 runs, but only 9 times in the main 6; the other 33 times it was under "More questions (optional)".
