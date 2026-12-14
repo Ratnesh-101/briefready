@@ -6,7 +6,7 @@
 - **Current-code visible-row precision/recall:** stored run 100.0% (69/69) / 95.8% (69/72); latest live run 100.0% (72/72) / 100.0% (72/72), in-sample against an AI-drafted, not human-reviewed gold set. See [`eval/precision.md`](../eval/precision.md).
 - Secondary, self-consistency check only: **0 invented Confirmed points** in all 60 runs (the verifier's own grounding functions; not a test of accuracy).
 - **Known weak spots:** live stability is 57.0% across 3 runs (explained in section (e)); maintenance and payment terms were not asked in the earlier 0/60 measurement (they are asked in the live run, see the Study D section); the estimate is priced in INR for websites, and the checklist and questions use a keyword guard for non-website kinds (see section (i)).
-- **Screenshots:** 11 captures in `docs/screenshots/` (10 original views plus the post-reply phone v2 view), refreshed on 2026-12-14 against deployed build `159cc8e`.
+- **Screenshots:** 11 captures in `docs/screenshots/` (10 original views plus the post-reply phone v2 view), refreshed on 2026-12-14 against deployed build `2216d73`.
 - **Round 3:** three planned improvements, none built (section (i)).
 
 ---
