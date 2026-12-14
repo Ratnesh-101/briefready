@@ -208,6 +208,44 @@ const RELATIVE_PERIOD_DEADLINE_REGEX =
 const REQUEST_TO_FREELANCER_REGEX =
   /\b(?:share|send|suggest|recommend|propose|give|provide|tell\s+us|let\s+us\s+know|what(?:'s|\s+is))\s+(?:us\s+a\s+|us\s+|your\s+|a\s+|the\s+)?(?:[\w'-]+[\s,]+){0,4}?(?:timelines?|schedules?|estimates?|dates?|timeframes?|deadlines?|stacks?|portfolios?|approach|references?|sites?\s+you)\b|\b(?:is|are)\s+your\s+(?:choice|call|decision|pick)\b|\b(?:aap|tum)\s+(?:suggest|recommend|batao|bataiye|bata\s+do|share|bhejo|bhejiye)\b|\bsuggest\s+karo\b|\b(?:from|by|be|hire|need|want|looking\s+for|prefer|you(?:'re|\s+are))\s+(?:an?\s+)?native\s+\w+\s+speakers?\b/i;
 
+const FREELANCER_ROLE_REGEX =
+  /\b(?:seasoned|experienced|senior|junior|skilled|expert|qualified|professional|full[- ]stack|ui\s*\/\s*ux|ux\s*\/\s*ui)?\s*(?:web\s+|mobile\s+|full[- ]stack\s+)?(?:developer|designer|engineer|writer|freelancer|specialist|consultant|agency|artist|photographer|copywriter)\b/i;
+
+function isAskedOfFreelancer(
+  request: string,
+  spans: readonly Span[],
+  value: string,
+  clauses: readonly Span[],
+): boolean {
+  return spans.some((span) => {
+    const sentence = sentenceAround(request, span);
+    const sentenceStart = Math.max(
+      request.lastIndexOf(".", span.start - 1),
+      request.lastIndexOf("!", span.start - 1),
+      request.lastIndexOf("?", span.start - 1),
+      request.lastIndexOf("\n", span.start - 1),
+    ) + 1;
+    const prefix = request.slice(sentenceStart, span.end);
+    const containingClauses = clauses
+      .filter((clause) => span.start >= clause.start && span.start <= clause.end)
+      .map((clause) => request.slice(clause.start, clause.end));
+    if (
+      REQUEST_TO_FREELANCER_REGEX.test(prefix) ||
+      containingClauses.some((clause) => REQUEST_TO_FREELANCER_REGEX.test(clause))
+    ) {
+      return true;
+    }
+    if (
+      /\bwho\s+(?:is|are)\b/i.test(sentence) &&
+      FREELANCER_ROLE_REGEX.test(`${value} ${sentence}`)
+    ) {
+      return true;
+    }
+    if (FREELANCER_ROLE_REGEX.test(value)) return true;
+    return /^\s*remote\s*$/i.test(value);
+  });
+}
+
 const ASKED_OF_YOU_REASON = "asked of you, not a requirement";
 
 /** Reason on a point capped at unclear because its own value has a vague word. */
@@ -216,8 +254,46 @@ export const VAGUE_WORDING_REASON = "vague wording";
 // Conditional wording: a point whose own clause is conditional is hedged.
 const CONDITIONAL_REGEX = /\b(?:if|unless|depends\s+on|agar)\b/i;
 
+function conditionalAppliesToSpan(clauseText: string, span: Span, clauseStart: number): boolean {
+  const match = CONDITIONAL_REGEX.exec(clauseText);
+  if (!match) return false;
+  if (/^if\b/i.test(match[0])) {
+    const cueStart = clauseStart + match.index;
+    const nearbyBeforeCue = clauseText.slice(0, match.index);
+    if (
+      span.end <= cueStart &&
+      /\bso\s+that\s*$/i.test(nearbyBeforeCue.trimEnd())
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+const GOAL_ONLY_FEATURE_REGEX =
+  /\b(?:builds?\s+trust|converts?\s+visitors|communicates?\s+(?:our\s+)?brand)\b/i;
+const QUALITY_ONLY_FEATURE_REGEX =
+  /^\s*(?:responsive|accessible|clear)(?:\s+(?:design|layout|website|site|interface|ui|ux|experience))?\s*$/i;
+
+function removeVagueWords(value: string): { value: string; removed: boolean } {
+  const hits = findVagueTerms(value);
+  if (hits.length === 0) return { value, removed: false };
+  let result = value;
+  for (const hit of [...hits].sort((a, b) => b.span.start - a.span.start)) {
+    result = `${result.slice(0, hit.span.start)} ${result.slice(hit.span.end)}`;
+  }
+  result = result
+    .replace(/\s+([,.;:])/g, "$1")
+    .replace(/(?:\band\b|[,/&])+\s*$/i, "")
+    .replace(/^\s*(?:and|or)\s+/i, "")
+    .replace(/^\s*(?:a|an|the)\s+/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return { value: result, removed: true };
+}
+
 const CONTENT_PROVIDER_REGEX =
-  /\b(?:i|we|you|client|our\s+team|our|my\s+team|hum|hum\s+log|main|aap|tum|hamari\s+team)\b[^.;:]{0,40}?\b(?:provide|provides|send|sending|write|writing|give|gives|have|supply|share|bhejunga|bhejenge|bhejoge|dunga|dungi|denge|likhunga|likhenge|likhoge|karenge|karunga|bhejna)\b|\b(?:provided|supplied|written)\s+by\s+(?:us|me|you|our\s+team|the\s+client)\b|\b(?:our|my)\s+own\s+(?:content|text|copy|photos?|images?|pictures?|videos?)\b/i;
+  /\b(?:i|we|you|client|our\s+team|our|my\s+team|hum|hum\s+log|main|aap|tum|hamari\s+team)\b[^.;:]{0,40}?\b(?:provide|provides|send|sending|write|writing|give|gives|have|supply|supplies|share|bhejunga|bhejenge|bhejoge|dunga|dungi|denge|likhunga|likhenge|likhoge|karenge|karunga|bhejna)\b|\b(?:provided|supplied|written)\s+by\s+(?:us|me|you|our\s+team|the\s+client)\b|\b(?:comes|will\s+come)\s+from\s+(?:us|me|the\s+client|our\s+team)\b|\b(?:client|the\s+client|we|our\s+team)\s+supplies\b|\b(?:our|my)\s+own\s+(?:content|text|copy|photos?|images?|pictures?|videos?)\b/i;
 
 // A payment schedule: a share, an advance or deposit, or a payment tied to a project event
 // ("balance on launch", "rest after handover").
@@ -943,14 +1019,20 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
     const sentenceText = sentenceTexts.join(" ");
 
     const { coreValue, strippedNegation } = stripLeadingNegation(point.value);
-    const effectiveValue = strippedNegation ? coreValue : point.value;
+    const groundedValue = strippedNegation ? coreValue : point.value;
+    const vagueStripped = removeVagueWords(groundedValue);
+    const hasConcreteValueAfterVagueRemoval =
+      extractContentWords(vagueStripped.value).length > 0;
+    const effectiveValue = hasConcreteValueAfterVagueRemoval
+      ? vagueStripped.value
+      : groundedValue;
 
     let decision: Decision = point.decision;
     let label: Label = "confirmed";
     let subLabel: SubLabel | undefined;
     let reason: string | undefined;
 
-    if (!valueInSpans(effectiveValue, spansText, point.decision)) {
+    if (!valueInSpans(groundedValue, spansText, point.decision)) {
       label = "unclear";
       reason = "value goes beyond the quote";
     } else {
@@ -980,7 +1062,7 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
               anyExcluded = true;
             } else if (
               hasHedge(stripNegationExceptions(clauseText)) ||
-              CONDITIONAL_REGEX.test(clauseText)
+              conditionalAppliesToSpan(clauseText, span, clause.start)
             ) {
               anyHedged = true;
             }
@@ -997,14 +1079,23 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
         reason = "hedged wording";
       }
 
+      if (decision === "features" && GOAL_ONLY_FEATURE_REGEX.test(groundedValue)) {
+        decision = "other";
+        label = "unclear";
+        reason = "Goal, not a deliverable";
+      } else if (
+        decision === "features" &&
+        QUALITY_ONLY_FEATURE_REGEX.test(effectiveValue)
+      ) {
+        decision = "other";
+        label = "unclear";
+        reason = "quality-only attribute, not a deliverable";
+      }
+
       // Category gates: a confirmed point must carry the evidence its decision needs.
       // Requests to the freelancer are not requirements, whatever the decision.
       if (label === "confirmed" && subLabel !== "excluded") {
-        if (
-          spans.some((span) =>
-            REQUEST_TO_FREELANCER_REGEX.test(sentenceAround(request, span)),
-          )
-        ) {
+        if (isAskedOfFreelancer(request, spans, effectiveValue, clauses)) {
           label = "unclear";
           decision = "other";
           reason = ASKED_OF_YOU_REASON;
@@ -1061,11 +1152,7 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
 
       // A vague word in the value ("basic SEO", "easy content updates") is not a requirement,
       // whatever the decision. design_style is already handled above, with its own reason.
-      if (
-        label === "confirmed" &&
-        subLabel !== "excluded" &&
-        findVagueTerms(effectiveValue).length > 0
-      ) {
+      if (label === "confirmed" && vagueStripped.removed && !hasConcreteValueAfterVagueRemoval) {
         label = "unclear";
         reason = VAGUE_WORDING_REASON;
       }
@@ -1104,7 +1191,8 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
       p.decision === "other" &&
       points.some(
         (o) =>
-          o.decision !== "other" &&
+          o !== p &&
+          (o.decision !== "other" || o.id < p.id) &&
           sameSpans(o, p) &&
           normalise(o.value).text.trim() === normalise(p.value).text.trim(),
       );

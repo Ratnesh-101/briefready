@@ -147,6 +147,24 @@ describe("buildChecklist", () => {
     expect(wholeSet?.status).toBe("unclear");
   });
 
+  it("does not let an ungrounded sibling value drag down a confirmed row", () => {
+    const checklist = buildChecklist(
+      [
+        makePoint({ id: "p1", decision: "pages", value: "4 pages", label: "confirmed" }),
+        makePoint({
+          id: "p2",
+          decision: "pages",
+          value: "four pages with checkout",
+          label: "unclear",
+          reason: "value goes beyond the quote",
+        }),
+      ],
+      true,
+      false,
+    );
+    expect(checklist.find((item) => item.decision === "pages")?.status).toBe("confirmed");
+  });
+
   it("treats confirmed + excluded points together as confirmed", () => {
     const points: VerifiedPoint[] = [
       makePoint({

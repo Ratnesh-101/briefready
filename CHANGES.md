@@ -235,3 +235,12 @@ Checked on the live site with Playwright driving installed Edge. One live analys
 - The offline evaluator now excludes checklist rows marked `notApplicable`, evaluates both the stored and live Study D runs, and captures a per-cell status snapshot in `eval/status-snapshot.json`.
 - Baseline is commit `cc323b9` (the judge-tested code named in this prompt). Current-code results are regenerated with `PRECISION_REPORT` after the remaining accuracy changes and gold-label corrections.
 - Intermediate A1-A3 measurement (before the remaining A fixes): stored run 90.5% precision / 85.8% recall (67/74, 67/78); live run 88.4% / 88.4% (69/78, 69/78). These are not the final A figures.
+
+## Final accuracy pass: scope and value handling (A4-A7)
+
+- Freelancer requests are clause-scoped. A request for the freelancer's timeline no longer downgrades a budget in the preceding clause. Freelancer roles and work requirements such as seasoned developers, UI/UX designers and Remote are filed under other as unclear.
+- Conditional hedge scope: "if" in a purpose phrase ("so that if customers have questions") no longer hedges the preceding feature. An actual conditional still does.
+- An ungrounded sibling value no longer makes its checklist row Unclear if another point for that decision is Confirmed.
+- Vague modifiers are removed from a value when concrete content remains (basic SEO becomes SEO); distinctive, memorable and clear are now vague terms. Goal statements and quality-only feature values move to other with a reason.
+- Changed expectation in src/core/verifier.gates.test.ts: the former B3 test expected basic SEO and easy content updates to be Unclear. The behavior now strips the vague modifier and confirms the grounded remainder. New regression cases cover goal and quality wording, clause scope, freelancer roles, and the checklist sibling rule.
+- Changed expectation in src/core/verifier.gates.test.ts: a goal phrase previously remained under Features because the duplicate "other" copy was dropped. Goal-only values now consistently appear once under other with the "Goal, not a deliverable" reason.

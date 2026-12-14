@@ -96,6 +96,7 @@ function resolveStatus(
   const hasUnclear = decisionPoints.some(
     (p) =>
       p.label === "unclear" &&
+      p.reason !== "value goes beyond the quote" &&
       !(answeredByReply && p.subLabel === "hedged"),
   );
 

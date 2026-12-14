@@ -42,6 +42,20 @@ describe("category gates (B2)", () => {
       expect(point.label).toBe("confirmed");
     });
 
+    it.each([
+      ["The copy comes from us.", "copy"],
+      ["The photos will come from us.", "photos"],
+      ["The client supplies everything.", "everything"],
+    ])("recognizes supplier wording in %s", (request, value) => {
+      const point = verifyOne(request, {
+        decision: "content_provider",
+        value,
+        suggested_label: "confirmed",
+        quotes: [value],
+      });
+      expect(point.label).toBe("confirmed");
+    });
+
     it("downgrades '300+ words' because no supplier is named", () => {
       const point = verifyOne("Each page needs 300+ words.", {
         decision: "content_provider",
@@ -366,10 +380,38 @@ describe("category gates (B2)", () => {
       expect(point.label).toBe("confirmed");
       expect(point.decision).toBe("features");
     });
+
+    it("keeps a budget confirmed when a later comma clause asks for a timeline", () => {
+      const point = verifyOne("Budget is ₹30k, please share your timeline.", {
+        decision: "budget",
+        value: "₹30k",
+        suggested_label: "confirmed",
+        quotes: ["Budget is ₹30k"],
+      });
+      expect(point.decision).toBe("budget");
+      expect(point.label).toBe("confirmed");
+    });
+
+    it.each([
+      ["a developer who is a native English speaker", "developer"],
+      ["a seasoned full-stack developer", "seasoned full-stack developer"],
+      ["a UI/UX designer for the new site", "UI/UX designer"],
+      ["Remote", "Remote"],
+    ])("treats freelancer requirement %s as other", (request, value) => {
+      const point = verifyOne(request, {
+        decision: "features",
+        value,
+        suggested_label: "confirmed",
+        quotes: [value],
+      });
+      expect(point.decision).toBe("other");
+      expect(point.label).toBe("unclear");
+      expect(point.reason).toBe(ASKED_OF_YOU);
+    });
   });
 
-  describe("vague words in a confirmed value cap it at unclear, for any decision (B3)", () => {
-    it("caps 'basic SEO' and 'easy content updates' (judge examples from R01)", () => {
+  describe("vague words are stripped from confirmed values (A7)", () => {
+    it("keeps the grounded deliverable after stripping 'basic' and 'easy'", () => {
       const seo = verifyOne("We want basic SEO.", {
         decision: "features",
         value: "basic SEO",
@@ -382,9 +424,8 @@ describe("category gates (B2)", () => {
         suggested_label: "confirmed",
         quotes: ["Easy content updates"],
       });
-      expect(seo.label).toBe("unclear");
-      expect(seo.reason).toBe("vague wording");
-      expect(updates.label).toBe("unclear");
+      expect([seo.value, seo.label]).toEqual(["SEO", "confirmed"]);
+      expect([updates.value, updates.label]).toEqual(["content updates", "confirmed"]);
     });
 
     it("caps newly listed words: appealing, solid, trustworthy", () => {
@@ -406,10 +447,52 @@ describe("category gates (B2)", () => {
         suggested_label: "confirmed",
         quotes: ["trustworthy booking site"],
       });
-      expect(appealing.label).toBe("unclear");
-      expect(solid.label).toBe("unclear");
-      expect(trustworthy.label).toBe("unclear");
+      expect([appealing.value, appealing.label]).toEqual(["visually appealing", "unclear"]);
+      expect([solid.value, solid.label]).toEqual(["backend", "confirmed"]);
+      expect([trustworthy.value, trustworthy.label]).toEqual(["booking site", "confirmed"]);
     });
+
+    it("flags distinctive and memorable as vague", () => {
+      for (const value of ["distinctive", "memorable"]) {
+        const point = verifyOne(`Make it ${value}.`, {
+          decision: "features",
+          value,
+          suggested_label: "confirmed",
+          quotes: [value],
+        });
+        expect(point.label).toBe("unclear");
+      }
+    });
+
+    it.each([
+      "builds trust",
+      "converts visitors",
+      "communicates our brand",
+    ])("files goal-only value %s as other", (value) => {
+      const point = verifyOne(`The site ${value}.`, {
+        decision: "features",
+        value,
+        suggested_label: "confirmed",
+        quotes: [value],
+      });
+      expect(point.decision).toBe("other");
+      expect(point.label).toBe("unclear");
+      expect(point.reason).toBe("Goal, not a deliverable");
+    });
+
+    it.each(["responsive", "accessible", "clear"]) (
+      "files quality-only feature %s as other",
+      (value) => {
+        const point = verifyOne(`The site must be ${value}.`, {
+          decision: "features",
+          value,
+          suggested_label: "confirmed",
+          quotes: [value],
+        });
+        expect(point.decision).toBe("other");
+        expect(point.label).toBe("unclear");
+      },
+    );
 
     it("splits a comma-listed features value so only the vague item is capped", () => {
       const request = "We need discovery, a secure back end, an easy CMS, testing.";
@@ -424,7 +507,7 @@ describe("category gates (B2)", () => {
       expect(result.points.map((p) => [p.value, p.label])).toEqual([
         ["discovery", "confirmed"],
         ["a secure back end", "confirmed"],
-        ["an easy CMS", "unclear"],
+        ["CMS", "confirmed"],
         ["testing", "confirmed"],
       ]);
     });
@@ -440,12 +523,13 @@ describe("category gates (B2)", () => {
     });
   });
 
-  it("drops an 'other' point that repeats a quote and value listed under another decision", () => {
+  it("files a goal under other once even when AI also repeats it under other", () => {
     const result = verify("A site that builds trust.", [
       { decision: "features", value: "builds trust", suggested_label: "confirmed", quotes: ["builds trust"] },
       { decision: "other", value: "builds trust", suggested_label: "confirmed", quotes: ["builds trust"] },
     ]);
-    expect(result.points.map((p) => p.decision)).toEqual(["features"]);
+    expect(result.points.map((p) => p.decision)).toEqual(["other"]);
+    expect(result.points[0]?.reason).toBe("Goal, not a deliverable");
     expect(result.points[0].id).toBe("p1");
     expect(result.dropped.map((d) => d.reason)).toEqual([
       "already listed under another decision",
@@ -484,6 +568,20 @@ describe("category gates (B2)", () => {
       });
       expect(point.label).toBe("unclear");
       expect(point.subLabel).toBe("hedged");
+    });
+
+    it("does not hedge a contact form because its purpose clause contains 'if'", () => {
+      const point = verifyOne(
+        "We need a contact form so that if customers have questions, they can reach us.",
+        {
+          decision: "features",
+          value: "contact form",
+          suggested_label: "confirmed",
+          quotes: ["contact form"],
+        },
+      );
+      expect(point.label).toBe("confirmed");
+      expect(point.subLabel).toBeUndefined();
     });
 
     it("does NOT downgrade a point because an unrelated 'if' appears elsewhere", () => {
