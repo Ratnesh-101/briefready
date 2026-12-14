@@ -38,7 +38,6 @@ export type SummaryStripProps = {
   aiNotice?: AiNotice | null;
   rateLimited?: boolean;
   onTryAgain?: () => void;
-  replySummary?: string | null;
   title?: string;
   onCopyPlain?: () => CopyActionResult;
   onCopyMarkdown?: () => CopyActionResult;
@@ -77,7 +76,6 @@ export function SummaryStrip({
   aiNotice = null,
   rateLimited = false,
   onTryAgain,
-  replySummary,
   title = "Brief",
   onCopyPlain,
   onCopyMarkdown,
@@ -407,14 +405,13 @@ export function SummaryStrip({
         )}
       </div>
 
+      {/* Live region for copy results only: replies are announced by the reply card and toast. */}
       <div
         className="summary-reply-region"
         aria-live="polite"
         aria-atomic="true"
       >
-        {replySummary ? (
-          <p className="summary-reply-text">{replySummary}</p>
-        ) : null}
+        {copied ? <span className="sr-only">Copied brief</span> : null}
       </div>
     </section>
   );

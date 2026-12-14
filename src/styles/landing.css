@@ -993,6 +993,11 @@
   border-left: 1px solid var(--border);
 }
 
+.prompt-char-count.is-near-limit {
+  color: var(--unclear-text);
+  font-weight: 600;
+}
+
 .prompt-actions {
   display: inline-flex;
   align-items: center;

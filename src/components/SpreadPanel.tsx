@@ -19,7 +19,7 @@ type SpreadPanelProps = {
   onChangeRates: (rates: RatePreset) => void;
 };
 
-type RateFieldKey =
+export type RateFieldKey =
   | "setupDays"
   | "perPageDays"
   | "contentPerPageDays"
@@ -28,6 +28,39 @@ type RateFieldKey =
   | "orderPayment"
   | "hostingSetupDays"
   | "dayRate";
+
+/** Accepted range per field; out-of-range typing is clamped when the field loses focus. */
+const RATE_BOUNDS: Record<RateFieldKey, { min: number; max: number }> = {
+  setupDays: { min: 0, max: 365 },
+  perPageDays: { min: 0, max: 365 },
+  contentPerPageDays: { min: 0, max: 365 },
+  orderWhatsapp: { min: 0, max: 365 },
+  orderForm: { min: 0, max: 365 },
+  orderPayment: { min: 0, max: 365 },
+  hostingSetupDays: { min: 0, max: 365 },
+  dayRate: { min: 0, max: 100000 },
+};
+
+function parseDraft(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (trimmed === "") return null;
+  const parsed = Number.parseFloat(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function isOutOfRange(key: RateFieldKey, raw: string): boolean {
+  const parsed = parseDraft(raw);
+  if (parsed === null) return false;
+  const { min, max } = RATE_BOUNDS[key];
+  return parsed < min || parsed > max;
+}
+
+export function clampDraft(key: RateFieldKey, raw: string): string | null {
+  const parsed = parseDraft(raw);
+  if (parsed === null) return null;
+  const { min, max } = RATE_BOUNDS[key];
+  return String(Math.min(max, Math.max(min, parsed)));
+}
 
 function formatDays(value: number): string {
   const rounded = Math.round(value * 100) / 100;
@@ -205,6 +238,13 @@ export function SpreadPanel({
   }
 
   function handleFieldBlur(key: RateFieldKey) {
+    const draft = drafts[key];
+    if (draft !== undefined && isOutOfRange(key, draft)) {
+      const clamped = clampDraft(key, draft);
+      if (clamped !== null) {
+        onChangeRates(withUpdatedField(rates, key, clamped));
+      }
+    }
     setDrafts((prev) => {
       if (!(key in prev)) {
         return prev;
@@ -381,8 +421,12 @@ export function SpreadPanel({
             </h3>
             <div className="spread-rates-grid">
               {RATE_FIELDS.map((field) => {
+                const draft = drafts[field.key];
                 const value =
-                  drafts[field.key] ?? getNumericFieldValue(rates, field.key);
+                  draft ?? getNumericFieldValue(rates, field.key);
+                const bounds = RATE_BOUNDS[field.key];
+                const invalid = draft !== undefined && isOutOfRange(field.key, draft);
+                const errorId = `${field.id}-error`;
                 return (
                   <div key={field.key} className="spread-rate-field">
                     <label htmlFor={field.id} className="spread-rate-label">
@@ -391,16 +435,24 @@ export function SpreadPanel({
                     <input
                       id={field.id}
                       type="number"
-                      min={0}
+                      min={bounds.min}
+                      max={bounds.max}
                       step="any"
                       className="input spread-rate-input"
                       value={value}
                       placeholder={field.placeholder}
+                      aria-invalid={invalid ? true : undefined}
+                      aria-describedby={invalid ? errorId : undefined}
                       onChange={(e) =>
                         handleFieldChange(field.key, e.target.value)
                       }
                       onBlur={() => handleFieldBlur(field.key)}
                     />
+                    {invalid && (
+                      <p id={errorId} className="field-error">
+                        {`Use ${bounds.min} to ${bounds.max}. The value is set to the nearest limit when you leave the field.`}
+                      </p>
+                    )}
                   </div>
                 );
               })}

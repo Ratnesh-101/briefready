@@ -7,6 +7,8 @@ type QuestionsViewProps = {
   rulesOnly?: boolean;
   /** Decisions still missing; shown when there is no question to send. */
   openDecisionCount?: number;
+  /** Titles of those decisions, listed when none has a question yet. */
+  openDecisionTitles?: string[];
   copyButtonRef?: RefObject<HTMLButtonElement | null>;
 };
 
@@ -14,9 +16,12 @@ export function QuestionsView({
   questions,
   rulesOnly = false,
   openDecisionCount = 0,
+  openDecisionTitles = [],
   copyButtonRef,
 }: QuestionsViewProps) {
   const [copyStatus, setCopyStatus] = useState<string>("");
+  // Success is announced only (button label plus live region); failures stay visible.
+  const [copyStatusVisible, setCopyStatusVisible] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const [showFallback, setShowFallback] = useState<boolean>(false);
   const timerRef = useRef<number | null>(null);
@@ -45,6 +50,7 @@ export function QuestionsView({
       setShowFallback(false);
       setCopied(true);
       setCopyStatus("Copied follow-up questions to clipboard.");
+      setCopyStatusVisible(false);
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
       }
@@ -58,6 +64,7 @@ export function QuestionsView({
       setCopyStatus(
         "Clipboard unavailable — select and copy the questions from the box below.",
       );
+      setCopyStatusVisible(true);
     }
   }
 
@@ -89,7 +96,7 @@ export function QuestionsView({
         )}
       </div>
 
-      <p className="sr-status" aria-live="polite">
+      <p className={copyStatusVisible ? "sr-status" : "sr-only"} aria-live="polite">
         {copyStatus}
       </p>
 
@@ -100,7 +107,7 @@ export function QuestionsView({
             {rulesOnly
               ? "No questions in rules-only mode."
               : openDecisionCount > 0
-                ? `${openDecisionCount} ${openDecisionCount === 1 ? "decision" : "decisions"} still open, but no follow-up question is set up for ${openDecisionCount === 1 ? "it" : "them"}, so there is nothing to send.`
+                ? `${openDecisionCount} ${openDecisionCount === 1 ? "decision" : "decisions"} still open with no question yet${openDecisionTitles.length > 0 ? `: ${openDecisionTitles.join(", ")}` : ""}. Add a question for ${openDecisionCount === 1 ? "it" : "them"}.`
                 : "No follow-up questions needed: every priority item is confirmed or not checked."}
           </p>
         </div>

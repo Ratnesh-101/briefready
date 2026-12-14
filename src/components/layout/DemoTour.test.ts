@@ -261,7 +261,7 @@ describe("recorded fallback isolation in executeBakeryDemoAnalysis", () => {
 });
 
 describe("DemoTour step sequencing, accessibility, Escape/skip, and positioning", () => {
-  it("renders the Watch a 60-second demo button near the examples on landing", () => {
+  it("renders the Take a 60-second guided tour button near the examples on landing", () => {
     const html = renderToStaticMarkup(
       createElement(RequestInput, {
         value: "",
@@ -274,7 +274,7 @@ describe("DemoTour step sequencing, accessibility, Escape/skip, and positioning"
       }),
     );
 
-    expect(html).toContain("Watch a 60-second demo");
+    expect(html).toContain("Take a 60-second guided tour");
     expect(html).toContain('data-tour="request-input"');
   });
 

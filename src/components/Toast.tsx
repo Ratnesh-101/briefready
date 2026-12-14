@@ -243,27 +243,29 @@ export function ToastProvider({ children }: ToastProviderProps) {
       </div>
 
       {toasts.length > 0 && (
-        <div className="toast-viewport" aria-label="Notifications">
-          {toasts.map((item) => (
-            <div
-              key={item.id}
-              className={`toast-card toast-card--${item.kind}${item.exiting ? " is-exiting" : ""}`}
-            >
-              <span className="toast-icon">
-                <ToastKindIcon kind={item.kind} />
-              </span>
-              <span className="toast-message">{item.message}</span>
-              <button
-                type="button"
-                className="toast-dismiss"
-                aria-label="Dismiss notification"
-                onClick={() => startDismiss(item.id)}
+        <section aria-label="Notifications">
+          <div className="toast-viewport">
+            {toasts.map((item) => (
+              <div
+                key={item.id}
+                className={`toast-card toast-card--${item.kind}${item.exiting ? " is-exiting" : ""}`}
               >
-                <CloseIcon />
-              </button>
-            </div>
-          ))}
-        </div>
+                <span className="toast-icon">
+                  <ToastKindIcon kind={item.kind} />
+                </span>
+                <span className="toast-message">{item.message}</span>
+                <button
+                  type="button"
+                  className="toast-dismiss"
+                  aria-label="Dismiss notification"
+                  onClick={() => startDismiss(item.id)}
+                >
+                  <CloseIcon />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </ToastContext.Provider>
   );

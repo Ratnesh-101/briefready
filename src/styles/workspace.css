@@ -487,8 +487,15 @@ section[aria-labelledby="brief-heading"]::before {
   background: transparent;
   resize: none;
   overflow: hidden;
-  field-sizing: content;
   transition: border-color var(--dur-fast) var(--ease);
+}
+
+/* Auto-grow: field-sizing is not universal (no Safari/WebKit or older browsers yet).
+   Without it, the hidden .brief-line-mirror in the same grid cell sets the height. */
+@supports (field-sizing: content) {
+  .brief-sheet .brief-line-input {
+    field-sizing: content;
+  }
 }
 
 .brief-sheet .brief-line-input:hover:not(:read-only) {
@@ -2616,7 +2623,6 @@ section[aria-labelledby="brief-heading"]::before,
   background: transparent;
   resize: none;
   overflow: hidden;
-  field-sizing: content;
   transition:
     background-color var(--dur-fast) var(--ease),
     border-color var(--dur-fast) var(--ease),
@@ -2705,9 +2711,35 @@ section[aria-labelledby="brief-heading"]::before,
   flex: 0 0 auto;
   align-self: center;
   background: var(--brand-soft);
-  color: var(--brand);
+  /* brand-hover is the lighter indigo in dark mode, so the badge text keeps contrast there */
+  color: var(--brand-hover);
   border-color: color-mix(in srgb, var(--brand) 30%, transparent);
   font-weight: 600;
+}
+
+/* Pencil shown on hover or keyboard focus so editable lines are discoverable */
+.brief-edit-icon {
+  flex: 0 0 auto;
+  align-self: center;
+  display: inline-flex;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.brief-line-row:hover .brief-edit-icon,
+.brief-line-row:focus-within .brief-edit-icon {
+  opacity: 1;
+}
+
+.brief-edit-hint {
+  margin: 0 0 var(--space-3);
+}
+
+.brief-deadline-chip {
+  flex: 0 0 auto;
+  align-self: center;
+  white-space: nowrap;
 }
 
 /* 2. QuestionsView (chat preview card + WhatsApp bubble) */

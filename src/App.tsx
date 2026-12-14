@@ -130,8 +130,16 @@ export default function App() {
     () => Object.fromEntries(brief.activeQuestions.map((q, i) => [q.decision, i + 1])),
     [brief.activeQuestions],
   );
+  const openDecisionTitles = useMemo(
+    () =>
+      computedResult?.checklist
+        .filter((item) => item.status === "missing")
+        .map((item) => item.title) ?? [],
+    [computedResult],
+  );
   const retryText = getRetryAnalysisText(analysedText);
   const demoSampleReply = buildSampleReply(brief.activeQuestions);
+  const demoSampleReplyRef = useRef("");
 
   const demoSteps = useMemo<DemoTourStep[]>(() => {
     const confirmedPoint =
@@ -216,7 +224,7 @@ export default function App() {
       {
         id: "apply-reply",
         title: "7. Apply client reply",
-        description: `Applying the sample reply "${demoSampleReply}" answers the numbered questions it can read. Anything it cannot read stays open, and nothing is guessed.`,
+        description: `Applying the sample reply "${demoSampleReplyRef.current || demoSampleReply}" answers the numbered questions it can read. Anything it cannot read stays open, and nothing is guessed.`,
         targetSelector: '[data-tour="reply-box"]',
       },
       {
@@ -252,6 +260,7 @@ export default function App() {
       editingRequest,
       statusMessage,
     };
+    demoSampleReplyRef.current = "";
     setCachedBakeryAi(null);
     setDemoUsedFallback(false);
     setDemoStepIndex(0);
@@ -337,6 +346,8 @@ export default function App() {
 
     if (nextIndex === 6) {
       setActiveTab("questions");
+      // Kept in a ref: once applied, the questions are answered and the live value would be empty.
+      demoSampleReplyRef.current = demoSampleReply;
       brief.setReplyText(demoSampleReply);
       brief.handleApplyReply(demoSampleReply);
       setDemoStepIndex(6);
@@ -450,8 +461,7 @@ export default function App() {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
       await navigator.clipboard.writeText(content);
       setBriefFallback(null);
-      setStatusMessage(`Copied brief as ${label}.`);
-      toast("Copied", { kind: "success" });
+      // Success is shown by the button label and announced by SummaryStrip's live region only.
       return true;
     } catch {
       setStatusMessage(`Clipboard unavailable — use Copy as ${label} in the Verified brief section.`);
@@ -652,10 +662,14 @@ export default function App() {
                       void handleRunAnalysis(retryText);
                     }
                   }}
-                  replySummary={brief.replySummary}
                   onCopyPlain={() => handleCopyBrief("plain")}
                   onCopyMarkdown={() => handleCopyBrief("markdown")}
-                  onOpenEstimate={() => setDrawerOpen(true)}
+                  onOpenEstimate={() => {
+                    // Open on Mid-level so the drawer shows an estimate, not an empty Off panel.
+                    // Questions stay numbered: they are frozen once shown (freezeQuestionList).
+                    if (brief.spreadMode === "off") brief.handleSelectSpreadPreset("mid");
+                    setDrawerOpen(true);
+                  }}
                   onEditRequest={() => setEditingRequest(true)}
                 />
 
@@ -712,6 +726,7 @@ export default function App() {
                         questions={brief.activeQuestions}
                         rulesOnly={!computedResult.aiAvailable}
                         openDecisionCount={brief.summaryCounts.missing}
+                        openDecisionTitles={openDecisionTitles}
                       />
                       <ReplyBox
                         questions={brief.activeQuestions}

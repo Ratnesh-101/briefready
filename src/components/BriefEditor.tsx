@@ -10,7 +10,7 @@ import {
   removedEditsMessage,
 } from "../core/briefEdits";
 import { getChangedBriefLineKeys } from "../pipeline";
-import { Check, ChevronDown, Copy } from "./icons";
+import { Check, ChevronDown, Copy, Edit } from "./icons";
 
 type BriefEditorProps = {
   brief: Brief;
@@ -45,6 +45,11 @@ function getLineKind(heading: string, line: string): LineKind | null {
   return null;
 }
 
+/** A deadline of today (or same day) leaves no time to work, so it needs a confirmation chip. */
+export function isSameDayDeadline(heading: string, line: string): boolean {
+  return heading === "Deadline" && /\b(today|same[\s-]day|tonight|aaj)\b/i.test(line);
+}
+
 export function BriefEditor({
   brief,
   v1Brief,
@@ -59,6 +64,8 @@ export function BriefEditor({
   onUndoRemovedEdits,
 }: BriefEditorProps) {
   const [copyStatus, setCopyStatus] = useState<string>("");
+  // Copy success is announced only (button label plus live region); other messages stay visible.
+  const [copyStatusVisible, setCopyStatusVisible] = useState<boolean>(false);
   const [copiedFormat, setCopiedFormat] = useState<"plain" | "markdown" | null>(
     null,
   );
@@ -104,6 +111,7 @@ export function BriefEditor({
       setCopyStatus(
         `Clipboard unavailable — copy the ${label} manually from the box below.`,
       );
+      setCopyStatusVisible(true);
     }
   }, [externalFallback]);
   const changedKeys =
@@ -140,6 +148,7 @@ export function BriefEditor({
       setFallbackFormat(null);
       setCopiedFormat(format);
       setCopyStatus(`Copied brief as ${label}.`);
+      setCopyStatusVisible(false);
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
@@ -153,6 +162,7 @@ export function BriefEditor({
       setCopyStatus(
         `Clipboard unavailable — copy the ${label} manually from the box below.`,
       );
+      setCopyStatusVisible(true);
     }
   }
 
@@ -233,6 +243,7 @@ export function BriefEditor({
               onClick={() => {
                 onResetEdits();
                 setCopyStatus("Brief edits reset to verified values.");
+                setCopyStatusVisible(true);
                 setFallbackFormat(null);
               }}
             >
@@ -248,9 +259,15 @@ export function BriefEditor({
         </p>
       )}
 
-      <p className="sr-status" aria-live="polite">
+      <p className={copyStatusVisible ? "sr-status" : "sr-only"} aria-live="polite">
         {copyStatus}
       </p>
+
+      {!showingV1 && !hasEdits && (
+        <p className="muted-note brief-edit-hint">
+          Tip: every line is editable. Click a line, or hover it to see the pencil.
+        </p>
+      )}
 
       {fallbackText !== null && (
         <div className="fallback-box">
@@ -323,6 +340,16 @@ export function BriefEditor({
                           }}
                         />
                       </div>
+                      {!showingV1 && (
+                        <span className="brief-edit-icon" aria-hidden="true">
+                          <Edit size={13} />
+                        </span>
+                      )}
+                      {isSameDayDeadline(section.heading, line) && (
+                        <span className="badge badge-unclear brief-deadline-chip">
+                          very tight deadline: confirm
+                        </span>
+                      )}
                       {isChanged && (
                         <span className="badge brief-updated-badge">
                           Updated

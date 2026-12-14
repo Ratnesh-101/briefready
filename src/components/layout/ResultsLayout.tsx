@@ -160,15 +160,7 @@ export function ResultsLayout({
         </details>
 
         <div className="results-sheet-col">
-          <div
-            id="panel-points"
-            {...panelA11yProps("points")}
-            data-panel-hidden={activeTab !== "points" ? "true" : "false"}
-            className="results-panel results-panel-points"
-          >
-            {points}
-          </div>
-
+          {/* The brief comes first, directly under the summary bar; Evidence follows it. */}
           <div
             id="panel-brief"
             {...panelA11yProps("brief")}
@@ -176,6 +168,15 @@ export function ResultsLayout({
             className="results-panel results-panel-brief"
           >
             {brief}
+          </div>
+
+          <div
+            id="panel-points"
+            {...panelA11yProps("points")}
+            data-panel-hidden={activeTab !== "points" ? "true" : "false"}
+            className="results-panel results-panel-points"
+          >
+            {points}
           </div>
         </div>
 

@@ -291,7 +291,7 @@ export function PointsPane({
                             <button
                               type="button"
                               className="btn btn-ghost point-override-btn"
-                              aria-label={`Mark as ${nextLabelText}`}
+                              aria-label={`Change label to ${nextLabelText}`}
                               title={`Mark as ${nextLabelText}`}
                               onClick={() => {
                                 setEditingReasonId(isOverridden ? null : point.id);
