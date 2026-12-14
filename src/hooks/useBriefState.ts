@@ -3,6 +3,11 @@ import type { SummaryCounts } from "../components/layout/SummaryStrip";
 import type { ReplyFeedback } from "../components/ReplyBox";
 import type { SpreadMode } from "../components/SpreadPanel";
 import type { Brief } from "../core/brief";
+import {
+  activeQuestionList,
+  freezeQuestionList,
+  type Question,
+} from "../core/questions";
 import { parseReply } from "../core/replyparser";
 import { countSummaryTiles } from "../core/summaryCounts";
 import {
@@ -41,7 +46,6 @@ export type BriefStateSnapshot = {
   briefVersion: "v1" | "v2";
   selectedPointId: string | null;
 };
-
 export function readRawPersistedStorage(): string | null {
   try {
     return window.localStorage.getItem(STORAGE_KEY);
@@ -94,6 +98,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     initial.spreadRates,
   );
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
+  const [frozenQuestions, setFrozenQuestions] = useState<Question[] | null>(
+    initial.frozenQuestions ?? null,
+  );
   const skipPersistJsonRef = useRef<string | null>(null);
 
   // Persist request text, edits, and spread preset/rates safely in localStorage.
@@ -110,6 +117,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       replyPoints,
       spreadMode,
       spreadRates,
+      frozenQuestions,
     };
     if (skipPersistJsonRef.current !== null) {
       if (JSON.stringify(payload) === skipPersistJsonRef.current) {
@@ -128,6 +136,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     replyPoints,
     spreadMode,
     spreadRates,
+    frozenQuestions,
   ]);
 
   const basePipelineState = useMemo(() => {
@@ -315,7 +324,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     return budgetFlag(clientBudgetMax, spread);
   }, [clientBudgetMax, spread]);
 
-  const activeQuestions = useMemo(() => {
+  const liveQuestions = useMemo(() => {
     if (!computedResult || !computedResult.aiAvailable) {
       return [];
     }
@@ -328,6 +337,20 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       activePreset,
     );
   }, [computedResult, activePreset, spreadInput]);
+
+  // The numbers the client sees are frozen the first time the list is shown, so
+  // effort ordering or later checklist changes never renumber them.
+  useEffect(() => {
+    const next = freezeQuestionList(frozenQuestions, liveQuestions);
+    if (next !== frozenQuestions) {
+      setFrozenQuestions(next);
+    }
+  }, [frozenQuestions, liveQuestions]);
+
+  const activeQuestions = useMemo(
+    () => activeQuestionList(frozenQuestions, liveQuestions),
+    [frozenQuestions, liveQuestions],
+  );
 
   function handleToggleOverride(point: VerifiedPoint) {
     if (!basePipeline) {
@@ -415,6 +438,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     // IMPORTANT: run the pipeline against the MASKED preview text that was sent.
     setAnalysedText(nextAnalysedText);
     setAiInput(nextAi);
+    setFrozenQuestions(null);
     setLabelOverrides({});
     setBriefEdits({});
     setReplyPoints([]);
@@ -430,6 +454,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setRequestText("");
     setAnalysedText(null);
     setAiInput(null);
+    setFrozenQuestions(null);
     setLabelOverrides({});
     setBriefEdits({});
     setReplyPoints([]);
@@ -452,6 +477,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
         replyPoints: [...replyPoints],
         spreadMode,
         spreadRates: clonePreset(spreadRates),
+        frozenQuestions,
       },
       replyText,
       replyFeedback,
@@ -470,6 +496,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setRequestText(persisted.requestText);
     setAnalysedText(persisted.analysedText);
     setAiInput(persisted.aiInput);
+    setFrozenQuestions(persisted.frozenQuestions ?? null);
     setLabelOverrides(persisted.labelOverrides);
     setBriefEdits(persisted.briefEdits);
     setReplyPoints(persisted.replyPoints);
@@ -485,6 +512,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setRequestText(text);
     setAnalysedText(null);
     setAiInput(null);
+    setFrozenQuestions(null);
     setLabelOverrides({});
     setBriefEdits({});
     setReplyPoints([]);
@@ -499,6 +527,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   function clearAnalysisForDemo() {
     setAnalysedText(null);
     setAiInput(null);
+    setFrozenQuestions(null);
     setLabelOverrides({});
     setBriefEdits({});
     setReplyPoints([]);
@@ -529,6 +558,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   function clearResultsKeepRequest() {
     setAnalysedText(null);
     setAiInput(null);
+    setFrozenQuestions(null);
     setLabelOverrides({});
     setBriefEdits({});
     setReplyPoints([]);

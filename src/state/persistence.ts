@@ -1,5 +1,6 @@
 import type { SpreadMode } from "../components/SpreadPanel";
 import { maskAllPersonalInfo } from "../core/mask";
+import type { Question } from "../core/questions";
 import { PRESETS, type RatePreset } from "../core/spread";
 import {
   isDecision,
@@ -20,6 +21,8 @@ export type PersistedState = {
   replyPoints: PipelinePoint[];
   spreadMode: SpreadMode;
   spreadRates: RatePreset;
+  /** Numbered question list frozen for this analysis; optional so older drafts still load. */
+  frozenQuestions?: Question[] | null;
 };
 
 export function clonePreset(preset: RatePreset): RatePreset {
@@ -128,6 +131,43 @@ export function parsePersistedReplyPoints(raw: unknown): PipelinePoint[] {
   return points;
 }
 
+/**
+ * Restores a frozen question list. Returns `null` when absent or when any entry
+ * is malformed: a partly-read list would renumber the questions, so it is dropped.
+ */
+export function parsePersistedQuestions(raw: unknown): Question[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return null;
+  }
+  const questions: Question[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      return null;
+    }
+    const candidate = item as Record<string, unknown>;
+    if (
+      !isDecision(candidate.decision) ||
+      typeof candidate.text !== "string" ||
+      !Array.isArray(candidate.options)
+    ) {
+      return null;
+    }
+    const options: Question["options"] = [];
+    for (const opt of candidate.options) {
+      if (typeof opt !== "object" || opt === null || Array.isArray(opt)) {
+        return null;
+      }
+      const o = opt as Record<string, unknown>;
+      if (typeof o.letter !== "string" || typeof o.label !== "string") {
+        return null;
+      }
+      options.push({ letter: o.letter, label: o.label });
+    }
+    questions.push({ decision: candidate.decision, text: candidate.text, options });
+  }
+  return questions;
+}
+
 export function loadPersistedState(): PersistedState {
   const fallback: PersistedState = {
     requestText: "",
@@ -201,6 +241,7 @@ export function loadPersistedState(): PersistedState {
     const replyPoints = parsePersistedReplyPoints(record.replyPoints);
     const spreadMode = parsePersistedSpreadMode(record.spreadMode);
     const spreadRates = parsePersistedRates(record.spreadRates);
+    const frozenQuestions = parsePersistedQuestions(record.frozenQuestions);
 
     return {
       requestText,
@@ -211,6 +252,7 @@ export function loadPersistedState(): PersistedState {
       replyPoints,
       spreadMode,
       spreadRates,
+      ...(frozenQuestions ? { frozenQuestions } : {}),
     };
   } catch {
     return fallback;

@@ -114,6 +114,32 @@ export function buildQuestions(
 }
 
 /**
+ * Freezes the numbered question list the first time it is shown or copied for an
+ * analysis. Once frozen, the numbers never change; an empty live list is not
+ * frozen, so questions that appear later can still be numbered.
+ */
+export function freezeQuestionList(
+  frozen: Question[] | null,
+  live: Question[],
+): Question[] | null {
+  if (frozen !== null || live.length === 0) {
+    return frozen;
+  }
+  return live;
+}
+
+/**
+ * The list clients are numbered against and replies are parsed against:
+ * the frozen list when one exists, otherwise the live (effort-ordered) list.
+ */
+export function activeQuestionList(
+  frozen: Question[] | null,
+  live: Question[],
+): Question[] {
+  return frozen ?? live;
+}
+
+/**
  * Formats follow-up questions into a plain-text WhatsApp/chat message
  * with no Markdown syntax. Returns `""` when there are no questions.
  */

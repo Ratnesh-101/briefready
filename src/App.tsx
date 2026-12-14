@@ -659,7 +659,7 @@ export default function App() {
                   }
                   questions={
                     <div className="stack-gap">
-                      {brief.spreadMode !== "off" && <p className="questions-order-note">Ordered by effort impact</p>}
+                      {brief.spreadMode !== "off" && <p className="questions-order-note">Suggested order by effort</p>}
                       <QuestionsView
                         questions={brief.activeQuestions}
                         rulesOnly={!computedResult.aiAvailable}
