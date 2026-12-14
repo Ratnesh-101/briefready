@@ -92,3 +92,9 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 - **Hedged answers are reported as hedged.** `1b maybe 2c` now shows "Understood but hedged: 1b (maybe), 2c (maybe), left open" instead of "Not understood". Hedge scope is unchanged: it still covers the whole clause, so 2c is also hedged.
 - **Bare numbers** ("5", "2" in "2 rounds") are still reported as unresolved. A bare number also covers the prose word after it, so "rounds" is not shown as a separate unused part.
 - Test expectations changed: none. Existing parser tests are unchanged and pass. New tests: `src/core/replyUnused.regression.test.ts` and `src/components/replyUnused.regression.test.tsx`.
+
+## Fixes: land at the top of the results (A6)
+
+- **Results heading is the focus target.** After a successful "Send and analyse", and after the demo tour's Done, the page scrolls the results heading to the top and focuses it (`src/components/layout/resultsFocus.ts`, wired in `src/App.tsx`). Before, the page stayed scrolled down and focus fell to the body.
+- **The heading is `<h1 tabIndex={-1}>`** (`src/components/layout/ResultsHeading.tsx`), visually hidden with `sr-only`, so the layout does not change. It renders only in compact mode, where the hero title is not rendered, so the page keeps exactly one h1. This also fixes axe `page-has-heading-one` on the results view.
+- Test expectations changed: none. New test: `src/components/layout/resultsLanding.regression.test.tsx`. Scroll and focus are not verified in a real browser yet.

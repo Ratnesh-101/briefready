@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BriefEditor } from "./components/BriefEditor";
 import { DemoTour, stepTourIndex, type DemoTourStep } from "./components/layout/DemoTour";
+import { landOnResults } from "./components/layout/resultsFocus";
+import { ResultsHeading } from "./components/layout/ResultsHeading";
 import { ErrorBoundary } from "./components/layout/ErrorBoundary";
 import { HowItWorks } from "./components/layout/HowItWorks";
 import { LoadingProgress } from "./components/layout/LoadingProgress";
@@ -62,6 +64,9 @@ export default function App() {
   const preTourSnapshotRef = useRef<PreTourSnapshot | null>(null);
   const demoAbortRef = useRef<AbortController | null>(null);
   const errorResetStageRef = useRef<number>(0);
+  const resultsHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  // Set when an analysis succeeds or the demo ends; consumed once the results heading is mounted.
+  const landOnResultsPendingRef = useRef<boolean>(false);
 
   const brief = useBriefState({ pausePersistence: demoOpen });
   const { toast } = useToast();
@@ -93,6 +98,14 @@ export default function App() {
   useEffect(() => {
     errorResetStageRef.current = 0;
   }, [brief.analysedText]);
+
+  // Runs after every commit, so it sees the results heading once it is mounted.
+  useEffect(() => {
+    if (landOnResultsPendingRef.current && resultsHeadingRef.current) {
+      landOnResultsPendingRef.current = false;
+      landOnResults(resultsHeadingRef.current);
+    }
+  });
 
   useEffect(() => {
     if (!brief.replyFeedback) return;
@@ -252,6 +265,7 @@ export default function App() {
       demoAbortRef.current = null;
       preTourSnapshotRef.current = null;
       setDemoOpen(false);
+      landOnResultsPendingRef.current = true;
       return;
     }
 
@@ -415,7 +429,10 @@ export default function App() {
     setStatusMessage(null);
     setBriefFallback(null);
     const ran = await analysis.handleSendAndAnalyse(overrideText);
-    if (ran) setEditingRequest(false);
+    if (ran) {
+      setEditingRequest(false);
+      landOnResultsPendingRef.current = true;
+    }
   }
 
   async function handleCopyBrief(format: "plain" | "markdown"): Promise<boolean> {
@@ -603,6 +620,8 @@ export default function App() {
               <PipelineErrorTrigger />
             ) : (
               <>
+                {/* Only in compact mode: the hero h1 is rendered otherwise, and the page keeps one h1. */}
+                {isCompactRequest && <ResultsHeading headingRef={resultsHeadingRef} />}
                 <SummaryStrip
                   title="Brief"
                   counts={brief.summaryCounts}
