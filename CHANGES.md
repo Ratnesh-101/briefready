@@ -145,7 +145,7 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 
 ## Brief wording after client replies (A5)
 
-- Reply answers now read as labelled brief lines from the freelancer's point of view ("Pages: 3-5", "Ordering: order request form", "Content: client provides text and photos", "Hosting and domain: freelancer sets them up", "Revisions: 2 rounds"); wording table in src/core/questions.ts (eplyAnswerWording).
+- Reply answers now read as labelled brief lines from the freelancer's point of view ("Pages: 3-5", "Ordering: order request form", "Content: client provides text and photos", "Hosting and domain: freelancer sets them up", "Revisions: 2 rounds"); wording table in src/core/questions.ts (replyAnswerWording).
 - Budget and revisions lines move to a "Budget and revisions" section; the deadline is shown under "Timeline" (renamed from "Deadline") and is no longer a checklist line.
 - Features checklist line lists confirmed values and adds "To be confirmed" for open items; Project wording turns "my bakery" into "a bakery".
 - Tests changed deliberately: brief/pipeline/qa tests pinning the Deadline heading, the [x] Deadline checklist line, the old reply wording and my bakery project text. Added a plain-text snapshot of the v2 bakery brief.
@@ -154,16 +154,15 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 
 - Added two questions: "How would you like to pay?" (50% advance/50% on delivery, 100% on delivery, milestones, other) and "Support after launch?" (not needed, 1 month included, monthly plan). Payment terms rank above hosting.
 - The main list is still 6 questions (CORE_QUESTION_COUNT). Later questions are numbered as before and listed under "More questions (optional):", so replies to them still parse.
-- uildQuestions and orderQuestionsBySpread no longer cap the list; the max argument is gone. Frozen lists from before this change still load and the new questions are appended after them.
+- buildQuestions and orderQuestionsBySpread no longer cap the list; the max argument is gone. Frozen lists from before this change still load and the new questions are appended after them.
 - Tests changed deliberately: question lists for the bakery example (now 8 with payment and support), the sample reply's sixth answer is now payment terms (hosting is 7th; the spread test uses 7b), out-of-range token 7a became 9a, and max-based assertions now check the optional section. Added tests for the new questions, optional section, parsing and old frozen lists.
 
 ## Rules-only fallback is useful (C3)
 
-- With AI unavailable, facts the rules find (dates via findDates, rupee or k amounts, page counts) become Unclear cards with the note "found by rules, confirm" and highlights (uleFactPoints in src/pipeline.ts).
-- Decisions the rules did not find are listed under Missing decisions in rules-only mode (missingDecisionItems in src/core/checklist.ts), and their status stays 
-ot_checked in the brief.
-- The standard questions are always produced in rules-only mode (skableChecklist), so Build a modern website quickly gets vague terms, missing decisions and at least 5 questions.
-- Tests changed deliberately: rules-only tests that expected zero questions now expect the standard set; the rules-only point checks allow the new ound by rules, confirm facts; the Study D fallback run now covers 2/9 (the rule facts) and has questions; the bakery fallback has the deadline fact as a second point. Added tests for the vague example and for rule-found cards.
+- With AI unavailable, facts the rules find (dates via findDates, rupee or k amounts, page counts) become Unclear cards with the note "found by rules, confirm" and highlights (ruleFactPoints in src/pipeline.ts).
+- Decisions the rules did not find are listed under Missing decisions in rules-only mode (missingDecisionItems in src/core/checklist.ts), and their status stays not_checked in the brief.
+- The standard questions are always produced in rules-only mode (askableChecklist), so Build a modern website quickly gets vague terms, missing decisions and at least 5 questions.
+- Tests changed deliberately: rules-only tests that expected zero questions now expect the standard set; the rules-only point checks allow the new **found by rules, confirm** facts; the Study D fallback run now has questions and the rule-found facts; the bakery fallback has the deadline fact as a second point. Added tests for the vague example and for rule-found cards.
 
 ## Non-website projects get non-website questions (C2)
 
@@ -176,14 +175,14 @@ otApplicable: they are left out of the brief, the Missing decisions list and the
 ## Partial AI analysis and empty results (B5)
 
 - When one of the two AI passes fails, callOpenAIMultiPass returns passesOk and passesTotal (only in that partial case, so a full result keeps its shape). parseAnalyseResponse keeps them, and SummaryStrip shows Partial analysis (1 of 2 passes). Retry.
-- iNoticeFor (src/pipeline.ts): zero points for a message over 200 characters shows a warning above the brief instead of a silent all-Missing brief. The brief still renders below it.
-- Tests changed deliberately: three mocked-fetch tests in pi/analyse.test.ts and qa/api.test.ts now expect the partial pass counts, because their single mocked Response body is read once, so the second pass fails. Added tests for the partial shape, the notice rules and the summary text.
+- aiNoticeFor (src/pipeline.ts): zero points for a message over 200 characters shows a warning above the brief instead of a silent all-Missing brief. The brief still renders below it.
+- Tests changed deliberately: three mocked-fetch tests in api/analyse.test.ts and qa/api.test.ts now expect the partial pass counts, because their single mocked Response body is read once, so the second pass fails. Added tests for the partial shape, the notice rules and the summary text.
 
 ## Model parameters and comma-listed items (B6)
 
-- The OpenAI request (pi/_lib/openai.ts) sends model, messages and the strict json_schema esponse_format. It sends 	emperature only when OPENAI_TEMPERATURE is set, and no seed.
+- The OpenAI request (api/_lib/openai.ts) sends model, messages and the strict json_schema response_format. It sends temperature only when OPENAI_TEMPERATURE is set, and no seed.
 - No temperature or seed was added: I could not verify offline which configured models accept those parameters, and a rejected parameter would break the live site. Unverified, so this needs a check against the model docs before any change.
-- The system prompt now asks for one point per comma-listed (or nd-listed) item, each with its own quote. Test added in pi/_lib/prompt.test.ts. No existing expectation changed.
+- The system prompt now asks for one point per comma-listed (or and-listed) item, each with its own quote. Test added in api/_lib/prompt.test.ts. No existing expectation changed.
 
 ## Recall after the category gates (B8)
 
@@ -262,6 +261,14 @@ Checked on the live site with Playwright driving installed Edge. One live analys
 - Gold corrections requested in the final review are recorded in eval/gold.json: R07 features and R08 pages are Unclear; R02/R03 hosting_domain are borderline; R13 data import is not treated as a content supplier. Provenance remains AI-drafted and not fully human-reviewed.
 - Precision evaluation scores visible checklist rows only for both stored and live Study D files. eval/status-snapshot.json pins every current per-cell status. CI gates both files at >= 90% Confirmed precision and at least the measured post-A recall minus five percentage points (stored >= 90.8%, live >= 95.0%). These floors are tied to the A-complete measurements and are not recomputed upward from each future run.
 - The previous B3 test and the bakery status expectations were updated only for the deliberate changes described above; their reasons are recorded in the preceding entries.
+
+## Strict judge re-audit corrections (2026-12-14)
+
+- Corrected the precision report's gold-set totals to match all 180 labels in `eval/gold.json` (30 Confirmed, 10 Unclear, 140 Missing, 14 borderline) and added assertions in `eval/precision.test.ts`; no gold labels or scores were changed.
+- Removed the fixed-schema “Decisions Covered” metric from the Study D report generator and refreshed `eval/study-d-live-results.md`; its raw data still retains the per-decision statuses. Added a renderer assertion so that the 9/9-by-definition figure cannot return as a score.
+- Corrected stale submission details: phone tab order, generated sample reply behavior, persisted Ignore behavior, nearest-answer hedge behavior, current evaluation dates, and duplicate heading. QA_REPORT's 2026-12-11 figures are now explicitly labelled historical.
+- Tightened Round 3 evaluation denominators: free-text accuracy is measured per answerable question-answer pair; project-type labels must be adjudicated and frozen before implementation, including the R07 metadata/text discrepancy.
+- Repaired control-character corruption in the older C1/C3/B5/B6 history entries.
 - **C1–C3:** Landing intake exposes the persisted estimate preset before analysis; Off remains the default, and New request/demo loading retains the selected mode and rates. The estimate panel labels non-website rates as website-specific. Positional reply expected-count logic is exported from `src/core/replyparser.ts` for the UI hint. Rules recognize explicit `kal tak`/`parso tak` dates and non-numeric Hinglish budget cues, which become Unclear facts in rules-only mode. `src/core/spread.test.ts`'s ₹/day figures are labelled test-only; the v2 example places payment terms at Q6 and hosting at Q7.
 - **D and QA addendum UI fixes:** Toasts replace the current notice, remain for four seconds, sit below the sticky header, and hide while the estimate drawer is open. The phone action opens v2 after a reply and shows “View v2 brief” when no questions remain. Added the question overflow cue, request strip stickiness, mobile scroll padding, progress scroll/Cancel, one reply live announcement, item-specific Add/Ignore labels and focus return, clipboard-denial wording, and the answered Pages missing-label fix. `src/components/uiAccessibility.regression.test.tsx` and `src/components/fixUi4.regression.test.tsx` cover shared behavior and layout rules.
 - **QA addendum #1–#4:** Unmatched reply notes are kept across later coded answers and receive ids from the highest existing suffix. Re-analysis and Start over now confirm when edits, labels or replies would be discarded. Reply summaries use the number of still-open questions and report unparsed items separately; hedged-only replies are named as understood but left open. Drafts with no valid frozen question list rebuild numbering from the pre-reply questions when available.

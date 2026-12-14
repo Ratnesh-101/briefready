@@ -15,7 +15,7 @@
  * different quote than the gold quote.
  *
  * PRECISION_REPORT=<output file> additionally writes the before/after table, where "before" is
- * src/ at git commit 3d7a70e, extracted to a temp dir with `git archive`.
+ * src/ at git commit cc323b9, extracted to a temp dir with `git archive`.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -228,6 +228,14 @@ describe("offline Confirmed precision vs AI-reviewed gold set", () => {
     const messages = new Map(runs.map((r) => [r.id, r.message]));
     expect(Object.keys(gold.requests).sort()).toEqual([...messages.keys()].sort());
     expect(gold.decisions).toHaveLength(9);
+    const cells = Object.values(gold.requests).flatMap((request) =>
+      gold.decisions.map((decision) => request[decision]),
+    );
+    expect(cells.reduce<Record<string, number>>((counts, cell) => {
+      counts[cell.status] = (counts[cell.status] ?? 0) + 1;
+      return counts;
+    }, {})).toEqual({ confirmed: 30, unclear: 10, missing: 140 });
+    expect(cells.filter((cell) => cell.borderline).length).toBe(14);
     for (const [id, cells] of Object.entries(gold.requests)) {
       for (const d of gold.decisions) {
         const cell = cells[d];

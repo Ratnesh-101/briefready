@@ -65,9 +65,8 @@ export interface StudyDDecisionMapping {
  * Explicit 1-to-1 mapping from the 9 Study D scope decisions to BriefReady's
  * existing `CHECKLIST_DECISIONS` keys (`src/core/checklist.ts`).
  *
- * BriefReady tracks 10 checklist decisions in total: all 9 Study D decisions
- * are present, plus `design_style` ("Design style"), which is not one of the
- * 9 Study D decisions and is excluded from the `/9` Study D coverage score.
+ * BriefReady tracks 10 checklist decisions in total. Nine correspond to the
+ * Study D decisions; `design_style` is an extra checklist category outside the benchmark.
  */
 export const STUDY_D_DECISION_MAP: readonly StudyDDecisionMapping[] = [
   {
@@ -882,7 +881,6 @@ function formatFloatRange(min: number, max: number): string {
 }
 
 export function renderStudyDMarkdown(report: StudyDEvalReport): string {
-  const maxCoveredPerRun = report.stimulusCount * STUDY_D_DECISION_MAP.length;
   const runTotals = report.acrossRuns.runTotalStats;
   const perReqMean = report.acrossRuns.perRequestMeanAcrossRuns;
 
@@ -905,7 +903,6 @@ export function renderStudyDMarkdown(report: StudyDEvalReport): string {
     "| Metric | Per-Run Total Mean | Per-Run Total Range | Per-Request Mean (across runs) | Per-Request Run-Mean Range | Per-Item Min–Max |",
     "| --- | ---: | ---: | ---: | ---: | ---: |",
     `| Invented Confirmed | ${runTotals.inventedConfirmed.mean.toFixed(2)} | ${formatRange(runTotals.inventedConfirmed.min, runTotals.inventedConfirmed.max)} | ${perReqMean.inventedConfirmed.mean.toFixed(2)} | ${formatFloatRange(perReqMean.inventedConfirmed.minRunMean, perReqMean.inventedConfirmed.maxRunMean)} | ${formatRange(report.acrossRuns.perRequestRunRange.inventedConfirmed.min, report.acrossRuns.perRequestRunRange.inventedConfirmed.max)} |`,
-    `| Decisions Covered (of 9) | ${runTotals.decisionsCovered.mean.toFixed(2)}/${maxCoveredPerRun} | ${formatRange(runTotals.decisionsCovered.min, runTotals.decisionsCovered.max)}/${maxCoveredPerRun} | ${perReqMean.decisionsCovered.mean.toFixed(2)}/9 | ${formatFloatRange(perReqMean.decisionsCovered.minRunMean, perReqMean.decisionsCovered.maxRunMean)} | ${formatRange(report.acrossRuns.perRequestRunRange.decisionsCovered.min, report.acrossRuns.perRequestRunRange.decisionsCovered.max)}/9 |`,
     `| Client Questions Generated | ${runTotals.questionsCount.mean.toFixed(2)} | ${formatRange(runTotals.questionsCount.min, runTotals.questionsCount.max)} | ${perReqMean.questionsCount.mean.toFixed(2)} | ${formatFloatRange(perReqMean.questionsCount.minRunMean, perReqMean.questionsCount.maxRunMean)} | ${formatRange(report.acrossRuns.perRequestRunRange.questionsCount.min, report.acrossRuns.perRequestRunRange.questionsCount.max)} |`,
     `| Verifier Downgraded (Confirmed→Unclear) | ${runTotals.downgradedCount.mean.toFixed(2)} | ${formatRange(runTotals.downgradedCount.min, runTotals.downgradedCount.max)} | ${perReqMean.downgradedCount.mean.toFixed(2)} | ${formatFloatRange(perReqMean.downgradedCount.minRunMean, perReqMean.downgradedCount.maxRunMean)} | ${formatRange(report.acrossRuns.perRequestRunRange.downgradedCount.min, report.acrossRuns.perRequestRunRange.downgradedCount.max)} |`,
     `| Verifier Dropped | ${runTotals.droppedCount.mean.toFixed(2)} | ${formatRange(runTotals.droppedCount.min, runTotals.droppedCount.max)} | ${perReqMean.droppedCount.mean.toFixed(2)} | ${formatFloatRange(perReqMean.droppedCount.minRunMean, perReqMean.droppedCount.maxRunMean)} | ${formatRange(report.acrossRuns.perRequestRunRange.droppedCount.min, report.acrossRuns.perRequestRunRange.droppedCount.max)} |`,
@@ -914,30 +911,29 @@ export function renderStudyDMarkdown(report: StudyDEvalReport): string {
     "",
     "## Per-Run Totals",
     "",
-    "| Run | Requests | Failed | Invented Confirmed | Decisions Covered | Breakdown (C / U / M / NC) | Questions | Downgraded | Dropped | Downgraded+Dropped |",
+    "| Run | Requests | Failed | Invented Confirmed | Breakdown (C / U / M / NC) | Questions | Downgraded | Dropped | Downgraded+Dropped |",
     "| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |",
     ...report.perRunTotals.map(
       (t) =>
-        `| Run #${t.runIndex} | ${t.requestCount} | ${t.failedRequests} | ${t.inventedConfirmed} | ${t.decisionsCovered}/${t.requestCount * 9} (mean ${t.decisionsCoveredMean.toFixed(2)}/9) | ${t.decisionsConfirmed} / ${t.decisionsUnclear} / ${t.decisionsMissing} / ${t.decisionsNotChecked} | ${t.questionsCount} (mean ${t.questionsMean.toFixed(2)}) | ${t.downgradedCount} | ${t.droppedCount} | ${t.downgradedOrDroppedCount} |`,
+        `| Run #${t.runIndex} | ${t.requestCount} | ${t.failedRequests} | ${t.inventedConfirmed} | ${t.decisionsConfirmed} / ${t.decisionsUnclear} / ${t.decisionsMissing} / ${t.decisionsNotChecked} | ${t.questionsCount} (mean ${t.questionsMean.toFixed(2)}) | ${t.downgradedCount} | ${t.droppedCount} | ${t.downgradedOrDroppedCount} |`,
     ),
-    `| **Mean** | ${report.stimulusCount} | ${runTotals.failedRequests.mean.toFixed(2)} | ${runTotals.inventedConfirmed.mean.toFixed(2)} | ${runTotals.decisionsCovered.mean.toFixed(2)}/${maxCoveredPerRun} (${perReqMean.decisionsCovered.mean.toFixed(2)}/9) | — | ${runTotals.questionsCount.mean.toFixed(2)} (${perReqMean.questionsCount.mean.toFixed(2)}/req) | ${runTotals.downgradedCount.mean.toFixed(2)} | ${runTotals.droppedCount.mean.toFixed(2)} | ${runTotals.downgradedOrDroppedCount.mean.toFixed(2)} |`,
-    `| **Range** | ${report.stimulusCount} | ${formatRange(runTotals.failedRequests.min, runTotals.failedRequests.max)} | ${formatRange(runTotals.inventedConfirmed.min, runTotals.inventedConfirmed.max)} | ${formatRange(runTotals.decisionsCovered.min, runTotals.decisionsCovered.max)}/${maxCoveredPerRun} | — | ${formatRange(runTotals.questionsCount.min, runTotals.questionsCount.max)} | ${formatRange(runTotals.downgradedCount.min, runTotals.downgradedCount.max)} | ${formatRange(runTotals.droppedCount.min, runTotals.droppedCount.max)} | ${formatRange(runTotals.downgradedOrDroppedCount.min, runTotals.downgradedOrDroppedCount.max)} |`,
+    `| **Mean** | ${report.stimulusCount} | ${runTotals.failedRequests.mean.toFixed(2)} | ${runTotals.inventedConfirmed.mean.toFixed(2)} | — | ${runTotals.questionsCount.mean.toFixed(2)} (${perReqMean.questionsCount.mean.toFixed(2)}/req) | ${runTotals.downgradedCount.mean.toFixed(2)} | ${runTotals.droppedCount.mean.toFixed(2)} | ${runTotals.downgradedOrDroppedCount.mean.toFixed(2)} |`,
+    `| **Range** | ${report.stimulusCount} | ${formatRange(runTotals.failedRequests.min, runTotals.failedRequests.max)} | ${formatRange(runTotals.inventedConfirmed.min, runTotals.inventedConfirmed.max)} | — | ${formatRange(runTotals.questionsCount.min, runTotals.questionsCount.max)} | ${formatRange(runTotals.downgradedCount.min, runTotals.downgradedCount.max)} | ${formatRange(runTotals.droppedCount.min, runTotals.droppedCount.max)} | ${formatRange(runTotals.downgradedOrDroppedCount.min, runTotals.downgradedOrDroppedCount.max)} |`,
     "",
     "## Per-Request Results (Mean, Range, and Per-Run Values)",
     "",
-    "| ID | Source | Type | Failed | Invented Confirmed (Mean, Range) | Decisions Covered /9 (Mean, Range; Runs) | Extracted C+U /9 (Mean, Range) | Questions (Mean, Range; Runs) | Downgraded (Mean, Range; Runs) | Dropped (Mean, Range; Runs) |",
+    "| ID | Source | Type | Failed | Invented Confirmed (Mean, Range) | Extracted C+U /9 (Mean, Range) | Questions (Mean, Range; Runs) | Downgraded (Mean, Range; Runs) | Dropped (Mean, Range; Runs) |",
     "| --- | --- | --- | ---: | --- | --- | --- | --- | --- | --- |",
     ...report.perRequestSummaries.map((row) => {
-      const coveredRuns = row.perRunCovered.join(", ");
       const questionRuns = row.perRunQuestions.join(", ");
       const downgradedRuns = row.perRunDowngraded.join(", ");
       const droppedRuns = row.perRunDropped.join(", ");
-      return `| ${row.id} | ${row.source_id} | ${escapeCell(row.project_type)} | ${row.failedRuns}/${row.runCount} | ${row.inventedConfirmed.mean.toFixed(2)} (${formatRange(row.inventedConfirmed.min, row.inventedConfirmed.max)}; total ${row.inventedConfirmed.total}) | ${row.decisionsCovered.mean.toFixed(2)} (${formatRange(row.decisionsCovered.min, row.decisionsCovered.max)}; [${coveredRuns}]) | ${row.decisionsExtracted.mean.toFixed(2)} (${formatRange(row.decisionsExtracted.min, row.decisionsExtracted.max)}) | ${row.questionsCount.mean.toFixed(2)} (${formatRange(row.questionsCount.min, row.questionsCount.max)}; [${questionRuns}]) | ${row.downgradedCount.mean.toFixed(2)} (${formatRange(row.downgradedCount.min, row.downgradedCount.max)}; [${downgradedRuns}]) | ${row.droppedCount.mean.toFixed(2)} (${formatRange(row.droppedCount.min, row.droppedCount.max)}; [${droppedRuns}]) |`;
+      return `| ${row.id} | ${row.source_id} | ${escapeCell(row.project_type)} | ${row.failedRuns}/${row.runCount} | ${row.inventedConfirmed.mean.toFixed(2)} (${formatRange(row.inventedConfirmed.min, row.inventedConfirmed.max)}; total ${row.inventedConfirmed.total}) | ${row.decisionsExtracted.mean.toFixed(2)} (${formatRange(row.decisionsExtracted.min, row.decisionsExtracted.max)}) | ${row.questionsCount.mean.toFixed(2)} (${formatRange(row.questionsCount.min, row.questionsCount.max)}; [${questionRuns}]) | ${row.downgradedCount.mean.toFixed(2)} (${formatRange(row.downgradedCount.min, row.downgradedCount.max)}; [${downgradedRuns}]) | ${row.droppedCount.mean.toFixed(2)} (${formatRange(row.droppedCount.min, row.droppedCount.max)}; [${droppedRuns}]) |`;
     }),
     "",
     "## Study D Decision Mapping",
     "",
-    "BriefReady's `CHECKLIST_DECISIONS` (`src/core/checklist.ts`) tracks 10 fixed website decisions. All 9 Study D decisions map 1-to-1 to existing checklist IDs (`design_style` is BriefReady's 10th decision and is excluded from the `/9` Study D coverage score). A decision counts as covered when BriefReady reports its checklist status as `confirmed`, `unclear`, or `missing` (`not_checked` does not count as covered).",
+    "BriefReady's `CHECKLIST_DECISIONS` (`src/core/checklist.ts`) tracks 10 decisions. All 9 Study D decisions map 1-to-1 to checklist IDs; `design_style` is an extra checklist category outside the Study D measures. The tables below report extracted Confirmed + Unclear points and per-status counts, rather than a fixed-schema coverage score.",
     "",
     "| # | Study D Decision | BriefReady Decision ID | BriefReady Checklist Title |",
     "| ---: | --- | --- | --- |",
@@ -1238,6 +1234,8 @@ describe("Study D evaluation harness", () => {
       expect(markdown).toContain("FAILED: AI request timed out.");
       expect(markdown).toContain("hedged wording");
       expect(markdown).toContain("no evidence in the request");
+      expect(markdown).not.toContain("Decisions Covered (of 9)");
+      expect(markdown).not.toContain("9.00/9");
 
       const parsedRaw = JSON.parse(
         readFileSync(paths.rawJsonPath, "utf8"),
