@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BriefEditor } from "./components/BriefEditor";
 import { OriginalPane } from "./components/OriginalPane";
+import { SummaryStrip } from "./components/layout/SummaryStrip";
 import { PointsPane } from "./components/PointsPane";
 import { briefToMarkdown, briefToPlainText } from "./core/brief";
 import { missingDecisionItems } from "./core/checklist";
@@ -12,6 +13,7 @@ import { parseReply } from "./core/replyparser";
 import { budgetFlag, estimateSpread, PRESETS } from "./core/spread";
 import { BAKERY_REQUEST } from "./examples";
 import {
+  aiNoticeFor,
   applyClientReply,
   applyLabelOverrides,
   deriveSpreadInput,
@@ -1106,5 +1108,68 @@ describe("non-website projects in the pipeline (C2)", () => {
     expect(result.questions.map((q) => q.decision)).toEqual(
       expect.arrayContaining(["pages", "features", "hosting_domain"]),
     );
+  });
+});
+describe("AI partial analysis and empty-points notice (B5)", () => {
+  const longMessage =
+    "Hi, I need a website for my bakery. We want our menu, a way to order cakes, a page about us, and a contact form. Budget is around 15000 and we want it live before the festival season starts in October. Please let me know the timeline.";
+
+  it("parses passesOk and passesTotal from the API response", () => {
+    expect(
+      parseAnalyseResponse({ ok: true, points: [], passesOk: 1, passesTotal: 2 }),
+    ).toEqual({ ok: true, points: [], passes: { ok: 1, total: 2 } });
+  });
+
+  it("returns a partial notice when one of two passes failed", () => {
+    const ai = parseAnalyseResponse({
+      ok: true,
+      points: [],
+      passesOk: 1,
+      passesTotal: 2,
+    });
+    expect(aiNoticeFor(ai, "Build a website")).toEqual({
+      kind: "partial",
+      passesOk: 1,
+      passesTotal: 2,
+    });
+  });
+
+  it("warns instead of showing an all-Missing brief when a message over 200 characters gets 0 points", () => {
+    expect(longMessage.length).toBeGreaterThan(200);
+    expect(aiNoticeFor({ ok: true, points: [] }, longMessage)).toEqual({
+      kind: "no_points",
+    });
+    expect(aiNoticeFor({ ok: true, points: [] }, "Build a website")).toBeNull();
+    expect(
+      aiNoticeFor(
+        {
+          ok: true,
+          points: [
+            {
+              decision: "deliverable",
+              value: "website for my bakery",
+              suggested_label: "confirmed",
+              quotes: ["website for my bakery"],
+            },
+          ],
+        },
+        longMessage,
+      ),
+    ).toBeNull();
+  });
+
+  it("shows 'Partial analysis (1 of 2 passes). Retry' in the summary", () => {
+    const html = renderToStaticMarkup(
+      createElement(SummaryStrip, {
+        counts: { confirmed: 0, unclear: 0, missing: 0, vague: 0 },
+        questionCount: 0,
+        briefVersion: "v1",
+        aiAvailable: true,
+        aiNotice: { kind: "partial", passesOk: 1, passesTotal: 2 },
+        onTryAgain: () => undefined,
+      }),
+    );
+    expect(html).toContain("Partial analysis (1 of 2 passes). ");
+    expect(html).toContain(">Retry</button>");
   });
 });

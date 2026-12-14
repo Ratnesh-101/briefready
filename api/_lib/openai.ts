@@ -19,7 +19,13 @@ export interface OpenAIEnv {
 }
 
 export type CallOpenAIResult =
-  | { ok: true; points: AnalysePoint[] }
+  | {
+      ok: true;
+      points: AnalysePoint[];
+      /** Set by the multi-pass call: how many passes succeeded out of how many ran. */
+      passesOk?: number;
+      passesTotal?: number;
+    }
   | { ok: false; error: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -306,8 +312,14 @@ export async function callOpenAIMultiPass(
     ),
   );
 
-  if (results.some((result) => result.ok)) {
-    return { ok: true, points: mergePassPoints(results) };
+  const passesOk = results.filter((result) => result.ok).length;
+  if (passesOk > 0) {
+    // Only a partial analysis reports the pass counts, so the UI can offer a retry.
+    return {
+      ok: true,
+      points: mergePassPoints(results),
+      ...(passesOk < passCount ? { passesOk, passesTotal: passCount } : {}),
+    };
   }
 
   const firstFailure = results.find((result) => !result.ok);

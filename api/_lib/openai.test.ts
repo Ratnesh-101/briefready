@@ -577,7 +577,13 @@ describe("callOpenAIMultiPass", () => {
       fetchMock,
     );
 
-    expect(result).toEqual({ ok: true, points: [pass2Point] });
+    // One of the two passes failed, so the result says the analysis is partial.
+    expect(result).toEqual({
+      ok: true,
+      points: [pass2Point],
+      passesOk: 1,
+      passesTotal: 2,
+    });
   });
 
   it("gives each pass its own 20s timeout so one pass timing out does not fail another", async () => {
@@ -614,7 +620,37 @@ describe("callOpenAIMultiPass", () => {
 
     await vi.advanceTimersByTimeAsync(20_000);
     const result = await promise;
-    expect(result).toEqual({ ok: true, points: [pass2Point] });
+    expect(result).toEqual({
+      ok: true,
+      points: [pass2Point],
+      passesOk: 1,
+      passesTotal: 2,
+    });
+  });
+
+  it("reports no pass counts when both passes succeed", async () => {
+    vi.stubEnv("OPENAI_PASSES", "");
+    const point = {
+      decision: "pages",
+      value: "4",
+      suggested_label: "confirmed",
+      quotes: ["4 pages"],
+      note: "",
+    };
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(() =>
+        Promise.resolve(makeOpenAIResponse({ points: [point] })),
+      );
+
+    const result = await callOpenAIMultiPass(
+      "4 pages",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect(result).not.toHaveProperty("passesOk");
   });
 
   it("returns ok: false without leaking the API key when all passes fail", async () => {

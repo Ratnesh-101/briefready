@@ -1,3 +1,4 @@
+import type { AiNotice } from "../../pipeline";
 import {
   useEffect,
   useId,
@@ -33,6 +34,8 @@ export type SummaryStripProps = {
   briefVersion: "v1" | "v2";
   aiAvailable: boolean;
   aiError?: string | null;
+  /** Partial analysis or an empty result for a long message; shown with a Retry button. */
+  aiNotice?: AiNotice | null;
   rateLimited?: boolean;
   onTryAgain?: () => void;
   replySummary?: string | null;
@@ -71,6 +74,7 @@ export function SummaryStrip({
   briefVersion,
   aiAvailable,
   aiError = null,
+  aiNotice = null,
   rateLimited = false,
   onTryAgain,
   replySummary,
@@ -264,6 +268,25 @@ export function SummaryStrip({
             onClick={onTryAgain}
           >
             Try AI again
+          </button>
+        </div>
+      )}
+
+      {aiAvailable && aiNotice && (
+        <div className="callout callout-warning summary-ai-banner" role="status">
+          <AlertCircle size={16} className="summary-ai-icon" />
+          <p className="summary-ai-text">
+            {aiNotice.kind === "partial"
+              ? `Partial analysis (${aiNotice.passesOk} of ${aiNotice.passesTotal} passes). `
+              : "No points were found in this long message, so the brief may be incomplete. "}
+          </p>
+          <button
+            type="button"
+            className="btn btn-secondary summary-try-again-btn"
+            disabled={rateLimited}
+            onClick={onTryAgain}
+          >
+            Retry
           </button>
         </div>
       )}

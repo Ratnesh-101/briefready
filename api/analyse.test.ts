@@ -110,6 +110,8 @@ describe("POST /api/analyse", () => {
     await handler(req, mock.res);
 
     expect(mock.getStatus()).toBe(200);
+    // The mocked Response body can be read once, so the second pass fails and the
+    // result is reported as a partial analysis (1 of 2 passes).
     expect(mock.getJson()).toEqual({
       ok: true,
       points: [
@@ -121,6 +123,8 @@ describe("POST /api/analyse", () => {
           note: "",
         },
       ],
+      passesOk: 1,
+      passesTotal: 2,
     });
   });
 

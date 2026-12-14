@@ -43,8 +43,42 @@ import {
 } from "./core/verifier";
 
 export type AiInput =
-  | { ok: true; points: AiPoint[] }
+  | {
+      ok: true;
+      points: AiPoint[];
+      /** How many of the AI passes succeeded, when the API reports it. */
+      passes?: { ok: number; total: number };
+    }
   | { ok: false; error: string };
+
+/** A warning about the AI result to show above the brief, or null for none. */
+export type AiNotice =
+  | { kind: "partial"; passesOk: number; passesTotal: number }
+  | { kind: "no_points" };
+
+/** Messages longer than this are expected to yield at least one point. */
+const LONG_MESSAGE_CHARS = 200;
+
+/**
+ * Partial analysis (one of the AI passes failed) and empty results for a long
+ * message are warned about, not shown as a silent all-Missing brief.
+ */
+export function aiNoticeFor(ai: AiInput, requestText: string): AiNotice | null {
+  if (!ai.ok) {
+    return null;
+  }
+  if (ai.passes && ai.passes.ok < ai.passes.total) {
+    return {
+      kind: "partial",
+      passesOk: ai.passes.ok,
+      passesTotal: ai.passes.total,
+    };
+  }
+  if (ai.points.length === 0 && requestText.length > LONG_MESSAGE_CHARS) {
+    return { kind: "no_points" };
+  }
+  return null;
+}
 
 export type PipelineResult = {
   verified: VerifyResult;
@@ -143,6 +177,11 @@ export function parseAnalyseResponse(raw: unknown): AiInput {
     return { ok: false, error: "AI response missing points array." };
   }
 
+  const passes =
+    typeof record.passesOk === "number" && typeof record.passesTotal === "number"
+      ? { ok: record.passesOk, total: record.passesTotal }
+      : undefined;
+
   const points: AiPoint[] = [];
   for (const item of record.points) {
     if (typeof item !== "object" || item === null || Array.isArray(item)) {
@@ -174,7 +213,7 @@ export function parseAnalyseResponse(raw: unknown): AiInput {
     });
   }
 
-  return { ok: true, points };
+  return passes ? { ok: true, points, passes } : { ok: true, points };
 }
 
 function applyOverrideReasonsToBrief(

@@ -121,7 +121,13 @@ describe("api/analyse handler adversarial QA", () => {
     const mock = createMockRes();
     await handler(req, mock.res);
     expect(mock.getStatus()).toBe(200);
-    expect(mock.getJson()).toEqual({ ok: true, points: [] });
+    // Only one fixture Response is used, so the second pass fails: a partial analysis (1 of 2).
+    expect(mock.getJson()).toEqual({
+      ok: true,
+      points: [],
+      passesOk: 1,
+      passesTotal: 2,
+    });
   });
 
   it("enforces 429 with Retry-After after 15 requests per IP and isolates different IPs", async () => {
@@ -627,6 +633,8 @@ describe("callOpenAIMultiPass QA", () => {
     );
     expect(partialRes).toEqual({
       ok: true,
+      passesOk: 1,
+      passesTotal: 2,
       points: [
         {
           decision: "deadline",

@@ -152,3 +152,9 @@ ot_checked in the brief.
 otApplicable: they are left out of the brief, the Missing decisions list and the summary count.
 - Tests added for the R14 mobile app and R15 logo texts from eval/stimuli.json, and for a website that mentions a logo or admin panel. No existing test expectations changed for this item.
 - The kind is detected from the request text, not from the deliverable point, which is a limitation.
+
+## Partial AI analysis and empty results (B5)
+
+- When one of the two AI passes fails, callOpenAIMultiPass returns passesOk and passesTotal (only in that partial case, so a full result keeps its shape). parseAnalyseResponse keeps them, and SummaryStrip shows Partial analysis (1 of 2 passes). Retry.
+- iNoticeFor (src/pipeline.ts): zero points for a message over 200 characters shows a warning above the brief instead of a silent all-Missing brief. The brief still renders below it.
+- Tests changed deliberately: three mocked-fetch tests in pi/analyse.test.ts and qa/api.test.ts now expect the partial pass counts, because their single mocked Response body is read once, so the second pass fails. Added tests for the partial shape, the notice rules and the summary text.

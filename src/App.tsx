@@ -32,7 +32,11 @@ import {
   useBriefState,
   type BriefStateSnapshot,
 } from "./hooks/useBriefState";
-import { getChangedBriefLineKeys, type AiInput } from "./pipeline";
+import {
+  aiNoticeFor,
+  getChangedBriefLineKeys,
+  type AiInput,
+} from "./pipeline";
 
 type PreTourSnapshot = {
   rawStorage: string | null;
@@ -635,6 +639,11 @@ export default function App() {
                     brief.aiInput &&
                     !brief.aiInput.ok
                       ? brief.aiInput.error
+                      : null
+                  }
+                  aiNotice={
+                    brief.aiInput && analysedText !== null
+                      ? aiNoticeFor(brief.aiInput, analysedText)
                       : null
                   }
                   rateLimited={analysis.isRateLimited}
