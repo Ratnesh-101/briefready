@@ -648,7 +648,7 @@ describe("callOpenAIMultiPass QA", () => {
 
     const allFailFetch = vi
       .fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response(`Err ${SECRET_KEY}`, { status: 502 }))
+      .mockResolvedValueOnce(new Response(`Err ${SECRET_KEY}`, { status: 401 }))
       .mockRejectedValueOnce(new Error(`Bearer ${SECRET_KEY}`));
 
     const allFailRes = await callOpenAIMultiPass(

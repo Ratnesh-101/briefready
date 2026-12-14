@@ -38,6 +38,7 @@ const SYSTEM_PROMPT = [
   "Copy quotes EXACTLY from the request as verbatim substrings (preserving exact wording, casing, and punctuation).",
   "Never add or infer requirements that the request does not state.",
   "If something is not stated in the request, do not create a point for it.",
+  "If the request explicitly raises a decision but leaves it open (for example, 'depends on budget', 'open to your input on budget', or 'possibly around 3 months'), return a point with suggested_label 'unclear' and quote the exact words that leave it open.",
   "suggested_label (\"confirmed\" or \"unclear\") is only a suggestion for the freelancer to review.",
   "Build value ONLY from words that appear in its quote(s), in a short form (for example: \"order cakes\", \"batch timings\", \"text and photos\", \"menu\", \"15 Jan\", \"4\", \"online payment\").",
   "Do not use synonyms or paraphrased words not in the quote, and do not add subjects like \"client\".",

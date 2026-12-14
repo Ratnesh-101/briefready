@@ -2,6 +2,15 @@
 
 Running log: what changed and why.
 
+## Accuracy pass (A1–A11)
+
+- Tightened checklist row status, page-count conflicts, sentence/clause-scoped supplier and freelancer checks, and conditional hedging. Vague modifiers are removed from values when concrete content remains; goal-only and quality-only feature claims are not treated as deliverables. The prompt now asks for an Unclear point when a decision is raised but left open.
+- Corrected the Study D gold labels specified by the project owner and kept the provenance explicit: AI-drafted, not human-reviewed.
+- Accuracy scoring now excludes not-applicable rows, gates both stored and later-live raw runs, checks a per-cell snapshot, and reports before/after precision and recall in `eval/precision.md`.
+- `src/core/verifier.gates.test.ts`: updated the existing standalone `testing` expectation from Confirmed to Unclear because an isolated work stage is not a client-facing feature. Added regression cases for the A-stage gate and value cleanup changes.
+- `api/_lib/openai.test.ts`: added retry coverage for one transient 429/5xx response; a second transient response is returned without another retry.
+- Updated existing partial-pass fixtures to use HTTP 401 rather than 500/502, so they continue testing independent pass failures without now triggering the requested transient retry.
+
 - Pinned Vite 6 / plugin-react 4 instead of the Vite 8 default: the dev machine runs Node 20.18, and Vite 8 (rolldown) needs Node >= 20.19.
 - Eval found 3 real rule gaps (neg-4 "skip", hedge-3 "probably", hin-4 Hindi-English). Fixed in code, expectations untouched: tricky suite 22/25 -> 25/25 (simulated AI output).
 - Added a Hindi-English extension: "nahi/nahin/mat/bina" count as negation anywhere in the clause (the English rule needs the cue before the value), because Hindi puts negation after the value.
@@ -245,3 +254,11 @@ Checked on the live site with Playwright driving installed Edge. One live analys
 - Changed expectation in src/core/verifier.gates.test.ts: the former B3 test expected basic SEO and easy content updates to be Unclear. The behavior now strips the vague modifier and confirms the grounded remainder. New regression cases cover goal and quality wording, clause scope, freelancer roles, and the checklist sibling rule.
 - Changed expectation in src/core/verifier.gates.test.ts: a goal phrase previously remained under Features because the duplicate "other" copy was dropped. Goal-only values now consistently appear once under other with the "Goal, not a deliverable" reason.
 - Follow-up regression: stripping all-vague Hinglish values now removes the leftover connector aur before checking for meaningful content, so sundar aur mast stays Unclear instead of becoming a confirmed connector.
+- Quality-only features, standalone delivery steps (testing, launch, handover) and business-promotion goals now move to other, so process activities do not satisfy the product Features row.
+
+## Final accuracy pass: prompt, gold corrections, and metric floors (A8-A10)
+
+- The extraction prompt now asks for an Unclear point when a decision is explicitly raised but left open (A8).
+- Gold corrections requested in the final review are recorded in eval/gold.json: R07 features and R08 pages are Unclear; R02/R03 hosting_domain are borderline; R13 data import is not treated as a content supplier. Provenance remains AI-drafted and not fully human-reviewed.
+- Precision evaluation scores visible checklist rows only for both stored and live Study D files. eval/status-snapshot.json pins every current per-cell status. CI gates both files at >= 90% Confirmed precision and at least the measured post-A recall minus five percentage points (stored >= 90.8%, live >= 95.0%). These floors are tied to the A-complete measurements and are not recomputed upward from each future run.
+- The previous B3 test and the bakery status expectations were updated only for the deliberate changes described above; their reasons are recorded in the preceding entries.

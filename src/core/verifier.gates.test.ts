@@ -67,6 +67,20 @@ describe("category gates (B2)", () => {
       expect(point.reason).toBe("who provides the content is not stated");
     });
 
+    it("does not treat possession of a domain or brand colours as supplying copy", () => {
+      const point = verifyOne(
+        "I have the domain, brand colours and my product/service idea.",
+        {
+          decision: "content_provider",
+          value: "brand colours",
+          suggested_label: "confirmed",
+          quotes: ["I have the domain, brand colours and my product/service idea."],
+        },
+      );
+      expect(point.label).toBe("unclear");
+      expect(point.reason).toBe("who provides the content is not stated");
+    });
+
     it("downgrades 'clear, trustworthy information' (judge example)", () => {
       const point = verifyOne("Clear, trustworthy information is key.", {
         decision: "content_provider",
@@ -506,6 +520,64 @@ describe("category gates (B2)", () => {
       },
     );
 
+    it("treats responsive and accessible builds as quality-only", () => {
+      for (const value of ["responsive build", "accessible build"]) {
+        const point = verifyOne("We need a " + value + ".", {
+          decision: "features",
+          value,
+          suggested_label: "confirmed",
+          quotes: [value],
+        });
+        expect(point.decision).toBe("other");
+        expect(point.label).toBe("unclear");
+      }
+    });
+
+    it.each(["testing", "launch", "handover"])(
+      "files project phase %s under other instead of features",
+      (value) => {
+        const point = verifyOne("The project includes " + value + ".", {
+          decision: "features",
+          value,
+          suggested_label: "confirmed",
+          quotes: [value],
+        });
+        expect(point.decision).toBe("other");
+        expect(point.label).toBe("unclear");
+        expect(point.reason).toBe("delivery step, not a product feature");
+      },
+    );
+
+    it("treats a business-promotion goal as other, not a feature", () => {
+      const point = verifyOne(
+        "Design a website to promote my new business offering motorcycle touring holidays.",
+        {
+          decision: "features",
+          value: "motorcycle touring holidays",
+          suggested_label: "confirmed",
+          quotes: ["to promote my new business offering motorcycle touring holidays"],
+        },
+      );
+      expect(point.decision).toBe("other");
+      expect(point.label).toBe("unclear");
+      expect(point.reason).toBe("Goal, not a deliverable");
+    });
+
+    it("recognizes the goal verb when the AI includes it in the value", () => {
+      const point = verifyOne(
+        "The website will promote my new business offering motorcycle touring holidays.",
+        {
+          decision: "features",
+          value: "promote motorcycle touring holidays",
+          suggested_label: "confirmed",
+          quotes: ["promote my new business offering motorcycle touring holidays"],
+        },
+      );
+      expect(point.decision).toBe("other");
+      expect(point.label).toBe("unclear");
+      expect(point.reason).toBe("Goal, not a deliverable");
+    });
+
     it("splits a comma-listed features value so only the vague item is capped", () => {
       const request = "We need discovery, a secure back end, an easy CMS, testing.";
       const result = verify(request, [
@@ -520,7 +592,7 @@ describe("category gates (B2)", () => {
         ["discovery", "confirmed"],
         ["a secure back end", "confirmed"],
         ["CMS", "confirmed"],
-        ["testing", "confirmed"],
+        ["testing", "unclear"],
       ]);
     });
 

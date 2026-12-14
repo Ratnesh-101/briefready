@@ -33,6 +33,8 @@ const REPO_DIR = resolve(EVAL_DIR, "..");
  * Never lower this to make the test pass, and never edit gold.json to fit the pipeline.
  */
 export const CONFIRMED_PRECISION_FLOOR = 0.9;
+export const STORED_RECALL_FLOOR = 0.908;
+export const LIVE_RECALL_FLOOR = 0.95;
 
 type GoldStatus = "confirmed" | "unclear" | "missing";
 interface GoldCell {
@@ -236,13 +238,41 @@ describe("offline Confirmed precision vs AI-reviewed gold set", () => {
     }
   });
 
-  it(`keeps pooled Confirmed precision at or above ${CONFIRMED_PRECISION_FLOOR}`, () => {
-    const report = evaluatePrecision(runPipeline, gold, runs);
-    const precision = precisionOf(report.total);
-    expect(
-      precision,
-      `precision ${report.total.tp}/${report.total.tp + report.total.fp}\n${report.errors.join("\n")}`,
-    ).toBeGreaterThanOrEqual(CONFIRMED_PRECISION_FLOOR);
+  it("keeps the requested gold corrections explicit", () => {
+    expect(gold.requests.R07.features.status).toBe("unclear");
+    expect(gold.requests.R08.pages.status).toBe("unclear");
+    expect(gold.requests.R02.hosting_domain.borderline).toBe(true);
+    expect(gold.requests.R03.hosting_domain.borderline).toBe(true);
+    expect(gold.requests.R13.content_provider).toEqual({ status: "missing", quote: "" });
+  });
+
+  it("does not confirm the quality-only R10 feature set or promote the R18 goal", () => {
+    for (const run of [...runs, ...liveRuns].filter((item) => ["R10", "R18"].includes(item.id))) {
+      const result = runPipeline(run.message, {
+        ok: true,
+        points: run.rawAiPoints,
+      });
+      const featureStatus = result.checklist.find((row) => row.decision === "features")?.status;
+      const features = result.verified.points
+        .filter((point) => point.decision === "features")
+        .map((point) => ({ value: point.value, label: point.label, reason: point.reason, quote: point.quotes }));
+      if (run.id === "R10") expect(featureStatus, `${run.id} run ${run.runIndex}: ${JSON.stringify(features)}`).not.toBe("confirmed");
+      if (run.id === "R18") expect(featureStatus, `${run.id} run ${run.runIndex}: ${JSON.stringify(features)}`).not.toBe("confirmed");
+    }
+  });
+
+  it("keeps Confirmed precision >= 0.90 and recall within five points on both run files", () => {
+    for (const [name, sample, recallFloor] of [
+      ["stored", runs, STORED_RECALL_FLOOR],
+      ["live", liveRuns, LIVE_RECALL_FLOOR],
+    ] as const) {
+      const report = evaluatePrecision(runPipeline, gold, sample);
+      const precision = precisionOf(report.total);
+      const recall = recallOf(report.total);
+      const detail = `${name}: precision ${report.total.tp}/${report.total.tp + report.total.fp}; recall ${report.total.tp}/${report.total.tp + report.total.fn}\n${report.errors.join("\n")}`;
+      expect(precision, detail).toBeGreaterThanOrEqual(CONFIRMED_PRECISION_FLOOR);
+      expect(recall, detail).toBeGreaterThanOrEqual(recallFloor);
+    }
   });
 
   it("scores only visible checklist rows and records a current-code per-cell snapshot for both runs", () => {

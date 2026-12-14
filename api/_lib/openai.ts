@@ -4,6 +4,7 @@ import { ANALYSE_SCHEMA, DECISION_TYPES, type AnalysePoint } from "./schema.js";
 const OPENAI_CHAT_COMPLETIONS_URL =
   "https://api.openai.com/v1/chat/completions";
 const REQUEST_TIMEOUT_MS = 20_000;
+const TRANSIENT_RETRY_DELAY_MS = 250;
 const DEFAULT_PASSES = 2;
 const MIN_PASSES = 1;
 const MAX_PASSES = 3;
@@ -196,7 +197,7 @@ async function callOpenAISinglePass(
 
   let response: Response;
   try {
-    response = await fetchImpl(OPENAI_CHAT_COMPLETIONS_URL, {
+    const init: RequestInit = {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -204,7 +205,12 @@ async function callOpenAISinglePass(
       },
       body: JSON.stringify(payload),
       signal: controller.signal,
-    });
+    };
+    response = await fetchImpl(OPENAI_CHAT_COMPLETIONS_URL, init);
+    if (response.status === 429 || (response.status >= 500 && response.status <= 599)) {
+      await new Promise<void>((resolve) => setTimeout(resolve, TRANSIENT_RETRY_DELAY_MS));
+      response = await fetchImpl(OPENAI_CHAT_COMPLETIONS_URL, init);
+    }
   } catch (error: unknown) {
     if (
       controller.signal.aborted ||

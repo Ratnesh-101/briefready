@@ -67,6 +67,13 @@ describe("buildMessages", () => {
     expect(systemPrompt).toContain("menu, gallery, contact form");
   });
 
+  it("asks for an Unclear point when a decision is raised but left open (A8)", () => {
+    const systemPrompt = buildMessages("Budget depends on scope.")[0]?.content ?? "";
+    expect(systemPrompt).toContain("return a point with suggested_label 'unclear'");
+    expect(systemPrompt).toContain("depends on budget");
+    expect(systemPrompt).toContain("possibly around 3 months");
+  });
+
   it("instructs the model to omit negation/hedge words from value and use only words from quotes", () => {
     const messages = buildMessages("No need for a mobile app.");
     const systemPrompt = messages[0]?.content ?? "";

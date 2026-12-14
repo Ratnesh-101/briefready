@@ -162,6 +162,42 @@ describe("callOpenAI", () => {
     }
   });
 
+  it("retries one HTTP 429 or 5xx response, then returns the successful result", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("busy", { status: 429 }))
+      .mockResolvedValueOnce(makeOpenAIResponse({ points: [] }));
+
+    const pending = callOpenAI(
+      "Build a site",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+    await vi.advanceTimersByTimeAsync(250);
+    const result = await pending;
+
+    expect(result).toEqual({ ok: true, points: [] });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry a second transient failure more than once", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("busy", { status: 503 }))
+      .mockResolvedValueOnce(new Response("still busy", { status: 503 }));
+
+    const pending = callOpenAI(
+      "Build a site",
+      { apiKey: TEST_API_KEY, model: "gpt-4o-mini" },
+      fetchMock,
+    );
+    await vi.advanceTimersByTimeAsync(250);
+    const result = await pending;
+
+    expect(result).toEqual({ ok: false, error: "AI service error (503)." });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("returns ok: false on timeout and never leaks API key", async () => {
     vi.useFakeTimers();
 
@@ -567,7 +603,7 @@ describe("callOpenAIMultiPass", () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
-        new Response(`Error leaking ${TEST_API_KEY}`, { status: 500 }),
+        new Response(`Error leaking ${TEST_API_KEY}`, { status: 401 }),
       )
       .mockResolvedValueOnce(makeOpenAIResponse({ points: [pass2Point] }));
 

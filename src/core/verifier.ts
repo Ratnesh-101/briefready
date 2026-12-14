@@ -272,8 +272,23 @@ function conditionalAppliesToSpan(clauseText: string, span: Span, clauseStart: n
 
 const GOAL_ONLY_FEATURE_REGEX =
   /\b(?:builds?\s+trust|converts?\s+visitors|communicates?\s+(?:our\s+)?brand)\b/i;
-const QUALITY_ONLY_FEATURE_REGEX =
-  /^\s*(?:responsive|accessible|clear)(?:\s+(?:design|layout|website|site|interface|ui|ux|experience))?\s*$/i;
+const GOAL_CONTEXT_REGEX =
+  /\b(?:promote|advertise|market|showcase)\b.{0,48}\b(?:my|our|the)?\s*(?:new\s+)?(?:business|brand|service|product|offering)\b/i;
+const QUALITY_ONLY_FEATURE_WORDS = new Set([
+  "responsive", "accessible", "clear", "and", "or", "design", "layout", "website",
+  "site", "interface", "ui", "ux", "experience", "build", "implementation",
+]);
+const DELIVERY_STEP_FEATURE_REGEX =
+  /^\s*(?:testing|launch|handover|deployment(?:\s+guidance)?)\s*$/i;
+
+function isQualityOnlyFeature(value: string): boolean {
+  const words = extractContentWords(value).map((word) => word.toLowerCase());
+  return (
+    words.length > 0 &&
+    words.some((word) => ["responsive", "accessible", "clear"].includes(word)) &&
+    words.every((word) => QUALITY_ONLY_FEATURE_WORDS.has(word))
+  );
+}
 
 function removeVagueWords(value: string): { value: string; removed: boolean } {
   const hits = findVagueTerms(value);
@@ -293,7 +308,7 @@ function removeVagueWords(value: string): { value: string; removed: boolean } {
 }
 
 const CONTENT_PROVIDER_REGEX =
-  /\b(?:i|we|you|client|our\s+team|our|my\s+team|hum|hum\s+log|main|aap|tum|hamari\s+team)\b[^.;:]{0,40}?\b(?:provide|provides|send|sending|write|writing|give|gives|have|supply|supplies|share|bhejunga|bhejenge|bhejoge|dunga|dungi|denge|likhunga|likhenge|likhoge|karenge|karunga|bhejna)\b|\b(?:provided|supplied|written)\s+by\s+(?:us|me|you|our\s+team|the\s+client)\b|\b(?:comes|will\s+come)\s+from\s+(?:us|me|the\s+client|our\s+team)\b|\b(?:client|the\s+client|we|our\s+team)\s+supplies\b|\b(?:our|my)\s+own\s+(?:content|text|copy|photos?|images?|pictures?|videos?)\b/i;
+  /\b(?:i|we|you|client|our\s+team|our|my\s+team|hum|hum\s+log|main|aap|tum|hamari\s+team)\b[^.;:]{0,40}?\b(?:provide|provides|send|sending|write|writing|give|gives|supply|supplies|share|bhejunga|bhejenge|bhejoge|dunga|dungi|denge|likhunga|likhenge|likhoge|karenge|karunga|bhejna)\b|\b(?:i|we|you|client|the\s+client|our\s+team)\s+have\s+(?:the\s+|our\s+|my\s+)?(?:content|text|copy|photos?|images?|branding|data)\b|\b(?:provided|supplied|written)\s+by\s+(?:us|me|you|our\s+team|the\s+client)\b|\b(?:comes|will\s+come)\s+from\s+(?:us|me|the\s+client|our\s+team)\b|\b(?:client|the\s+client|we|our\s+team)\s+supplies\b|\b(?:our|my)\s+own\s+(?:content|text|copy|photos?|images?|pictures?|videos?)\b/i;
 
 // A payment schedule: a share, an advance or deposit, or a payment tied to a project event
 // ("balance on launch", "rest after handover").
@@ -1079,17 +1094,35 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
         reason = "hedged wording";
       }
 
-      if (decision === "features" && GOAL_ONLY_FEATURE_REGEX.test(groundedValue)) {
+      const isGoalContext = sentenceTexts.some((sentence) => {
+        const goal = GOAL_CONTEXT_REGEX.exec(sentence);
+        if (!goal) return false;
+        const firstValueWord = extractContentWords(groundedValue)[0];
+        if (!firstValueWord) return false;
+        const valueAt = sentence.toLowerCase().indexOf(firstValueWord.toLowerCase());
+        return valueAt >= goal.index;
+      });
+      if (
+        decision === "features" &&
+        (GOAL_ONLY_FEATURE_REGEX.test(groundedValue) || isGoalContext)
+      ) {
         decision = "other";
         label = "unclear";
         reason = "Goal, not a deliverable";
       } else if (
         decision === "features" &&
-        QUALITY_ONLY_FEATURE_REGEX.test(effectiveValue)
+        isQualityOnlyFeature(groundedValue)
       ) {
         decision = "other";
         label = "unclear";
         reason = "quality-only attribute, not a deliverable";
+      } else if (
+        decision === "features" &&
+        DELIVERY_STEP_FEATURE_REGEX.test(groundedValue)
+      ) {
+        decision = "other";
+        label = "unclear";
+        reason = "delivery step, not a product feature";
       }
 
       // Category gates: a confirmed point must carry the evidence its decision needs.

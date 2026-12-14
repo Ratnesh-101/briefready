@@ -1,7 +1,7 @@
 {
   "provenance": "drafted and reviewed by AI; not yet reviewed by a human",
   "source": "eval/study-d-raw.json (the 20 Study D request texts, field runs[].message); decision definitions from api/_lib/prompt.ts",
-  "method": "Labels were written from the request text and the decision definitions only, before looking at any verifier output or gate code, then re-checked cell by cell in a second pass. They were not changed after seeing verifier output.",
+  "method": "Labels were written from the request text and the decision definitions only, before looking at any verifier output or gate code, then re-checked cell by cell in a second pass. They were not changed after seeing verifier output. User-directed adjudications from 2026-12-14: R07 features unclear, R08 pages unclear, R02/R03 hosting_domain borderline, and R13 data import is not a content supplier. The set is still not fully human-reviewed.",
   "labelingRules": [
     "confirmed: the request itself states a committed answer for the decision (at least one concrete, unhedged point). The quote is a verbatim substring that supports it.",
     "unclear: the request raises the decision but leaves it open, hedged, undecided or vague. The quote is a verbatim substring showing this.",
@@ -88,7 +88,8 @@
       },
       "hosting_domain": {
         "status": "confirmed",
-        "quote": "I have a domain"
+        "quote": "I have a domain",
+        "borderline": true
       },
       "maintenance": {
         "status": "missing",
@@ -128,7 +129,8 @@
       },
       "hosting_domain": {
         "status": "confirmed",
-        "quote": "I have the domain"
+        "quote": "I have the domain",
+        "borderline": true
       },
       "maintenance": {
         "status": "missing",
@@ -263,7 +265,7 @@
         "quote": ""
       },
       "features": {
-        "status": "confirmed",
+        "status": "unclear",
         "quote": "A contact channel is the minimum"
       },
       "deadline": {
@@ -297,7 +299,7 @@
     },
     "R08": {
       "pages": {
-        "status": "confirmed",
+        "status": "unclear",
         "quote": "an About page"
       },
       "features": {
@@ -509,8 +511,8 @@
         "quote": ""
       },
       "content_provider": {
-        "status": "unclear",
-        "quote": "Not sure yet about bringing in existing data."
+        "status": "missing",
+        "quote": ""
       },
       "revisions": {
         "status": "missing",
