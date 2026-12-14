@@ -129,3 +129,10 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 - Budget and revisions lines move to a "Budget and revisions" section; the deadline is shown under "Timeline" (renamed from "Deadline") and is no longer a checklist line.
 - Features checklist line lists confirmed values and adds "To be confirmed" for open items; Project wording turns "my bakery" into "a bakery".
 - Tests changed deliberately: brief/pipeline/qa tests pinning the Deadline heading, the [x] Deadline checklist line, the old reply wording and my bakery project text. Added a plain-text snapshot of the v2 bakery brief.
+
+## Payment and support questions (C1)
+
+- Added two questions: "How would you like to pay?" (50% advance/50% on delivery, 100% on delivery, milestones, other) and "Support after launch?" (not needed, 1 month included, monthly plan). Payment terms rank above hosting.
+- The main list is still 6 questions (CORE_QUESTION_COUNT). Later questions are numbered as before and listed under "More questions (optional):", so replies to them still parse.
+- uildQuestions and orderQuestionsBySpread no longer cap the list; the max argument is gone. Frozen lists from before this change still load and the new questions are appended after them.
+- Tests changed deliberately: question lists for the bakery example (now 8 with payment and support), the sample reply's sixth answer is now payment terms (hosting is 7th; the spread test uses 7b), out-of-range token 7a became 9a, and max-based assertions now check the optional section. Added tests for the new questions, optional section, parsing and old frozen lists.

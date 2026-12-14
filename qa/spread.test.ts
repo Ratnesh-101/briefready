@@ -207,7 +207,7 @@ describe("scope spread properties & isolation", () => {
       spreadInput,
       PRESETS.studio,
     );
-    expect(orderedQuestions.length).toBeLessThanOrEqual(6);
+    expect(formatQuestionsMessage(orderedQuestions).includes("More questions (optional):")).toBe(orderedQuestions.length > 6);
 
     const clientFacingOutputs = [
       briefToPlainText(res.brief),

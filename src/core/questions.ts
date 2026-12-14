@@ -33,9 +33,22 @@ export const OPTIONS: Partial<
     question: "How many rounds of changes?",
     options: ["1", "2", "3 or more"],
   },
+  payment_terms: {
+    question: "How would you like to pay?",
+    options: [
+      "50% advance, 50% on delivery",
+      "100% on delivery",
+      "Milestones",
+      "Other",
+    ],
+  },
   hosting_domain: {
     question: "Hosting and domain?",
     options: ["I already have them", "Please set them up"],
+  },
+  maintenance: {
+    question: "Support after launch?",
+    options: ["Not needed", "1 month included", "Monthly plan"],
   },
   deadline: {
     question: "What date do you need it by?",
@@ -96,6 +109,23 @@ const REPLY_BRIEF_WORDING: Partial<
       "Please set them up": "freelancer sets them up",
     },
   },
+  payment_terms: {
+    label: "Payment terms",
+    values: {
+      "50% advance, 50% on delivery": "50% advance, 50% on delivery",
+      "100% on delivery": "100% on delivery",
+      Milestones: "by milestones",
+      Other: "other arrangement, to be confirmed",
+    },
+  },
+  maintenance: {
+    label: "Maintenance",
+    values: {
+      "Not needed": "not needed",
+      "1 month included": "1 month included",
+      "Monthly plan": "monthly plan",
+    },
+  },
 };
 
 /**
@@ -127,9 +157,17 @@ export const QUESTION_PRIORITY: Decision[] = [
   "content_provider",
   "budget",
   "revisions",
+  "payment_terms",
   "hosting_domain",
+  "maintenance",
   "deadline",
 ];
+
+/**
+ * How many questions make up the main list. Questions after them are listed
+ * under "More questions (optional)" but keep their numbers, so they can be answered too.
+ */
+export const CORE_QUESTION_COUNT = 6;
 
 export type Question = {
   decision: Decision;
@@ -141,18 +179,12 @@ const INTRO_LINE =
   'Hi! A few quick questions so I can give you a firm quote. Reply with the letters, e.g. "1b 2a 3a". Anything else, just write it and I\'ll update the brief 🙂';
 
 /**
- * Picks up to `max` follow-up questions in `QUESTION_PRIORITY` order
- * for checklist items whose status is `"missing"` or `"unclear"`.
- * `"not_checked"` and `"confirmed"` items are never asked.
+ * Follow-up questions in `QUESTION_PRIORITY` order for checklist items whose
+ * status is `"missing"` or `"unclear"`. The first `CORE_QUESTION_COUNT` are the
+ * main questions; the rest are optional. `"not_checked"` and `"confirmed"` items
+ * are never asked.
  */
-export function buildQuestions(
-  checklist: ChecklistItem[],
-  max = 6,
-): Question[] {
-  if (max <= 0) {
-    return [];
-  }
-
+export function buildQuestions(checklist: ChecklistItem[]): Question[] {
   const byDecision = new Map<Decision, ChecklistItem>(
     checklist.map((item) => [item.decision, item]),
   );
@@ -160,10 +192,6 @@ export function buildQuestions(
   const questions: Question[] = [];
 
   for (const decision of QUESTION_PRIORITY) {
-    if (questions.length >= max) {
-      break;
-    }
-
     const item = byDecision.get(decision);
     if (!item || (item.status !== "missing" && item.status !== "unclear")) {
       continue;
@@ -262,7 +290,13 @@ export function formatQuestionsMessage(questions: Question[]): string {
     return [header, ...optionLines].join("\n");
   });
 
-  return [INTRO_LINE, ...blocks].join("\n\n");
+  const core = blocks.slice(0, CORE_QUESTION_COUNT);
+  const optional = blocks.slice(CORE_QUESTION_COUNT);
+  const optionalSection =
+    optional.length > 0
+      ? [["More questions (optional):", ...optional].join("\n\n")]
+      : [];
+  return [INTRO_LINE, ...core, ...optionalSection].join("\n\n");
 }
 
 /**

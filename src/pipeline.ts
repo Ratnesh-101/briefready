@@ -895,21 +895,16 @@ export function parseBudgetMaxRupees(
 }
 
 /**
- * Re-ranks open follow-up questions by spread removed when a rate preset is active,
- * keeping at most `max` (default 6) questions and always prioritising
- * `budget`, `revisions`, and `hosting_domain` ahead of non-spread questions.
+ * Re-ranks open follow-up questions by spread removed when a rate preset is active.
+ * Every open question is kept (the first `CORE_QUESTION_COUNT` are the main ones),
+ * and `budget`, `revisions`, and `hosting_domain` rank ahead of non-spread questions.
  */
 export function orderQuestionsBySpread(
   checklist: ChecklistItem[],
   spreadInput: SpreadInput,
   preset: RatePreset,
-  max = 6,
 ): Question[] {
-  if (max <= 0) {
-    return [];
-  }
-
-  const allOpen = buildQuestions(checklist, QUESTION_PRIORITY.length);
+  const allOpen = buildQuestions(checklist);
   if (allOpen.length === 0) {
     return [];
   }
@@ -929,9 +924,6 @@ export function orderQuestionsBySpread(
 
   const ordered: Question[] = [];
   for (const decision of rankedDecisions) {
-    if (ordered.length >= max) {
-      break;
-    }
     const question = openByDecision.get(decision);
     if (question) {
       ordered.push(question);

@@ -185,7 +185,7 @@ describe("pipeline end-to-end across all 4 examples", () => {
       expect(result.checklist.map((c) => c.decision)).toEqual(
         CHECKLIST_DECISIONS.map((d) => d.decision),
       );
-      expect(result.questions.length).toBeLessThanOrEqual(6);
+      expect(formatQuestionsMessage(result.questions).includes("More questions (optional):")).toBe(result.questions.length > 6);
 
       const headings = result.brief.sections.map((s) => s.heading);
       for (const reqHeading of REQUIRED_BASE_SECTIONS) {
@@ -240,7 +240,7 @@ describe("pipeline end-to-end across all 4 examples", () => {
         expect(result.verified.points).toHaveLength(0);
       }
       expect(result.checklist).toHaveLength(10);
-      expect(result.questions.length).toBeLessThanOrEqual(6);
+      expect(formatQuestionsMessage(result.questions).includes("More questions (optional):")).toBe(result.questions.length > 6);
 
       const headings = result.brief.sections.map((s) => s.heading);
       for (const reqHeading of REQUIRED_BASE_SECTIONS) {

@@ -279,7 +279,9 @@ describe("applyClientReply and reply merging / diffing", () => {
       "content_provider",
       "budget",
       "revisions",
+      "payment_terms",
       "hosting_domain",
+      "maintenance",
     ]);
 
     const v2 = applyClientReply({
@@ -310,11 +312,15 @@ describe("applyClientReply and reply merging / diffing", () => {
       "content_provider",
       "budget",
       "revisions",
-      "hosting_domain",
+      "payment_terms",
     ] as const) {
       expect(statusByDecision.get(decision)).toBe("confirmed");
     }
-    expect(v2.questions).toEqual([]);
+    // Hosting and maintenance were not answered, so they stay as optional questions.
+    expect(v2.questions.map((q) => q.decision)).toEqual([
+      "hosting_domain",
+      "maintenance",
+    ]);
 
     // Existing unclear points linked to answered questions are marked superseded and hidden from activePoints/brief.
     // The hedged "blog" point has no question of its own, so it stays open.
@@ -399,7 +405,7 @@ describe("applyClientReply and reply merging / diffing", () => {
           "Pages: 3–5",
           "Ordering: order request form",
           "Content: client provides text and photos",
-          "Hosting and domain: freelancer sets them up",
+          "Payment terms: 100% on delivery",
         ].join("\n"),
         ["Budget and revisions", "Budget: ₹10–20k", "Revisions: 2 rounds"].join(
           "\n",
@@ -412,9 +418,9 @@ describe("applyClientReply and reply merging / diffing", () => {
           "[x] Budget: ₹10–20k",
           "[x] Who provides the content: client provides text and photos",
           "[x] Rounds of revisions: 2 rounds",
-          "[x] Hosting and domain: freelancer sets them up",
+          "[ ] Hosting and domain: To be confirmed",
           "[ ] Maintenance after launch: To be confirmed",
-          "[ ] Payment terms: To be confirmed",
+          "[x] Payment terms: 100% on delivery",
           "[ ] Design style: To be confirmed",
         ].join("\n"),
         [
@@ -438,14 +444,14 @@ describe("applyClientReply and reply merging / diffing", () => {
       v1Points: v1.verified.points,
       existingReplyPoints: [],
       questions: v1.questions,
-      replyText: "1b, maybe 2b, 4 a or b, 7a",
+      replyText: "1b, maybe 2b, 4 a or b, 9a",
       aiAvailable: v1.aiAvailable,
     });
 
-    // Only 1b is unambiguous; 2b (hedged), 4 a or b (multiple), 7a (out of range) remain open.
+    // Only 1b is unambiguous; 2b (hedged), 4 a or b (multiple), 9a (out of range) remain open.
     expect(v2.parseResult.answers.map((a) => a.decision)).toEqual(["pages"]);
     expect(v2.parseResult.unresolved.map((u) => u.token)).toEqual([
-      "7a",
+      "9a",
       "2b",
       "4 a or b",
     ]);
@@ -480,7 +486,9 @@ describe("applyClientReply and reply merging / diffing", () => {
       "content_provider",
       "budget",
       "revisions",
+      "payment_terms",
       "hosting_domain",
+      "maintenance",
     ]);
 
     // Second apply uses new question numbers (1a -> content_provider, 2c -> budget).
@@ -501,7 +509,9 @@ describe("applyClientReply and reply merging / diffing", () => {
     ]);
     expect(afterSecond.questions.map((q) => q.decision)).toEqual([
       "revisions",
+      "payment_terms",
       "hosting_domain",
+      "maintenance",
     ]);
 
     // Direct merge test: a later answer for the same decision replaces the earlier one.
@@ -518,7 +528,7 @@ describe("applyClientReply and reply merging / diffing", () => {
 });
 
 describe("deriveSpreadInput, budget parsing, question ranking, and client output isolation", () => {
-  it("derives SpreadInput for bakery v1 (all open) and v2 (reply 1b 2b 3a 4b 5b 6b)", () => {
+  it("derives SpreadInput for bakery v1 (all open) and v2 (reply 1b 2b 3a 4b 5b 6b 7b)", () => {
     const v1 = runPipeline(BAKERY_REQUEST, {
       ok: true,
       points: BAKERY_AI_POINTS,
@@ -544,7 +554,8 @@ describe("deriveSpreadInput, budget parsing, question ranking, and client output
       v1Points: v1.verified.points,
       existingReplyPoints: [],
       questions: v1.questions,
-      replyText: "1b 2b 3a 4b 5b 6b",
+      // 7b answers hosting (the seventh question), which the spread estimate reads.
+      replyText: "1b 2b 3a 4b 5b 6b 7b",
       aiAvailable: v1.aiAvailable,
     });
 
@@ -638,7 +649,7 @@ describe("deriveSpreadInput, budget parsing, question ranking, and client output
       v1Input,
       PRESETS.student,
     );
-    expect(studentRanked.length).toBeLessThanOrEqual(6);
+    // The first six are the core questions; payment terms and maintenance follow as optional.
     const studentDecisions = studentRanked.map((q) => q.decision);
     expect(studentDecisions).toEqual([
       "pages",
@@ -647,6 +658,8 @@ describe("deriveSpreadInput, budget parsing, question ranking, and client output
       "content_provider",
       "budget",
       "revisions",
+      "payment_terms",
+      "maintenance",
     ]);
     expect(studentDecisions).toContain("budget");
     expect(studentDecisions).toContain("revisions");

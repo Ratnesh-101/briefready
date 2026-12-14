@@ -1,10 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { buildChecklist, type ChecklistItem } from "./checklist";
+import { parsePersistedQuestions } from "../state/persistence";
+import { parseReply } from "./replyparser";
 import {
+  CORE_QUESTION_COUNT,
   OPTIONS,
   QUESTION_PRIORITY,
   buildQuestions,
   formatQuestionsMessage,
+  freezeQuestionList,
 } from "./questions";
 import type { VerifiedPoint } from "./verifier";
 
@@ -16,7 +20,9 @@ describe("OPTIONS and QUESTION_PRIORITY", () => {
       "content_provider",
       "budget",
       "revisions",
+      "payment_terms",
       "hosting_domain",
+      "maintenance",
       "deadline",
     ]);
 
@@ -34,29 +40,26 @@ describe("OPTIONS and QUESTION_PRIORITY", () => {
 });
 
 describe("buildQuestions", () => {
-  it("selects missing and unclear items in priority order, capped at max (default 6)", () => {
+  it("selects missing and unclear items in priority order; the first CORE_QUESTION_COUNT are core, the rest optional", () => {
     const checklist = buildChecklist([], true, false);
-    const defaultQuestions = buildQuestions(checklist);
+    const questions = buildQuestions(checklist);
 
-    expect(defaultQuestions).toHaveLength(6);
-    expect(defaultQuestions.map((q) => q.decision)).toEqual([
+    expect(questions).toHaveLength(9);
+    expect(questions.slice(0, CORE_QUESTION_COUNT).map((q) => q.decision)).toEqual([
       "pages",
       "features",
       "content_provider",
       "budget",
       "revisions",
-      "hosting_domain",
+      "payment_terms",
     ]);
-    expect(defaultQuestions[0].options).toEqual([
+    expect(questions[0].options).toEqual([
       { letter: "a", label: "1–2" },
       { letter: "b", label: "3–5" },
       { letter: "c", label: "6–8" },
       { letter: "d", label: "More" },
     ]);
-
-    const allSeven = buildQuestions(checklist, 10);
-    expect(allSeven).toHaveLength(7);
-    expect(allSeven[6]).toEqual({
+    expect(questions[8]).toEqual({
       decision: "deadline",
       text: "What date do you need it by?",
       options: [],
@@ -114,7 +117,7 @@ describe("buildQuestions", () => {
 describe("formatQuestionsMessage", () => {
   it("formats numbered plain-text questions with lettered options and free-text questions", () => {
     const checklist = buildChecklist([], true, false);
-    const questions = buildQuestions(checklist, 7).filter(
+    const questions = buildQuestions(checklist).filter(
       (q) => q.decision === "pages" || q.decision === "deadline",
     );
 
@@ -137,5 +140,56 @@ describe("formatQuestionsMessage", () => {
 
   it("returns empty string when there are no questions", () => {
     expect(formatQuestionsMessage([])).toBe("");
+  });
+});
+
+describe("payment terms and maintenance questions", () => {
+  it("asks payment terms and support after launch, with the core cap and optional list", () => {
+    const checklist = buildChecklist([], true, false);
+    const questions = buildQuestions(checklist);
+
+    const payment = questions.find((q) => q.decision === "payment_terms");
+    expect(payment?.text).toBe("How would you like to pay?");
+    expect(payment?.options.map((o) => o.label)).toEqual([
+      "50% advance, 50% on delivery",
+      "100% on delivery",
+      "Milestones",
+      "Other",
+    ]);
+    const maintenance = questions.find((q) => q.decision === "maintenance");
+    expect(maintenance?.text).toBe("Support after launch?");
+    expect(maintenance?.options.map((o) => o.label)).toEqual([
+      "Not needed",
+      "1 month included",
+      "Monthly plan",
+    ]);
+
+    const message = formatQuestionsMessage(questions);
+    const optionalAt = message.indexOf("More questions (optional):");
+    expect(optionalAt).toBeGreaterThan(message.indexOf("6. How would you like to pay?"));
+    expect(message.indexOf("7. Hosting and domain?")).toBeGreaterThan(optionalAt);
+    expect(message.indexOf("8. Support after launch?")).toBeGreaterThan(optionalAt);
+    expect(message.indexOf("5. How many rounds of changes?")).toBeLessThan(optionalAt);
+  });
+
+  it("parses answers to the payment and maintenance questions by their numbers", () => {
+    const questions = buildQuestions(buildChecklist([], true, false));
+    const parsed = parseReply("6b 8c", questions);
+    expect(parsed.unresolved).toEqual([]);
+    expect(parsed.answers.map((a) => [a.decision, a.optionLabel])).toEqual([
+      ["payment_terms", "100% on delivery"],
+      ["maintenance", "Monthly plan"],
+    ]);
+  });
+
+  it("keeps a frozen list from before these questions and appends the new ones after it", () => {
+    const live = buildQuestions(buildChecklist([], true, false));
+    const oldFrozen = live.filter((q) => q.decision !== "payment_terms" && q.decision !== "maintenance");
+    const frozen = freezeQuestionList(oldFrozen, live);
+    expect(frozen?.slice(0, oldFrozen.length)).toEqual(oldFrozen);
+    expect(frozen?.map((q) => q.decision).slice(-2)).toEqual(["payment_terms", "maintenance"]);
+
+    const persisted = parsePersistedQuestions(JSON.parse(JSON.stringify(oldFrozen)));
+    expect(persisted).toEqual(oldFrozen);
   });
 });

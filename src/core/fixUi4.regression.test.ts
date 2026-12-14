@@ -51,7 +51,7 @@ describe("fix-ui4: sample reply follows the live question count", () => {
         { decision: "budget", value: "25k", suggested_label: "confirmed", quotes: ["budget 25k"] },
       ],
     });
-    const questions = buildQuestions(result.checklist, 6);
+    const questions = buildQuestions(result.checklist);
     expect(questions.length).toBeGreaterThan(0);
     const sample = buildSampleReply(questions);
     const parsed = parseReply(sample, questions);
