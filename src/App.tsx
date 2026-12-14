@@ -653,7 +653,12 @@ export default function App() {
                   }}
                   onCopyPlain={() => handleCopyBrief("plain")}
                   onCopyMarkdown={() => handleCopyBrief("markdown")}
-                  onOpenEstimate={() => setDrawerOpen(true)}
+                  onOpenEstimate={() => {
+                    // Open on Mid-level so the drawer shows an estimate, not an empty Off panel.
+                    // Questions stay numbered: they are frozen once shown (freezeQuestionList).
+                    if (brief.spreadMode === "off") brief.handleSelectSpreadPreset("mid");
+                    setDrawerOpen(true);
+                  }}
                   onEditRequest={() => setEditingRequest(true)}
                 />
 
