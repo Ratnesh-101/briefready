@@ -110,7 +110,7 @@ describe("buildBrief", () => {
     ]);
     expect(byHeading.get("Deliverables checklist")).toEqual([
       "[ ] Pages / size: To be confirmed",
-      "[ ] Features (e.g. orders, payments): menu, To be confirmed",
+      "[x] Features (e.g. orders, payments): menu",
       "[ ] Budget: To be confirmed",
       "[ ] Who provides the content: To be confirmed",
       "[ ] Rounds of revisions: To be confirmed",

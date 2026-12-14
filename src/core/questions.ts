@@ -1,4 +1,4 @@
-import type { ChecklistItem } from "./checklist";
+import { isWholeFeatureSetOpen, type ChecklistItem } from "./checklist";
 import type { ProjectKind } from "./projectKind";
 import type { Decision, VerifiedPoint } from "./verifier";
 
@@ -275,7 +275,17 @@ export function buildQuestions(
 
   for (const decision of priority) {
     const item = byDecision.get(decision);
-    if (!item || (item.status !== "missing" && item.status !== "unclear")) {
+    const hasOpenListItem =
+      decision === "features" &&
+      item?.points.some(
+        (point) =>
+          point.label === "unclear" &&
+          !isWholeFeatureSetOpen(point),
+      );
+    if (
+      !item ||
+      (item.status !== "missing" && item.status !== "unclear" && !hasOpenListItem)
+    ) {
       continue;
     }
 

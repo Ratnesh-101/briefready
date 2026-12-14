@@ -59,6 +59,13 @@ function isConfirmedAndIncluded(point: VerifiedPoint): boolean {
   return point.label === "confirmed" && point.subLabel !== "excluded";
 }
 
+/** True only when an unclear Features point says the entire set is undecided. */
+export function isWholeFeatureSetOpen(point: VerifiedPoint): boolean {
+  return /\b(?:core\s+features?|feature\s+set|features?)\b.{0,48}\b(?:aren't|are\s+not|isn't|is\s+not|not\s+fixed|still\s+open|undecided|depends)\b/i.test(
+    `${point.value} ${point.quotes.join(" ")}`,
+  );
+}
+
 // Points may carry `fromReply` once a client reply has been applied.
 type ChecklistPoint = VerifiedPoint & { fromReply?: boolean };
 
@@ -108,9 +115,7 @@ function resolveStatus(
     !decisionPoints.some(
       (p) =>
         p.label === "unclear" &&
-        /\b(?:core\s+features?|feature\s+set|features?)\b.{0,32}\b(?:not\s+fixed|still\s+open|undecided|depends)\b/i.test(
-          `${p.value} ${p.quotes.join(" ")}`,
-        ),
+        isWholeFeatureSetOpen(p),
     )
   ) {
     return "confirmed";

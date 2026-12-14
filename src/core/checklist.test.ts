@@ -52,7 +52,7 @@ describe("buildChecklist", () => {
         value: "15 Jan",
         label: "confirmed",
       }),
-      // Mix of confirmed and unclear features -> overall decision must be unclear.
+      // A confirmed feature confirms the row; an individual open feature remains a question.
       makePoint({
         id: "p2",
         decision: "features",
@@ -87,7 +87,7 @@ describe("buildChecklist", () => {
     const byDecision = new Map(checklist.map((item) => [item.decision, item]));
 
     expect(byDecision.get("deadline")?.status).toBe("confirmed");
-    expect(byDecision.get("features")?.status).toBe("unclear");
+    expect(byDecision.get("features")?.status).toBe("confirmed");
     expect(byDecision.get("features")?.points).toHaveLength(2);
     expect(byDecision.get("hosting_domain")?.status).toBe("unclear");
     expect(byDecision.get("budget")?.status).toBe("unclear");
@@ -112,7 +112,7 @@ describe("buildChecklist", () => {
     expect(byDecision.get("content_provider")?.status).toBe("unclear");
   });
 
-  it("keeps features unclear when an open item is AI-marked unclear, not just vague", () => {
+  it("confirms the Features row when an individual item is AI-marked unclear", () => {
     const checklist = buildChecklist(
       [
         makePoint({ id: "p1", decision: "features", value: "menu", label: "confirmed" }),
@@ -122,7 +122,7 @@ describe("buildChecklist", () => {
       true,
       false,
     );
-    expect(checklist.find((i) => i.decision === "features")?.status).toBe("unclear");
+    expect(checklist.find((i) => i.decision === "features")?.status).toBe("confirmed");
   });
 
   it("confirms the Features row when an individual item is open, but keeps it open for a whole-set hedge", () => {
