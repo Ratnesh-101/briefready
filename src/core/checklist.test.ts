@@ -94,6 +94,37 @@ describe("buildChecklist", () => {
     expect(byDecision.get("pages")?.status).toBe("missing");
   });
 
+  it("confirms features when the only open items have vague wording, not other decisions", () => {
+    const vague = { label: "unclear" as const, reason: "vague wording" };
+    const checklist = buildChecklist(
+      [
+        makePoint({ id: "p1", decision: "features", value: "contact forms", label: "confirmed" }),
+        makePoint({ id: "p2", decision: "features", value: "easy CMS", ...vague }),
+        makePoint({ id: "p3", decision: "content_provider", value: "we send photos", label: "confirmed" }),
+        makePoint({ id: "p4", decision: "content_provider", value: "nice text", ...vague }),
+      ],
+      true,
+      false,
+    );
+    const byDecision = new Map(checklist.map((item) => [item.decision, item]));
+    expect(byDecision.get("features")?.status).toBe("confirmed");
+    expect(byDecision.get("features")?.points).toHaveLength(2);
+    expect(byDecision.get("content_provider")?.status).toBe("unclear");
+  });
+
+  it("keeps features unclear when an open item is AI-marked unclear, not just vague", () => {
+    const checklist = buildChecklist(
+      [
+        makePoint({ id: "p1", decision: "features", value: "menu", label: "confirmed" }),
+        makePoint({ id: "p2", decision: "features", value: "easy CMS", label: "unclear", reason: "vague wording" }),
+        makePoint({ id: "p3", decision: "features", value: "order cakes", label: "unclear" }),
+      ],
+      true,
+      false,
+    );
+    expect(checklist.find((i) => i.decision === "features")?.status).toBe("unclear");
+  });
+
   it("treats confirmed + excluded points together as confirmed", () => {
     const points: VerifiedPoint[] = [
       makePoint({

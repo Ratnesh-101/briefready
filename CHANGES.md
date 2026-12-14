@@ -164,3 +164,18 @@ otApplicable: they are left out of the brief, the Missing decisions list and the
 - The OpenAI request (pi/_lib/openai.ts) sends model, messages and the strict json_schema esponse_format. It sends 	emperature only when OPENAI_TEMPERATURE is set, and no seed.
 - No temperature or seed was added: I could not verify offline which configured models accept those parameters, and a rejected parameter would break the live site. Unverified, so this needs a check against the model docs before any change.
 - The system prompt now asks for one point per comma-listed (or nd-listed) item, each with its own quote. Test added in pi/_lib/prompt.test.ts. No existing expectation changed.
+
+## Recall after the category gates (B8)
+
+Offline on `eval/gold.json` (AI-reviewed, not human-reviewed; in-sample): Confirmed precision 90.1% (46/51) -> 93.0% (67/72), recall 47.9% (46/96) -> 69.7% (67/96). Details in `eval/precision.md`.
+
+- `features` status (`src/core/checklist.ts`): a confirmed item confirms the decision when the only open items are capped for vague wording ("easy CMS"). The vague items stay unclear points (the point-level cap is unchanged) and stay in Open questions. Hedged items, AI-marked open items and conflicts still keep the decision unclear; single-answer decisions are unchanged.
+- A comma-listed `features` value with a vague word is split into one point per item, so "discovery, a secure back end, an easy CMS, testing" caps only "an easy CMS".
+- `pages` gate: a labelled list ("Pages: Home, About, Services") and an explicit single-page site now count. "About page" alone still does not.
+- `content_provider` gate: "our own content/photos/copy" names the client as the supplier.
+- `payment_terms` gate: deposits and payments tied to a project event ("balance on launch", "rest after handover") count as a schedule.
+- Requests to the freelancer: a quote that ends its sentence ("I'll provide the branding and copy.") is no longer judged together with the next sentence ("Please share your ... sites you've built"). "native X speaker" now needs a cue that it describes who does the work ("from/by/need/hire a native English speaker"), so an audience ("for native Spanish speakers") is not caught.
+- An "other" point with the same quote and value as a point under a specific decision is dropped as a duplicate (R17 "builds trust").
+- Test expectations changed deliberately:
+  - `src/core/verifier.regression.test.ts` (Verifier #4): "balance on launch" was expected unclear only because the payment gate had no event cue. It is a payment schedule, so it is now expected confirmed.
+- Not changed: hedged items still keep `features` unclear. Relaxing that too measured 93.6% (74/79) precision and 77.0% (74/96) recall, but it removes the ordering question in the bakery demo ("Maybe a blog later" next to "order cakes"), so it needs a product decision. The tech-name list behind the tech-only gate is kept: it is a general list, but "illustrator" and "dreamweaver" were most likely added after seeing R20.

@@ -3,7 +3,7 @@
  *
  * No API calls: the stored rawAiPoints from eval/study-d-raw.json (20 requests x 3 runs)
  * are re-run through runPipeline (verifier + rules). The gold labels were drafted and
- * reviewed by Claude (AI) and have NOT been reviewed by a human.
+ * reviewed by AI and have NOT been reviewed by a human.
  *
  * Unit of measure: one cell = (request, decision, run). 20 x 9 x 3 = 540 cells.
  * Every run is counted separately (runs are pooled, not majority-voted).
@@ -137,13 +137,13 @@ function formatRow(name: string, b: Counts, a: Counts): string {
   return `| ${name} | ${p(b)} | ${r(b)} | ${p(a)} | ${r(a)} |`;
 }
 
-describe("offline Confirmed precision vs Claude-reviewed gold set", () => {
+describe("offline Confirmed precision vs AI-reviewed gold set", () => {
   const gold = loadGold();
   const runs = loadRuns();
 
   it("gold.json covers all 20 x 9 cells with verbatim quotes and AI-only provenance", () => {
     expect(gold.provenance).toBe(
-      "drafted and reviewed by Claude (AI); not yet reviewed by a human",
+      "drafted and reviewed by AI; not yet reviewed by a human",
     );
     const messages = new Map(runs.map((r) => [r.id, r.message]));
     expect(Object.keys(gold.requests).sort()).toEqual([...messages.keys()].sort());

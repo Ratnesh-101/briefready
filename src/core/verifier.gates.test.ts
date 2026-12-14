@@ -81,6 +81,30 @@ describe("category gates (B2)", () => {
       expect(tap.label).toBe("unclear");
     });
 
+    it("confirms 'our own content' as the client supplying it", () => {
+      const point = verifyOne("We need a CMS so we can add our own content.", {
+        decision: "content_provider",
+        value: "our own content",
+        suggested_label: "confirmed",
+        quotes: ["add our own content"],
+      });
+      expect(point.label).toBe("confirmed");
+    });
+
+    it("judges a quote that ends its sentence without reading the next sentence", () => {
+      const point = verifyOne(
+        "I'll provide the branding and copy. Please share your timeline.",
+        {
+          decision: "content_provider",
+          value: "branding and copy",
+          suggested_label: "confirmed",
+          quotes: ["I'll provide the branding and copy."],
+        },
+      );
+      expect(point.label).toBe("confirmed");
+      expect(point.decision).toBe("content_provider");
+    });
+
     it("accepts a Hinglish supplier cue ('main logo dunga')", () => {
       const point = verifyOne("Main logo dunga, aap site banao.", {
         decision: "content_provider",
@@ -122,6 +146,16 @@ describe("category gates (B2)", () => {
         value: "50% advance",
         suggested_label: "confirmed",
         quotes: ["50% advance"],
+      });
+      expect(point.label).toBe("confirmed");
+    });
+
+    it("confirms a payment tied to a project event ('balance on launch')", () => {
+      const point = verifyOne("Half now, balance on launch.", {
+        decision: "payment_terms",
+        value: "balance on launch",
+        suggested_label: "confirmed",
+        quotes: ["balance on launch"],
       });
       expect(point.label).toBe("confirmed");
     });
@@ -181,6 +215,26 @@ describe("category gates (B2)", () => {
       });
       expect(point.label).toBe("unclear");
       expect(point.reason).toBe("no page count or page list given");
+    });
+
+    it("confirms a labelled page list ('Pages: Home, About, Services')", () => {
+      const point = verifyOne("Pages: Home, About, Services, Gallery.", {
+        decision: "pages",
+        value: "Home, About, Services, Gallery",
+        suggested_label: "confirmed",
+        quotes: ["Pages: Home, About, Services, Gallery"],
+      });
+      expect(point.label).toBe("confirmed");
+    });
+
+    it("confirms an explicit single-page site", () => {
+      const point = verifyOne("Just a single-page site for the event.", {
+        decision: "pages",
+        value: "single-page site",
+        suggested_label: "confirmed",
+        quotes: ["single-page site"],
+      });
+      expect(point.label).toBe("confirmed");
     });
 
     it("downgrades 'web analytics panel' (judge example)", () => {
@@ -247,6 +301,17 @@ describe("category gates (B2)", () => {
       expect(point.label).toBe("unclear");
       expect(point.decision).toBe("other");
       expect(point.reason).toBe(ASKED_OF_YOU);
+    });
+
+    it("does NOT catch an audience of native speakers ('for native Spanish speakers')", () => {
+      const point = verifyOne("The site is for native Spanish speakers in Madrid.", {
+        decision: "other",
+        value: "native Spanish speakers",
+        suggested_label: "confirmed",
+        quotes: ["for native Spanish speakers"],
+      });
+      expect(point.label).toBe("confirmed");
+      expect(point.reason).toBeUndefined();
     });
 
     it("downgrades a Hinglish request ('aap suggest karo')", () => {
@@ -326,6 +391,24 @@ describe("category gates (B2)", () => {
       expect(trustworthy.label).toBe("unclear");
     });
 
+    it("splits a comma-listed features value so only the vague item is capped", () => {
+      const request = "We need discovery, a secure back end, an easy CMS, testing.";
+      const result = verify(request, [
+        {
+          decision: "features",
+          value: "discovery, a secure back end, an easy CMS, testing",
+          suggested_label: "confirmed",
+          quotes: ["discovery, a secure back end, an easy CMS, testing"],
+        },
+      ]);
+      expect(result.points.map((p) => [p.value, p.label])).toEqual([
+        ["discovery", "confirmed"],
+        ["a secure back end", "confirmed"],
+        ["an easy CMS", "unclear"],
+        ["testing", "confirmed"],
+      ]);
+    });
+
     it("does NOT match 'clean' inside 'cleaning service' (whole words only)", () => {
       const point = verifyOne("We are a cleaning service website.", {
         decision: "deliverable",
@@ -335,6 +418,18 @@ describe("category gates (B2)", () => {
       });
       expect(point.label).toBe("confirmed");
     });
+  });
+
+  it("drops an 'other' point that repeats a quote and value listed under another decision", () => {
+    const result = verify("A site that builds trust.", [
+      { decision: "features", value: "builds trust", suggested_label: "confirmed", quotes: ["builds trust"] },
+      { decision: "other", value: "builds trust", suggested_label: "confirmed", quotes: ["builds trust"] },
+    ]);
+    expect(result.points.map((p) => p.decision)).toEqual(["features"]);
+    expect(result.points[0].id).toBe("p1");
+    expect(result.dropped.map((d) => d.reason)).toEqual([
+      "already listed under another decision",
+    ]);
   });
 
   describe("conditional wording is judged per clause", () => {
