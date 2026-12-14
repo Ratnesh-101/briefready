@@ -164,6 +164,7 @@ describe("same-day deadlines need confirmation", () => {
   it("flags Today and same-day deadlines only in the Deadline section", () => {
     expect(isSameDayDeadline("Deadline", "Today")).toBe(true);
     expect(isSameDayDeadline("Deadline", "Same day")).toBe(true);
+    expect(isSameDayDeadline("Timeline", "within 2 days")).toBe(true);
     expect(isSameDayDeadline("Deadline", "2 weeks")).toBe(false);
     expect(isSameDayDeadline("Project", "Today")).toBe(false);
   });
@@ -207,6 +208,7 @@ describe("mobile action label makes the reply step discoverable", () => {
     expect(getMobileActionLabel("questions", "")).toBe("Paste client reply");
     expect(getMobileActionLabel("questions", "   ")).toBe("Paste client reply");
     expect(getMobileActionLabel("questions", "1b 2a")).toBe("Apply reply");
+    expect(getMobileActionLabel("questions", "", 0, true)).toBe("View v2 brief");
   });
 });
 

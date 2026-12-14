@@ -1,6 +1,9 @@
 import { buildSampleReply, type Question } from "../core/questions";
-import type { UnresolvedItem } from "../core/replyparser";
+import { positionalReplyExpectedCount, type UnresolvedItem } from "../core/replyparser";
 import { AlertCircle } from "./icons";
+import { useEffect, useRef, useState } from "react";
+import type { Decision } from "../core/verifier";
+import { formatReplySummary } from "../core/replySummary";
 
 export type ReplyFeedback = {
   appliedCount: number;
@@ -14,8 +17,10 @@ type ReplyBoxProps = {
   replyText: string;
   onChangeReplyText: (text: string) => void;
   feedback: ReplyFeedback | null;
+  openQuestionCount?: number;
+  replySummary?: string | null;
   onApplyReply: (replyText: string) => void;
-  onAddUnusedToBrief?: (index: number) => void;
+  onAddUnusedToBrief?: (index: number, decision: Decision) => void;
   onIgnoreUnused?: (index: number) => void;
 };
 
@@ -24,38 +29,50 @@ export function ReplyBox({
   replyText,
   onChangeReplyText,
   feedback,
+  openQuestionCount = questions.length,
+  replySummary,
   onApplyReply,
   onAddUnusedToBrief,
   onIgnoreUnused,
 }: ReplyBoxProps) {
-  const noOpenQuestions = questions.length === 0;
+  const [fileUnder, setFileUnder] = useState<Record<string, Decision>>({});
+  const noOpenQuestions = openQuestionCount === 0;
   const unused = feedback?.unused ?? [];
-  const statusText = feedback
-    ? `Applied ${feedback.appliedCount} ${feedback.appliedCount === 1 ? "answer" : "answers"}, ${feedback.unresolved.length} still open`
-    : "";
-  const hasUnresolved = Boolean(feedback && feedback.unresolved.length > 0);
-  // Hedged answers were understood, so they are reported separately from "not understood".
   const hedged = feedback
     ? feedback.unresolved.filter((item) => item.hedge !== undefined)
     : [];
-  // "no answer found" is shown under the unused parts when there are any.
   const stillOpen = feedback
     ? feedback.unresolved.filter(
         (item) => !(item.reason === "no answer found" && unused.length > 0),
       )
     : [];
   const notUnderstood = stillOpen.filter((item) => item.hedge === undefined);
-  const doneMessage = hasUnresolved
-    ? "Some codes were not understood. See below."
-    : feedback
-      ? "All open questions have been answered."
-      : "No open questions to reply to.";
+  const statusText = feedback
+    ? replySummary ?? formatReplySummary(feedback.appliedCount, feedback.unresolved, openQuestionCount)
+    : "";
+  // Hedged answers were understood, so they are reported separately from "not understood".
+  const doneMessage = notUnderstood.length > 0
+    ? "Some parts were not understood. See below."
+    : hedged.length > 0
+      ? "The hedged answers were understood and left open."
+      : feedback && openQuestionCount === 0
+        ? "All open questions have been answered."
+        : "No open questions to reply to.";
   const unresolvedSummary = notUnderstood
     .map((item) => (item.token ? `"${item.token}"` : "(empty reply)"))
     .join(", ");
   const hedgedSummary = hedged
     .map((item) => `${item.token} (${item.hedge})`)
     .join(", ");
+  const actionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const pendingFocusRef = useRef(false);
+
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    pendingFocusRef.current = false;
+    const next = actionRefs.current.find((button) => button?.isConnected);
+    (next ?? document.getElementById("reply-textarea"))?.focus();
+  }, [unused.length]);
 
   return (
     <section
@@ -112,6 +129,11 @@ export function ReplyBox({
             }
           }}
         />
+        {positionalReplyExpectedCount(questions) > 0 && (
+          <p className="muted-note positional-reply-hint">
+            Positional reply: exactly {positionalReplyExpectedCount(questions)} letters, one per multiple-choice question among Q1–Q6; skip free-text questions.
+          </p>
+        )}
       </div>
 
       <div className="input-actions reply-actions">
@@ -139,7 +161,7 @@ export function ReplyBox({
         </p>
       )}
 
-      <p className="sr-status reply-status" aria-live="polite">
+      <p className="sr-status reply-status" aria-live="off">
         {statusText}
       </p>
 
@@ -179,19 +201,57 @@ export function ReplyBox({
                 <span className="unresolved-token">{`"${text}"`}</span>
                 <span className="button-group">
                   {onAddUnusedToBrief && (
+                    <label className="reply-file-under">
+                      <span>File under</span>
+                      <select
+                        className="input"
+                        aria-label={`File “${text}” under`}
+                        value={fileUnder[text] ?? "other"}
+                        onChange={(event) => setFileUnder((previous) => ({
+                          ...previous,
+                          [text]: event.target.value as Decision,
+                        }))}
+                      >
+                        <option value="other">Other</option>
+                        <option value="payment_terms">Payment terms</option>
+                        <option value="maintenance">Maintenance</option>
+                        <option value="budget">Budget</option>
+                        <option value="deadline">Timeline</option>
+                        <option value="pages">Pages / size</option>
+                        <option value="features">Features</option>
+                        <option value="content_provider">Content</option>
+                        <option value="revisions">Revisions</option>
+                        <option value="hosting_domain">Hosting and domain</option>
+                        <option value="design_style">Design style</option>
+                        <option value="scope">Scope</option>
+                        <option value="platform">Platform / file format</option>
+                      </select>
+                    </label>
+                  )}
+                  {onAddUnusedToBrief && (
                     <button
+                      ref={(node) => { actionRefs.current[idx * 2] = node; }}
                       type="button"
                       className="btn btn-ghost"
-                      onClick={() => onAddUnusedToBrief(idx)}
+                      onClick={() => {
+                        pendingFocusRef.current = true;
+                        onAddUnusedToBrief(idx, fileUnder[text] ?? "other");
+                      }}
+                      aria-label={`Add “${text}” to brief`}
                     >
                       Add to brief
                     </button>
                   )}
                   {onIgnoreUnused && (
                     <button
+                      ref={(node) => { actionRefs.current[idx * 2 + 1] = node; }}
                       type="button"
                       className="btn btn-ghost"
-                      onClick={() => onIgnoreUnused(idx)}
+                      onClick={() => {
+                        pendingFocusRef.current = true;
+                        onIgnoreUnused(idx);
+                      }}
+                      aria-label={`Ignore “${text}”`}
                     >
                       Ignore
                     </button>

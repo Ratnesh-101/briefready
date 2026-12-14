@@ -3,9 +3,11 @@ import type { SummaryCounts } from "../components/layout/SummaryStrip";
 import type { ReplyFeedback } from "../components/ReplyBox";
 import type { SpreadMode } from "../components/SpreadPanel";
 import type { Brief } from "../core/brief";
+import { selectDisplayedResult } from "../core/briefVersion";
 import { projectKindOf } from "../core/projectKind";
 import {
   applyBriefEdits,
+  findStaleBriefEdits,
   reconcileBriefEdits,
   type BriefEdits,
 } from "../core/briefEdits";
@@ -13,9 +15,12 @@ import {
   activeQuestionList,
   freezeQuestionList,
   isReorderedFrom,
+  recoverQuestionList,
   type Question,
 } from "../core/questions";
 import { parseReply } from "../core/replyparser";
+import { filterIgnoredReplyParts } from "../core/replyUnused";
+import { formatReplySummary } from "../core/replySummary";
 import { countSummaryTiles } from "../core/summaryCounts";
 import {
   budgetFlag,
@@ -23,7 +28,7 @@ import {
   PRESETS,
   type RatePreset,
 } from "../core/spread";
-import type { Label, VerifiedPoint } from "../core/verifier";
+import type { Decision, Label, VerifiedPoint } from "../core/verifier";
 import {
   applyLabelOverrides,
   applyReplyPoints,
@@ -116,6 +121,10 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   const [replyFeedback, setReplyFeedback] = useState<ReplyFeedback | null>(
     null,
   );
+  const [ignoredReplyParts, setIgnoredReplyParts] = useState<string[]>(
+    initial.ignoredReplyParts ?? [],
+  );
+  const [replyEventId, setReplyEventId] = useState(0);
   const [briefVersion, setBriefVersion] = useState<"v1" | "v2">("v2");
   const [spreadMode, setSpreadMode] = useState<SpreadMode>(initial.spreadMode);
   const [spreadRates, setSpreadRates] = useState<RatePreset>(
@@ -142,6 +151,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       spreadMode,
       spreadRates,
       frozenQuestions,
+      ignoredReplyParts,
     };
     if (skipPersistJsonRef.current !== null) {
       if (JSON.stringify(payload) === skipPersistJsonRef.current) {
@@ -161,6 +171,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     spreadMode,
     spreadRates,
     frozenQuestions,
+    ignoredReplyParts,
   ]);
 
   const basePipelineState = useMemo(() => {
@@ -261,6 +272,19 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   }, [v1Result, analysedText, replyPoints]);
   const computedResult = computedState.value;
 
+  const displayedResult = selectDisplayedResult(
+    v1Result,
+    computedResult,
+    effectiveBriefVersion,
+    hasReplyV2,
+  );
+  const staleBriefEdits = useMemo(
+    () => hasReplyV2 && v1Result && computedResult
+      ? findStaleBriefEdits(v1Result.brief, computedResult.brief, briefEdits)
+      : [],
+    [hasReplyV2, v1Result, computedResult, briefEdits],
+  );
+
   const displayedBrief = useMemo<Brief | null>(() => {
     if (!computedResult) {
       return null;
@@ -280,33 +304,37 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     const undo = pendingUndoRef.current;
     pendingUndoRef.current = null;
     const reconciled = reconcileBriefEdits(briefEdits, computedResult.brief);
-    if (Object.keys(reconciled.removed).length === 0) {
-      if (JSON.stringify(reconciled.edits) !== JSON.stringify(briefEdits)) {
-        setBriefEdits(reconciled.edits);
+    const staleKeys = new Set(staleBriefEdits.map((item) => item.oldKey));
+    const retainedStale = Object.fromEntries(
+      Object.entries(briefEdits).filter(([key]) => staleKeys.has(key)),
+    );
+    const removed = Object.fromEntries(
+      Object.entries(reconciled.removed).filter(([key]) => !staleKeys.has(key)),
+    );
+    const nextEdits = { ...reconciled.edits, ...retainedStale };
+    if (Object.keys(removed).length === 0) {
+      if (JSON.stringify(nextEdits) !== JSON.stringify(briefEdits)) {
+        setBriefEdits(nextEdits);
       }
       return;
     }
-    setBriefEdits(reconciled.edits);
-    setEditRemoval({ edits: reconciled.removed, undo });
-  }, [computedResult, briefEdits]);
+    setBriefEdits(nextEdits);
+    setEditRemoval({ edits: removed, undo });
+  }, [computedResult, briefEdits, staleBriefEdits]);
 
   const summaryCounts = useMemo<SummaryCounts>(() => {
-    if (!computedResult) {
+    if (!displayedResult) {
       return { confirmed: 0, unclear: 0, excluded: 0, missing: 0, vague: 0 };
     }
     return {
-      ...countSummaryTiles(computedResult.points, computedResult.checklist),
-      vague: computedResult.vague.length,
+      ...countSummaryTiles(
+        displayedResult.points,
+        displayedResult.checklist,
+        displayedResult.aiAvailable,
+      ),
+      vague: displayedResult.vague.length,
     };
-  }, [computedResult]);
-
-  const replySummary = useMemo<string | null>(() => {
-    if (!replyFeedback) {
-      return null;
-    }
-    const answerWord = replyFeedback.appliedCount === 1 ? "answer" : "answers";
-    return `Applied ${replyFeedback.appliedCount} ${answerWord}, ${replyFeedback.unresolved.length} still open`;
-  }, [replyFeedback]);
+  }, [displayedResult]);
 
   const activePreset = spreadMode === "off" ? null : spreadRates;
 
@@ -371,31 +399,66 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     );
   }, [computedResult, activePreset, spreadInput, requestText]);
 
+  const recoveryQuestions = useMemo(() => {
+    if (!hasReplyV2 || !v1Result || analysedText === null) return null;
+    try {
+      return displayQuestionList(
+        v1Result,
+        activePreset,
+        deriveSpreadInput(analysedText, v1Result.checklist),
+        projectKindOf(requestText),
+      );
+    } catch {
+      return v1Result.questions;
+    }
+  }, [hasReplyV2, v1Result, analysedText, activePreset, requestText]);
+  const questionSource = frozenQuestions === null && recoveryQuestions
+    ? recoveryQuestions
+    : liveQuestions;
+
   // The numbers the client sees are frozen the first time the list is shown, so
   // effort ordering or later checklist changes never renumber them.
   useEffect(() => {
-    const next = freezeQuestionList(frozenQuestions, liveQuestions);
+    const next = freezeQuestionList(frozenQuestions, questionSource);
     if (next !== frozenQuestions) {
       setFrozenQuestions(next);
     }
-  }, [frozenQuestions, liveQuestions]);
+  }, [frozenQuestions, questionSource]);
 
-  const activeQuestions = useMemo(
-    () => activeQuestionList(frozenQuestions, liveQuestions),
-    [frozenQuestions, liveQuestions],
-  );
+  const activeQuestions = useMemo(() => {
+    if (hasReplyV2 && effectiveBriefVersion === "v1" && v1Result) {
+      const v1Decisions = new Set(v1Result.questions.map((q) => q.decision));
+      const frozenV1 = frozenQuestions?.filter((q) => v1Decisions.has(q.decision));
+      return frozenV1?.length
+        ? frozenV1
+        : recoverQuestionList(frozenQuestions, recoveryQuestions ?? v1Result.questions, liveQuestions);
+    }
+    return activeQuestionList(frozenQuestions, questionSource);
+  }, [frozenQuestions, questionSource, liveQuestions, hasReplyV2, effectiveBriefVersion, v1Result, recoveryQuestions]);
 
   // Frozen questions that are no longer open (answered by a reply or confirmed by
   // a label change). They stay numbered for parsing but are left out of the message.
   const answeredDecisions = useMemo(() => {
+    if (hasReplyV2 && effectiveBriefVersion === "v1") {
+      return new Set<Decision>();
+    }
     const open = new Set(liveQuestions.map((question) => question.decision));
     return new Set(
       activeQuestions
         .map((question) => question.decision)
         .filter((decision) => !open.has(decision)),
     );
-  }, [activeQuestions, liveQuestions]);
+  }, [activeQuestions, liveQuestions, effectiveBriefVersion, hasReplyV2]);
   const openQuestionCount = activeQuestions.length - answeredDecisions.size;
+
+  const replySummary = useMemo<string | null>(() => {
+    if (!replyFeedback) return null;
+    return formatReplySummary(
+      replyFeedback.appliedCount,
+      replyFeedback.unresolved,
+      openQuestionCount,
+    );
+  }, [replyFeedback, openQuestionCount]);
 
   // "Suggested order by effort" is claimed only when the numbered list really
   // differs from the default order (a preset chosen before the list froze).
@@ -487,10 +550,11 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       return;
     }
     const parsed = parseReply(rawReply, activeQuestions);
+    setReplyEventId((current) => current + 1);
     setReplyFeedback({
       appliedCount: parsed.answers.length,
       unresolved: parsed.unresolved,
-      unused: parsed.unused,
+      unused: filterIgnoredReplyParts(parsed.unused, ignoredReplyParts),
     });
 
     if (parsed.answers.length > 0) {
@@ -508,17 +572,39 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
    * Adds an unused part of the client's reply to the brief as a Confirmed line that
    * quotes the reply. The line is a reply point, so it is persisted like any answer.
    */
-  function handleAddUnusedToBrief(index: number) {
+  function handleAddUnusedToBrief(index: number, decision: Decision = "other") {
     const text = replyFeedback?.unused?.[index];
     if (text === undefined) {
       return;
     }
-    setReplyPoints((prev) => addReplyNote(prev, text));
+    setReplyPoints((prev) => addReplyNote(prev, text, decision));
     setBriefVersion("v2");
     handleIgnoreUnused(index);
   }
 
+  function handleKeepStaleEdit(oldKey: string, newKey: string) {
+    setBriefEdits((previous) => {
+      const mine = previous[oldKey];
+      const next = { ...previous };
+      delete next[oldKey];
+      if (mine !== undefined) next[newKey] = mine;
+      return next;
+    });
+  }
+
+  function handleUseReplyForStaleEdit(oldKey: string) {
+    setBriefEdits((previous) => {
+      const next = { ...previous };
+      delete next[oldKey];
+      return next;
+    });
+  }
+
   function handleIgnoreUnused(index: number) {
+    const ignored = replyFeedback?.unused?.[index];
+    if (ignored !== undefined) {
+      setIgnoredReplyParts((previous) => previous.includes(ignored) ? previous : [...previous, ignored]);
+    }
     setReplyFeedback((prev) => {
       if (!prev?.unused || index < 0 || index >= prev.unused.length) {
         return prev;
@@ -547,6 +633,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   function applyAnalysisResult(nextAnalysedText: string, nextAi: AiInput) {
     // IMPORTANT: run the pipeline against the MASKED preview text that was sent.
     setAnalysedText(nextAnalysedText);
+    setIgnoredReplyParts([]);
     setAiInput(nextAi);
     setFrozenQuestions(null);
     setLabelOverrides({});
@@ -555,6 +642,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setReplyPoints([]);
     setReplyText("");
     setReplyFeedback(null);
+    setIgnoredReplyParts([]);
     setBriefVersion("v2");
     setSelectedPointId(null);
   }
@@ -572,9 +660,8 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setReplyPoints([]);
     setReplyText("");
     setReplyFeedback(null);
+    setIgnoredReplyParts([]);
     setBriefVersion("v2");
-    setSpreadMode("off");
-    setSpreadRates(clonePreset(PRESETS.mid));
     setSelectedPointId(null);
   }
 
@@ -632,8 +719,6 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setReplyText("");
     setReplyFeedback(null);
     setBriefVersion("v2");
-    setSpreadMode("off");
-    setSpreadRates(clonePreset(PRESETS.mid));
     setSelectedPointId(null);
   }
 
@@ -706,10 +791,13 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     hasReplyV2,
     effectiveBriefVersion,
     computedResult,
+    displayedResult,
     pipelineError,
     displayedBrief,
+    staleBriefEdits,
     summaryCounts,
     replySummary,
+    replyEventId,
     spreadInput,
     spread,
     clientBudgetMax,
@@ -723,10 +811,13 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     handleEditBriefLine,
     handleResetBriefEdits,
     editRemovedCount: editRemoval ? Object.keys(editRemoval.edits).length : 0,
+    undoFocusKey: editRemoval ? Object.keys(editRemoval.edits)[0] ?? null : null,
     canUndoEditRemoval: editRemoval?.undo != null,
     handleUndoEditRemoval,
     handleApplyReply,
     handleAddUnusedToBrief,
+    handleKeepStaleEdit,
+    handleUseReplyForStaleEdit,
     handleIgnoreUnused,
     handleSelectSpreadPreset,
     handleChangeSpreadRates,

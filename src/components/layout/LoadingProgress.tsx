@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { CheckCircle, Spinner } from "../icons";
 
 export type LoadingStage = "masked" | "rules" | "ai" | "verifying";
@@ -5,6 +6,7 @@ export type LoadingStage = "masked" | "rules" | "ai" | "verifying";
 export type LoadingProgressProps = {
   stage: LoadingStage;
   stillWorking?: boolean;
+  onCancel?: () => void;
 };
 
 type StepState = "done" | "current" | "pending";
@@ -46,11 +48,20 @@ function StepGlyph({ state }: { state: StepState }) {
 export function LoadingProgress({
   stage,
   stillWorking = false,
+  onCancel,
 }: LoadingProgressProps) {
+  const panelRef = useRef<HTMLElement | null>(null);
   const currentIndex = PROGRESS_STEPS.findIndex((item) => item.id === stage);
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || typeof window === "undefined" || typeof panel.scrollIntoView !== "function") return;
+    panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [stage]);
 
   return (
     <section
+      ref={panelRef}
       className="loading-progress"
       aria-label="Analysis progress"
       aria-busy="true"
@@ -66,6 +77,7 @@ export function LoadingProgress({
               Still working...
             </p>
           )}
+          {onCancel && <button type="button" className="btn btn-ghost loading-cancel" onClick={onCancel}>Cancel</button>}
 
           <ol className="loading-steps-list">
             {PROGRESS_STEPS.map((item, index) => {

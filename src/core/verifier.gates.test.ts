@@ -548,6 +548,17 @@ describe("category gates (B2)", () => {
       },
     );
 
+    it("does not treat wireframes/mock-ups as a website feature", () => {
+      const point = verifyOne("The work includes wireframes/mock-ups.", {
+        decision: "features",
+        value: "wireframes/mock-ups",
+        suggested_label: "confirmed",
+        quotes: ["wireframes/mock-ups"],
+      });
+      expect(point.decision).toBe("other");
+      expect(point.label).toBe("unclear");
+    });
+
     it("treats a business-promotion goal as other, not a feature", () => {
       const point = verifyOne(
         "Design a website to promote my new business offering motorcycle touring holidays.",

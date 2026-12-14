@@ -233,16 +233,16 @@ describe("pipeline end-to-end across all 4 examples", () => {
       for (const point of result.verified.points) {
         expect(point.source).toBe("rules");
         // Rule facts are unclear cards to confirm; rule exclusions are excluded.
-        if (point.reason !== "found by rules, confirm") {
+        if (point.reason !== "found by rules, confirm" && !/no amount given/i.test(point.reason ?? "")) {
           expect(point.subLabel).toBe("excluded");
         }
       }
       if (example.id === "bakery") {
         expect(result.verified.points.length).toBeGreaterThan(0);
       } else {
-        // Only rule-found facts (for example an end-of-month date) may appear.
+        // Rule-found facts include date, amount/page-count cues and open Hinglish budget cues.
         for (const point of result.verified.points) {
-          expect(point.reason).toBe("found by rules, confirm");
+          expect(point.reason === "found by rules, confirm" || /no amount given/i.test(point.reason ?? "")).toBe(true);
         }
       }
       expect(result.checklist).toHaveLength(10);
@@ -266,9 +266,9 @@ describe("pipeline end-to-end across all 4 examples", () => {
       expect(deadlineSection?.lines).toEqual(["To be confirmed"]);
       expect(reqSection?.lines).toEqual(["To be confirmed"]);
 
-      // Non-deadline checklist decisions must be not_checked in rules-only mode.
+      // Rules-only mode may report explicit deadline and budget cues as Unclear.
       for (const item of result.checklist) {
-        if (item.decision !== "deadline") {
+        if (item.decision !== "deadline" && item.decision !== "budget") {
           expect(item.status).toBe("not_checked");
         }
       }

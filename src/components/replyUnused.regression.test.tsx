@@ -39,6 +39,8 @@ describe("A4: reply UI shows every unused part", () => {
     expect(html).toContain("From the client, not matched to a question");
     expect(html).toContain("Also need payment 50% advance");
     expect(html).toContain("Add to brief");
+    expect(html).toContain("File under");
+    expect(html).toContain("File “Also need payment 50% advance” under");
     expect(html).toContain("Ignore");
   });
 

@@ -24,7 +24,7 @@ describe("fix-ui4: reply result copy", () => {
     );
     expect(html).toContain("Not understood");
     expect(html).not.toContain("All open questions have been answered.");
-    expect(html).toContain("Some codes were not understood.");
+    expect(html).toContain("Some parts were not understood. See below.");
   });
 
   it("still says all answered when nothing is unresolved", () => {

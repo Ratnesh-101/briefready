@@ -37,7 +37,7 @@ describe("PRESETS", () => {
   });
 });
 
-describe("estimateSpread — worked bakery example (mid preset @ ₹4000/day)", () => {
+describe("estimateSpread — test-only bakery example (mid preset @ ₹4000/day)", () => {
   it("v1 (all open: pages/orders/contentBy/hosting all null)", () => {
     // Mid preset: setup = 0.75, perPage = 0.75, contentPerPage = 0.25,
     // orders = { whatsapp: 0.25, form: 0.5, payment: 4 }, hosting = 0.25, dayRate = 4000.
@@ -61,13 +61,13 @@ describe("estimateSpread — worked bakery example (mid preset @ ₹4000/day)", 
     });
   });
 
-  it('v2 after answers "1b 2b 3a 4b 5b 6b" (pages 3-5, orders form, content you, hosting setup)', () => {
+  it('test-only v2: current numbered reply "1b 2b 3a 4b 5b 6b 7b" (pages 3-5, orders form, content you, hosting setup)', () => {
     // 1b -> pages = "3-5" (min 3, max 5, openEnded = false)
     // 2b -> orders = "form" (0.5 days)
     // 3a -> contentBy = "you" (0 days)
     // 4b -> budget 10-20k (used by budgetFlag, not effort days)
     // 5b -> revisions 2 (not in effort days)
-    // 6b -> hosting = "setup" (0.25 days)
+    // 6b -> payment terms (no effect on effort days); 7b -> hosting = "setup" (0.25 days)
     //
     // Minimum:
     //   minDays  = 0.75 + 3*0.75 + 0.5 + 0 + 0.25

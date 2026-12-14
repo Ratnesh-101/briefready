@@ -1,10 +1,13 @@
 import { describe, it, expect } from "vitest";
 import type { Question } from "./questions";
-import { answerToPoint, parseReply } from "./replyparser";
+import {
+  answerToPoint,
+  parseReply,
+  positionalReplyExpectedCount,
+} from "./replyparser";
 
 /**
- * Fixed list of 6 hand-written questions matching `buildQuestions` output
- * (pages, features, content_provider, budget, revisions, hosting_domain).
+ * Test-only positional fixture: six hand-written questions with options.
  */
 const QUESTIONS: Question[] = [
   {
@@ -285,8 +288,8 @@ describe("parseReply — ambiguous and unresolved replies (never guess)", () => 
     {
       name: "1. hedge word between two answers without punctuation (1b maybe 2c)",
       reply: "1b maybe 2c",
-      expectedConfirmedQuestions: [],
-      expectedUnresolvedTokens: ["1b", "2c"],
+      expectedConfirmedQuestions: [1],
+      expectedUnresolvedTokens: ["2c"],
       expectedReasonSubstring: "hedged",
     },
     {
@@ -468,6 +471,9 @@ const POSITIONAL_LIST: Question[] = [
 ];
 
 describe("parseReply â€” positional replies map to the main list with options", () => {
+  it("reports the exact expected positional letter count for the shown main list", () => {
+    expect(positionalReplyExpectedCount(POSITIONAL_LIST)).toBe(5);
+  });
   it("maps letters in order onto main-list questions, skipping the free-text deadline", () => {
     const result = parseReply("b a c a b", POSITIONAL_LIST);
     expect(result.unresolved).toEqual([]);

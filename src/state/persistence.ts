@@ -23,6 +23,8 @@ export type PersistedState = {
   spreadRates: RatePreset;
   /** Numbered question list frozen for this analysis; optional so older drafts still load. */
   frozenQuestions?: Question[] | null;
+  /** Client reply fragments explicitly ignored by the user for this request. */
+  ignoredReplyParts?: string[];
 };
 
 export function clonePreset(preset: RatePreset): RatePreset {
@@ -242,6 +244,9 @@ export function loadPersistedState(): PersistedState {
     const spreadMode = parsePersistedSpreadMode(record.spreadMode);
     const spreadRates = parsePersistedRates(record.spreadRates);
     const frozenQuestions = parsePersistedQuestions(record.frozenQuestions);
+    const ignoredReplyParts = Array.isArray(record.ignoredReplyParts)
+      ? record.ignoredReplyParts.filter((part): part is string => typeof part === "string")
+      : [];
 
     return {
       requestText,
@@ -252,6 +257,7 @@ export function loadPersistedState(): PersistedState {
       replyPoints,
       spreadMode,
       spreadRates,
+      ignoredReplyParts,
       ...(frozenQuestions ? { frozenQuestions } : {}),
     };
   } catch {

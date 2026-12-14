@@ -11,6 +11,7 @@ import {
   hasHindiNegation,
   hasHedge,
   findDates,
+  findHinglishBudgetCues,
 } from "./rules";
 
 describe("rules constants", () => {
@@ -279,5 +280,30 @@ describe("findDates", () => {
         month: 2,
       },
     ]);
+  });
+
+  it("recognises explicit Hinglish future deadlines while keeping bare kal ambiguous", () => {
+    const now = new Date(2026, 11, 10);
+    const text = "Delivery kal tak, review parso tak; maybe meet kal.";
+    const dates = findDates(text, now);
+
+    expect(
+      dates.map(({ text: value, day, month }) => ({ value, day, month })),
+    ).toEqual([
+      { value: "kal tak", day: 11, month: 12 },
+      { value: "parso tak", day: 12, month: 12 },
+    ]);
+  });
+
+  it("finds non-numeric Hinglish budget cues with exact source spans", () => {
+    const text = "Budget zyada nahi hai, kharcha jyada nahi rakhna.";
+    const cues = findHinglishBudgetCues(text);
+    expect(cues.map((cue) => cue.text)).toEqual([
+      "Budget zyada nahi",
+      "kharcha jyada nahi",
+    ]);
+    expect(
+      cues.every(({ text: cue, span }) => text.slice(span.start, span.end) === cue),
+    ).toBe(true);
   });
 });

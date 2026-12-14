@@ -461,6 +461,7 @@ describe("persisted state preservation when demo tour is skipped", () => {
       labelOverrides: {},
       briefEdits: { "0:0": "Clinic website" },
       replyPoints: [],
+      ignoredReplyParts: [],
       spreadMode: "mid",
       spreadRates: PRESETS.mid,
     };

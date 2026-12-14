@@ -83,7 +83,9 @@ describe("fix-ui4: summary tiles match the evidence cards", () => {
     expect(tiles.confirmed).toBe(cardsConfirmed);
     expect(tiles.unclear).toBe(0);
     expect(tiles.missing).toBe(
-      buildChecklist(result.verified.points, true, false).filter((i) => i.status === "missing").length,
+      buildChecklist(result.verified.points, true, false).filter(
+        (i) => i.status === "missing" || i.status === "unclear",
+      ).length,
     );
   });
 
@@ -106,5 +108,14 @@ describe("fix-ui4: summary tiles match the evidence cards", () => {
       [],
     );
     expect(tiles.unclear).toBe(0);
+  });
+
+  it("counts every applicable unresolved row shown under Missing decisions", () => {
+    const checklist = buildChecklist([], false, false);
+    const rowsShown = checklist.filter((item) =>
+      item.status === "missing" || item.status === "unclear" || item.status === "not_checked",
+    );
+    const tiles = countSummaryTiles([], checklist, false);
+    expect(tiles.missing).toBe(rowsShown.length);
   });
 });

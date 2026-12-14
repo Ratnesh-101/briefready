@@ -279,7 +279,7 @@ const QUALITY_ONLY_FEATURE_WORDS = new Set([
   "site", "interface", "ui", "ux", "experience", "build", "implementation",
 ]);
 const DELIVERY_STEP_FEATURE_REGEX =
-  /^\s*(?:testing|launch|handover|deployment(?:\s+guidance)?)\s*$/i;
+  /^\s*(?:testing|launch|handover|deployment(?:\s+guidance)?|wireframing|wireframes?\s*\/\s*mock[- ]?ups?|prototyping)\s*$/i;
 
 function isQualityOnlyFeature(value: string): boolean {
   const words = extractContentWords(value).map((word) => word.toLowerCase());

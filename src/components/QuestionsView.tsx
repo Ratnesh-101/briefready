@@ -29,6 +29,8 @@ export function QuestionsView({
   const [copied, setCopied] = useState<boolean>(false);
   const [showFallback, setShowFallback] = useState<boolean>(false);
   const timerRef = useRef<number | null>(null);
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
+  const [hiddenQuestionCount, setHiddenQuestionCount] = useState(0);
 
   useEffect(() => {
     return () => {
@@ -40,6 +42,25 @@ export function QuestionsView({
 
   const message = formatQuestionsMessage(questions, answered);
   const blocks = message.length > 0 ? message.split("\n\n") : [];
+
+  useEffect(() => {
+    const bubble = bubbleRef.current;
+    if (!bubble) return;
+    const measure = () => {
+      const bounds = bubble.getBoundingClientRect();
+      const questionsInView = Array.from(bubble.querySelectorAll<HTMLElement>(".wa-bubble-question"))
+        .filter((item) => item.getBoundingClientRect().top >= bounds.bottom).length;
+      setHiddenQuestionCount(questionsInView);
+    };
+    measure();
+    bubble.addEventListener("scroll", measure, { passive: true });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(bubble);
+    return () => {
+      bubble.removeEventListener("scroll", measure);
+      observer?.disconnect();
+    };
+  }, [questions.length, message]);
 
   async function handleCopyQuestions() {
     if (!message) {
@@ -117,7 +138,9 @@ export function QuestionsView({
         </div>
       ) : (
         <>
+          <div className={`questions-message-wrap${hiddenQuestionCount > 0 ? " has-overflow" : ""}`}>
           <div
+            ref={bubbleRef}
             className="wa-bubble-outgoing"
             role="region"
             aria-label="WhatsApp follow-up questions message"
@@ -145,6 +168,8 @@ export function QuestionsView({
                 </p>
               );
             })}
+          </div>
+          {hiddenQuestionCount > 0 && <p className="questions-overflow-hint" aria-hidden="true">+{hiddenQuestionCount} more questions · scroll to see all</p>}
           </div>
 
           {showFallback && (

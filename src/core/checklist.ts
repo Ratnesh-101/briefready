@@ -19,7 +19,7 @@ export const CHECKLIST_DECISIONS: { decision: Decision; title: string }[] = [
   { decision: "design_style", title: "Design style" },
 ];
 
-/** Decisions that only apply to websites. Non-website projects mark them not applicable. */
+/** Decisions hidden for non-website projects with no matching concept. */
 const WEBSITE_ONLY_DECISIONS: ReadonlySet<Decision> = new Set<Decision>([
   "pages",
   "features",
@@ -160,7 +160,7 @@ export function buildChecklist(
             decision: "deadline" as const,
             value: d.text,
             label: "unclear" as const,
-            reason: "detected by date rules (AI unavailable)",
+            reason: "found by rules, confirm deadline",
             quotes: [d.text],
             spans: [d.span],
             snapped: false,
@@ -177,7 +177,8 @@ export function buildChecklist(
         ruleFoundDeadline,
       ),
       points: itemPoints,
-      ...(kind !== "website" && WEBSITE_ONLY_DECISIONS.has(decision)
+      ...(kind !== "website" && WEBSITE_ONLY_DECISIONS.has(decision) ||
+      kind === "branding" && decision === "maintenance"
         ? { notApplicable: true as const }
         : {}),
     };
@@ -196,7 +197,7 @@ export function missingDecisionItems(
   return checklist.filter(
     (item) =>
       !item.notApplicable &&
-      (item.status === "missing" ||
+      (item.status === "missing" || item.status === "unclear" ||
         (!aiAvailable && item.status === "not_checked")),
   );
 }

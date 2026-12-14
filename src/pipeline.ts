@@ -21,7 +21,13 @@ import {
   type ParsedAnswer,
   type ParseResult,
 } from "./core/replyparser";
-import { findDates, findVagueTerms, splitClauses, type VagueHit } from "./core/rules";
+import {
+  findDates,
+  findHinglishBudgetCues,
+  findVagueTerms,
+  splitClauses,
+  type VagueHit,
+} from "./core/rules";
 import { detectExclusions } from "./core/exclusions";
 import { findInOriginal } from "./core/normalise";
 import type { Span } from "./core/types";
@@ -500,6 +506,9 @@ function ruleFactPoints(request: string): AiPoint[] {
   for (const match of request.matchAll(RULE_AMOUNT_REGEX)) {
     add("budget", match[0].trim());
   }
+  for (const cue of findHinglishBudgetCues(request)) {
+    add("budget", cue.text);
+  }
   for (const match of request.matchAll(RULE_PAGES_REGEX)) {
     add("pages", match[0].trim());
   }
@@ -557,6 +566,13 @@ export function mergeReplyAnswers(
     return existingReplyPoints;
   }
 
+  const independentNotes = existingReplyPoints.filter((point) =>
+    point.id.startsWith("reply-note-"),
+  );
+  const codedAnswers = existingReplyPoints.filter(
+    (point) => !point.id.startsWith("reply-note-"),
+  );
+
   const incomingByDecision = new Map<Decision, PipelinePoint>();
   for (const answer of answers) {
     const basePoint = answerToPoint(answer, replyText);
@@ -570,7 +586,7 @@ export function mergeReplyAnswers(
   const merged: PipelinePoint[] = [];
   const seenDecisions = new Set<Decision>();
 
-  for (const existing of existingReplyPoints) {
+  for (const existing of codedAnswers) {
     const replacement = incomingByDecision.get(existing.decision);
     if (replacement) {
       if (!seenDecisions.has(existing.decision)) {
@@ -590,7 +606,7 @@ export function mergeReplyAnswers(
     }
   }
 
-  return merged;
+  return [...merged, ...independentNotes];
 }
 
 /**
@@ -600,13 +616,18 @@ export function mergeReplyAnswers(
 export function addReplyNote(
   replyPoints: PipelinePoint[],
   text: string,
+  decision: Decision = "other",
 ): PipelinePoint[] {
-  const noteCount = replyPoints.filter((p) => p.id.startsWith("reply-note-")).length;
+  const noteNumbers = replyPoints.flatMap((point) => {
+    const match = /^reply-note-(\d+)$/.exec(point.id);
+    return match ? [Number(match[1])] : [];
+  });
+  const nextNumber = Math.max(0, ...noteNumbers) + 1;
   return [
     ...replyPoints,
     {
-      id: `reply-note-${noteCount + 1}`,
-      decision: "other",
+      id: `reply-note-${nextNumber}`,
+      decision,
       value: text,
       label: "confirmed",
       reason: `Client reply "${text}"`,

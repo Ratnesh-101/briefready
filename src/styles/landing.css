@@ -1075,6 +1075,9 @@
 
 /* Compact collapsed request bar */
 .request-compact {
+  position: sticky;
+  top: 56px;
+  z-index: 35;
   margin-bottom: var(--space-4);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);

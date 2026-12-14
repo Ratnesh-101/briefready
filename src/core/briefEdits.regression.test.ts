@@ -16,12 +16,32 @@ import type { Brief } from "./brief";
 import {
   applyBriefEdits,
   briefLineKey,
+  findStaleBriefEdits,
   reconcileBriefEdits,
   removedEditsMessage,
 } from "./briefEdits";
 import { PRESETS } from "./spread";
 
 const SAMPLE_REPLY = "1b 2b 3a 4b 5b 6b";
+
+describe("stale brief edits", () => {
+  it("offers Keep mine and Use reply data when a reply replaces an edited decision line", () => {
+    const before: Brief = {
+      sections: [{ heading: "Budget and revisions", lines: ["Budget: flexible"], keys: ["budget:p-budget"] }],
+    };
+    const after: Brief = {
+      sections: [{ heading: "Budget and revisions", lines: ["Budget: ₹10–20k"], keys: ["budget:reply-budget"] }],
+    };
+    expect(findStaleBriefEdits(before, after, { "budget:p-budget": "Budget around ₹15k" })).toEqual([
+      {
+        oldKey: "budget:p-budget",
+        newKey: "budget:reply-budget",
+        mine: "Budget around ₹15k",
+        reply: "Budget: ₹10–20k",
+      },
+    ]);
+  });
+});
 
 function findLineKey(brief: Brief, includes: string, heading?: string): string {
   for (const section of brief.sections) {

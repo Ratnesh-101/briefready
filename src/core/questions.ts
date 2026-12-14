@@ -170,10 +170,8 @@ export function replyAnswerWording(point: {
     return null;
   }
   const wording = REPLY_BRIEF_WORDING[point.decision];
-  const value = wording?.values[point.value];
-  return wording && value !== undefined
-    ? { label: wording.label, value }
-    : null;
+  if (!wording) return null;
+  return { label: wording.label, value: wording.values[point.value] ?? point.value };
 }
 
 /**
@@ -286,8 +284,12 @@ export function buildQuestions(
           !(answeredByReply && point.subLabel === "hedged") &&
           !isWholeFeatureSetOpen(point),
       );
+    const hasConfirmedItem = item?.points.some(
+      (point) => point.label === "confirmed" && point.subLabel !== "excluded",
+    );
     if (
       !item ||
+      (hasConfirmedItem && !hasOpenListItem) ||
       (item.status !== "missing" && item.status !== "unclear" && !hasOpenListItem)
     ) {
       continue;
@@ -385,6 +387,16 @@ export function activeQuestionList(
   return frozen ?? live;
 }
 
+/** Recover old reply drafts from the pre-reply list when a stored freeze is absent or malformed. */
+export function recoverQuestionList(
+  frozen: Question[] | null,
+  preReply: Question[],
+  current: Question[],
+): Question[] {
+  if (frozen && frozen.length > 0) return frozen;
+  return preReply.length > 0 ? preReply : current;
+}
+
 /**
  * Formats follow-up questions into a plain-text WhatsApp/chat message
  * with no Markdown syntax. Returns `""` when there are no questions.
@@ -410,8 +422,14 @@ export function formatQuestionsMessage(
   });
   const isBlock = (block: string | null): block is string => block !== null;
 
-  const core = blocks.slice(0, CORE_QUESTION_COUNT).filter(isBlock);
-  const optional = blocks.slice(CORE_QUESTION_COUNT).filter(isBlock);
+  let core = blocks.slice(0, CORE_QUESTION_COUNT).filter(isBlock);
+  let optional = blocks.slice(CORE_QUESTION_COUNT).filter(isBlock);
+  // Promote optional items when every main question has been answered, so the
+  // client-facing copy never consists of a greeting plus an optional heading.
+  if (core.length === 0 && optional.length > 0) {
+    core = optional;
+    optional = [];
+  }
   if (core.length === 0 && optional.length === 0) {
     return "";
   }

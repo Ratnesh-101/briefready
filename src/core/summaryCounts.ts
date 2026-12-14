@@ -1,4 +1,4 @@
-import type { ChecklistItem } from "./checklist";
+import { missingDecisionItems, type ChecklistItem } from "./checklist";
 import type { VerifiedPoint } from "./verifier";
 
 export type SummaryTileCounts = {
@@ -18,6 +18,7 @@ export type SummaryTileCounts = {
 export function countSummaryTiles(
   points: readonly (VerifiedPoint & { superseded?: boolean })[],
   checklist: readonly ChecklistItem[],
+  aiAvailable = true,
 ): SummaryTileCounts {
   let confirmed = 0;
   let unclear = 0;
@@ -36,8 +37,6 @@ export function countSummaryTiles(
       unclear += 1;
     }
   }
-  const missing = checklist.filter(
-    (item) => item.status === "missing" && !item.notApplicable,
-  ).length;
+  const missing = missingDecisionItems([...checklist], aiAvailable).length;
   return { confirmed, unclear, excluded, missing };
 }

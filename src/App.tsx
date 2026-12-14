@@ -23,7 +23,11 @@ import { SpreadDrawer } from "./components/SpreadDrawer";
 import { SpreadPanel } from "./components/SpreadPanel";
 import { useToast } from "./components/Toast";
 import { briefToMarkdown, briefToPlainText } from "./core/brief";
+import { missingDecisionItems } from "./core/checklist";
 import { buildSampleReply } from "./core/questions";
+import { hasDiscardableBriefWork, shouldConfirmReanalysis } from "./core/analysisGuard";
+import { needsFeasibilityCheck } from "./core/riskFlags";
+import { projectKindOf } from "./core/projectKind";
 import { DEMO_RECORDED_FALLBACK_LABEL } from "./demo/bakeryRecorded";
 import { BAKERY_REQUEST, EXAMPLES } from "./examples";
 import { useAnalysis } from "./hooks/useAnalysis";
@@ -35,6 +39,7 @@ import {
 import {
   aiNoticeFor,
   getChangedBriefLineKeys,
+  parseBudgetMaxRupees,
   type AiInput,
 } from "./pipeline";
 
@@ -111,16 +116,29 @@ export default function App() {
     }
   });
 
+  const toastedReplyEventRef = useRef(0);
   useEffect(() => {
-    if (!brief.replyFeedback) return;
-    const { appliedCount: answered, unresolved } = brief.replyFeedback;
-    const open = unresolved.length;
-    toast(`Reply applied: ${answered} answered, ${open} open`, {
-      kind: answered === 0 && open > 0 ? "warning" : "success",
+    if (
+      !brief.replyFeedback ||
+      brief.replyEventId === 0 ||
+      toastedReplyEventRef.current === brief.replyEventId
+    ) return;
+    toastedReplyEventRef.current = brief.replyEventId;
+    toast(brief.replySummary ?? "Client reply updated.", {
+      kind: brief.replyFeedback.appliedCount === 0 ? "warning" : "success",
     });
-  }, [brief.replyFeedback, toast]);
+    if (
+      brief.hasReplyV2 &&
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 767px)").matches
+    ) {
+      brief.setBriefVersion("v2");
+      setActiveTab("brief");
+    }
+  }, [brief.replyEventId, brief.replyFeedback, brief.replySummary, brief.hasReplyV2, brief.setBriefVersion, toast]);
 
   const { computedResult, analysedText } = brief;
+  const displayedResult = brief.displayedResult;
   const resultsVisible = !analysis.isLoading && computedResult !== null && analysedText !== null;
   const isCompactRequest =
     (resultsVisible || (analysis.isLoading && computedResult !== null && !analysis.showPreview)) &&
@@ -132,10 +150,15 @@ export default function App() {
   );
   const openDecisionTitles = useMemo(
     () =>
-      computedResult?.checklist
-        .filter((item) => item.status === "missing")
-        .map((item) => item.title) ?? [],
-    [computedResult],
+      displayedResult
+        ? missingDecisionItems(
+            displayedResult.checklist,
+            displayedResult.aiAvailable,
+          )
+            .filter((item) => !brief.activeQuestions.some((q) => q.decision === item.decision))
+            .map((item) => item.title)
+        : [],
+    [displayedResult, brief.activeQuestions],
   );
   const retryText = getRetryAnalysisText(analysedText);
   const demoSampleReply = buildSampleReply(brief.activeQuestions);
@@ -435,6 +458,9 @@ export default function App() {
     setDemoStepIndex(0);
     setDemoUsedFallback(false);
     setCachedBakeryAi(null);
+    window.requestAnimationFrame(() => {
+      document.querySelector<HTMLButtonElement>(".request-compact-tour, .demo-launch-btn")?.focus();
+    });
   }
 
   function handleChooseExample(text: string) {
@@ -443,6 +469,17 @@ export default function App() {
   }
 
   async function handleRunAnalysis(overrideText?: string) {
+    const hasWork = hasDiscardableBriefWork(
+      brief.briefEdits,
+      brief.labelOverrides,
+      brief.hasReplyV2,
+    );
+    if (
+      shouldConfirmReanalysis(brief.analysedText !== null, hasWork) &&
+      !window.confirm("Re-analyse this request? Your reply, labels and brief edits will be discarded.")
+    ) {
+      return false;
+    }
     setStatusMessage(null);
     setBriefFallback(null);
     const ran = await analysis.handleSendAndAnalyse(overrideText);
@@ -457,7 +494,6 @@ export default function App() {
     if (!brief.displayedBrief) return false;
     const content =
       format === "plain" ? briefToPlainText(brief.displayedBrief) : briefToMarkdown(brief.displayedBrief);
-    const label = format === "plain" ? "plain text" : "Markdown";
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
       await navigator.clipboard.writeText(content);
@@ -465,7 +501,7 @@ export default function App() {
       // Success is shown by the button label and announced by SummaryStrip's live region only.
       return true;
     } catch {
-      setStatusMessage(`Clipboard unavailable — use Copy as ${label} in the Verified brief section.`);
+      setStatusMessage("Clipboard unavailable. A manual copy field is open in the brief.");
       setBriefFallback((prev) => ({ format, seq: (prev?.seq ?? 0) + 1 }));
       setActiveTab("brief");
       return false;
@@ -493,7 +529,11 @@ export default function App() {
   // Starting over discards brief edits and the client reply, so ask first.
   // The guided demo calls the brief state directly and never goes through here.
   function confirmThenStartOver() {
-    const hasWork = Object.keys(brief.briefEdits).length > 0 || brief.hasReplyV2;
+    const hasWork = hasDiscardableBriefWork(
+      brief.briefEdits,
+      brief.labelOverrides,
+      brief.hasReplyV2,
+    );
     if (
       hasWork &&
       !window.confirm(
@@ -553,6 +593,11 @@ export default function App() {
   }
 
   function handleMobileAction() {
+    if (brief.hasReplyV2 && brief.openQuestionCount === 0) {
+      brief.setBriefVersion("v2");
+      setActiveTab("brief");
+      return;
+    }
     if (activeTab !== "questions") {
       setActiveTab("questions");
       return;
@@ -592,7 +637,9 @@ export default function App() {
           compact={isCompactRequest}
           onEdit={() => setEditingRequest(true)}
           onNewRequest={confirmThenStartOver}
-          onStartDemo={!resultsVisible && !analysis.isLoading ? handleStartDemo : undefined}
+          onStartDemo={!analysis.isLoading ? handleStartDemo : undefined}
+          spreadMode={brief.spreadMode}
+          onSelectSpreadPreset={brief.handleSelectSpreadPreset}
           disabled={analysis.isLoading}
           error={!analysis.showPreview ? analysis.errorMsg : null}
         >
@@ -622,6 +669,7 @@ export default function App() {
           <LoadingProgress
             stage={analysis.progressStage}
             stillWorking={analysis.stillWorking}
+            onCancel={analysis.cancelAnalysis}
           />
         )}
 
@@ -633,7 +681,7 @@ export default function App() {
             key={analysedText ?? "pipeline-error"}
             onReset={handleResetResultsError}
           >
-            {brief.pipelineError || computedResult === null || analysedText === null ? (
+            {brief.pipelineError || computedResult === null || displayedResult === null || analysedText === null ? (
               <PipelineErrorTrigger />
             ) : (
               <>
@@ -644,9 +692,9 @@ export default function App() {
                   counts={brief.summaryCounts}
                   questionCount={brief.openQuestionCount}
                   briefVersion={brief.effectiveBriefVersion}
-                  aiAvailable={computedResult.aiAvailable}
+                  aiAvailable={displayedResult.aiAvailable}
                   aiError={
-                    !computedResult.aiAvailable &&
+                    !displayedResult.aiAvailable &&
                     brief.aiInput &&
                     !brief.aiInput.ok
                       ? brief.aiInput.error
@@ -666,9 +714,6 @@ export default function App() {
                   onCopyPlain={() => handleCopyBrief("plain")}
                   onCopyMarkdown={() => handleCopyBrief("markdown")}
                   onOpenEstimate={() => {
-                    // Open on Mid-level so the drawer shows an estimate, not an empty Off panel.
-                    // Questions stay numbered: they are frozen once shown (freezeQuestionList).
-                    if (brief.spreadMode === "off") brief.handleSelectSpreadPreset("mid");
                     setDrawerOpen(true);
                   }}
                   onEditRequest={() => setEditingRequest(true)}
@@ -680,8 +725,8 @@ export default function App() {
                   original={
                     <OriginalPane
                       text={analysedText}
-                      points={computedResult.points}
-                      vagueHits={computedResult.vague}
+                      points={displayedResult.points}
+                      vagueHits={displayedResult.vague}
                       selectedPointId={brief.selectedPointId}
                       onSelectPoint={brief.setSelectedPointId}
                     />
@@ -689,11 +734,11 @@ export default function App() {
                   points={
                     <PointsPane
                       text={analysedText}
-                      points={computedResult.points}
-                      droppedCount={computedResult.droppedCount}
-                      checklist={computedResult.checklist}
-                      vagueHits={computedResult.vague}
-                      aiAvailable={computedResult.aiAvailable}
+                      points={displayedResult.points}
+                      droppedCount={displayedResult.droppedCount}
+                      checklist={displayedResult.checklist}
+                      vagueHits={displayedResult.vague}
+                      aiAvailable={displayedResult.aiAvailable}
                       labelOverrides={brief.labelOverrides}
                       selectedPointId={brief.selectedPointId}
                       onSelectPoint={brief.setSelectedPointId}
@@ -707,7 +752,7 @@ export default function App() {
                   }
                   brief={
                     <BriefEditor
-                      brief={computedResult.brief}
+                      brief={displayedResult.brief}
                       v1Brief={brief.hasReplyV2 && brief.v1Result ? brief.v1Result.brief : null}
                       briefVersion={brief.effectiveBriefVersion}
                       onChangeBriefVersion={brief.setBriefVersion}
@@ -716,8 +761,17 @@ export default function App() {
                       onResetEdits={brief.handleResetBriefEdits}
                       externalFallback={briefFallback}
                       removedEditCount={brief.editRemovedCount}
+                      undoFocusKey={brief.undoFocusKey}
                       canUndoRemovedEdits={brief.canUndoEditRemoval}
                       onUndoRemovedEdits={brief.handleUndoEditRemoval}
+                      staleEdits={brief.staleBriefEdits}
+                      feasibilityRisk={needsFeasibilityCheck(
+                        displayedResult.points.filter((point) => point.decision === "features" && point.label === "confirmed" && point.subLabel !== "excluded").length,
+                        parseBudgetMaxRupees(displayedResult.checklist),
+                        displayedResult.points.find((point) => point.decision === "deadline" && point.label === "confirmed")?.value ?? "",
+                      )}
+                      onKeepStaleEdit={brief.handleKeepStaleEdit}
+                      onUseReplyForStaleEdit={brief.handleUseReplyForStaleEdit}
                     />
                   }
                   questions={
@@ -726,12 +780,14 @@ export default function App() {
                       <QuestionsView
                         questions={brief.activeQuestions}
                         answered={brief.answeredDecisions}
-                        rulesOnly={!computedResult.aiAvailable}
-                        openDecisionCount={brief.summaryCounts.missing}
+                        rulesOnly={!displayedResult.aiAvailable}
+                        openDecisionCount={openDecisionTitles.length}
                         openDecisionTitles={openDecisionTitles}
                       />
                       <ReplyBox
                         questions={brief.activeQuestions}
+                        openQuestionCount={brief.openQuestionCount}
+                        replySummary={brief.replySummary}
                         replyText={brief.replyText}
                         onChangeReplyText={brief.setReplyText}
                         feedback={brief.replyFeedback}
@@ -752,6 +808,7 @@ export default function App() {
         <SpreadPanel
           mode={brief.spreadMode}
           rates={brief.spreadRates}
+          projectKind={projectKindOf(brief.analysedText ?? brief.requestText)}
           spread={brief.spread}
           clientBudgetMax={brief.clientBudgetMax}
           budgetWarning={brief.spreadBudgetWarning}
@@ -764,8 +821,8 @@ export default function App() {
 
       <MobileActionBar
         hidden={!resultsVisible}
-        label={getMobileActionLabel(activeTab, brief.replyText)}
-        disabled={activeTab === "questions" && brief.openQuestionCount === 0}
+        label={getMobileActionLabel(activeTab, brief.replyText, brief.openQuestionCount, brief.hasReplyV2)}
+        disabled={activeTab === "questions" && brief.openQuestionCount === 0 && !brief.hasReplyV2}
         onClick={handleMobileAction}
       />
 

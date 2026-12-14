@@ -638,15 +638,32 @@ function findHedgeCue(
   index: number,
 ): string | null {
   const current = items[index];
-  const { clauseText } = getEnclosingClause(reply, current);
-  if (hasAnyHedge(clauseText)) {
-    return hedgeWordIn(clauseText) ?? "hedged";
+  const previousEnd = index > 0 ? items[index - 1].end : 0;
+  const nextStart = index + 1 < items.length ? items[index + 1].start : reply.length;
+  const leftGap = reply.slice(previousEnd, current.start);
+  const rightGap = reply.slice(current.end, nextStart);
+  const leftHedge = hedgeWordIn(leftGap);
+  const rightHedge = hedgeWordIn(rightGap);
+  // In an unpunctuated "1b maybe 2c", attach the hedge to the nearest
+  // following answer. Punctuation keeps the existing clause-level behavior.
+  const leftHedgeOffset = leftGap.search(HEDGE_WORD_REGEX);
+  if (leftHedge === "maybe" && leftHedgeOffset >= 0 && !/[,;.!?]/.test(leftGap.slice(leftHedgeOffset + leftHedge.length))) {
+    return leftHedge;
+  }
+  const rightHedgeOffset = rightGap.search(HEDGE_WORD_REGEX);
+  if (
+    rightHedge === "maybe" &&
+    index + 1 < items.length &&
+    rightHedgeOffset >= 0 &&
+    !/[,;.!?]/.test(rightGap.slice(rightHedgeOffset + rightHedge.length))
+  ) {
+    return null;
   }
 
-  const nextStart =
-    index + 1 < items.length ? items[index + 1].start : reply.length;
-  const rightGap = reply.slice(current.end, nextStart);
-  return /^[ \t]*\?/.test(rightGap) ? "?" : null;
+  const { clauseText } = getEnclosingClause(reply, current);
+  if (hasAnyHedge(clauseText)) return hedgeWordIn(clauseText) ?? "hedged";
+  if (/^[ \t]*\?/.test(rightGap)) return "?";
+  return null;
 }
 
 /**
@@ -716,6 +733,13 @@ function collectAllOptionLetters(questions: Question[]): Set<string> {
   return letters;
 }
 
+/** Number of single letters accepted by the positional parser for this list. */
+export function positionalReplyExpectedCount(questions: Question[]): number {
+  return questions
+    .slice(0, CORE_QUESTION_COUNT)
+    .filter((question) => question.options.length > 0).length;
+}
+
 /**
  * Attempts positional parsing when NO numbered tokens exist in the reply.
  * Only triggers when removing emojis, neutral punctuation, and filler words leaves nothing but single letters
@@ -777,7 +801,7 @@ function tryParsePositional(
     .filter(({ question }) => question.options.length > 0);
 
   // Never guess if the number of letters doesn't match the number of those questions.
-  if (rawLetters.length !== positionalTargets.length) {
+  if (rawLetters.length !== positionalReplyExpectedCount(questions)) {
     return {
       answers: [],
       unresolved: [

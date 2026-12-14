@@ -26,13 +26,16 @@ type ToastItem = {
   exiting: boolean;
 };
 
+export function replaceVisibleToasts(_current: ToastItem[], next: ToastItem): ToastItem[] {
+  return [next];
+}
+
 type Announcement = {
   id: number;
   text: string;
 };
 
-const MAX_VISIBLE_TOASTS = 3;
-const AUTO_DISMISS_MS = 2500;
+export const TOAST_AUTO_DISMISS_MS = 4000;
 const EXIT_DURATION_MS = 200;
 
 const ToastContext = createContext<ToastContextValue>({
@@ -140,6 +143,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const nextIdRef = useRef(0);
+  const activeToastIdRef = useRef<number | null>(null);
   const dismissTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
   const exitTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
 
@@ -191,6 +195,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
 
       const exitTimer = setTimeout(() => {
         exitTimersRef.current.delete(id);
+        if (activeToastIdRef.current === id) activeToastIdRef.current = null;
         setToasts((prev) => prev.filter((item) => item.id !== id));
       }, EXIT_DURATION_MS);
       exitTimersRef.current.set(id, exitTimer);
@@ -206,22 +211,14 @@ export function ToastProvider({ children }: ToastProviderProps) {
       const kind: ToastKind = opts?.kind ?? "info";
 
       setAnnouncement({ id, text: message });
-      setToasts((prev) => {
-        const next = [...prev, { id, message, kind, exiting: false }];
-        if (next.length <= MAX_VISIBLE_TOASTS) {
-          return next;
-        }
-        const overflow = next.length - MAX_VISIBLE_TOASTS;
-        for (let i = 0; i < overflow; i += 1) {
-          clearTimersFor(next[i].id);
-        }
-        return next.slice(overflow);
-      });
+      if (activeToastIdRef.current !== null) clearTimersFor(activeToastIdRef.current);
+      activeToastIdRef.current = id;
+      setToasts((previous) => replaceVisibleToasts(previous, { id, message, kind, exiting: false }));
 
       const timer = setTimeout(() => {
         dismissTimersRef.current.delete(id);
         startDismiss(id);
-      }, AUTO_DISMISS_MS);
+      }, TOAST_AUTO_DISMISS_MS);
       dismissTimersRef.current.set(id, timer);
     },
     [clearTimersFor, startDismiss],

@@ -8,8 +8,10 @@ import {
   applyBriefEdits,
   briefLineKey,
   removedEditsMessage,
+  type StaleBriefEdit,
 } from "../core/briefEdits";
 import { getChangedBriefLineKeys } from "../pipeline";
+import { isTightDeadline } from "../core/riskFlags";
 import { Check, ChevronDown, Copy, Edit } from "./icons";
 
 type BriefEditorProps = {
@@ -23,8 +25,13 @@ type BriefEditorProps = {
   externalFallback?: { format: "plain" | "markdown"; seq: number } | null;
   /** Edits dropped after the recompute because their line no longer exists. */
   removedEditCount?: number;
+  undoFocusKey?: string | null;
   canUndoRemovedEdits?: boolean;
   onUndoRemovedEdits?: () => void;
+  staleEdits?: StaleBriefEdit[];
+  feasibilityRisk?: boolean;
+  onKeepStaleEdit?: (oldKey: string, newKey: string) => void;
+  onUseReplyForStaleEdit?: (oldKey: string) => void;
 };
 
 type LineKind = "missing" | "unclear" | "hedged" | "excluded";
@@ -47,7 +54,7 @@ function getLineKind(heading: string, line: string): LineKind | null {
 
 /** A deadline of today (or same day) leaves no time to work, so it needs a confirmation chip. */
 export function isSameDayDeadline(heading: string, line: string): boolean {
-  return heading === "Deadline" && /\b(today|same[\s-]day|tonight|aaj)\b/i.test(line);
+  return (heading === "Timeline" || heading === "Deadline") && isTightDeadline(line);
 }
 
 export function BriefEditor({
@@ -60,8 +67,13 @@ export function BriefEditor({
   onResetEdits,
   externalFallback = null,
   removedEditCount = 0,
+  undoFocusKey = null,
   canUndoRemovedEdits = false,
   onUndoRemovedEdits,
+  staleEdits = [],
+  feasibilityRisk = false,
+  onKeepStaleEdit,
+  onUseReplyForStaleEdit,
 }: BriefEditorProps) {
   const [copyStatus, setCopyStatus] = useState<string>("");
   // Copy success is announced only (button label plus live region); other messages stay visible.
@@ -291,7 +303,16 @@ export function BriefEditor({
             <button
               type="button"
               className="btn btn-ghost"
-              onClick={onUndoRemovedEdits}
+              onClick={() => {
+                onUndoRemovedEdits();
+                window.requestAnimationFrame(() => {
+                  const target = undoFocusKey
+                    ? Array.from(document.querySelectorAll<HTMLTextAreaElement>("[data-brief-line-key]"))
+                        .find((input) => input.dataset.briefLineKey === undoFocusKey)
+                    : null;
+                  (target ?? document.getElementById("reply-textarea"))?.focus();
+                });
+              }}
             >
               Undo
             </button>
@@ -299,7 +320,27 @@ export function BriefEditor({
         </div>
       )}
 
+      {!showingV1 && staleEdits.length > 0 && (
+        <div className="callout callout-warning brief-stale-edits" role="region" aria-label="Edited lines changed by the client reply">
+          {staleEdits.map((item) => (
+            <div className="brief-stale-edit" key={item.oldKey}>
+              <p>Your edited version: “{item.mine}”</p>
+              <p>Client now says: “{item.reply}”</p>
+              <div className="button-group">
+                <button type="button" className="btn btn-ghost" onClick={() => onKeepStaleEdit?.(item.oldKey, item.newKey)}>Keep mine</button>
+                <button type="button" className="btn btn-ghost" onClick={() => onUseReplyForStaleEdit?.(item.oldKey)}>Use reply</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="brief-sections">
+        {feasibilityRisk && (
+          <p className="badge badge-unclear brief-feasibility-chip" role="note">
+            Check feasibility
+          </p>
+        )}
         {displayedBrief.sections.map((section) => {
           const isTermsSection = section.heading === "Your terms";
           const sectionBody =
@@ -312,7 +353,9 @@ export function BriefEditor({
                   const isChanged = changedKeys.has(key);
                   const lineKind = getLineKind(section.heading, line);
                   const isToBeConfirmed = /to be confirmed/i.test(line);
-                  const isMissing = lineKind === "missing";
+                  const rawLine = brief.sections.find((item) => item.heading === section.heading)?.lines[lineIndex] ?? line;
+                  const isAnsweredPages = key.toLowerCase().includes("pages") && /^\[x\]/i.test(rawLine);
+                  const isMissing = lineKind === "missing" && !isAnsweredPages;
                   const isUnclear = lineKind === "unclear";
                   const isHedged = lineKind === "hedged";
                   const isExcluded = lineKind === "excluded";
@@ -332,6 +375,7 @@ export function BriefEditor({
                           readOnly={showingV1}
                           className={`brief-line-input${isChanged ? " brief-line-input-changed" : ""}${isMissing ? " brief-line-input-missing" : ""}${isUnclear ? " brief-line-input-unclear" : ""}${isHedged ? " brief-line-input-hedged" : ""}${isExcluded ? " brief-line-input-excluded" : ""}`}
                           value={line}
+                          data-brief-line-key={key}
                           aria-label={`${section.heading} line ${lineIndex + 1}${isMissing ? " (missing)" : ""}${isChanged ? " (updated)" : ""}`}
                           onChange={(e) => {
                             if (!showingV1) {

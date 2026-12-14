@@ -290,8 +290,8 @@
       "category": "ambiguous",
       "description": "Hedge between two answers without punctuation (1b maybe 2c)",
       "reply": "1b maybe 2c",
-      "expectedAnswers": [],
-      "expectedUnresolvedTokens": ["1b", "2c"]
+      "expectedAnswers": [{ "questionNumber": 1, "letter": "b" }],
+      "expectedUnresolvedTokens": ["2c"]
     },
     {
       "id": "rep-20",

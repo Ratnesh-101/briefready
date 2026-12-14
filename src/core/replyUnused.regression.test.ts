@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BAKERY_REQUEST } from "../examples";
 import { getRecordedBakeryAiInput } from "../demo/bakeryRecorded";
 import { parsePersistedReplyPoints } from "../state/persistence";
-import { addReplyNote, recomputeFromPoints, runPipeline } from "../pipeline";
+import { addReplyNote, mergeReplyAnswers, recomputeFromPoints, runPipeline } from "../pipeline";
 import { OPTIONS, type Question } from "./questions";
 import { parseReply } from "./replyparser";
 
@@ -52,12 +52,10 @@ describe("A4: hedged answers are understood but left open", () => {
   it("reports 1b with the hedge word, not as an ordinary unresolved code", () => {
     const result = parseReply("1b maybe 2c", SIX_QUESTIONS);
 
-    expect(result.answers).toEqual([]);
-    expect(result.unresolved.map((u) => u.token)).toEqual(["1b", "2c"]);
-    for (const item of result.unresolved) {
-      expect(item.reason).toBe("hedged answer");
-      expect(item.hedge).toBe("maybe");
-    }
+    expect(result.answers.map((answer) => answer.token)).toEqual(["1b"]);
+    expect(result.unresolved).toEqual([
+      { token: "2c", reason: "hedged answer", hedge: "maybe" },
+    ]);
     expect(result.unused).toEqual([]);
   });
 
@@ -90,9 +88,48 @@ describe("A4: Add to brief keeps the reply part as a Confirmed line", () => {
     expect(reloaded).toEqual(replyPoints);
   });
 
+  it("files unmatched text under its selected decision and closes that decision", () => {
+    const ai = getRecordedBakeryAiInput(BAKERY_REQUEST);
+    const v1 = runPipeline(BAKERY_REQUEST, ai!);
+    const paymentNote = addReplyNote([], "50% advance", "payment_terms");
+    const recomputed = recomputeFromPoints(
+      BAKERY_REQUEST,
+      [...v1.verified.points, ...paymentNote],
+      v1.aiAvailable,
+    );
+    expect(recomputed.checklist.find((item) => item.decision === "payment_terms")?.status).toBe("confirmed");
+    expect(recomputed.questions.map((question) => question.decision)).not.toContain("payment_terms");
+    expect(recomputed.brief.sections.find((section) => section.heading === "Your terms")?.lines)
+      .not.toContain("Payment terms: add to your quote");
+    expect(recomputed.brief.sections.find((section) => section.heading === "Confirmed requirements")?.lines)
+      .toContain("Payment terms: 50% advance");
+  });
+
   it("numbers each added note uniquely", () => {
     const first = addReplyNote([], "one");
     const second = addReplyNote(first, "two");
     expect(second.map((p) => p.id)).toEqual(["reply-note-1", "reply-note-2"]);
+  });
+
+  it("keeps both Add to brief notes when a later numbered reply is applied", () => {
+    const questions = runPipeline(BAKERY_REQUEST, getRecordedBakeryAiInput(BAKERY_REQUEST)!).questions;
+    const notes = addReplyNote(
+      addReplyNote([], "please add a photo gallery."),
+      "instagram link",
+    );
+    const parsed = parseReply("2a", questions);
+    const merged = mergeReplyAnswers(notes, parsed.answers, "2a");
+    expect(merged.filter((point) => point.id.startsWith("reply-note-")).map((point) => [point.id, point.value]))
+      .toEqual([
+        ["reply-note-1", "please add a photo gallery."],
+        ["reply-note-2", "instagram link"],
+      ]);
+    expect(merged.some((point) => point.id === "reply-features")).toBe(true);
+  });
+
+  it("chooses the next note id from the highest existing suffix after one note is removed", () => {
+    const notes = addReplyNote(addReplyNote(addReplyNote([], "one"), "two"), "three")
+      .filter((point) => point.id !== "reply-note-2");
+    expect(addReplyNote(notes, "four").at(-1)?.id).toBe("reply-note-4");
   });
 });

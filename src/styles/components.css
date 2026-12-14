@@ -612,7 +612,7 @@
 .toast-viewport {
   position: fixed;
   right: var(--space-4);
-  bottom: var(--space-4);
+  top: 5rem;
   z-index: 80;
   display: flex;
   flex-direction: column;
@@ -712,20 +712,20 @@
   .toast-viewport {
     left: 50%;
     right: auto;
-    bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    top: calc(4.5rem + env(safe-area-inset-top, 0px));
     transform: translateX(-50%);
     width: calc(100vw - var(--space-4) * 2);
     max-width: 360px;
-  }
-
-  body:has(.mobile-action-bar) .toast-viewport {
-    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 
   .toast-dismiss {
     width: 36px;
     height: 36px;
   }
+}
+
+body:has(.drawer-open) .toast-viewport {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

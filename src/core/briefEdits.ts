@@ -78,3 +78,38 @@ export function removedEditsMessage(count: number): string {
   const noun = count === 1 ? "edit" : "edits";
   return `${count} ${noun} removed because the line changed`;
 }
+
+export type StaleBriefEdit = {
+  oldKey: string;
+  newKey: string;
+  mine: string;
+  reply: string;
+};
+
+/** Find an edited decision line replaced by a client's reply to that decision. */
+export function findStaleBriefEdits(
+  before: Brief,
+  after: Brief,
+  edits: BriefEdits,
+): StaleBriefEdit[] {
+  const beforeKeys = new Set(briefLineKeys(before));
+  const afterRows = after.sections.flatMap((section) =>
+    section.lines.map((line, index) => ({
+      key: briefLineKey(section, index),
+      line,
+    })),
+  );
+  return Object.entries(edits).flatMap(([oldKey, mine]) => {
+    if (!beforeKeys.has(oldKey) || briefLineKeys(after).includes(oldKey)) {
+      return [];
+    }
+    const decision = /^([^:]+):/.exec(oldKey)?.[1];
+    if (!decision || decision === "checklist" || decision === "out_of_scope") {
+      return [];
+    }
+    const replacement = afterRows.find((row) => row.key.startsWith(`${decision}:`));
+    return replacement
+      ? [{ oldKey, newKey: replacement.key, mine, reply: replacement.line }]
+      : [];
+  });
+}

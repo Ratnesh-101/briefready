@@ -134,7 +134,7 @@ export function buildBrief(
   const projectEntries: KeyedLine[] =
     projectPoints.length > 0
       ? projectPoints.map((p) => ({
-          text: `Project: ${projectWording(p.value)}`,
+          text: projectWording(p.value).replace(/^Project:\s*/i, ""),
           key: `deliverable:${p.id}`,
         }))
       : [{ text: "Project: To be confirmed", key: "deliverable:none" }];
@@ -217,10 +217,13 @@ export function buildBrief(
   }));
 
   // 7. Your terms (fixed freelancer reminders)
-  const termsEntries: KeyedLine[] = [
-    { text: "Payment terms: add to your quote", key: "terms:payment" },
-    { text: "Maintenance: add to your quote", key: "terms:maintenance" },
-  ];
+  const termsEntries: KeyedLine[] = [];
+  if (!confirmedIncluded.some((p) => p.decision === "payment_terms")) {
+    termsEntries.push({ text: "Payment terms: add to your quote", key: "terms:payment" });
+  }
+  if (!confirmedIncluded.some((p) => p.decision === "maintenance")) {
+    termsEntries.push({ text: "Maintenance: add to your quote", key: "terms:maintenance" });
+  }
 
   const sections: BriefSection[] = [
     keyedSection("Project", projectEntries),
@@ -247,8 +250,11 @@ export function buildBrief(
   sections.push(
     keyedSection("Deliverables checklist", checklistEntries),
     keyedSection("Open questions", openQuestionEntries),
-    keyedSection("Your terms", termsEntries),
   );
+
+  if (termsEntries.length > 0) {
+    sections.push(keyedSection("Your terms", termsEntries));
+  }
 
   return { sections };
 }
@@ -258,6 +264,7 @@ export function buildBrief(
  */
 export function briefToPlainText(brief: Brief): string {
   return brief.sections
+    .filter((section) => section.heading !== "Your terms")
     .map((section) =>
       section.lines.length > 0
         ? [section.heading, ...section.lines].join("\n")
@@ -272,6 +279,7 @@ export function briefToPlainText(brief: Brief): string {
  */
 export function briefToMarkdown(brief: Brief): string {
   return brief.sections
+    .filter((section) => section.heading !== "Your terms")
     .map((section) => {
       const heading = `## ${section.heading}`;
       if (section.lines.length === 0) {

@@ -63,6 +63,22 @@ export const VAGUE_TERMS: string[] = [
 
 export type VagueHit = { term: string; span: Span };
 
+/** Budget cues that communicate an open/low budget without a numeric amount. */
+export function findHinglishBudgetCues(
+  text: string,
+): { text: string; span: Span }[] {
+  const cues: { text: string; span: Span }[] = [];
+  const regex = /\b(?:budget|kharcha)\s+(?:zyada|jyada)\s+nahi\b/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    cues.push({
+      text: match[0],
+      span: { start: match.index, end: match.index + match[0].length },
+    });
+  }
+  return cues;
+}
+
 /** Phrases that say the client does NOT want something (checked before the value in English). */
 export const NEGATION_CUES: string[] = [
   "no need for",
@@ -556,7 +572,8 @@ export function hasHedge(clause: string): boolean {
 /**
  * Extracts date mentions using chrono-node plus unambiguous Hindi-English cues:
  * - "aaj" -> today (relative to `now`)
- * - "parso" -> day after tomorrow (+2 days relative to `now`)
+ * - "kal tak" -> tomorrow (+1 day; explicit tak makes it future-facing)
+ * - "parso tak" / "parso" -> day after tomorrow (+2 days relative to `now`)
  * - "agle hafte" -> next week (+7 days relative to `now`)
  * - "agle mahine" -> next month (+1 month clamped to month-end relative to `now`)
  * - "kal" is deliberately ignored because it can mean either yesterday or tomorrow.
@@ -587,6 +604,8 @@ export function findDates(
     offsetMonths?: number;
   }[] = [
     { regex: /(?<![a-zA-Z0-9])aaj(?![a-zA-Z0-9])/gi, offsetDays: 0 },
+    { regex: /(?<![a-zA-Z0-9])kal\s+tak(?![a-zA-Z0-9])/gi, offsetDays: 1 },
+    { regex: /(?<![a-zA-Z0-9])parso\s+tak(?![a-zA-Z0-9])/gi, offsetDays: 2 },
     { regex: /(?<![a-zA-Z0-9])parso(?![a-zA-Z0-9])/gi, offsetDays: 2 },
     {
       regex: /(?<![a-zA-Z0-9])agle\s+hafte(?![a-zA-Z0-9])/gi,

@@ -6,6 +6,7 @@ import {
   type Spread,
 } from "../core/spread";
 import { AlertCircle, Lock } from "./icons";
+import type { ProjectKind } from "../core/projectKind";
 
 export type SpreadMode = "off" | "student" | "mid" | "studio" | "custom";
 
@@ -15,6 +16,7 @@ type SpreadPanelProps = {
   spread: Spread | null;
   clientBudgetMax: number | null;
   budgetWarning: "below_estimate" | null;
+  projectKind?: ProjectKind;
   onSelectPreset: (mode: SpreadMode) => void;
   onChangeRates: (rates: RatePreset) => void;
 };
@@ -182,6 +184,7 @@ export function SpreadPanel({
   spread,
   clientBudgetMax,
   budgetWarning,
+  projectKind = "website",
   onSelectPreset,
   onChangeRates,
 }: SpreadPanelProps) {
@@ -324,6 +327,18 @@ export function SpreadPanel({
           })}
         </div>
       </div>
+
+      {projectKind !== "website" && (
+        <p className="callout callout-warning" role="note">
+          Website rates; this estimate may not apply to a{" "}
+          {projectKind === "mobile_app"
+            ? "mobile app"
+            : projectKind === "web_app"
+              ? "web app"
+              : "branding or design project"}
+          .
+        </p>
+      )}
 
       {isExpanded && (
         <div className="spread-body">

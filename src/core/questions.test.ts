@@ -142,6 +142,15 @@ describe("formatQuestionsMessage", () => {
   it("returns empty string when there are no questions", () => {
     expect(formatQuestionsMessage([])).toBe("");
   });
+
+  it("promotes optional questions when every main question is answered", () => {
+    const questions = buildQuestions(buildChecklist([], true, false));
+    const main = new Set(questions.slice(0, 6).map((question) => question.decision));
+    const message = formatQuestionsMessage(questions, main);
+    expect(message).toContain("7. Hosting and domain?");
+    expect(message).toContain("8. Support after launch?");
+    expect(message).not.toContain("More questions (optional):");
+  });
 });
 
 describe("payment terms and maintenance questions", () => {
@@ -240,7 +249,25 @@ describe("non-website projects", () => {
       expect(decisions).not.toContain("pages");
       expect(decisions).not.toContain("features");
       expect(decisions).not.toContain("hosting_domain");
+      expect(decisions).not.toContain("maintenance");
       expect(questions.map((q) => q.text).join(" ")).not.toMatch(/pages|hosting|domain|ordering/i);
     }
+  });
+
+  it("does not ask for file formats after the client confirmed vector and raster files", () => {
+    const points: VerifiedPoint[] = [{
+      id: "reply-platform-files",
+      decision: "platform",
+      value: "vector and raster files",
+      label: "confirmed",
+      quotes: ["vector and raster files"],
+      spans: [],
+      snapped: false,
+    }];
+    const questions = buildQuestions(
+      buildChecklist(points, true, false, [], "branding"),
+      "branding",
+    );
+    expect(questions.map((question) => question.decision)).not.toContain("platform");
   });
 });

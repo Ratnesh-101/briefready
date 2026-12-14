@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useId } from "react";
 import { maskAllPersonalInfo } from "../../core/mask";
 import { MAX_REQUEST_CHARS } from "../../core/types";
+import type { SpreadMode } from "../SpreadPanel";
 import {
   Edit,
   HelpCircle,
@@ -30,6 +31,8 @@ export type RequestInputProps = {
   onEdit?: () => void;
   onNewRequest?: () => void;
   onStartDemo?: () => void;
+  spreadMode?: SpreadMode;
+  onSelectSpreadPreset?: (mode: SpreadMode) => void;
   children?: ReactNode;
 };
 
@@ -71,6 +74,8 @@ export function RequestInput({
   onEdit,
   onNewRequest,
   onStartDemo,
+  spreadMode = "off",
+  onSelectSpreadPreset,
   children,
 }: RequestInputProps) {
   const textareaId = useId();
@@ -120,6 +125,18 @@ export function RequestInput({
             >
               <Sparkles size={15} />
               <span>New request</span>
+            </button>
+          )}
+          {onStartDemo && (
+            <button
+              type="button"
+              className="btn btn-ghost request-compact-tour"
+              aria-label="Take a 60-second guided tour"
+              onClick={onStartDemo}
+              disabled={disabled}
+            >
+              <Sparkles size={15} />
+              <span>Guided tour</span>
             </button>
           )}
         </div>
@@ -223,6 +240,28 @@ export function RequestInput({
             )}
           </div>
 
+          {onSelectSpreadPreset && (
+            <div className="request-estimate-preset">
+              <label htmlFor="landing-estimate-preset">Estimate preset</label>
+              <select
+                id="landing-estimate-preset"
+                className="input"
+                value={spreadMode}
+                onChange={(event) =>
+                  onSelectSpreadPreset(event.target.value as SpreadMode)
+                }
+                disabled={disabled || Boolean(children)}
+              >
+                <option value="off">Off</option>
+                <option value="student">Student</option>
+                <option value="mid">Mid-level</option>
+                <option value="studio">Studio</option>
+                <option value="custom">Custom rates</option>
+              </select>
+              <span className="muted-note">Optional · your private estimate</span>
+            </div>
+          )}
+
           {children && <div className="prompt-card-slot">{children}</div>}
         </div>
 
@@ -253,6 +292,7 @@ export function RequestInput({
             <button
               type="button"
               className="btn btn-secondary demo-launch-btn"
+              aria-label="Take a 60-second guided tour"
               disabled={disabled}
               onClick={onStartDemo}
             >

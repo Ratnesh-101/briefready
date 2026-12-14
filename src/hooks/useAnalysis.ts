@@ -840,6 +840,14 @@ export function useAnalysis({
     setPreviewTextState("");
   }
 
+  function cancelAnalysis() {
+    cancelActiveRun();
+    setIsLoading(false);
+    setStillWorking(false);
+    setProgressStage("idle");
+    setErrorMsg(null);
+  }
+
   function handleSelectExample(text: string) {
     cancelActiveRun();
     onChangeRequestText(text);
@@ -1150,6 +1158,7 @@ export function useAnalysis({
     showPreview,
     setShowPreview,
     cancelPreview,
+    cancelAnalysis,
     maskedSummary,
     isLoading,
     stillWorking,

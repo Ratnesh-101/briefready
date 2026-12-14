@@ -385,7 +385,7 @@ describe("applyClientReply and reply merging / diffing", () => {
     const unchangedTexts = diffLines
       .filter((line) => !line.changed && line.text.length > 0)
       .map((line) => line.text);
-    expect(unchangedTexts).toContain("Project: website for a bakery");
+    expect(unchangedTexts).toContain("website for a bakery");
     expect(unchangedTexts).toContain("Not included: mobile app");
     expect(unchangedTexts).toContain("15 Jan");
 
@@ -409,7 +409,7 @@ describe("applyClientReply and reply merging / diffing", () => {
 
     expect(briefToPlainText(v2.brief)).toBe(
       [
-        "Project\nProject: website for a bakery",
+        "Project\nwebsite for a bakery",
         "Timeline\n15 Jan",
         [
           "Confirmed requirements",
@@ -440,7 +440,6 @@ describe("applyClientReply and reply merging / diffing", () => {
           'Design style: "something modern and simple" (vague style words)',
           'Features (e.g. orders, payments): "Maybe a blog later" (hedged wording)',
         ].join("\n"),
-        "Your terms\nPayment terms: add to your quote\nMaintenance: add to your quote",
       ].join("\n\n"),
     );
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BAKERY_REQUEST } from "../examples";
-import { activeQuestionList, freezeQuestionList } from "./questions";
+import { activeQuestionList, freezeQuestionList, recoverQuestionList } from "./questions";
 import { PRESETS } from "./spread";
 import {
   applyClientReply,
@@ -132,4 +132,15 @@ describe("A1: question numbers stay fixed after display or copy", () => {
     // Nothing new opened: the frozen list is returned unchanged.
     expect(freezeQuestionList(next, live)).toBe(next);
   });
+
+  it.each(["old draft without frozenQuestions", "malformed frozenQuestions"])(
+    "recovers reply numbering from the pre-reply question list for an %s",
+    () => {
+      const preReply = runPipeline(BAKERY_REQUEST, { ok: true, points: BAKERY_POINTS }).questions;
+      const postReply = preReply.filter((question) => question.decision !== "budget");
+      // Both an absent and a rejected malformed persisted list are represented as null.
+      expect(recoverQuestionList(null, preReply, postReply)).toEqual(preReply);
+      expect(recoverQuestionList([], preReply, postReply)).toEqual(preReply);
+    },
+  );
 });

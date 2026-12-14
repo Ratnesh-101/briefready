@@ -101,7 +101,7 @@ describe("buildBrief", () => {
     );
 
     expect(byHeading.get("Project")).toEqual([
-      "Project: website for a bakery",
+      "website for a bakery",
     ]);
     expect(byHeading.get("Timeline")).toEqual(["15 Jan"]);
     expect(byHeading.get("Confirmed requirements")).toEqual(["menu"]);
@@ -133,9 +133,10 @@ describe("buildBrief", () => {
     // Ensure every output line contains only verified values, quotes, reasons, or fixed wording.
     const plain = briefToPlainText(brief);
     expect(plain).not.toContain("undefined");
-    expect(plain).toContain("Project: website for a bakery");
+    expect(plain).toContain("website for a bakery");
     expect(plain).toContain("Not included: mobile app");
-    expect(plain).toContain("Payment terms: add to your quote");
+    expect(plain).not.toContain("Your terms");
+    expect(plain).not.toContain("Payment terms: add to your quote");
   });
 
   it("uses 'To be confirmed' for missing items and omits 'Out of scope' when none are excluded", () => {
@@ -230,15 +231,25 @@ describe("briefToMarkdown and briefToPlainText", () => {
     const brief = buildBrief(points, checklist);
 
     const md = briefToMarkdown(brief);
-    expect(md).toContain("## Project\n- Project: bakery site");
+    expect(md).toContain("## Project\n- bakery site");
     expect(md).toContain("## Timeline\n- 15 Jan");
     expect(md).not.toContain("- [x] Deadline: 15 Jan");
     expect(md).toContain("- [ ] Pages / size: To be confirmed");
-    expect(md).toContain("## Your terms\n- Payment terms: add to your quote");
+    expect(md).not.toContain("Your terms");
 
     const plain = briefToPlainText(brief);
-    expect(plain).toContain("Project\nProject: bakery site");
+    expect(plain).toContain("Project\nbakery site");
     expect(plain).toContain("Timeline\n15 Jan");
     expect(plain).not.toContain("## ");
+  });
+
+  it("omits private reminders for payment and maintenance already answered", () => {
+    const points: VerifiedPoint[] = [
+      makePoint({ id: "pay", decision: "payment_terms", value: "50% advance", label: "confirmed" }),
+      makePoint({ id: "support", decision: "maintenance", value: "No support needed", label: "confirmed" }),
+    ];
+    const brief = buildBrief(points, buildChecklist(points, true, false));
+    expect(brief.sections.some((section) => section.heading === "Your terms")).toBe(false);
+    expect(briefToPlainText(brief)).not.toContain("add to your quote");
   });
 });
