@@ -294,6 +294,7 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 - **Live-model eval requires credentials**: Simulated AI suites test the verifier and pipeline deterministically using `simulatedAi` fixtures; live OpenAI extraction accuracy and `LIVE_RUNS` stability are only measured when `LIVE=1` (or `RUN_LIVE_EVAL=1`), `OPENAI_API_KEY`, and `OPENAI_MODEL` are provided.
 - **Maintenance and payment terms are not asked**: both appear as `Missing` on the checklist, but no WhatsApp question is generated for either (0/60 Study D runs).
 - **No human audit of Confirmed points**: Confirmed precision is measured only against a gold set drafted and reviewed by Claude (AI), not yet reviewed by a human ([`eval/precision.md`](eval/precision.md)). The 0 invented-Confirmed figure only checks that quotes are grounded in the client's words.
+- **Real iPhone test is still pending**: phone checks ran in Chromium and WebKit (Safari-engine) emulation, not on a physical iPhone. A real iPhone test is still pending. Auto-growing brief lines use `field-sizing`, which is not universal, so they fall back to the mirror-sized layout where it is unsupported.
 
 ## Disclosure
 

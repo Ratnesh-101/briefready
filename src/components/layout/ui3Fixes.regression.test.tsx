@@ -102,6 +102,18 @@ describe("keyboard focus is visible on every button", () => {
   });
 });
 
+describe("field-sizing is guarded, with the mirror as the fallback", () => {
+  it("only applies field-sizing inside an @supports block", () => {
+    const css = readFileSync(new URL("../../styles/workspace.css", import.meta.url), "utf8");
+    const guard = css.indexOf("@supports (field-sizing: content)");
+    expect(guard).toBeGreaterThan(-1);
+    // Exactly one declaration, and it sits inside the guarded block.
+    expect(css.split("field-sizing: content;").length - 1).toBe(1);
+    const guardedBlock = css.slice(guard, guard + 200);
+    expect(guardedBlock).toContain("field-sizing: content;");
+  });
+});
+
 describe("drawer and toast landmarks", () => {
   it("renders the estimate drawer with divs, not header or footer elements", () => {
     const html = renderToStaticMarkup(

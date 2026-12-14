@@ -487,8 +487,15 @@ section[aria-labelledby="brief-heading"]::before {
   background: transparent;
   resize: none;
   overflow: hidden;
-  field-sizing: content;
   transition: border-color var(--dur-fast) var(--ease);
+}
+
+/* Auto-grow: field-sizing is not universal (no Safari/WebKit or older browsers yet).
+   Without it, the hidden .brief-line-mirror in the same grid cell sets the height. */
+@supports (field-sizing: content) {
+  .brief-sheet .brief-line-input {
+    field-sizing: content;
+  }
 }
 
 .brief-sheet .brief-line-input:hover:not(:read-only) {
@@ -2616,7 +2623,6 @@ section[aria-labelledby="brief-heading"]::before,
   background: transparent;
   resize: none;
   overflow: hidden;
-  field-sizing: content;
   transition:
     background-color var(--dur-fast) var(--ease),
     border-color var(--dur-fast) var(--ease),
