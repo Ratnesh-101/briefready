@@ -104,7 +104,8 @@ describe("core verifier/rules/normalise regressions", () => {
       ]);
 
       expect(res.points[0].label).toBe("unclear");
-      expect(res.points[0].reason).toBe("no concrete date given");
+      expect(res.points[0].decision).toBe("other");
+      expect(res.points[0].reason).toBe("asked of you, not a requirement");
     });
 
     it("downgrades request-to-freelancer timeline phrasing even with a duration", () => {
@@ -119,7 +120,8 @@ describe("core verifier/rules/normalise regressions", () => {
       ]);
 
       expect(res.points[0].label).toBe("unclear");
-      expect(res.points[0].reason).toBe("no concrete date given");
+      expect(res.points[0].decision).toBe("other");
+      expect(res.points[0].reason).toBe("asked of you, not a requirement");
     });
 
     it("still confirms real client durations and concrete dates", () => {
@@ -312,7 +314,14 @@ describe("core verifier/rules/normalise regressions", () => {
       );
 
       expect(res.points.every((p) => p.subLabel !== "conflict")).toBe(true);
-      expect(res.points.every((p) => p.label === "confirmed")).toBe(true);
+      // B2 gates: "text" and "photos" name no supplier, and "balance on launch" has no listed
+      // payment-term cue, so these three are unclear; every other point stays confirmed.
+      const unclear = res.points.filter((p) => p.label !== "confirmed");
+      expect(unclear.map((p) => p.value)).toEqual([
+        "text",
+        "photos",
+        "balance on launch",
+      ]);
     });
 
     it("still flags genuine scalar conflicts (different dates, currencies, amounts)", () => {

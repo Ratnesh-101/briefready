@@ -102,3 +102,17 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 ## Fixes: judge-review round (B1-B4)
 
 - **B4, dedupe by value, not by quote** (`api/_lib/openai.ts`, `isDuplicatePoint`): two points are duplicates only when their normalised values match or one value contains the other. Before, one quote containing another dropped "maintainable code" and "easy content updates" behind "fast, modern UI" (R01). New test: `does not dedupe distinct values when one quote contains the other (R01...)` in `api/_lib/openai.test.ts`. Test expectations changed: none.
+
+- **B2, category gates in the verifier** (`src/core/verifier.ts`, `verify`): a Confirmed point that fails its gate becomes Unclear with a reason, using the same if/else chain as the budget and deadline gates.
+  - `content_provider`: the quote must name a supplier (I / we / you / client / our team + provide, send, write, give, have, share, plus Hinglish "dunga", "denge", "bhejunga"...), or "provided by us". Reason: "who provides the content is not stated".
+  - `revisions`: a round count, digits or number words. Reason: "no number of revision rounds given".
+  - `pages`: a page count, or two or more named pages (`About page and Contact page`, `home, about and contact pages`). A single named page is no longer enough. Reason unchanged: "no page count or page list given".
+  - `payment_terms`: advance, %, percent, milestone, instalment/installment, upfront, on delivery, 50-50. Reason: "no payment schedule given".
+  - `hosting_domain`: domain, hosting or server. Reason: "no domain or hosting detail given".
+  - **Requests to the freelancer** (any decision): `REQUEST_TO_FREELANCER_DEADLINE_REGEX` is generalised to `REQUEST_TO_FREELANCER_REGEX`. It checks the whole sentence, because `splitClauses` splits on commas and "Please share your approach, stack, timeline" would otherwise lose its verb. It adds "is your choice", "aap suggest karo" and "native X speaker". The point becomes Unclear, decision `other`, reason "asked of you, not a requirement". "send order confirmation emails" and "share button on each post" are not caught (tests in `src/core/verifier.gates.test.ts`).
+  - **Conditional wording** ("if", "unless", "depends on", "agar") in the point's own clause makes it Unclear + hedged. It uses the existing clause scope, so an unrelated "if" in another clause does not downgrade it.
+  - Tests: `src/core/verifier.gates.test.ts` (new, 24 tests, one pass and one fail per gate, plus the judge examples).
+  - **Test expectations changed** (deliberate, because B2 changes this behaviour):
+    - `src/core/verifier.regression.test.ts`, "downgrades non-date deadline requests like 'share your timeline'" and "downgrades request-to-freelancer timeline phrasing even with a duration": the reason is now "asked of you, not a requirement" and the decision is now `other` (was "no concrete date given" and `deadline`). The request is now judged for every decision, not only deadlines.
+    - `src/core/verifier.regression.test.ts`, "does not flag complementary multi-facet points...": the test asserted every point stays confirmed. Its inputs "text" and "photos" (content_provider, with no supplier named) and "balance on launch" (no listed payment-term cue) are now Unclear, as the gates require. The no-conflict assertion is unchanged.
+  - Bakery impact: the recorded AI output still yields 5 Confirmed points before and after B2 (none lost, none gained).

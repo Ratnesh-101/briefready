@@ -200,8 +200,67 @@ const DURATION_DEADLINE_REGEX =
 const RELATIVE_PERIOD_DEADLINE_REGEX =
   /\b(?:end\s+of\s+(?:the\s+)?(?:week|month|year)|(?:week|month|year)[- ]end)\b/i;
 
-const REQUEST_TO_FREELANCER_DEADLINE_REGEX =
-  /\b(?:share|send|suggest|recommend|propose|give|provide|tell\s+us|let\s+us\s+know|what(?:'s|\s+is))\s+(?:your|a|the|us\s+a)?\s*(?:[\w-]+\s+){0,3}?(?:timeline|schedule|estimate|dates?|timeframes?|deadline)\b/i;
+// Asks of the freelancer rather than requirements of the client's project. Checked against the
+// whole sentence (commas included), so "Please share your approach, stack, timeline" matches.
+const REQUEST_TO_FREELANCER_REGEX =
+  /\b(?:share|send|suggest|recommend|propose|give|provide|tell\s+us|let\s+us\s+know|what(?:'s|\s+is))\s+(?:us\s+a\s+|us\s+|your\s+|a\s+|the\s+)?(?:[\w'-]+[\s,]+){0,4}?(?:timelines?|schedules?|estimates?|dates?|timeframes?|deadlines?|stacks?|portfolios?|approach|references?|sites?\s+you)\b|\b(?:is|are)\s+your\s+(?:choice|call|decision|pick)\b|\b(?:aap|tum)\s+(?:suggest|recommend|batao|bataiye|bata\s+do|share|bhejo|bhejiye)\b|\bsuggest\s+karo\b|\bnative\s+(?:english|hindi|\w+)\s+speakers?\b/i;
+
+const ASKED_OF_YOU_REASON = "asked of you, not a requirement";
+
+// Conditional wording: a point whose own clause is conditional is hedged.
+const CONDITIONAL_REGEX = /\b(?:if|unless|depends\s+on|agar)\b/i;
+
+const CONTENT_PROVIDER_REGEX =
+  /\b(?:i|we|you|client|our\s+team|our|my\s+team|hum|hum\s+log|main|aap|tum|hamari\s+team)\b[^.;:]{0,40}?\b(?:provide|provides|send|sending|write|writing|give|gives|have|supply|share|bhejunga|bhejenge|bhejoge|dunga|dungi|denge|likhunga|likhenge|likhoge|karenge|karunga|bhejna)\b|\b(?:provided|supplied|written)\s+by\s+(?:us|me|you|our\s+team|the\s+client)\b/i;
+
+const PAYMENT_TERMS_REGEX =
+  /%|\b(?:advances?|percent|milestones?|instal{1,2}ments?|upfront|on\s+delivery|50[-\s]?50)\b/i;
+
+const HOSTING_DOMAIN_REGEX = /\b(?:domains?|hosting|servers?)\b/i;
+
+const NUMBER_WORDS = "zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve";
+
+// A number (digits or number words) within a few words of one of the given nouns.
+function hasCountNear(text: string, nouns: string): boolean {
+  const count = `\\b(?:\\d+|${NUMBER_WORDS})\\b`;
+  return new RegExp(
+    `${count}[^.;]{0,20}?\\b(?:${nouns})\\b|\\b(?:${nouns})\\b[^.;]{0,20}?${count}`,
+    "i",
+  ).test(text);
+}
+
+const PAGE_NAME_STOPWORDS = new Set([
+  "a", "an", "the", "each", "every", "this", "that", "these", "those", "our", "my",
+  "your", "their", "its", "web", "main", "more", "other", "all", "some", "any", "extra",
+  "additional", "single", "first", "last", "one", "two", "three", "four", "five",
+]);
+
+// Named pages in a quote: "About page and Contact page" or "home, about and contact pages" -> 2 or 3.
+function countNamedPages(text: string): number {
+  const names = new Set<string>();
+  const regex =
+    /\b([a-z][a-z-]*(?:(?:,\s*|\s+(?:and|or|&)\s+)[a-z][a-z-]*)*)\s+pages?\b/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    for (const part of match[1].split(/,\s*|\s+(?:and|or|&)\s+/i)) {
+      const name = part.trim().toLowerCase();
+      if (name && !PAGE_NAME_STOPWORDS.has(name)) {
+        names.add(name);
+      }
+    }
+  }
+  return names.size;
+}
+
+// The sentence (split on . ! ? and newlines) around a span, for freelancer-request checks.
+function sentenceAround(request: string, span: Span): string {
+  const start = /[.!?\r\n][^.!?\r\n]*$/.exec(request.slice(0, span.start));
+  const end = /^[^.!?\r\n]*/.exec(request.slice(span.end));
+  return request.slice(
+    start ? start.index + 1 : 0,
+    span.end + (end ? end[0].length : 0),
+  );
+}
 
 function hasConcreteDeadline(value: string): boolean {
   if (chrono.parse(value, CHRONO_REF_DATE).length > 0) {
@@ -371,12 +430,10 @@ function isPlaceholderOnly(value: string): boolean {
 const PROVIDER_CUE_REGEX =
   /\b(?:i|we|my|our|us|send|sending|provide|provides|provided|supply|share|bring)\b/;
 
-// A confirmed "pages" value must carry a page count or name the pages; a bare noun such as
-// "menu" from "our menu" is not a page count or list.
-const PAGE_WORD_REGEX = /\bpages?\b/i;
-
-function isConcretePages(value: string, spansText: string): boolean {
-  return hasDigit(value) || PAGE_WORD_REGEX.test(normalise(`${value} ${spansText}`).text);
+// A confirmed "pages" value needs a page count or two named pages; a bare noun such as "menu"
+// from "our menu", or a single "About page", is not a page count or list.
+function isConcretePages(spansText: string): boolean {
+  return hasCountNear(spansText, "pages?") || countNamedPages(spansText) >= 2;
 }
 
 function getParsedDayMonth(item: chrono.ParsedResult): {
@@ -791,6 +848,7 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
     const { coreValue, strippedNegation } = stripLeadingNegation(point.value);
     const effectiveValue = strippedNegation ? coreValue : point.value;
 
+    let decision: Decision = point.decision;
     let label: Label = "confirmed";
     let subLabel: SubLabel | undefined;
     let reason: string | undefined;
@@ -823,7 +881,10 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
               hasHindiNegation(clauseText, target.span)
             ) {
               anyExcluded = true;
-            } else if (hasHedge(stripNegationExceptions(clauseText))) {
+            } else if (
+              hasHedge(stripNegationExceptions(clauseText)) ||
+              CONDITIONAL_REGEX.test(clauseText)
+            ) {
               anyHedged = true;
             }
           }
@@ -839,34 +900,62 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
         reason = "hedged wording";
       }
 
-      // Check VAGUE_TERMS (via findVagueTerms) for design_style, concrete amount for budget,
-      // and concrete date/duration (not request-to-freelancer phrasing) for deadline.
+      // Category gates: a confirmed point must carry the evidence its decision needs.
+      // Requests to the freelancer are not requirements, whatever the decision.
       if (label === "confirmed" && subLabel !== "excluded") {
         if (
-          point.decision === "budget" &&
+          spans.some((span) =>
+            REQUEST_TO_FREELANCER_REGEX.test(sentenceAround(request, span)),
+          )
+        ) {
+          label = "unclear";
+          decision = "other";
+          reason = ASKED_OF_YOU_REASON;
+        } else if (
+          decision === "budget" &&
           !isConcreteBudget(effectiveValue, spansText, clauseTexts)
         ) {
           label = "unclear";
           reason = "no amount given";
         } else if (
-          point.decision === "deadline" &&
-          (!hasConcreteDeadline(effectiveValue) ||
-            clauseTexts.some((c) => REQUEST_TO_FREELANCER_DEADLINE_REGEX.test(c)))
+          decision === "deadline" &&
+          !hasConcreteDeadline(effectiveValue)
         ) {
           label = "unclear";
           reason = "no concrete date given";
-        } else if (
-          point.decision === "pages" &&
-          !isConcretePages(effectiveValue, spansText)
-        ) {
+        } else if (decision === "pages" && !isConcretePages(spansText)) {
           label = "unclear";
           reason = "no page count or page list given";
         } else if (
-          point.decision === "design_style" &&
+          decision === "design_style" &&
           findVagueTerms(spansText).length > 0
         ) {
           label = "unclear";
           reason = "vague style words";
+        } else if (
+          decision === "content_provider" &&
+          !CONTENT_PROVIDER_REGEX.test(spansText)
+        ) {
+          label = "unclear";
+          reason = "who provides the content is not stated";
+        } else if (
+          decision === "revisions" &&
+          !hasCountNear(spansText, "rounds?|revisions?")
+        ) {
+          label = "unclear";
+          reason = "no number of revision rounds given";
+        } else if (
+          decision === "payment_terms" &&
+          !PAYMENT_TERMS_REGEX.test(spansText)
+        ) {
+          label = "unclear";
+          reason = "no payment schedule given";
+        } else if (
+          decision === "hosting_domain" &&
+          !HOSTING_DOMAIN_REGEX.test(spansText)
+        ) {
+          label = "unclear";
+          reason = "no domain or hosting detail given";
         }
       }
 
@@ -882,7 +971,7 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
 
     points.push({
       id: `p${points.length + 1}`,
-      decision: point.decision,
+      decision,
       value: effectiveValue,
       label,
       ...(subLabel !== undefined ? { subLabel } : {}),
