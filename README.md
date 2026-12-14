@@ -121,6 +121,12 @@ Because live LLM extraction can occasionally skip an explicit client exclusion, 
   - Bare question numbers without a letter (`1 2a 3c`, `Q1, 2a`), out-of-range question numbers (`7a`, `0a`), or non-existent option letters (`6c`).
   - Incomplete positional replies (`b a a`, `bac`) or free-text replies (`Let's discuss this on a quick call tomorrow`).
 - Clean answers become `Confirmed` points (`Client reply`), supersede earlier `Unclear` points for those decisions, and produce an updated **`v2`** brief with `Updated` line highlights against **`v1`**.
+- Reply text that matches no question is listed under **From the client, not matched to a question**, with **Add to brief** and **Ignore** for each part, so it is not dropped silently.
+
+**Measured vs not measured (keep these separate):**
+
+- *Measured:* the hand-written reply set in [`eval/replies.json`](eval/replies.json) (38 cases: 18 clean, 20 ambiguous) run through `parseReply`: **38/38** passed (clean 18/18, ambiguous left open 20/20). The set has one free-text case (`rep-35`) and no Hinglish free-text reply, so it is not a measure of free-text handling.
+- *Not measured:* free-text and Hinglish reply handling, including the **From the client, not matched to a question** list. No accuracy figure exists for it. It is covered by regression tests (`src/core/replyUnused.regression.test.ts`, `src/components/replyUnused.regression.test.tsx`). Quote-checked free-text matching is planned, not built (see [`docs/SUBMISSION.md`](docs/SUBMISSION.md), section (i)).
 
 ## Scope Spread (Optional)
 
