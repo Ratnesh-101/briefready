@@ -158,3 +158,9 @@ otApplicable: they are left out of the brief, the Missing decisions list and the
 - When one of the two AI passes fails, callOpenAIMultiPass returns passesOk and passesTotal (only in that partial case, so a full result keeps its shape). parseAnalyseResponse keeps them, and SummaryStrip shows Partial analysis (1 of 2 passes). Retry.
 - iNoticeFor (src/pipeline.ts): zero points for a message over 200 characters shows a warning above the brief instead of a silent all-Missing brief. The brief still renders below it.
 - Tests changed deliberately: three mocked-fetch tests in pi/analyse.test.ts and qa/api.test.ts now expect the partial pass counts, because their single mocked Response body is read once, so the second pass fails. Added tests for the partial shape, the notice rules and the summary text.
+
+## Model parameters and comma-listed items (B6)
+
+- The OpenAI request (pi/_lib/openai.ts) sends model, messages and the strict json_schema esponse_format. It sends 	emperature only when OPENAI_TEMPERATURE is set, and no seed.
+- No temperature or seed was added: I could not verify offline which configured models accept those parameters, and a rejected parameter would break the live site. Unverified, so this needs a check against the model docs before any change.
+- The system prompt now asks for one point per comma-listed (or nd-listed) item, each with its own quote. Test added in pi/_lib/prompt.test.ts. No existing expectation changed.

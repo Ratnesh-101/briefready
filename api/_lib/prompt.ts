@@ -44,6 +44,7 @@ const SYSTEM_PROMPT = [
   "value must NEVER contain a negation or hedge word (no, not, without, skip, don't, nahi, maybe, later, possibly): value names only the thing, while the negation or hedge stays only in the quote.",
   "Example: for quote \"No need for a mobile app.\", set value to \"mobile app\" (not \"no mobile app\"); for quote \"Maybe a blog later.\", set value to \"blog\" (not \"maybe blog\").",
   "The request may contain masked placeholders such as [name], [phone], [email], [address], [private], [upi], [pan], [aadhaar] and [link]. They are redacted personal data, not requirements: never create a point whose value or quote is only a placeholder, and never list a placeholder as a requirement.",
+  "When one sentence lists several items separated by commas or \"and\" (for example \"menu, gallery, contact form\"), return one point per listed item, each with its own quote.",
   "Set note to \"\" when no additional note is needed.",
 ].join("\n");
 

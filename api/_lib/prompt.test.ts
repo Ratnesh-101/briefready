@@ -60,6 +60,13 @@ describe("buildMessages", () => {
     expect(inner).toBe("hello");
   });
 
+  it("asks for one point per comma-listed item (B6)", () => {
+    const systemPrompt = buildMessages("Menu, gallery, contact form and blog.")[0]?.content ?? "";
+
+    expect(systemPrompt).toContain("one point per listed item");
+    expect(systemPrompt).toContain("menu, gallery, contact form");
+  });
+
   it("instructs the model to omit negation/hedge words from value and use only words from quotes", () => {
     const messages = buildMessages("No need for a mobile app.");
     const systemPrompt = messages[0]?.content ?? "";
