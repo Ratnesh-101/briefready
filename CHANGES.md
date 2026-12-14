@@ -2,6 +2,11 @@
 
 Running log: what changed and why.
 
+## Live accessibility check (2026-12-14)
+
+- Recorded the deployed app's axe scan across desktop and phone widths, both themes, and landing/saved-results states. Zero automated violations were found; incomplete checks and untested states are called out in `docs/audit/accessibility-live-2026-12-14.md`.
+- Removed a duplicated physical-iPhone caveat from README and linked the measured scan rather than repeating an unsupported broad accessibility claim.
+
 ## Accuracy pass (A1–A11)
 
 - Tightened checklist row status, page-count conflicts, sentence/clause-scoped supplier and freelancer checks, and conditional hedging. Vague modifiers are removed from values when concrete content remains; goal-only and quality-only feature claims are not treated as deliverables. The prompt now asks for an Unclear point when a decision is raised but left open.
