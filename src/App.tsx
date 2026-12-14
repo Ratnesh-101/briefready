@@ -128,6 +128,7 @@ export default function App() {
   );
   const retryText = getRetryAnalysisText(analysedText);
   const demoSampleReply = buildSampleReply(brief.activeQuestions);
+  const demoSampleReplyRef = useRef("");
 
   const demoSteps = useMemo<DemoTourStep[]>(() => {
     const confirmedPoint =
@@ -210,7 +211,7 @@ export default function App() {
       {
         id: "apply-reply",
         title: "7. Apply client reply",
-        description: `Applying the sample reply "${demoSampleReply}" answers the numbered questions it can read. Anything it cannot read stays open, and nothing is guessed.`,
+        description: `Applying the sample reply "${demoSampleReplyRef.current || demoSampleReply}" answers the numbered questions it can read. Anything it cannot read stays open, and nothing is guessed.`,
         targetSelector: '[data-tour="reply-box"]',
       },
       {
@@ -246,6 +247,7 @@ export default function App() {
       editingRequest,
       statusMessage,
     };
+    demoSampleReplyRef.current = "";
     setCachedBakeryAi(null);
     setDemoUsedFallback(false);
     setDemoStepIndex(0);
@@ -331,6 +333,8 @@ export default function App() {
 
     if (nextIndex === 6) {
       setActiveTab("questions");
+      // Kept in a ref: once applied, the questions are answered and the live value would be empty.
+      demoSampleReplyRef.current = demoSampleReply;
       brief.setReplyText(demoSampleReply);
       brief.handleApplyReply(demoSampleReply);
       setDemoStepIndex(6);

@@ -245,7 +245,7 @@ export function RequestInput({
               onClick={onStartDemo}
             >
               <Sparkles size={14} />
-              <span>Watch a 60-second demo</span>
+              <span>Take a 60-second guided tour</span>
             </button>
           </div>
         )}

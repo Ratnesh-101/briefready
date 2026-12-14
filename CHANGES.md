@@ -93,6 +93,10 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 - **Bare numbers** ("5", "2" in "2 rounds") are still reported as unresolved. A bare number also covers the prose word after it, so "rounds" is not shown as a separate unused part.
 - Test expectations changed: none. Existing parser tests are unchanged and pass. New tests: `src/core/replyUnused.regression.test.ts` and `src/components/replyUnused.regression.test.tsx`.
 
+## UI polish round (D1-D8)
+
+- **D5, demo tour step 7:** the sample reply is kept in a ref in `App.tsx` (set when the reply is applied), so step 7 no longer reads `sample reply ""` after the questions are answered. Landing button renamed to **Take a 60-second guided tour**. `DemoTour.test.ts` expectation changed to match (deliberate copy change).
+
 ## Fixes: land at the top of the results (A6)
 
 - **Results heading is the focus target.** After a successful "Send and analyse", and after the demo tour's Done, the page scrolls the results heading to the top and focuses it (`src/components/layout/resultsFocus.ts`, wired in `src/App.tsx`). Before, the page stayed scrolled down and focus fell to the body.
