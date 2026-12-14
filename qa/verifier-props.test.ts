@@ -237,7 +237,7 @@ describe("verifier & normalise property-style tests (seeded PRNG)", () => {
         ]),
       ).not.toThrow();
     }
-  });
+  }, 20_000);
 
   it("findInOriginal offsets slice a non-empty string on generated phrases without partial-expansion queries", () => {
     const rng = createRng(13579);

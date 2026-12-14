@@ -7,6 +7,7 @@ Running log: what changed and why.
 - Recorded the deployed app's axe scan across desktop and phone widths, both themes, and landing/saved-results states. Zero automated violations were found; incomplete checks and untested states are called out in `docs/audit/accessibility-live-2026-12-14.md`.
 - Removed a duplicated physical-iPhone caveat from README and linked the measured scan rather than repeating an unsupported broad accessibility claim.
 - Added a GitHub Actions workflow so the precision floor and the standard build checks run on pushes and pull requests to `main`.
+- Gave the seeded Unicode/property robustness test a 20-second timeout; its 5-second default expired on the GitHub Linux runner before the full test body completed. Assertions and generated inputs are unchanged.
 
 ## Accuracy pass (A1–A11)
 
