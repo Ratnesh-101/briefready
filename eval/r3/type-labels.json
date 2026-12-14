@@ -1,0 +1,82 @@
+[
+  {
+    "id": "R01",
+    "type": "website"
+  },
+  {
+    "id": "R02",
+    "type": "website"
+  },
+  {
+    "id": "R03",
+    "type": "website"
+  },
+  {
+    "id": "R04",
+    "type": "website"
+  },
+  {
+    "id": "R05",
+    "type": "website"
+  },
+  {
+    "id": "R06",
+    "type": "website"
+  },
+  {
+    "id": "R07",
+    "type": "web_app"
+  },
+  {
+    "id": "R08",
+    "type": "website"
+  },
+  {
+    "id": "R09",
+    "type": "website"
+  },
+  {
+    "id": "R10",
+    "type": "website"
+  },
+  {
+    "id": "R11",
+    "type": "website"
+  },
+  {
+    "id": "R12",
+    "type": "mobile_app"
+  },
+  {
+    "id": "R13",
+    "type": "mobile_app"
+  },
+  {
+    "id": "R14",
+    "type": "mobile_app"
+  },
+  {
+    "id": "R15",
+    "type": "design_branding"
+  },
+  {
+    "id": "R16",
+    "type": "design_branding"
+  },
+  {
+    "id": "R17",
+    "type": "website"
+  },
+  {
+    "id": "R18",
+    "type": "website"
+  },
+  {
+    "id": "R19",
+    "type": "website"
+  },
+  {
+    "id": "R20",
+    "type": "design_branding"
+  }
+]

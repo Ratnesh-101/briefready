@@ -1,0 +1,4177 @@
+[
+  {
+    "id": "T01",
+    "category": "english_prose",
+    "project_kind": "website",
+    "phenomena": [
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "Who will provide the text and photos?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "You'll send them"
+          },
+          {
+            "letter": "b",
+            "label": "I write them"
+          },
+          {
+            "letter": "c",
+            "label": "A mix"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      }
+    ],
+    "reply": "Hi, thanks for getting back so quickly! We need around 4 pages for the site, and customers should be able to place orders via an order request form. I'll send over all the product photos and copy myself. Our budget is around ₹15,000. Also, could you share two links to sites you built recently?",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "Hi, thanks for getting back so quickly!",
+      "Also, could you share two links to sites you built recently?"
+    ]
+  },
+  {
+    "id": "T02",
+    "category": "english_prose",
+    "project_kind": "website",
+    "phenomena": [
+      "negated",
+      "self_correcting"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "Hosting and domain?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "I already have them"
+          },
+          {
+            "letter": "b",
+            "label": "Please set them up"
+          }
+        ]
+      }
+    ],
+    "reply": "We don't want online payment or an order form, just a WhatsApp button is enough. One round of changes should work—actually wait, let's make it two rounds so my partner can review too. We prefer 50% advance and 50% on delivery, definitely not 100% on delivery. I already bought the domain and hosting last week.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "a"
+      }
+    ],
+    "unmatched_sentences": []
+  },
+  {
+    "id": "T03",
+    "category": "english_prose",
+    "project_kind": "website",
+    "phenomena": [
+      "hedged",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Who will provide the text and photos?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "You'll send them"
+          },
+          {
+            "letter": "b",
+            "label": "I write them"
+          },
+          {
+            "letter": "c",
+            "label": "A mix"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "Support after launch?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Not needed"
+          },
+          {
+            "letter": "b",
+            "label": "1 month included"
+          },
+          {
+            "letter": "c",
+            "label": "Monthly plan"
+          }
+        ]
+      }
+    ],
+    "reply": "We will need at least 7 pages for all our services. For text and photos, it will be a mix—I have the team photos and you can draft the service descriptions. I'm not completely sure about the budget yet, maybe ₹10–20k or maybe ₹20–40k depending on what's included. Support after launch won't be needed. Let me know when you're free for a quick call tomorrow.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "a"
+      }
+    ],
+    "unmatched_sentences": [
+      "I'm not completely sure about the budget yet, maybe ₹10–20k or maybe ₹20–40k depending on what's included.",
+      "Let me know when you're free for a quick call tomorrow."
+    ]
+  },
+  {
+    "id": "T04",
+    "category": "english_prose",
+    "project_kind": "mobile_app",
+    "phenomena": [
+      "negated",
+      "hedged"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which screens or features do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core screens only"
+          },
+          {
+            "letter": "b",
+            "label": "Core screens plus web admin"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Android only"
+          },
+          {
+            "letter": "b",
+            "label": "iOS only"
+          },
+          {
+            "letter": "c",
+            "label": "Android and iOS"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      }
+    ],
+    "reply": "We need the core screens plus a web admin panel to manage users. Not iOS for now, we only want Android. Budget will be above ₹40k. I haven't decided on the number of revision rounds yet, maybe 2 or 3, I'll confirm after talking to my team.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "d"
+      }
+    ],
+    "unmatched_sentences": [
+      "I haven't decided on the number of revision rounds yet, maybe 2 or 3, I'll confirm after talking to my team."
+    ]
+  },
+  {
+    "id": "T05",
+    "category": "english_prose",
+    "project_kind": "design_branding",
+    "phenomena": [
+      "self_correcting",
+      "negated",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "What exactly do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Logo only"
+          },
+          {
+            "letter": "b",
+            "label": "Logo plus brand colours and fonts"
+          },
+          {
+            "letter": "c",
+            "label": "Logo plus stationery or social media kit"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which file formats do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Vector and raster"
+          },
+          {
+            "letter": "b",
+            "label": "Raster only"
+          },
+          {
+            "letter": "c",
+            "label": "Print-ready PDF too"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      }
+    ],
+    "reply": "Initially I thought logo only, but actually let's go with the logo plus brand colours and fonts. Please deliver vector and raster files, not raster only, and we don't need print-ready PDFs. Three rounds of changes would be ideal. Half upfront and half on delivery works for us. Our business name is GreenLeaf Organics and we sell cold-pressed oils.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "a"
+      }
+    ],
+    "unmatched_sentences": [
+      "Our business name is GreenLeaf Organics and we sell cold-pressed oils."
+    ]
+  },
+  {
+    "id": "T06",
+    "category": "english_prose",
+    "project_kind": "web_app",
+    "phenomena": [
+      "negated",
+      "hedged",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which modules do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core modules only"
+          },
+          {
+            "letter": "b",
+            "label": "Core modules plus admin panel"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Desktop browser only"
+          },
+          {
+            "letter": "b",
+            "label": "Mobile too"
+          },
+          {
+            "letter": "c",
+            "label": "Desktop and mobile"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      }
+    ],
+    "reply": "We need the full list as described in my first message. It has to work on both desktop and mobile browsers. Our budget is definitely not under ₹10k, though I haven't got approval for an exact slab yet. We'd like to pay in milestones. Also, do you sign an NDA before starting?",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "c"
+      }
+    ],
+    "unmatched_sentences": [
+      "Our budget is definitely not under ₹10k, though I haven't got approval for an exact slab yet.",
+      "Also, do you sign an NDA before starting?"
+    ]
+  },
+  {
+    "id": "T07",
+    "category": "english_prose",
+    "project_kind": "website",
+    "phenomena": [
+      "free_text_deadline"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Hosting and domain?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "I already have them"
+          },
+          {
+            "letter": "b",
+            "label": "Please set them up"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "Support after launch?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Not needed"
+          },
+          {
+            "letter": "b",
+            "label": "1 month included"
+          },
+          {
+            "letter": "c",
+            "label": "Monthly plan"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "What date do you need it by?",
+        "options": []
+      }
+    ],
+    "reply": "It's just a simple one-page landing site, maybe two pages max. Please set up both the hosting and domain for us since we don't have either. After launch, a monthly support plan would be great. We need it live by 20 January for our trade show.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "c"
+      }
+    ],
+    "unmatched_sentences": [
+      "We need it live by 20 January for our trade show."
+    ]
+  },
+  {
+    "id": "T08",
+    "category": "english_prose",
+    "project_kind": "website",
+    "phenomena": [
+      "self_correcting",
+      "negated"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Who will provide the text and photos?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "You'll send them"
+          },
+          {
+            "letter": "b",
+            "label": "I write them"
+          },
+          {
+            "letter": "c",
+            "label": "A mix"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      }
+    ],
+    "reply": "We want customers to check out with online payment directly on the website. I was going to send the text myself, wait actually I don't have time so you'll need to write the text and source the photos. Keep it under ₹10k if possible. We don't need 3 rounds of changes, just 1 round is plenty.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "a"
+      }
+    ],
+    "unmatched_sentences": []
+  },
+  {
+    "id": "T09",
+    "category": "english_prose",
+    "project_kind": "mobile_app",
+    "phenomena": [
+      "hedged",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which screens or features do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core screens only"
+          },
+          {
+            "letter": "b",
+            "label": "Core screens plus web admin"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Android only"
+          },
+          {
+            "letter": "b",
+            "label": "iOS only"
+          },
+          {
+            "letter": "c",
+            "label": "Android and iOS"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      }
+    ],
+    "reply": "I'm torn between core screens only and adding a web admin, so let's hold off on deciding that until we see the cost difference. We definitely need both Android and iOS apps. Payment on milestones works best for a build like this. By the way, I'm based in Bengaluru and prefer WhatsApp messages over email.",
+    "expected_pairs": [
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "c"
+      }
+    ],
+    "unmatched_sentences": [
+      "I'm torn between core screens only and adding a web admin, so let's hold off on deciding that until we see the cost difference.",
+      "By the way, I'm based in Bengaluru and prefer WhatsApp messages over email."
+    ]
+  },
+  {
+    "id": "T10",
+    "category": "english_prose",
+    "project_kind": "design_branding",
+    "phenomena": [
+      "negated",
+      "self_correcting"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "What exactly do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Logo only"
+          },
+          {
+            "letter": "b",
+            "label": "Logo plus brand colours and fonts"
+          },
+          {
+            "letter": "c",
+            "label": "Logo plus stationery or social media kit"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which file formats do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Vector and raster"
+          },
+          {
+            "letter": "b",
+            "label": "Raster only"
+          },
+          {
+            "letter": "c",
+            "label": "Print-ready PDF too"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      }
+    ],
+    "reply": "We don't just want a logo only—we need the logo plus stationery and a social media kit. Just raster files will do... actually no, my printer asked for print-ready PDF too so please include print-ready PDF as well. Our budget for the branding is between ₹20k and ₹40k.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "c"
+      }
+    ],
+    "unmatched_sentences": []
+  },
+  {
+    "id": "T11",
+    "category": "english_prose",
+    "project_kind": "website",
+    "phenomena": [
+      "hedged"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Who will provide the text and photos?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "You'll send them"
+          },
+          {
+            "letter": "b",
+            "label": "I write them"
+          },
+          {
+            "letter": "c",
+            "label": "A mix"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "Support after launch?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Not needed"
+          },
+          {
+            "letter": "b",
+            "label": "1 month included"
+          },
+          {
+            "letter": "c",
+            "label": "Monthly plan"
+          }
+        ]
+      }
+    ],
+    "reply": "We'll need around 12 to 15 pages in total because each product category needs its own page. I'll send you all the write-ups and product pictures. For payment, maybe 50-50 or milestones, I need to check with our accounts person first. One month of included support after launch would be reassuring.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "d"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "For payment, maybe 50-50 or milestones, I need to check with our accounts person first."
+    ]
+  },
+  {
+    "id": "T12",
+    "category": "english_prose",
+    "project_kind": "web_app",
+    "phenomena": [
+      "self_correcting",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which modules do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core modules only"
+          },
+          {
+            "letter": "b",
+            "label": "Core modules plus admin panel"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Desktop browser only"
+          },
+          {
+            "letter": "b",
+            "label": "Mobile too"
+          },
+          {
+            "letter": "c",
+            "label": "Desktop and mobile"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      }
+    ],
+    "reply": "Just the core modules only for phase one, no admin panel yet. Desktop browser only is enough—wait, actually our field staff will open it on their phones too, so let's make it work on both desktop and mobile. Budget is ₹20–40k. Let's keep 2 rounds of revisions. Hope you had a good weekend!",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "Hope you had a good weekend!"
+    ]
+  },
+  {
+    "id": "T13",
+    "category": "english_prose",
+    "project_kind": "website",
+    "phenomena": [
+      "negated",
+      "hedged"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Hosting and domain?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "I already have them"
+          },
+          {
+            "letter": "b",
+            "label": "Please set them up"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "Support after launch?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Not needed"
+          },
+          {
+            "letter": "b",
+            "label": "1 month included"
+          },
+          {
+            "letter": "c",
+            "label": "Monthly plan"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      }
+    ],
+    "reply": "Instead of WhatsApp, an order form, or online payment, we want visitors to book an in-store appointment via Calendly, so none of those first three options fit. I think I already have a domain on GoDaddy, though I'm not sure if hosting is active or if you'll need to set it up. We don't need any support after launch. We'll pay 100% on delivery.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "d"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "I think I already have a domain on GoDaddy, though I'm not sure if hosting is active or if you'll need to set it up."
+    ]
+  },
+  {
+    "id": "T14",
+    "category": "english_prose",
+    "project_kind": "mobile_app",
+    "phenomena": [
+      "hedged",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which screens or features do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core screens only"
+          },
+          {
+            "letter": "b",
+            "label": "Core screens plus web admin"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Android only"
+          },
+          {
+            "letter": "b",
+            "label": "iOS only"
+          },
+          {
+            "letter": "c",
+            "label": "Android and iOS"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      }
+    ],
+    "reply": "Hey, just saw your message while boarding a flight. We definitely only need iOS for our pilot group. Regarding the scope and budget, I'm still waiting on our investor's sign-off so I can't commit to an option yet. Will ping you once I land in Mumbai.",
+    "expected_pairs": [
+      {
+        "question_number": 2,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "Hey, just saw your message while boarding a flight.",
+      "Regarding the scope and budget, I'm still waiting on our investor's sign-off so I can't commit to an option yet.",
+      "Will ping you once I land in Mumbai."
+    ]
+  },
+  {
+    "id": "T15",
+    "category": "mixed",
+    "project_kind": "website",
+    "phenomena": [
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "Who will provide the text and photos?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "You'll send them"
+          },
+          {
+            "letter": "b",
+            "label": "I write them"
+          },
+          {
+            "letter": "c",
+            "label": "A mix"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      }
+    ],
+    "reply": "1b 2c 5b. For number 3, I'll send you all the text and photos over Google Drive. Budget is ₹20–40k. Please share your GST details as well.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 5,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "Please share your GST details as well."
+    ]
+  },
+  {
+    "id": "T16",
+    "category": "mixed",
+    "project_kind": "website",
+    "phenomena": [
+      "self_correcting"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "Hosting and domain?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "I already have them"
+          },
+          {
+            "letter": "b",
+            "label": "Please set them up"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "Support after launch?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Not needed"
+          },
+          {
+            "letter": "b",
+            "label": "1 month included"
+          },
+          {
+            "letter": "c",
+            "label": "Monthly plan"
+          }
+        ]
+      }
+    ],
+    "reply": "1a 2b 3a 4b. Sorry, ignore 1a—we actually need 6 to 8 pages so make it 1c. Also for 4, we'd rather go with a monthly plan instead of just 1 month.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "c"
+      }
+    ],
+    "unmatched_sentences": []
+  },
+  {
+    "id": "T17",
+    "category": "mixed",
+    "project_kind": "mobile_app",
+    "phenomena": [
+      "negated",
+      "hedged"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which screens or features do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core screens only"
+          },
+          {
+            "letter": "b",
+            "label": "Core screens plus web admin"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Android only"
+          },
+          {
+            "letter": "b",
+            "label": "iOS only"
+          },
+          {
+            "letter": "c",
+            "label": "Android and iOS"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      }
+    ],
+    "reply": "1b 2c. Definitely not 3a, we know apps cost more than ₹10k, maybe ₹20–40k or above ₹40k depending on the quote. For 4, milestone payments make the most sense.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "c"
+      }
+    ],
+    "unmatched_sentences": [
+      "Definitely not 3a, we know apps cost more than ₹10k, maybe ₹20–40k or above ₹40k depending on the quote."
+    ]
+  },
+  {
+    "id": "T18",
+    "category": "mixed",
+    "project_kind": "design_branding",
+    "phenomena": [
+      "self_correcting",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "What exactly do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Logo only"
+          },
+          {
+            "letter": "b",
+            "label": "Logo plus brand colours and fonts"
+          },
+          {
+            "letter": "c",
+            "label": "Logo plus stationery or social media kit"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which file formats do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Vector and raster"
+          },
+          {
+            "letter": "b",
+            "label": "Raster only"
+          },
+          {
+            "letter": "c",
+            "label": "Print-ready PDF too"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      }
+    ],
+    "reply": "1b, 2a, 3b, 4a. Wait, change 4a to 2 rounds of changes, one might feel rushed. Attached our rough sketch on WhatsApp separately.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "Attached our rough sketch on WhatsApp separately."
+    ]
+  },
+  {
+    "id": "T19",
+    "category": "mixed",
+    "project_kind": "web_app",
+    "phenomena": [
+      "negated",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which modules do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core modules only"
+          },
+          {
+            "letter": "b",
+            "label": "Core modules plus admin panel"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Desktop browser only"
+          },
+          {
+            "letter": "b",
+            "label": "Mobile too"
+          },
+          {
+            "letter": "c",
+            "label": "Desktop and mobile"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      }
+    ],
+    "reply": "1b 3c. For 2, we don't want desktop browser only because managers use tablets and phones too, so desktop and mobile. For 4, not 100% on delivery, 50% advance and 50% on delivery is fine. Can we schedule a kickoff call on Monday?",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "a"
+      }
+    ],
+    "unmatched_sentences": [
+      "Can we schedule a kickoff call on Monday?"
+    ]
+  },
+  {
+    "id": "T20",
+    "category": "mixed",
+    "project_kind": "website",
+    "phenomena": [
+      "hedged",
+      "free_text_deadline",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Who will provide the text and photos?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "You'll send them"
+          },
+          {
+            "letter": "b",
+            "label": "I write them"
+          },
+          {
+            "letter": "c",
+            "label": "A mix"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "What date do you need it by?",
+        "options": []
+      }
+    ],
+    "reply": "1b 3b. For number 2, maybe I'll send them or maybe a mix, I need to check what photos we already have. Hoping to launch around 10 February. Thanks a lot!",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "For number 2, maybe I'll send them or maybe a mix, I need to check what photos we already have.",
+      "Hoping to launch around 10 February.",
+      "Thanks a lot!"
+    ]
+  },
+  {
+    "id": "T21",
+    "category": "mixed",
+    "project_kind": "website",
+    "phenomena": [],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "Who will provide the text and photos?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "You'll send them"
+          },
+          {
+            "letter": "b",
+            "label": "I write them"
+          },
+          {
+            "letter": "c",
+            "label": "A mix"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "question": "Hosting and domain?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "I already have them"
+          },
+          {
+            "letter": "b",
+            "label": "Please set them up"
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "question": "Support after launch?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Not needed"
+          },
+          {
+            "letter": "b",
+            "label": "1 month included"
+          },
+          {
+            "letter": "c",
+            "label": "Monthly plan"
+          }
+        ]
+      }
+    ],
+    "reply": "1d 2c 3c 5b 6a 7a. Budget is above ₹40k since it's a large catalogue. And for 8, please keep 1 month included after launch.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "d"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "d"
+      },
+      {
+        "question_number": 5,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 6,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 7,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 8,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": []
+  },
+  {
+    "id": "T22",
+    "category": "mixed",
+    "project_kind": "mobile_app",
+    "phenomena": [
+      "self_correcting",
+      "free_text_deadline",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which screens or features do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core screens only"
+          },
+          {
+            "letter": "b",
+            "label": "Core screens plus web admin"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Android only"
+          },
+          {
+            "letter": "b",
+            "label": "iOS only"
+          },
+          {
+            "letter": "c",
+            "label": "Android and iOS"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "What date do you need it by?",
+        "options": []
+      }
+    ],
+    "reply": "1a 2a 3b. Actually for 1, we also need a web admin to approve drivers, so 1b instead. Target launch is end of March. Let me know if you need our Figma file.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "Target launch is end of March.",
+      "Let me know if you need our Figma file."
+    ]
+  },
+  {
+    "id": "T23",
+    "category": "mixed",
+    "project_kind": "website",
+    "phenomena": [
+      "negated",
+      "hedged"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Who will provide the text and photos?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "You'll send them"
+          },
+          {
+            "letter": "b",
+            "label": "I write them"
+          },
+          {
+            "letter": "c",
+            "label": "A mix"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      }
+    ],
+    "reply": "1a. Not 2a because we don't have a copywriter—you write the text and photos please. Maybe 3a or 3c for payment, I'm not sure yet which works better for you.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "Maybe 3a or 3c for payment, I'm not sure yet which works better for you."
+    ]
+  },
+  {
+    "id": "T24",
+    "category": "mixed",
+    "project_kind": "design_branding",
+    "phenomena": [
+      "negated",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "What exactly do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Logo only"
+          },
+          {
+            "letter": "b",
+            "label": "Logo plus brand colours and fonts"
+          },
+          {
+            "letter": "c",
+            "label": "Logo plus stationery or social media kit"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which file formats do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Vector and raster"
+          },
+          {
+            "letter": "b",
+            "label": "Raster only"
+          },
+          {
+            "letter": "c",
+            "label": "Print-ready PDF too"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      }
+    ],
+    "reply": "1c 2c. For 3, none of those standard terms—we want to pay via corporate PO net-30 after invoice. Can you include source AI/SVG files too?",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "d"
+      }
+    ],
+    "unmatched_sentences": [
+      "Can you include source AI/SVG files too?"
+    ]
+  },
+  {
+    "id": "T25",
+    "category": "mixed",
+    "project_kind": "web_app",
+    "phenomena": [
+      "self_correcting"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which modules do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core modules only"
+          },
+          {
+            "letter": "b",
+            "label": "Core modules plus admin panel"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Desktop browser only"
+          },
+          {
+            "letter": "b",
+            "label": "Mobile too"
+          },
+          {
+            "letter": "c",
+            "label": "Desktop and mobile"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      }
+    ],
+    "reply": "1) b, 2) a, 3) c, 4) b. Wait, for 2) please make it desktop and mobile instead of desktop only, our clients check reports on their phones.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": []
+  },
+  {
+    "id": "T26",
+    "category": "mixed",
+    "project_kind": "website",
+    "phenomena": [
+      "off_topic",
+      "number_distractor"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "Hosting and domain?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "I already have them"
+          },
+          {
+            "letter": "b",
+            "label": "Please set them up"
+          }
+        ]
+      }
+    ],
+    "reply": "1c 4b. We have 2 branches in Delhi and 3 staff members who will use the site. Budget is under ₹10k for now. For revisions, 2 rounds should be enough.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "We have 2 branches in Delhi and 3 staff members who will use the site."
+    ]
+  },
+  {
+    "id": "T27",
+    "category": "mixed",
+    "project_kind": "website",
+    "phenomena": [
+      "hedged",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "Hosting and domain?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "I already have them"
+          },
+          {
+            "letter": "b",
+            "label": "Please set them up"
+          }
+        ]
+      }
+    ],
+    "reply": "3a. For pages and ordering, I'm still discussing with my business partner so maybe 1–2 or 3–5 pages, and not sure about WhatsApp vs order form yet. By the way, do you also handle Google Ads?",
+    "expected_pairs": [
+      {
+        "question_number": 3,
+        "option_letter": "a"
+      }
+    ],
+    "unmatched_sentences": [
+      "For pages and ordering, I'm still discussing with my business partner so maybe 1–2 or 3–5 pages, and not sure about WhatsApp vs order form yet.",
+      "By the way, do you also handle Google Ads?"
+    ]
+  },
+  {
+    "id": "T28",
+    "category": "hinglish",
+    "project_kind": "website",
+    "phenomena": [
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "Who will provide the text and photos?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "You'll send them"
+          },
+          {
+            "letter": "b",
+            "label": "I write them"
+          },
+          {
+            "letter": "c",
+            "label": "A mix"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      }
+    ],
+    "reply": "Bhai 3-5 pages kaafi honge site ke liye. Log WhatsApp button se order karein toh badhiya rahega. Text aur photos main khud bhej dunga. Budget 10-20k ke andar rakhna hai. Baaki aap apna sample work bhi bhej dena.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "Baaki aap apna sample work bhi bhej dena."
+    ]
+  },
+  {
+    "id": "T29",
+    "category": "hinglish",
+    "project_kind": "website",
+    "phenomena": [
+      "self_correcting",
+      "negated"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "Hosting and domain?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "I already have them"
+          },
+          {
+            "letter": "b",
+            "label": "Please set them up"
+          }
+        ]
+      }
+    ],
+    "reply": "Pehle socha 1-2 pages chalega, par nahi kam se kam 6-8 pages banwane padenge. Online payment nahi chahiye, sirf order request form rakh do. Changes ke liye 2 rounds theek rahenge. Domain aur hosting mere paas nahi hai, aap hi set up kar dena.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": []
+  },
+  {
+    "id": "T30",
+    "category": "hinglish",
+    "project_kind": "mobile_app",
+    "phenomena": [
+      "negated",
+      "hedged",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which screens or features do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core screens only"
+          },
+          {
+            "letter": "b",
+            "label": "Core screens plus web admin"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Android only"
+          },
+          {
+            "letter": "b",
+            "label": "iOS only"
+          },
+          {
+            "letter": "c",
+            "label": "Android and iOS"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      }
+    ],
+    "reply": "Core screens ke saath web admin bhi chahiye hoga. Abhi iOS nahi banwana, sirf Android only kar do. Budget ka abhi pakka nahi hai, shayad 20-40k ya above 40k bhi ja sakta hai, partner se pooch ke bataunga. Payment milestones ke hisab se karenge. Kal dopahar ko call kar sakte ho kya?",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "c"
+      }
+    ],
+    "unmatched_sentences": [
+      "Budget ka abhi pakka nahi hai, shayad 20-40k ya above 40k bhi ja sakta hai, partner se pooch ke bataunga.",
+      "Kal dopahar ko call kar sakte ho kya?"
+    ]
+  },
+  {
+    "id": "T31",
+    "category": "hinglish",
+    "project_kind": "design_branding",
+    "phenomena": [
+      "self_correcting",
+      "negated"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "What exactly do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Logo only"
+          },
+          {
+            "letter": "b",
+            "label": "Logo plus brand colours and fonts"
+          },
+          {
+            "letter": "c",
+            "label": "Logo plus stationery or social media kit"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which file formats do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Vector and raster"
+          },
+          {
+            "letter": "b",
+            "label": "Raster only"
+          },
+          {
+            "letter": "c",
+            "label": "Print-ready PDF too"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      }
+    ],
+    "reply": "1a socha tha par 1b kar do, logo ke saath brand colours aur fonts bhi chahiye. Vector aur raster dono files de dena, print-ready PDF abhi nahi chahiye. Revisions 3 ya usse zyada rakhna. Budget 10k ke niche hi rakhna hai bhai.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "a"
+      }
+    ],
+    "unmatched_sentences": []
+  },
+  {
+    "id": "T32",
+    "category": "hinglish",
+    "project_kind": "website",
+    "phenomena": [
+      "negated"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Who will provide the text and photos?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "You'll send them"
+          },
+          {
+            "letter": "b",
+            "label": "I write them"
+          },
+          {
+            "letter": "c",
+            "label": "A mix"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "Hosting and domain?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "I already have them"
+          },
+          {
+            "letter": "b",
+            "label": "Please set them up"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "Support after launch?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Not needed"
+          },
+          {
+            "letter": "b",
+            "label": "1 month included"
+          },
+          {
+            "letter": "c",
+            "label": "Monthly plan"
+          }
+        ]
+      }
+    ],
+    "reply": "Content aur photos dono aapko hi likhna aur arrange karna padega, mere paas time bilkul nahi hai. 100% delivery par nahi, 50% advance aur 50% delivery par de dunga. Domain aur hosting dono pehle se le rakhe hain. Launch ke baad 1 month ka support included rakh lena.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": []
+  },
+  {
+    "id": "T33",
+    "category": "hinglish",
+    "project_kind": "web_app",
+    "phenomena": [
+      "hedged",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which modules do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core modules only"
+          },
+          {
+            "letter": "b",
+            "label": "Core modules plus admin panel"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Desktop browser only"
+          },
+          {
+            "letter": "b",
+            "label": "Mobile too"
+          },
+          {
+            "letter": "c",
+            "label": "Desktop and mobile"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      }
+    ],
+    "reply": "Jo poori list bheji thi wahi sab chahiye, full list as described. Desktop browser only rakhein ya mobile bhi support kare, yeh abhi clear nahi hai kyunki staff mostly laptop use karta hai. Budget 40k se upar chalega agar quality solid ho. Revisions 2 rounds kaafi hain. Mera office Noida Sector 62 mein hai.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "Desktop browser only rakhein ya mobile bhi support kare, yeh abhi clear nahi hai kyunki staff mostly laptop use karta hai.",
+      "Mera office Noida Sector 62 mein hai.",
+      "Budget 40k se upar chalega agar quality solid ho."
+    ]
+  },
+  {
+    "id": "T34",
+    "category": "hinglish",
+    "project_kind": "website",
+    "phenomena": [
+      "free_text_deadline",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Who will provide the text and photos?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "You'll send them"
+          },
+          {
+            "letter": "b",
+            "label": "I write them"
+          },
+          {
+            "letter": "c",
+            "label": "A mix"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "Support after launch?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Not needed"
+          },
+          {
+            "letter": "b",
+            "label": "1 month included"
+          },
+          {
+            "letter": "c",
+            "label": "Monthly plan"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "What date do you need it by?",
+        "options": []
+      }
+    ],
+    "reply": "Pages 8 se zyada hi lagenge, lagbhag 10-12 pages honge. Photos main bhej dunga par text aap likh dena, matlab mix kar lenge. Launch ke baad support bilkul nahi chahiye, main khud manage kar lunga. Diwali se pehle, matlab 25 October tak live chahiye. Aapka office kahan hai waise?",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "d"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "a"
+      }
+    ],
+    "unmatched_sentences": [
+      "Diwali se pehle, matlab 25 October tak live chahiye.",
+      "Aapka office kahan hai waise?"
+    ]
+  },
+  {
+    "id": "T35",
+    "category": "hinglish",
+    "project_kind": "mobile_app",
+    "phenomena": [
+      "negated",
+      "self_correcting"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which screens or features do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core screens only"
+          },
+          {
+            "letter": "b",
+            "label": "Core screens plus web admin"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Android only"
+          },
+          {
+            "letter": "b",
+            "label": "iOS only"
+          },
+          {
+            "letter": "c",
+            "label": "Android and iOS"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      }
+    ],
+    "reply": "Abhi sirf core screens only rakho, web admin baad mein dekh lenge. Android aur iOS dono chahiye, sirf Android se kaam nahi chalega. Budget 10-20k bola tha par nahi, 20-40k kar lo taaki dono platform ho sakein. Ek round change hi bahut hai, zyada time waste nahi karna.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "a"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "a"
+      }
+    ],
+    "unmatched_sentences": []
+  },
+  {
+    "id": "T36",
+    "category": "hinglish",
+    "project_kind": "design_branding",
+    "phenomena": [
+      "hedged",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "What exactly do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Logo only"
+          },
+          {
+            "letter": "b",
+            "label": "Logo plus brand colours and fonts"
+          },
+          {
+            "letter": "c",
+            "label": "Logo plus stationery or social media kit"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which file formats do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Vector and raster"
+          },
+          {
+            "letter": "b",
+            "label": "Raster only"
+          },
+          {
+            "letter": "c",
+            "label": "Print-ready PDF too"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      }
+    ],
+    "reply": "Logo ke saath stationery aur social media kit bhi chahiye, pura package. Packaging print karwani hai isliye print-ready PDF bhi zaroor dena. Payment ka abhi decide nahi kiya, shayad 50-50 ya kuch aur, ek baar quotation bhej do pehle. Hamari chai ki dukaan next month open ho rahi hai.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      }
+    ],
+    "unmatched_sentences": [
+      "Payment ka abhi decide nahi kiya, shayad 50-50 ya kuch aur, ek baar quotation bhej do pehle.",
+      "Hamari chai ki dukaan next month open ho rahi hai."
+    ]
+  },
+  {
+    "id": "T37",
+    "category": "hinglish",
+    "project_kind": "website",
+    "phenomena": [
+      "off_topic",
+      "number_distractor"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How many pages?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1–2"
+          },
+          {
+            "letter": "b",
+            "label": "3–5"
+          },
+          {
+            "letter": "c",
+            "label": "6–8"
+          },
+          {
+            "letter": "d",
+            "label": "More"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "Support after launch?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Not needed"
+          },
+          {
+            "letter": "b",
+            "label": "1 month included"
+          },
+          {
+            "letter": "c",
+            "label": "Monthly plan"
+          }
+        ]
+      }
+    ],
+    "reply": "1b aur 2c kar do. Mere 2 dost aur bhi website banwana chahte hain. Budget 20-40k tak chalega. Support ke liye monthly plan le lenge taaki koi tension na rahe.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 4,
+        "option_letter": "c"
+      }
+    ],
+    "unmatched_sentences": [
+      "Mere 2 dost aur bhi website banwana chahte hain."
+    ]
+  },
+  {
+    "id": "T38",
+    "category": "hinglish",
+    "project_kind": "web_app",
+    "phenomena": [
+      "negated",
+      "self_correcting"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which modules do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core modules only"
+          },
+          {
+            "letter": "b",
+            "label": "Core modules plus admin panel"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Desktop browser only"
+          },
+          {
+            "letter": "b",
+            "label": "Mobile too"
+          },
+          {
+            "letter": "c",
+            "label": "Desktop and mobile"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "How would you like to pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "50% advance, 50% on delivery"
+          },
+          {
+            "letter": "b",
+            "label": "100% on delivery"
+          },
+          {
+            "letter": "c",
+            "label": "Milestones"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      }
+    ],
+    "reply": "Sirf core modules se kaam nahi chalega, core modules plus admin panel chahiye. Desktop browser only nahi chahiye, desktop aur mobile dono pe chalna chahiye. Payment 100% delivery par karenge—sorry galti se likh diya, 50% advance aur 50% delivery par hi kar denge.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 2,
+        "option_letter": "c"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "a"
+      }
+    ],
+    "unmatched_sentences": []
+  },
+  {
+    "id": "T39",
+    "category": "hinglish",
+    "project_kind": "website",
+    "phenomena": [
+      "hedged",
+      "negated",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "How should people order or pay?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "WhatsApp button"
+          },
+          {
+            "letter": "b",
+            "label": "Order request form"
+          },
+          {
+            "letter": "c",
+            "label": "Online payment"
+          },
+          {
+            "letter": "d",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "How many rounds of changes?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "1"
+          },
+          {
+            "letter": "b",
+            "label": "2"
+          },
+          {
+            "letter": "c",
+            "label": "3 or more"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "Hosting and domain?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "I already have them"
+          },
+          {
+            "letter": "b",
+            "label": "Please set them up"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "Support after launch?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Not needed"
+          },
+          {
+            "letter": "b",
+            "label": "1 month included"
+          },
+          {
+            "letter": "c",
+            "label": "Monthly plan"
+          }
+        ]
+      }
+    ],
+    "reply": "Order request form lagwa do website par. Changes kitne rounds lagenge abhi bol nahi sakte, shayad 1 ya 2. Hosting aur domain hamare paas bilkul nahi hai, aapko hi setup karna hoga. Maintenance abhi fix nahi hai, launch ke time dekhenge ki monthly plan lena hai ya nahi. Aap UPI se payment lete ho kya?",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "b"
+      },
+      {
+        "question_number": 3,
+        "option_letter": "b"
+      }
+    ],
+    "unmatched_sentences": [
+      "Changes kitne rounds lagenge abhi bol nahi sakte, shayad 1 ya 2.",
+      "Maintenance abhi fix nahi hai, launch ke time dekhenge ki monthly plan lena hai ya nahi.",
+      "Aap UPI se payment lete ho kya?"
+    ]
+  },
+  {
+    "id": "T40",
+    "category": "hinglish",
+    "project_kind": "mobile_app",
+    "phenomena": [
+      "self_correcting",
+      "hedged",
+      "free_text_deadline",
+      "off_topic"
+    ],
+    "questions": [
+      {
+        "number": 1,
+        "question": "Which screens or features do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Core screens only"
+          },
+          {
+            "letter": "b",
+            "label": "Core screens plus web admin"
+          },
+          {
+            "letter": "c",
+            "label": "The full list as described"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "question": "Which platforms do you need?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "Android only"
+          },
+          {
+            "letter": "b",
+            "label": "iOS only"
+          },
+          {
+            "letter": "c",
+            "label": "Android and iOS"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "question": "What budget range?",
+        "options": [
+          {
+            "letter": "a",
+            "label": "under ₹10k"
+          },
+          {
+            "letter": "b",
+            "label": "₹10–20k"
+          },
+          {
+            "letter": "c",
+            "label": "₹20–40k"
+          },
+          {
+            "letter": "d",
+            "label": "above ₹40k"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "question": "What date do you need it by?",
+        "options": []
+      }
+    ],
+    "reply": "Bhai abhi busy hoon shaadi mein hoon. Sirf scope ka bata deta hoon: core screens only rakhna... nahi ruko, poori list jo bheji thi wahi chahiye matlab full list as described. Platform aur budget team se discuss karke kal bataunga. Deadline June first week ke aas paas rakh lo.",
+    "expected_pairs": [
+      {
+        "question_number": 1,
+        "option_letter": "c"
+      }
+    ],
+    "unmatched_sentences": [
+      "Bhai abhi busy hoon shaadi mein hoon.",
+      "Platform aur budget team se discuss karke kal bataunga.",
+      "Deadline June first week ke aas paas rakh lo."
+    ]
+  }
+]
