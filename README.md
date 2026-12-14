@@ -29,7 +29,7 @@ The AI model's output never becomes a Confirmed point on its own:
 
 - The backend (`api/analyse.ts` + `api/_lib/openai.ts`, `maxDuration: 30` in `vercel.json`) receives the **masked** request inside `<<<REQUEST ... REQUEST>>>` delimiters and uses OpenAI strict JSON Schema output across parallel passes (`OPENAI_PASSES`, default `2`, clamped `1–3`, `20s` timeout per pass) so the model (`gpt-6-luna`) only proposes `{ decision, value, suggested_label, quotes, note }`.
 - Deterministic TypeScript code (`src/core/verifier.ts`) is the **only** component allowed to mark an extracted point as `Confirmed`. If the model invents a requirement with no matching quote in the request, the verifier drops it. If the value goes beyond the quote, is hedged, is vague, or conflicts with another statement, the verifier downgrades it to `Unclear`.
-- **What the code checks guarantee:** every Confirmed point from the message has a quote that appears in the masked message (after normalisation) and passes the value, negation, hedge and conflict checks described below. **What it does not guarantee:** that the quote supports the decision the point is filed under, or that every point was extracted. On the Study D set, measured Confirmed precision is 90.1% (46/51) and recall is 47.9% (46/96); the gold labels were drafted by one AI annotator, not reviewed by a human, and the fix that reached 90.1% was chosen on the same set. See [`eval/precision.md`](eval/precision.md) for the method and limits.
+- **What the code checks guarantee:** every Confirmed point from the message has a quote that appears in the masked message (after normalisation) and passes the value, negation, hedge and conflict checks described below. **What it does not guarantee:** that the quote supports the decision the point is filed under, or that every point was extracted. On the Study D set, offline (in-sample) Confirmed precision is 93.0% (67/72) and recall is 69.7% (67/96); on the later live run, 91.0% (61/67) and 63.5% (61/96). The gold labels were drafted and reviewed by AI, not by a human, and the fixes were chosen on the same set. See [`eval/precision.md`](eval/precision.md) for the method and limits.
 - On the client (`src/hooks/useAnalysis.ts`), `/api/analyse` requests use an `AbortController` (`25s` timeout) with one automatic retry on network errors, timeouts, or `5xx` (never on `4xx`/`429`), `Retry-After` cooldown handling on `429`, and run-sequence cancellation. If the AI endpoint is unavailable, times out, or returns an error, BriefReady falls back cleanly to **rules-only mode** (`aiAvailable: false`), running deterministic vague-term, date, and exclusion checks without pretending AI-dependent checklist items are `Missing` (they show as `Not checked`), and shows an amber rules-only banner with **Try AI again** (disabled during active `429` cooldowns).
 
 ## Pipeline Architecture
@@ -113,13 +113,13 @@ Because live LLM extraction can occasionally skip an explicit client exclusion, 
 - **Supported clean formats**:
   - Numbered answers with or without separators and prefixes: `1b 2a 3c`, `1-b, 2-a, 4-c`, `1) b 2) c 5) a`, `1.b`, `1:b`, `Q1 b`, `q1b`, multiline (`1b\n2a`), uppercase/lowercase (`1B 2C`), and polite greetings/emojis (`Hi sir, 1) b, 2: c, 6a please 🙏`).
   - Repeated identical answers (`1b 2a 1B`) are accepted once.
-  - Pure positional replies when no numbered tokens exist and only polite filler words, neutral punctuation, and emojis surround single option letters matching the exact question count (e.g. `b a c d a b`, `b, a, c, d, a, b`, `bacdab`).
+  - Pure positional replies when no numbered tokens exist and only polite filler words, neutral punctuation, and emojis surround single option letters matching the number of main-list questions that have options (e.g. `b a c d a b`, `b, a, c, d, a, b`, `bacdab`).
 - **Left open (`unresolved`, never guessed)**:
   - Hedged answers (`1b maybe 2c`, `1b?`, `1b i think`, `maybe b a c d a b`).
   - Multiple letters for one question (`2 a and b`, `2 a/b`).
   - Conflicting answers for the same question (`1b 2a 1c`).
   - Bare question numbers without a letter (`1 2a 3c`, `Q1, 2a`), out-of-range question numbers (`7a`, `0a`), or non-existent option letters (`6c`).
-  - Incomplete positional replies (`b a a`, `bac`) or free-text replies (`Let's discuss this on a quick call tomorrow`).
+  - Positional replies whose letter count is not the number of main-list questions that have options (`b a a`, and `bac` for a 6-question list), or free-text replies (`Let's discuss this on a quick call tomorrow`).
 - Clean answers become `Confirmed` points (`Client reply`), supersede earlier `Unclear` points for those decisions, and produce an updated **`v2`** brief with `Updated` line highlights against **`v1`**.
 - Reply text that matches no question is listed under **From the client, not matched to a question**, with **Add to brief** and **Ignore** for each part, so it is not dropped silently.
 
@@ -255,10 +255,10 @@ The verifier kept `Invented-Confirmed` at **0** in all 15 runs (`0/15` failed). 
 Measured live on the 20 Study D requests in [`eval/stimuli.json`](eval/stimuli.json) (`gpt-6-luna`, `OPENAI_PASSES=2`, `STUDY_D_RUNS=3`, **60 total runs**, generated `2026-12-11T13:31:54.914Z`):
 
 - **Decisions extracted (Confirmed + Unclear, of 9): 2.42/9** (145 of 540 decision slots, which is 145/60 = 2.417 per request: 94 Confirmed and 51 Unclear). The checklist tracks all 9 decisions (gaps shown as `Missing`), so the other 395 of 540 slots (6.58/9) show as `Missing`. Per-run extracted totals: 47, 51 and 47 of 180.
-- **Confirmed precision 90.1% vs a Claude-reviewed gold set (n = 51 Confirmed cells), not human-reviewed.** Recall 47.9% (46/96). Offline re-run of the stored Study D AI points; cells are request x decision x run, 3 runs pooled. Measured in-sample (one verifier fix was chosen on this set); at commit `3d7a70e`, before the category gates, it was 76.5% (72/94). Details and limits: [`eval/precision.md`](eval/precision.md).
+- **Confirmed precision 93.0% (67/72) and recall 69.7% (67/96), offline and in-sample, against a gold set drafted and reviewed by AI, not by a human.** Cells are request x decision x run, 3 runs pooled. Live run ([`eval/study-d-live-raw.json`](eval/study-d-live-raw.json), re-scored offline): precision 91.0% (61/67), recall 63.5% (61/96). At commit `3d7a70e`, before the category gates, it was 76.5% (72/94). Details and limits: [`eval/precision.md`](eval/precision.md).
 - **Self-consistency check (not a precision measure), invented Confirmed points: 0** across all 60 runs (target 0). This is an internal-consistency check that reuses the verifier's own grounding functions (`findInOriginal`, `valueInSpans`). It does not test semantic accuracy: `content_provider: "menu"` from "our menu" passes (deferred in `docs/audit/fix-core3.md`).
 - **Failed runs:** 0/60.
-- **Questions per request:** 5.23 mean (314 in total; 104 to 106 per run; 3 to 6 per request). `maintenance` and `payment_terms` were asked in 0/60 runs because `src/core/questions.ts` does not include them.
+- **Questions per request:** 5.23 mean (314 in total; 104 to 106 per run; 3 to 6 per request). The `0/60` figure for `maintenance` and `payment_terms` was measured before those questions were added to `src/core/questions.ts`. In the live run ([`eval/study-d-live-raw.json`](eval/study-d-live-raw.json), 60 runs, 0 failed), `payment_terms` was asked in 60/60 runs and `maintenance` in 42/60 runs (428 questions in total, 7.13 per run).
 - **Verifier downgrades (Confirmed to Unclear):** 0.62 per request (37/60 = 0.617; 10, 16 and 11 per run). 0 points were dropped. Two downgrades are `two statements disagree` on `pages` (R04, run 2).
 - **Stability:** the live 3-run stability is 57.0%, down from earlier sessions. The reason is explained under the live tables above.
 - **Denominators differ:** the offline and live suites score against the 10-item checklist (for example 4/10); Study D scores 9 decisions, because `design_style` is excluded.
@@ -283,7 +283,7 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 
 **Still open** (from `docs/audit/judge-technical.md`; no fix log records a fix):
 
-- `maintenance` and `payment_terms` are never asked as questions (`0/60`), and `deadline` drops out when six higher-priority items are open.
+- `maintenance` and `payment_terms` were not asked in the earlier `0/60` measurement; the live run asks `payment_terms` in 60/60 runs and `maintenance` in 42/60. `deadline` drops out when six higher-priority items are open.
 - The two-pass merge can keep a `confirmed` label when the other pass said `unclear`.
 - `SummaryStrip` counts mix checklist and point totals.
 - `api/` and `eval/` are outside `tsc -b`.
@@ -299,14 +299,14 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 - **Fixed Hindi-English word list & website-only scope**: Although expanded, Hinglish support in `src/core/rules.ts` uses a fixed deterministic vocabulary of vague words, negation cues, hedge cues, and date cues (`aaj`, `parso`, `agle hafte`, `agle mahine`; `kal` is deliberately ignored as ambiguous), and `CHECKLIST_DECISIONS`, `OPTIONS`, and `spread.ts` assume website projects priced in INR (`₹`).
 - **Model output varies & omissions show as `Missing`**: `gpt-6-luna` output varies across runs (**57.0%** mean stability across 3 runs in `eval/live-results.md`; earlier sessions measured 74.2% and 66.7%); even with two-pass extraction (`OPENAI_PASSES=2`), any checklist decision with zero points that passed verification is marked `Missing` until added manually or via follow-up questions.
 - **Live-model eval requires credentials**: Simulated AI suites test the verifier and pipeline deterministically using `simulatedAi` fixtures; live OpenAI extraction accuracy and `LIVE_RUNS` stability are only measured when `LIVE=1` (or `RUN_LIVE_EVAL=1`), `OPENAI_API_KEY`, and `OPENAI_MODEL` are provided.
-- **Maintenance and payment terms are not asked**: both appear as `Missing` on the checklist, but no WhatsApp question is generated for either (0/60 Study D runs).
-- **No human audit of Confirmed points**: Confirmed precision is measured only against a gold set drafted and reviewed by Claude (AI), not yet reviewed by a human ([`eval/precision.md`](eval/precision.md)). The 0 invented-Confirmed figure only checks that quotes are grounded in the client's words.
+- **Maintenance and payment terms**: the `0/60` figure was measured before these questions were added to `src/core/questions.ts`. In the live run (`eval/study-d-live-raw.json`), `payment_terms` was asked in 60/60 runs and `maintenance` in 42/60 runs.
+- **No human audit of Confirmed points**: Confirmed precision is measured only against a gold set drafted and reviewed by AI, not yet reviewed by a human ([`eval/precision.md`](eval/precision.md)). The 0 invented-Confirmed figure only checks that quotes are grounded in the client's words.
 - **Real iPhone test is still pending**: phone checks ran in Chromium and WebKit (Safari-engine) emulation, not on a physical iPhone. A real iPhone test is still pending. Auto-growing brief lines use `field-sizing`, which is not universal, so they fall back to the mirror-sized layout where it is unsupported.
 
 ## Disclosure
 
 - **Model**: The OpenAI model used in the live deployment and by the live eval is `gpt-6-luna`, configured via the `OPENAI_MODEL` environment variable.
-- **AI coding assistance**: Code in this repository was written with AI coding assistance (Claude Code orchestrating, Google Antigravity `agy` agents writing code) and reviewed and tested by the owner/orchestrator.
+- **AI coding assistance**: Code in this repository was written with AI coding assistance and reviewed and tested by the owner/orchestrator.
 - **Open-source libraries** (from `package.json`):
   - `react` / `react-dom` — MIT
   - `@fontsource-variable/geist` / `@fontsource-variable/geist-mono` — OFL-1.1

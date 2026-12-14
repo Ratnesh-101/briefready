@@ -3,9 +3,9 @@
 ## Summary for a judge
 
 - **2.42/9 extracted** (Confirmed + Unclear of 9) on Study D: the 20 client requests from the Round 1 study, adapted from public freelance listings, each run 3 times (60 runs, 0 failed). The checklist tracks all 9 decisions (gaps shown as `Missing`).
-- **Confirmed precision 90.1% vs a Claude-reviewed gold set (n = 51 Confirmed cells), not human-reviewed.** In-sample, offline re-run of the 60 stored runs; recall 47.9%. See [`eval/precision.md`](../eval/precision.md).
+- **Confirmed precision 93.0% (67/72) and recall 69.7% (67/96), offline and in-sample, against a gold set drafted and reviewed by AI, not by a human.** Live run ([`eval/study-d-live-raw.json`](../eval/study-d-live-raw.json), re-scored offline): precision 91.0% (61/67), recall 63.5% (61/96). See [`eval/precision.md`](../eval/precision.md).
 - Secondary, self-consistency check only: **0 invented Confirmed points** in all 60 runs (the verifier's own grounding functions; not a test of accuracy).
-- **Known weak spots:** live stability is 57.0% across 3 runs (explained in section (e)); maintenance and payment terms are never asked; the checklist is website-only and priced in INR.
+- **Known weak spots:** live stability is 57.0% across 3 runs (explained in section (e)); maintenance and payment terms were not asked in the earlier 0/60 measurement (they are asked in the live run, see the Study D section); the checklist is website-only and priced in INR.
 - **Screenshots:** 10 captures in `docs/screenshots/`, refreshed on 2026-12-11 against the final UI.
 - **Round 3:** three planned improvements, none built (section (i)).
 
@@ -170,16 +170,16 @@ The verifier kept `Invented-Confirmed` at **0** in all 15 runs (`0/15` failed). 
 Measured live on the 20 Study D requests in [`../eval/stimuli.json`](../eval/stimuli.json) (`gpt-6-luna`, `OPENAI_PASSES=2`, `STUDY_D_RUNS=3`, **60 total runs**, generated `2026-12-11T13:31:54.914Z`):
 
 - **Decisions extracted (Confirmed + Unclear, of 9): 2.42/9** (145 of 540 decision slots, which is 145/60 = 2.417 per request: 94 Confirmed and 51 Unclear). The checklist tracks all 9 decisions (gaps shown as `Missing`), so the other 395 of 540 slots (6.58/9) show as `Missing`. Per-run extracted totals: 47, 51 and 47 of 180.
-- **Confirmed precision 90.1% vs a Claude-reviewed gold set (n = 51 Confirmed cells), not human-reviewed.** Recall 47.9% (46/96). Offline re-run of the stored Study D AI points; cells are request x decision x run, 3 runs pooled. Measured in-sample (one verifier fix was chosen on this set); at commit `3d7a70e`, before the category gates, it was 76.5% (72/94). Details and limits: [`eval/precision.md`](../eval/precision.md).
+- **Confirmed precision 93.0% (67/72) and recall 69.7% (67/96), offline and in-sample, against a gold set drafted and reviewed by AI, not by a human.** Cells are request x decision x run, 3 runs pooled. Live run ([`eval/study-d-live-raw.json`](../eval/study-d-live-raw.json), re-scored offline): precision 91.0% (61/67), recall 63.5% (61/96). At commit `3d7a70e`, before the category gates, it was 76.5% (72/94). Details and limits: [`eval/precision.md`](../eval/precision.md).
 - **Self-consistency check (not a precision measure), invented Confirmed points: 0** across all 60 runs (target 0). This is an internal-consistency check that reuses the verifier's own grounding functions (`findInOriginal`, `valueInSpans`). It does not test semantic accuracy: `content_provider: "menu"` from "our menu" passes (deferred in `docs/audit/fix-core3.md`).
 - **Failed runs:** 0/60.
-- **Questions per request:** 5.23 mean (314 in total; 104 to 106 per run; 3 to 6 per request). `maintenance` and `payment_terms` were asked in 0/60 runs because `src/core/questions.ts` does not include them.
+- **Questions per request:** 5.23 mean (314 in total; 104 to 106 per run; 3 to 6 per request). The `0/60` figure for `maintenance` and `payment_terms` was measured before those questions were added to `src/core/questions.ts`. In the live run ([`eval/study-d-live-raw.json`](../eval/study-d-live-raw.json), 60 runs, 0 failed), `payment_terms` was asked in 60/60 runs and `maintenance` in 42/60 runs (428 questions in total, 7.13 per run).
 - **Verifier downgrades (Confirmed to Unclear):** 0.62 per request (37/60 = 0.617; 10, 16 and 11 per run). 0 points were dropped. Two downgrades are `two statements disagree` on `pages` (R04, run 2).
 - **Stability:** the live 3-run stability is 57.0%, down from earlier sessions. The reason is explained under the live tables above.
 - **Denominators differ:** the offline and live suites score against the 10-item checklist (for example 4/10); Study D scores 9 decisions, because `design_style` is excluded.
 - **Known limit:** the checklist and questions are website-only and priced in INR, so the seven non-website requests (R07, R12–R16, R20) still get website questions.
 
-See [`eval/study-d-results.md`](../eval/study-d-results.md), [`eval/study-d-raw.json`](../eval/study-d-raw.json), and [`eval/study-d-comparison.md`](../eval/study-d-comparison.md) for the full tables, method differences against the Round 1 chatbot baseline, and current weaknesses (missing follow-up questions for `maintenance`/`payment_terms`, run-to-run variability, low initial recall on sparse/non-website requests, and website/INR assumptions on non-website stimuli).
+See [`eval/study-d-results.md`](../eval/study-d-results.md), [`eval/study-d-raw.json`](../eval/study-d-raw.json), and [`eval/study-d-comparison.md`](../eval/study-d-comparison.md) for the full tables, method differences against the Round 1 chatbot baseline, and current weaknesses (`maintenance` asked in 42/60 live runs, run-to-run variability, low initial recall on sparse/non-website requests, and website/INR assumptions on non-website stimuli).
 
 ### Exclusions Audit (`docs/EXCLUSIONS_AUDIT.md`)
 
@@ -249,11 +249,11 @@ Following an internal audit (see [`docs/audit/`](audit/)), the codebase was hard
 
 **Still open** (from `docs/audit/judge-technical.md`; no fix log records a fix):
 
-- `maintenance` and `payment_terms` are never asked as questions (`0/60`), and `deadline` drops out when six higher-priority items are open.
+- `maintenance` and `payment_terms` were not asked in the earlier `0/60` measurement; the live run asks `payment_terms` in 60/60 runs and `maintenance` in 42/60. `deadline` drops out when six higher-priority items are open.
 - The two-pass merge can keep a `confirmed` label when the other pass said `unclear`.
 - `api/` and `eval/` are outside `tsc -b`.
-- Found while checking the Round 1 plan (code reading, not yet covered by a test): with a Scope Spread preset active, `orderQuestionsBySpread()` (`src/pipeline.ts`) drops the `scope` and `platform` questions for mobile app, web app and branding requests, because it only keeps decisions in the spread list and `QUESTION_PRIORITY`.
-- Found while checking the Round 1 plan: positional replies (`b a a`) must give one letter per question in the list, including optional questions and the deadline question, which has no letters.
+- Fixed (was open): with a Scope Spread preset active, `orderQuestionsBySpread()` (`src/pipeline.ts`) no longer drops the `scope` and `platform` questions for mobile app, web app and branding requests; every open question is kept (regression test in `src/pipeline.test.ts`).
+- Fixed (was open): positional replies map letters, in order, to the main-list questions that have options. The free-text deadline has no letter, and optional questions past the main list are answered by number. A letter count that does not equal that number stays unresolved, so `b a a` is not applied to a 6-question list. Numbered replies are unchanged (tests in `src/core/replyparser.test.ts`).
 - Name and address masking is best-effort; the `[pan]` / `[phone]` badges are explained in the UI but cannot be removed.
 - Round 3 items in section (i) above are planned only and are not implemented.
 
@@ -270,15 +270,15 @@ Following an internal audit (see [`docs/audit/`](audit/)), the codebase was hard
 - **Stateless AI call & verbatim string quotes**: Each analysis is stateless (max 6,000 chars); the model returns quote strings rather than character offsets, and `findInOriginal()` resolves spans deterministically.
 - **Reply parser results are split**: the 38-case hand-written reply set (`eval/replies.json`, 38/38) measures numbered and positional replies. Free-text handling (the **From the client, not matched to a question** list) has no measured accuracy; its tests are regression tests (`src/core/replyUnused.regression.test.ts`, `src/components/replyUnused.regression.test.tsx`).
 - **Safari tested via WebKit emulation**: Cross-browser testing covered Safari-engine behavior via WebKit emulation rather than a physical iPhone.
-- **Maintenance and payment terms are not asked**: both appear as `Missing` on the checklist, but no WhatsApp question is generated for either (0/60 Study D runs). This is a known limit, not a fixed item.
-- **No human audit of Confirmed points**: Confirmed precision is measured only against a gold set drafted and reviewed by Claude (AI), with no human review, and the fix that reached the reported figure was chosen on the same set (in-sample) ([`eval/precision.md`](../eval/precision.md)). The 0 invented-Confirmed figure only checks that quotes are grounded in the client's words.
+- **Maintenance and payment terms**: the `0/60` figure was measured before these questions were added to `src/core/questions.ts`. In the live run (`eval/study-d-live-raw.json`), `payment_terms` was asked in 60/60 runs and `maintenance` in 42/60 runs.
+- **No human audit of Confirmed points**: Confirmed precision is measured only against a gold set drafted and reviewed by AI, with no human review, and the fix that reached the reported figure was chosen on the same set (in-sample) ([`eval/precision.md`](../eval/precision.md)). The 0 invented-Confirmed figure only checks that quotes are grounded in the client's words.
 
 ---
 
 ## (h) AI Disclosure
 
 - **Product runtime model:** `gpt-6-luna` via OpenAI Chat Completions (`OPENAI_MODEL`).
-- **Development assistance:** Code in this repository was written with AI assistance (Claude Code orchestrating, Google Antigravity agents writing code) and reviewed and tested by the owner (Ratnesh).
+- **Development assistance:** Code in this repository was written with AI assistance and reviewed and tested by the owner (Ratnesh).
 - **Project license:** MIT License (`LICENSE`, Copyright (c) 2026 Ratnesh Singh).
 - **Libraries & licenses (from `package.json` and installed package metadata):**
   - `react` (`^19.3.1`), `react-dom` (`^19.3.1`) — MIT
@@ -317,7 +317,7 @@ This is the only Round 3 list. It replaces the earlier three proposals: the old 
 ### 3. Client-ready scope and quote pack
 
 - **What it adds:** a 1–2 page print / PDF export of the v2 brief with scope, out of scope, assumptions, revisions and payment milestones. Estimate figures are included only if the user opts in. Also a short version code (for example `BR-7F3A`) and a WhatsApp approval message ("Reply APPROVE BR-7F3A").
-- **Baseline today:** the brief is copied as plain text or Markdown (`src/core/brief.ts`). There is no export, no version code, no approval message and no payment-milestone section (the brief's sections are Project, Deadline, Confirmed requirements, Out of scope, Deliverables checklist, Open questions and Your terms). Payment terms are never asked (0/60 Study D runs).
+- **Baseline today:** the brief is copied as plain text or Markdown (`src/core/brief.ts`). There is no export, no version code, no approval message and no payment-milestone section (the brief's sections are Project, Deadline, Confirmed requirements, Out of scope, Deliverables checklist, Open questions and Your terms). Payment terms were not asked in the earlier 0/60 Study D measurement (taken before the change); the live run asks them in 60/60 runs.
 - **How it will be measured:**
   - (a) Export matches the on-screen brief for **20 of 20** Study D requests (text comparison).
   - (b) No first- or second-person leaks: **0** in the text the app generates (the client's quoted words are excluded from the count).
