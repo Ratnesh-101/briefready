@@ -219,3 +219,10 @@ Checked on the live site with Playwright driving installed Edge. One live analys
 - **Counts corrected to the code:** `findVagueTerms()` uses 48 `VAGUE_TERMS` (was 44 in the docs); conflict detection covers the 4 `SINGLE_VALUE_DECISIONS` in `src/core/verifier.ts` (`deadline`, `budget`, `pages`, `revisions`), not 8.
 - **Non-website kinds:** the docs said the checklist and questions are website-only and that no type detector exists. The code has a keyword guard (`src/core/projectKind.ts`) that changes questions and checklist rows for mobile app, web app and branding. In the live run, 6 of 7 non-website-labelled requests got no pages, ordering or hosting question. R07 still did, because its text names a business website (its stimulus label is `web_app`). The estimate is still priced for websites in INR. Per-type templates stay planned (section (i)).
 - **Test totals:** `npm test` is `691` passed, `1` skipped, `61` files (was `574` in the README and `685` in `SUBMISSION.md`).
+
+## Final accuracy pass: checklist and evidence gates (A1-A3)
+
+- **Features status:** one confirmed feature now confirms the Features row even if a separate item is open. The row stays Unclear when an open point explicitly describes the whole feature set as undecided. Individual open features remain listed and questioned.
+- **Pages conflicts:** a conflict is raised only when two confirmed points state different numeric page counts. A named page list no longer conflicts with its count.
+- **Category gates:** the pages and content supplier checks inspect the complete sentence containing the grounded quote, so a short AI quote does not discard relevant context.
+- Regression coverage: `src/core/checklist.test.ts`, `src/core/verifier.regression.test.ts`, and `src/core/verifier.gates.test.ts`.

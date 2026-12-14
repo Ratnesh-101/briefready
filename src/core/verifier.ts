@@ -829,6 +829,15 @@ function markConflicts(points: VerifiedPoint[]): void {
     let hasConflict = false;
     for (let i = 0; i < group.length && !hasConflict; i += 1) {
       for (let j = i + 1; j < group.length; j += 1) {
+        if (decision === "pages") {
+          const aCount = explicitPageCount(group[i]);
+          const bCount = explicitPageCount(group[j]);
+          if (aCount !== undefined && bCount !== undefined && aCount !== bCount) {
+            hasConflict = true;
+            break;
+          }
+          continue;
+        }
         if (!valuesCompatible(decision, group[i].value, group[j].value)) {
           hasConflict = true;
           break;
@@ -843,6 +852,12 @@ function markConflicts(points: VerifiedPoint[]): void {
       }
     }
   }
+}
+
+function explicitPageCount(point: VerifiedPoint): number | undefined {
+  const evidence = `${point.value} ${point.quotes.join(" ")}`;
+  const match = /\b(\d+)\s*[- ]?pages?\b/i.exec(evidence);
+  return match ? Number(match[1]) : undefined;
 }
 
 // Decisions whose value is a list of independent items (one point per item).
@@ -924,6 +939,8 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
     const spansText = spans
       .map((span) => request.slice(span.start, span.end))
       .join(" ");
+    const sentenceTexts = spans.map((span) => sentenceAround(request, span));
+    const sentenceText = sentenceTexts.join(" ");
 
     const { coreValue, strippedNegation } = stripLeadingNegation(point.value);
     const effectiveValue = strippedNegation ? coreValue : point.value;
@@ -1006,7 +1023,7 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
         ) {
           label = "unclear";
           reason = "no concrete date given";
-        } else if (decision === "pages" && !isConcretePages(spansText)) {
+        } else if (decision === "pages" && !isConcretePages(sentenceText)) {
           label = "unclear";
           reason = "no page count or page list given";
         } else if (
@@ -1017,7 +1034,7 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
           reason = "vague style words";
         } else if (
           decision === "content_provider" &&
-          !CONTENT_PROVIDER_REGEX.test(spansText)
+          !CONTENT_PROVIDER_REGEX.test(sentenceText)
         ) {
           label = "unclear";
           reason = "who provides the content is not stated";

@@ -125,6 +125,28 @@ describe("buildChecklist", () => {
     expect(checklist.find((i) => i.decision === "features")?.status).toBe("unclear");
   });
 
+  it("confirms the Features row when an individual item is open, but keeps it open for a whole-set hedge", () => {
+    const individual = buildChecklist(
+      [
+        makePoint({ id: "f1", decision: "features", value: "menu", label: "confirmed" }),
+        makePoint({ id: "f2", decision: "features", value: "blog", label: "unclear", subLabel: "hedged" }),
+      ],
+      true,
+      false,
+    ).find((item) => item.decision === "features");
+    const wholeSet = buildChecklist(
+      [
+        makePoint({ id: "f1", decision: "features", value: "menu", label: "confirmed" }),
+        makePoint({ id: "f2", decision: "features", value: "core features aren't fixed", label: "unclear", quotes: ["core features aren't fixed"] }),
+      ],
+      true,
+      false,
+    ).find((item) => item.decision === "features");
+
+    expect(individual?.status).toBe("confirmed");
+    expect(wholeSet?.status).toBe("unclear");
+  });
+
   it("treats confirmed + excluded points together as confirmed", () => {
     const points: VerifiedPoint[] = [
       makePoint({

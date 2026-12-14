@@ -105,6 +105,16 @@ describe("category gates (B2)", () => {
       expect(point.decision).toBe("content_provider");
     });
 
+    it("uses the full sentence when the AI quote omits the supplier words", () => {
+      const point = verifyOne("I'll provide the branding and copy.", {
+        decision: "content_provider",
+        value: "branding and copy",
+        suggested_label: "confirmed",
+        quotes: ["branding and copy"],
+      });
+      expect(point.label).toBe("confirmed");
+    });
+
     it("accepts a Hinglish supplier cue ('main logo dunga')", () => {
       const point = verifyOne("Main logo dunga, aap site banao.", {
         decision: "content_provider",
@@ -223,6 +233,16 @@ describe("category gates (B2)", () => {
         value: "Home, About, Services, Gallery",
         suggested_label: "confirmed",
         quotes: ["Pages: Home, About, Services, Gallery"],
+      });
+      expect(point.label).toBe("confirmed");
+    });
+
+    it("uses the full sentence when the AI quote contains only part of a labelled list", () => {
+      const point = verifyOne("Pages: Home, About, Menu and Contact.", {
+        decision: "pages",
+        value: "Home, About",
+        suggested_label: "confirmed",
+        quotes: ["Home, About"],
       });
       expect(point.label).toBe("confirmed");
     });

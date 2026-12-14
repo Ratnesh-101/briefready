@@ -1,6 +1,6 @@
 import type { Span } from "./types";
 import type { ProjectKind } from "./projectKind";
-import { VAGUE_WORDING_REASON, type Decision, type VerifiedPoint } from "./verifier";
+import type { Decision, VerifiedPoint } from "./verifier";
 
 /**
  * Fixed list of website scope decisions tracked on every brief,
@@ -105,10 +105,12 @@ function resolveStatus(
   if (
     hasConfirmed &&
     LIST_STATUS_DECISIONS.has(decision) &&
-    decisionPoints.every(
+    !decisionPoints.some(
       (p) =>
-        p.label !== "unclear" ||
-        (p.subLabel === undefined && p.reason === VAGUE_WORDING_REASON),
+        p.label === "unclear" &&
+        /\b(?:core\s+features?|feature\s+set|features?)\b.{0,32}\b(?:not\s+fixed|still\s+open|undecided|depends)\b/i.test(
+          `${p.value} ${p.quotes.join(" ")}`,
+        ),
     )
   ) {
     return "confirmed";

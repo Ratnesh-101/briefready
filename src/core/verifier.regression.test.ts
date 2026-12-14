@@ -339,6 +339,14 @@ describe("core verifier/rules/normalise regressions", () => {
       const res = verify("Initial budget $500, or budget ₹500.", currencyConflict);
       expect(res.points.every((p) => p.subLabel === "conflict")).toBe(true);
     });
+
+    it("does not treat a named page list as a conflict with a page count", () => {
+      const res = verify("4-page website. Pages: Home, About, Menu and Contact.", [
+        { decision: "pages", value: "4 pages", suggested_label: "confirmed", quotes: ["4-page website"] },
+        { decision: "pages", value: "Home, About, Menu and Contact", suggested_label: "confirmed", quotes: ["Pages: Home, About, Menu and Contact"] },
+      ]);
+      expect(res.points.every((point) => point.subLabel !== "conflict")).toBe(true);
+    });
   });
 
   describe("Verifier #7 [MED]: valueInSpans & normalise precision", () => {
