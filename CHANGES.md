@@ -8,6 +8,7 @@ Running log: what changed and why.
 - Removed a duplicated physical-iPhone caveat from README and linked the measured scan rather than repeating an unsupported broad accessibility claim.
 - Added a GitHub Actions workflow so the precision floor and the standard build checks run on pushes and pull requests to `main`.
 - Gave the seeded Unicode/property robustness test a 20-second timeout; its 5-second default expired on the GitHub Linux runner before the full test body completed. Assertions and generated inputs are unchanged.
+- Separated fresh live Study D outputs from the stored baseline files; the live run had incorrectly shared the baseline writer. Added a regression check for distinct output paths.
 
 ## Accuracy pass (A1–A11)
 

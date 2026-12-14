@@ -28,6 +28,8 @@ const EVAL_DIR = dirname(fileURLToPath(import.meta.url));
 const STIMULI_PATH = resolve(EVAL_DIR, "stimuli.json");
 const STUDY_D_RESULTS_PATH = resolve(EVAL_DIR, "study-d-results.md");
 const STUDY_D_RAW_PATH = resolve(EVAL_DIR, "study-d-raw.json");
+const STUDY_D_LIVE_RESULTS_PATH = resolve(EVAL_DIR, "study-d-live-results.md");
+const STUDY_D_LIVE_RAW_PATH = resolve(EVAL_DIR, "study-d-live-raw.json");
 
 export const STUDY_D_RUNS = 3;
 const MIN_STUDY_D_RUNS = 1;
@@ -290,6 +292,15 @@ export interface StudyDEvalReport {
 export interface StudyDOutputPaths {
   resultsPath: string;
   rawJsonPath: string;
+}
+
+export function getStudyDOutputPaths(live: boolean): StudyDOutputPaths {
+  return live
+    ? {
+        resultsPath: STUDY_D_LIVE_RESULTS_PATH,
+        rawJsonPath: STUDY_D_LIVE_RAW_PATH,
+      }
+    : { resultsPath: STUDY_D_RESULTS_PATH, rawJsonPath: STUDY_D_RAW_PATH };
 }
 
 export function parseStudyDRuns(rawValue: string | undefined): number {
@@ -991,10 +1002,7 @@ export function renderStudyDMarkdown(report: StudyDEvalReport): string {
 
 export function writeStudyDOutputs(
   report: StudyDEvalReport,
-  paths: StudyDOutputPaths = {
-    resultsPath: STUDY_D_RESULTS_PATH,
-    rawJsonPath: STUDY_D_RAW_PATH,
-  },
+  paths: StudyDOutputPaths = getStudyDOutputPaths(false),
 ): { markdown: string } {
   const markdown = renderStudyDMarkdown(report);
   writeFileSync(paths.resultsPath, markdown, "utf8");
@@ -1248,6 +1256,15 @@ describe("Study D evaluation harness", () => {
   });
 
   const liveRunsCount = parseStudyDRuns(process.env.STUDY_D_RUNS);
+
+  it("writes live runs separately from the stored baseline files", () => {
+    const stored = getStudyDOutputPaths(false);
+    const live = getStudyDOutputPaths(true);
+    expect(live.resultsPath).toBe(resolve(EVAL_DIR, "study-d-live-results.md"));
+    expect(live.rawJsonPath).toBe(resolve(EVAL_DIR, "study-d-live-raw.json"));
+    expect(live).not.toEqual(stored);
+  });
+
   it(
     "evaluates all 20 Study D stimuli live when OPENAI_API_KEY and OPENAI_MODEL are set",
     async () => {
@@ -1293,7 +1310,7 @@ describe("Study D evaluation harness", () => {
     if (!liveEnabled || !liveReport) {
       return;
     }
-    writeStudyDOutputs(liveReport);
+    writeStudyDOutputs(liveReport, getStudyDOutputPaths(true));
     console.log(
       `\n[Study D] model=${liveReport.model} passes=${liveReport.passes} runs=${liveReport.studyDRuns} total=${liveReport.totalRuns} failed=${liveReport.failedRunsTotal} inventedConfirmed=${liveReport.acrossRuns.runTotalStats.inventedConfirmed.total}`,
     );

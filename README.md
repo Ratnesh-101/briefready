@@ -187,7 +187,7 @@ npx vercel dev
 npm test
 ```
 
-Runs `vitest run` across the test suite (`769` tests passed and `1` skipped across `69` test files on `2026-12-14`, working tree).
+Runs `vitest run` across the test suite (`770` tests passed and `1` skipped across `69` test files on `2026-12-14`, working tree).
 
 ### Evaluation harness
 
