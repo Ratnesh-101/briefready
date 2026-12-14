@@ -689,6 +689,8 @@ export default function App() {
                         onChangeReplyText={brief.setReplyText}
                         feedback={brief.replyFeedback}
                         onApplyReply={brief.handleApplyReply}
+                        onAddUnusedToBrief={brief.handleAddUnusedToBrief}
+                        onIgnoreUnused={brief.handleIgnoreUnused}
                       />
                     </div>
                   }

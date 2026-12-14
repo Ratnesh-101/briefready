@@ -493,6 +493,31 @@ export function mergeReplyAnswers(
 }
 
 /**
+ * Adds an unused part of the client's reply as a Confirmed "other" point that quotes
+ * the reply. It is a reply point, so it persists and shows as a Confirmed requirement.
+ */
+export function addReplyNote(
+  replyPoints: PipelinePoint[],
+  text: string,
+): PipelinePoint[] {
+  const noteCount = replyPoints.filter((p) => p.id.startsWith("reply-note-")).length;
+  return [
+    ...replyPoints,
+    {
+      id: `reply-note-${noteCount + 1}`,
+      decision: "other",
+      value: text,
+      label: "confirmed",
+      reason: `Client reply "${text}"`,
+      quotes: [text],
+      spans: [],
+      snapped: false,
+      fromReply: true,
+    },
+  ];
+}
+
+/**
  * Re-derives the full point list from v1 points plus all confirmed reply points
  * so far. Existing `unclear` points linked to an answered question (see
  * `linkedQuestionId`) are marked `superseded: true` and excluded from

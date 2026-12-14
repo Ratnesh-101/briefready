@@ -16,13 +16,23 @@ export type ParsedAnswer = {
 };
 
 /**
+ * A part of the reply that was not left open as a question answer: ambiguous,
+ * out of range, or invalid. `hedge` is set when the answer was understood but
+ * hedged (reason "hedged answer"), e.g. "maybe".
+ */
+export type UnresolvedItem = { token: string; reason: string; hedge?: string };
+
+/**
  * Result of parsing a client's reply:
  * - `answers`: clear, unambiguous answers mapped to questions
  * - `unresolved`: anything ambiguous, out of range, or invalid (never guessed)
+ * - `unused`: every part of the reply that no question code accounts for,
+ *   so the caller can show it instead of dropping it
  */
 export type ParseResult = {
   answers: ParsedAnswer[];
-  unresolved: { token: string; reason: string }[];
+  unresolved: UnresolvedItem[];
+  unused: string[];
 };
 
 type NumberedMatch = {
@@ -609,25 +619,87 @@ function isAdjacentToNegation(
   );
 }
 
+const HEDGE_WORD_REGEX =
+  /\b(maybe|probably|perhaps|possibly|might|unsure|not\s+sure|i\s+think|guess)\b/i;
+
+function hedgeWordIn(text: string): string | null {
+  const match = HEDGE_WORD_REGEX.exec(text);
+  return match ? match[1].toLowerCase().replace(/\s+/g, " ") : null;
+}
+
 /**
  * Checks whether a numbered item sits in a clause with a hedge cue (like "maybe")
  * or is immediately followed by a question mark (e.g. "1b?").
+ * Returns the hedge word shown to the client ("maybe", or "?"), or `null`.
  */
-function isAdjacentToHedge(
+function findHedgeCue(
   reply: string,
   items: ScannedItem[],
   index: number,
-): boolean {
+): string | null {
   const current = items[index];
   const { clauseText } = getEnclosingClause(reply, current);
   if (hasAnyHedge(clauseText)) {
-    return true;
+    return hedgeWordIn(clauseText) ?? "hedged";
   }
 
   const nextStart =
     index + 1 < items.length ? items[index + 1].start : reply.length;
   const rightGap = reply.slice(current.end, nextStart);
-  return /^[ \t]*\?/.test(rightGap);
+  return /^[ \t]*\?/.test(rightGap) ? "?" : null;
+}
+
+/**
+ * Parts of the reply that no question code accounts for. A bare number also covers
+ * the prose word right after it ("2 rounds"), because the number is reported on its own.
+ * The rest is split at sentence breaks, with filler-only pieces dropped.
+ */
+function findUnusedParts(reply: string, items: ScannedItem[]): string[] {
+  const covered = new Array<boolean>(reply.length).fill(false);
+  for (const item of items) {
+    let end = item.end;
+    if (item.kind === "bare_number") {
+      const word = /^[ \t]+[a-zA-Z]{2,}/.exec(reply.slice(end));
+      if (word) {
+        end += word[0].length;
+      }
+    }
+    for (let k = item.start; k < end; k += 1) {
+      covered[k] = true;
+    }
+  }
+
+  const parts: string[] = [];
+  const pushRun = (run: string) => {
+    const text = run.replace(/^[\s.,;:!?'"()\-–—]+|[\s.,;:!?'"()\-–—]+$/g, "");
+    if (!/[a-zA-Z0-9]/.test(text)) {
+      return;
+    }
+    // Filler and bare hedge words ("maybe" in "1b maybe 2c") are not requests of their own.
+    const words = text.split(/\s+/);
+    if (
+      words.every(
+        (word) =>
+          FILLER_WORDS.has(word.toLowerCase()) ||
+          /^(?:maybe|probably|perhaps|possibly|might|unsure|not|sure|i|think|guess)$/i.test(word),
+      )
+    ) {
+      return;
+    }
+    parts.push(text);
+  };
+
+  let run = "";
+  for (let k = 0; k < reply.length; k += 1) {
+    if (covered[k] || /[.;!?\r\n]/.test(reply[k])) {
+      pushRun(run);
+      run = "";
+    } else {
+      run += reply[k];
+    }
+  }
+  pushRun(run);
+  return parts;
 }
 
 /**
@@ -704,6 +776,7 @@ function tryParsePositional(
       unresolved: [
         { token: reply.trim(), reason: "letter count does not match" },
       ],
+      unused: [],
     };
   }
 
@@ -732,7 +805,7 @@ function tryParsePositional(
     });
   }
 
-  return { answers, unresolved };
+  return { answers, unresolved, unused: [] };
 }
 
 /**
@@ -746,6 +819,7 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
     return {
       answers: [],
       unresolved: [{ token: "", reason: "no answer found" }],
+      unused: [],
     };
   }
 
@@ -780,15 +854,16 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
     return {
       answers: [],
       unresolved: [{ token: trimmed, reason: "no answer found" }],
+      unused: findUnusedParts(reply, items),
     };
   }
 
-  const unresolved: { token: string; reason: string }[] = [];
+  const unresolved: UnresolvedItem[] = [];
 
   // Track all tokens targeting each valid question number so we can resolve duplicates/conflicts.
   type Candidate =
     | { ok: true; answer: ParsedAnswer }
-    | { ok: false; token: string; reason: string };
+    | { ok: false; token: string; reason: string; hedge?: string };
 
   const candidatesByQuestion = new Map<number, Candidate[]>();
   const questionOrder: number[] = [];
@@ -811,10 +886,18 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
       if (!candidatesByQuestion.has(item.questionNumber)) {
         questionOrder.push(item.questionNumber);
       }
+      const freeTextHedge =
+        findHedgeCue(reply, items, i) ??
+        (item.isHedged ? (hedgeWordIn(item.value) ?? "?") : null);
       if (item.isNegated || isAdjacentToNegation(reply, items, i)) {
         list.push({ ok: false, token: item.token, reason: "negated answer" });
-      } else if (item.isHedged || isAdjacentToHedge(reply, items, i)) {
-        list.push({ ok: false, token: item.token, reason: "hedged answer" });
+      } else if (freeTextHedge !== null) {
+        list.push({
+          ok: false,
+          token: item.token,
+          reason: "hedged answer",
+          hedge: freeTextHedge,
+        });
       } else if (!item.hasConcreteValue) {
         list.push({
           ok: false,
@@ -870,8 +953,14 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
       continue;
     }
 
-    if (isAdjacentToHedge(reply, items, i)) {
-      list.push({ ok: false, token: item.token, reason: "hedged answer" });
+    const hedge = findHedgeCue(reply, items, i);
+    if (hedge !== null) {
+      list.push({
+        ok: false,
+        token: item.token,
+        reason: "hedged answer",
+        hedge,
+      });
       candidatesByQuestion.set(item.questionNumber, list);
       continue;
     }
@@ -936,6 +1025,7 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
           reason: candidate.ok
             ? "conflicting answers for same question"
             : candidate.reason,
+          ...(candidate.ok || !candidate.hedge ? {} : { hedge: candidate.hedge }),
         });
       }
       continue;
@@ -948,11 +1038,12 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
         reason: candidate.ok
           ? "conflicting or ambiguous answer for same question"
           : candidate.reason,
+        ...(candidate.ok || !candidate.hedge ? {} : { hedge: candidate.hedge }),
       });
     }
   }
 
-  return { answers, unresolved };
+  return { answers, unresolved, unused: findUnusedParts(reply, items) };
 }
 
 /**

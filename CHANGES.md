@@ -84,3 +84,11 @@ The judge review ([`docs/audit/judge-technical.md`](docs/audit/judge-technical.m
 - **New request and Clear ask first** (`window.confirm`) when edits or a reply exist (`src/App.tsx`). The guided demo calls the brief state directly and is not affected.
 - Persisted key `briefready:state:v1` is unchanged. Old drafts still load, including positional `briefEdits` (test: `loads an old-shape draft...` in `src/core/briefEdits.regression.test.ts`).
 - Test expectations changed: none. New tests are in `src/core/briefEdits.regression.test.ts`.
+
+## Fixes: no reply text is dropped silently (A4)
+
+- **Unused parts are shown.** `parseReply` returns `unused`: every part of the reply that no question code accounts for (`src/core/replyparser.ts`, `findUnusedParts`). The reply box lists them under "From the client, not matched to a question", each with **Add to brief** and **Ignore**. Before, "50% advance" in "Also need payment 50% advance" vanished silently after its number was skipped as prose.
+- **Add to brief** adds a Confirmed "other" line that quotes the reply (`addReplyNote` in `src/pipeline.ts`). It is stored as a reply point, so it persists. **Ignore** only hides the part until the next reply.
+- **Hedged answers are reported as hedged.** `1b maybe 2c` now shows "Understood but hedged: 1b (maybe), 2c (maybe), left open" instead of "Not understood". Hedge scope is unchanged: it still covers the whole clause, so 2c is also hedged.
+- **Bare numbers** ("5", "2" in "2 rounds") are still reported as unresolved. A bare number also covers the prose word after it, so "rounds" is not shown as a separate unused part.
+- Test expectations changed: none. Existing parser tests are unchanged and pass. New tests: `src/core/replyUnused.regression.test.ts` and `src/components/replyUnused.regression.test.tsx`.

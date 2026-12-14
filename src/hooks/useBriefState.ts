@@ -26,6 +26,7 @@ import {
   applyLabelOverrides,
   applyReplyPoints,
   deriveSpreadInput,
+  addReplyNote,
   mergeReplyAnswers,
   orderQuestionsBySpread,
   parseBudgetMaxRupees,
@@ -468,6 +469,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setReplyFeedback({
       appliedCount: parsed.answers.length,
       unresolved: parsed.unresolved,
+      unused: parsed.unused,
     });
 
     if (parsed.answers.length > 0) {
@@ -479,6 +481,32 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       setBriefVersion("v2");
       setReplyText("");
     }
+  }
+
+  /**
+   * Adds an unused part of the client's reply to the brief as a Confirmed line that
+   * quotes the reply. The line is a reply point, so it is persisted like any answer.
+   */
+  function handleAddUnusedToBrief(index: number) {
+    const text = replyFeedback?.unused?.[index];
+    if (text === undefined) {
+      return;
+    }
+    setReplyPoints((prev) => addReplyNote(prev, text));
+    setBriefVersion("v2");
+    handleIgnoreUnused(index);
+  }
+
+  function handleIgnoreUnused(index: number) {
+    setReplyFeedback((prev) => {
+      if (!prev?.unused || index < 0 || index >= prev.unused.length) {
+        return prev;
+      }
+      return {
+        ...prev,
+        unused: prev.unused.filter((_, i) => i !== index),
+      };
+    });
   }
 
   function handleSelectSpreadPreset(nextMode: SpreadMode) {
@@ -674,6 +702,8 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     canUndoEditRemoval: editRemoval?.undo != null,
     handleUndoEditRemoval,
     handleApplyReply,
+    handleAddUnusedToBrief,
+    handleIgnoreUnused,
     handleSelectSpreadPreset,
     handleChangeSpreadRates,
     applyAnalysisResult,
