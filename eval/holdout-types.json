@@ -1,0 +1,75 @@
+{
+  "note": "AI-drafted synthetic requests (ASI1) with AI-assigned labels, NOT human-reviewed. Written after the classifier and the Study D / fresh sets; first scored on 17 Dec 2026 before any classifier change in this round. Do not tune on this file.",
+  "requests": [
+    {
+      "id": "H01",
+      "text": "Hi, I run a small bakery in Leeds and I've finally decided I need a proper website. Something pretty with our menu, opening hours and lots of photos. Maybe also a little online ordering thing, not a full app or anything, just so people can order cakes. Can you tell me roughly what it would cost?",
+      "kind": "website"
+    },
+    {
+      "id": "H02",
+      "text": "Namaste, we are running a coaching institute in Pune for 12th science students. We want a website showing our courses, faculty photos, results and enquiry form. Also please add WhatsApp chat button, students keep messaging on WhatsApp only. Kindly share your quotation, budget is limited but work will be regular.",
+      "kind": "website"
+    },
+    {
+      "id": "H03",
+      "text": "Bhai mere mobile accessories ki shop ke liye ek website chahiye, simple sa. Products ki photos aur rates daal dena, aur customer contact kar sake. Ek page ka bhi chalega, bas acha dikhna chahiye. Kitne din mein ready ho jayegi?",
+      "kind": "website"
+    },
+    {
+      "id": "H04",
+      "text": "We're a logistics company and need an internal dashboard to track our fleet and drivers. Each manager should log in and see their own region's numbers, with charts and export to Excel. It's basically a website but with passwords, if that makes sense. We have some old spreadsheets we can send you.",
+      "kind": "web_app"
+    },
+    {
+      "id": "H05",
+      "text": "Our clinic wants a booking system where patients can register, log in and pick appointment slots with our four doctors. Admin side should show the day's schedule and allow us to block holidays. Please also send automatic SMS reminders if possible. We found some reference sites, will share screenshots.",
+      "kind": "web_app"
+    },
+    {
+      "id": "H06",
+      "text": "Sir, humein apne society ke liye ek member portal banwana hai. Har flat owner ka login hoga, maintenance dues dekh sake, complaint raise kar sake aur notice board bhi ho. Secretary panel se hum sab kuch manage karenge. Aap bata do kitna kharcha aayega aur kitna time lagega?",
+      "kind": "web_app"
+    },
+    {
+      "id": "H07",
+      "text": "I want to launch a tiffin service and need an app for iPhone and Android where customers subscribe to weekly meal plans and pay online. Also I'll need a small website, just one page, so we look professional. My nephew drew some rough screens on paper, I'll WhatsApp them to you. How much for the full thing?",
+      "kind": "mobile_app"
+    },
+    {
+      "id": "H08",
+      "text": "We have a small grocery store chain and want to get on the Play Store with our own shopping app. Customers browse products, add to cart, pay via UPI, and we push offers as notifications. Inventory should sync from our billing software somehow. Please tell us the process and total charges.",
+      "kind": "mobile_app"
+    },
+    {
+      "id": "H09",
+      "text": "Hi, I'm a fitness coach and I want an app where my clients log workouts and I can check their progress. Nothing fancy, maybe videos and a chat. Also needs a nice logo at the start. Android first, iPhone later when I have money.",
+      "kind": "mobile_app"
+    },
+    {
+      "id": "H10",
+      "text": "Bhai ek app design karwana hai aur banwana bhi, wedding photography ke liye. Clients app kholke apni album dekh sakein, photos select karein aur advance payment kar sakein. Dono platform ke liye chahiye. Design premium sa hona chahiye, shaadi waale log paisa kharch karte hain.",
+      "kind": "mobile_app"
+    },
+    {
+      "id": "H11",
+      "text": "We're launching a cold brew coffee brand and need a logo plus a small brand kit. Label designs for the bottles, colour palette, fonts, the usual. Maybe Instagram templates later if we like your work. We want it to feel young and premium.",
+      "kind": "design_branding"
+    },
+    {
+      "id": "H12",
+      "text": "Hello ji, we manufacture pickles and papad at home scale and now going into proper retail. Need attractive packaging design for 6 jar sizes with FSSAI label space kept. Brand name is already final, logo needs only small refresh. Can you handle printing also or design only?",
+      "kind": "design_branding"
+    },
+    {
+      "id": "H13",
+      "text": "I have an idea for a habit tracking app and I need the app design done first to show investors. Just the screens in Figma, around 15 to 20, no coding at all for now. Onboarding, home screen, streaks page, that sort of thing. If funding comes through we'll talk development separately.",
+      "kind": "design_branding"
+    },
+    {
+      "id": "H14",
+      "text": "Our law firm is 30 years old and everything looks dated. We need a rebrand — new logo, stationery, and a consistent look we can use everywhere. We'd also like a banner design for the office reception and some social media headers. Something trustworthy, navy and grey tones probably.",
+      "kind": "design_branding"
+    }
+  ]
+}

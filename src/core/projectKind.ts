@@ -66,6 +66,25 @@ const KIND_WORDS: [ProjectKind, RegExp][] = [
   ],
 ];
 
+/**
+ * Looser fallback keywords, tried only when nothing in KIND_WORDS matched.
+ * A bare "app" ("ek app chahiye", "app banwana/banwani hai", "app for iPhone
+ * and Android") means a mobile app unless it belongs to an already-covered
+ * phrase (mobile/android/ios/iphone/web app) or a design ask ("app design",
+ * "app screens", "app mockups"); extra brand/packaging/Figma wording means
+ * design & branding. Negation and already-owned handling still apply.
+ */
+const FALLBACK_KIND_WORDS: [ProjectKind, RegExp][] = [
+  [
+    "design_branding",
+    /\b(brand kits?|rebrand\w*|packaging design|app design\w*|figma)\b/i,
+  ],
+  [
+    "mobile_app",
+    /(?<!mobile\s)(?<!android\s)(?<!ios\s)(?<!iphone\s)(?<!web\s)(?<!web)\bapps?\b(?!\s+(?:design\w*|screens?|mock-?ups?))/i,
+  ],
+];
+
 const ALREADY_OWNED_BEFORE_REGEX =
   /(?:\balready\s+(?:have|has|had|got|own)\s+(?:(?:a|an|the|my|our|one)\s+)?|\bpehle\s+se\s+(?:ek\s+)?)(?:(?!(?:and|or|need|want|build|create|make|redesign|update)\b)[a-z0-9'-]+\s+){0,2}$/i;
 
@@ -140,6 +159,9 @@ function findFirstActiveMatch(
  * negated or already-owned mentions ("don't need a website", "already have a
  * website") are ignored. Otherwise the kind whose active words come first wins,
  * so "logo for my mobile app" is design_branding.
+ * A looser keyword fallback (bare "app"; brand-kit / rebrand / packaging /
+ * Figma wording) runs after KIND_WORDS, before the web-app-signal check and
+ * the website default.
  */
 export function projectKindOf(text: string): ProjectKind {
   if (findFirstActiveMatch(text, WEBSITE_WORDS, true) !== null) {
@@ -153,6 +175,15 @@ export function projectKindOf(text: string): ProjectKind {
   }
   let best: { kind: ProjectKind; index: number } | null = null;
   for (const [kind, pattern] of KIND_WORDS) {
+    const index = findFirstActiveMatch(text, pattern);
+    if (index !== null && (best === null || index < best.index)) {
+      best = { kind, index };
+    }
+  }
+  if (best) {
+    return best.kind;
+  }
+  for (const [kind, pattern] of FALLBACK_KIND_WORDS) {
     const index = findFirstActiveMatch(text, pattern);
     if (index !== null && (best === null || index < best.index)) {
       best = { kind, index };
