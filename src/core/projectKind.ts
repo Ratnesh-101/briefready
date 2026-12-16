@@ -48,8 +48,15 @@ const WEBSITE_WORDS =
 const ECOMMERCE_STOREFRONT_WORDS =
   /\b(e-?commerce|ecommerce|online store|online shop|checkout|shopping cart|cart|payment gateways?|razorpay|shopify|woocommerce)\b/i;
 
+/**
+ * Strong web-app signals: backend/architecture words (APIs, auth, database,
+ * SaaS, CRM, roles, multi-tenant) plus per-user product features: logins and
+ * sign-ins, user accounts, dashboards, portals, membership or members-only
+ * areas, booking/appointment systems with an admin side, internal tools.
+ * E-commerce storefronts are excluded separately before this is consulted.
+ */
 const STRONG_WEB_APP_WORDS =
-  /\b(web apps?|web applications?|saas|crm|apis?|rest apis?|graphql|auth(?:entication|orization)?|oauth|jwt|rbac|databases?|multi-?tenant|user roles?|role[- ]based|gated (?:user )?(?:area|portal))\b/i;
+  /\b(web apps?|web applications?|saas|crm|apis?|rest apis?|graphql|auth(?:entication|orization)?|oauth|jwt|rbac|databases?|multi-?tenant|user roles?|role[- ]based|gated (?:user )?(?:area|portal)|log-?ins?|logs?\s+in|logg(?:ed|ing)\s+in|sign-?ins?|signs?\s+in|accounts?|dashboards?|portals?|memberships?|members?[-\s]only|members?\s+areas?|book(?:ing)?\s+(?:systems?|platforms?|appointments?)|appointments?\s+(?:systems?|booking|scheduling)|scheduling\s+systems?|admin\s+(?:side|section|area|console|portal)|internal\s+tools?)\b/i;
 
 const KIND_WORDS: [ProjectKind, RegExp][] = [
   [
@@ -86,7 +93,7 @@ const FALLBACK_KIND_WORDS: [ProjectKind, RegExp][] = [
 ];
 
 const ALREADY_OWNED_BEFORE_REGEX =
-  /(?:\balready\s+(?:have|has|had|got|own)\s+(?:(?:a|an|the|my|our|one)\s+)?|\bpehle\s+se\s+(?:ek\s+)?)(?:(?!(?:and|or|need|want|build|create|make|redesign|update)\b)[a-z0-9'-]+\s+){0,2}$/i;
+  /(?:\balready\s+(?:have|has|had|got|own)\s+(?:(?:a|an|the|my|our|one)\s+)?|\bpehle\s+se\s+(?:ek\s+)?|\bexisting\s+)(?:(?!(?:and|or|need|want|build|create|make|redesign|update)\b)[a-z0-9'-]+\s+){0,2}$/i;
 
 const ALREADY_OWNED_AFTER_REGEX =
   /^\s+(?:already\b|(?:is|are|was)\s+already\b|exists?\b|pehle\s+se\b)/i;
@@ -154,10 +161,13 @@ function findFirstActiveMatch(
 
 /**
  * The project kind named in the request. A request that names an active (wanted)
- * website stays a website unless it carries strong web-app backend/architecture
- * signals (APIs, auth, database, SaaS, CRM) without e-commerce storefront signals;
- * negated or already-owned mentions ("don't need a website", "already have a
- * website") are ignored. Otherwise the kind whose active words come first wins,
+ * website stays a website unless it carries strong web-app signals (logins /
+ * accounts, dashboards, portals, membership or members-only areas, booking or
+ * appointment systems with an admin side, internal tools, APIs, auth, database,
+ * SaaS, CRM) without e-commerce storefront signals; negated or already-owned
+ * mentions ("no login needed", "don't need a dashboard", "already have a
+ * portal", "existing dashboard") are ignored. Otherwise the kind whose active
+ * words come first wins,
  * so "logo for my mobile app" is design_branding.
  * A looser keyword fallback (bare "app"; brand-kit / rebrand / packaging /
  * Figma wording) runs after KIND_WORDS, before the web-app-signal check and
