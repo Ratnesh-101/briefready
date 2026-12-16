@@ -17,8 +17,13 @@ const STATUS_META: Record<
 
 export function ChecklistView({ checklist }: ChecklistViewProps) {
   return (
-    <section className="card" aria-labelledby="checklist-heading">
-      <h2 id="checklist-heading">Scope checklist</h2>
+    <section
+      className="card checklist-section"
+      aria-labelledby="checklist-heading"
+    >
+      <h2 id="checklist-heading" className="pane-title">
+        Scope checklist
+      </h2>
       <ul className="checklist">
         {checklist.map((item) => {
           const meta = STATUS_META[item.status];

@@ -1,4 +1,12 @@
-import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 
 export type MarkKind =
   | "confirmed"
@@ -172,33 +180,105 @@ const LEGEND_MARKS: BadgeKind[] = [
 ];
 
 /**
- * Displays the badge and highlight legend for the source message pane.
+ * Displays the badge and highlight legend inside a "?" help disclosure
+ * that opens on focus and closes on Escape.
  */
 export function MarkLegend({
   className,
   showVague = true,
   showSelected = false,
 }: MarkLegendProps) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const openedOnPointerRef = useRef(false);
+  const ignoreNextFocusRef = useRef(false);
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape" && open) {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      if (
+        document.activeElement &&
+        document.activeElement !== triggerRef.current
+      ) {
+        ignoreNextFocusRef.current = true;
+        triggerRef.current?.focus();
+      }
+    }
+  }
+
+  function handleBlur(event: FocusEvent<HTMLDivElement>) {
+    const nextTarget = event.relatedTarget as Node | null;
+    if (!event.currentTarget.contains(nextTarget)) {
+      setOpen(false);
+    }
+  }
+
   return (
     <div
-      className={`legend mark-legend${className ? ` ${className}` : ""}`}
-      aria-label="Highlight and badge legend"
+      className={`legend mark-legend-disclosure${className ? ` ${className}` : ""}`}
+      onKeyDown={handleKeyDown}
+      onBlur={handleBlur}
     >
-      {showSelected && (
-        <span className="legend-item">
-          <Highlight kind="selected">Selected</Highlight>
-        </span>
-      )}
-      {LEGEND_MARKS.map((kind) => (
-        <span key={kind} className="legend-item">
-          <Badge kind={kind} />
-        </span>
-      ))}
-      {showVague && (
-        <span className="legend-item">
-          <Highlight kind="vague">Vague term</Highlight>
-        </span>
-      )}
+      <div className="legend-help-bar">
+        <button
+          ref={triggerRef}
+          type="button"
+          className="btn btn-ghost legend-help-trigger"
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label="Label legend"
+          title="Label legend"
+          onMouseDown={() => {
+            if (!open) {
+              openedOnPointerRef.current = true;
+            }
+          }}
+          onFocus={() => {
+            if (ignoreNextFocusRef.current) {
+              ignoreNextFocusRef.current = false;
+              return;
+            }
+            setOpen(true);
+          }}
+          onClick={() => {
+            if (openedOnPointerRef.current) {
+              openedOnPointerRef.current = false;
+              setOpen(true);
+              return;
+            }
+            setOpen((prev) => !prev);
+          }}
+        >
+          <span aria-hidden="true">?</span>
+        </button>
+      </div>
+
+      <div
+        id={panelId}
+        className="mark-legend legend-help-panel"
+        role="region"
+        aria-label="Highlight and badge legend"
+        hidden={!open}
+      >
+        {showSelected && (
+          <span className="legend-item">
+            <Highlight kind="selected">Selected</Highlight>
+          </span>
+        )}
+        {LEGEND_MARKS.map((kind) => (
+          <span key={kind} className="legend-item">
+            <Badge kind={kind} />
+          </span>
+        ))}
+        {showVague && (
+          <span className="legend-item">
+            <Highlight kind="vague">Vague term</Highlight>
+          </span>
+        )}
+      </div>
     </div>
   );
 }
