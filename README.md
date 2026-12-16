@@ -208,7 +208,7 @@ npx vercel dev
 npm test
 ```
 
-Runs `vitest run` across the test suite. At the latest run (17 Dec 2026, after the submission pass): `105` test files passed; `1114` tests passed, `3` expected fail, `4` skipped (`1121` total). The 5 expected-fail tests are listed under [What does not work yet](#what-does-not-work-yet). This update makes `R3-BUG-open-5` (stale docs) pass, so its `it.fails` marker has to be removed; after that, 4 remain expected-fail.
+Runs `vitest run` across the test suite. At the latest run (17 Dec 2026, after the submission pass): `107` test files passed; `1128` tests passed, `3` expected fail, `4` skipped (`1135` total). The 5 expected-fail tests are listed under [What does not work yet](#what-does-not-work-yet). This update makes `R3-BUG-open-5` (stale docs) pass, so its `it.fails` marker has to be removed; after that, 4 remain expected-fail.
 
 ### Evaluation harness
 
@@ -302,7 +302,7 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 - Round 3 items are built; see [Round 3 improvements (delivered)](#round-3-improvements-delivered) and [What does not work yet](#what-does-not-work-yet).
 ## Testing notes
 
-- `npm test` runs all unit, integration and `qa/*.test.ts` suites (17 Dec 2026, after the submission pass: 105 files; 1114 passed, 3 expected fail, 4 skipped). Expected-fail tests (`it.fails`) reproduce known bugs.
+- `npm test` runs all unit, integration and `qa/*.test.ts` suites (17 Dec 2026, after the submission pass: 107 files; 1128 passed, 3 expected fail, 4 skipped). Expected-fail tests (`it.fails`) reproduce known bugs.
 - Free-text reply scoring: `eval/r3-replies.test.ts`. Offline (code-only) mode runs without a key; `LIVE=1` with `OPENAI_API_KEY` and `OPENAI_MODEL` also runs the model through the app's verifier, e.g. `LIVE=1 npx vitest run eval/r3-replies.test.ts`. It skips if `eval/r3/replies-freetext.json` is absent.
 - `npm run eval` and `npm run eval:study-d` (live parts need `LIVE=1` and credentials). A pre-Round 3 baseline on the 12 fresh requests is in [`eval/r3/baseline.md`](eval/r3/baseline.md) (one live run on unchanged code: Confirmed precision 85.7% (24/28), recall 80.0% (24/30)); not re-measured on the Round 3 code.
 - Browser QA scripts: `npm run qa:accessibility`, `npm run qa:keyboard`, `npm run qa:screenshots -- <site-url> <output-directory>` (last run 14 Dec on build `2216d73`, before Round 3).

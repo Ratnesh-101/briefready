@@ -650,7 +650,7 @@ function scanBareNumbers(
 }
 
 const REPLY_CLAUSE_BOUNDARY_REGEX =
-  /(?:(?<!\d)[.,]|[.,](?!\d)|[;!?\r\n])|\b(?:but|lekin|magar|par)\b/gi;
+  /(?:(?<!\d)[.,]|[.,](?!\d)|[;!?\r\n])|(?<!anything\s)\b(?:but|lekin|magar|par)\b/gi;
 
 function getEnclosingClause(
   reply: string,
@@ -752,7 +752,7 @@ function findHedgeCue(
   if (
     leftHedge === "maybe" &&
     leftHedgeOffset >= 0 &&
-    !/[,;.!?]|\b(?:but|lekin|magar|par)\b/i.test(
+    !/[,;.!?]|(?<!anything\s)\b(?:but|lekin|magar|par)\b/i.test(
       leftGap.slice(leftHedgeOffset + leftHedge.length),
     )
   ) {
@@ -764,7 +764,7 @@ function findHedgeCue(
     rightHedge === "maybe" &&
     index + 1 < items.length &&
     rightHedgeOffset >= 0 &&
-    !/[,;.!?]|\b(?:but|lekin|magar|par)\b/i.test(
+    !/[,;.!?]|(?<!anything\s)\b(?:but|lekin|magar|par)\b/i.test(
       rightGap.slice(rightHedgeOffset + rightHedge.length),
     )
   ) {

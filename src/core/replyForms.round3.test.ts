@@ -36,3 +36,9 @@ describe("reply forms (deterministic parser)", () => {
     expect(parseReply("hello thanks", questions).answers).toEqual([]);
   });
 });
+
+describe("negation spanning 'but' (Round 3 adversarial run)", () => {
+  it("'anything but 2d' is a refusal, not the answer 2d", () => {
+    expect(parseReply("anything but 2d", questions).answers).toEqual([]);
+  });
+});

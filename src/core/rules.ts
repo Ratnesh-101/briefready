@@ -81,6 +81,8 @@ export function findHinglishBudgetCues(
 
 /** Phrases that say the client does NOT want something (checked before the value in English). */
 export const NEGATION_CUES: string[] = [
+  "anything but",
+  "anything except",
   "no need for",
   "no need to",
   "no need",

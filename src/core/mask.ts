@@ -34,6 +34,9 @@ const DASH_CHARS = "\\-\\u2013\\u2014";
 const SEP_CHARS = `${SPACE_CHARS}${DASH_CHARS}`;
 
 // 1. Emails: Unicode-capable local@domain.tld (requires a dot after @ so UPI IDs are not caught here; allows 1-char TLDs like a@b.c).
+const OBFUSCATED_EMAIL_REGEX =
+  /(?<![\p{L}\p{M}\p{N}])[\p{L}\p{M}\p{N}_%+-][\p{L}\p{M}\p{N}._%+-]*\s*[\[(]\s*at\s*[\])]\s*[\p{L}\p{M}\p{N}-]+(?:\s*[\[(]\s*dot\s*[\])]\s*[\p{L}\p{M}\p{N}-]+)+/giu;
+const SOCIAL_HANDLE_REGEX = /(^|[\s(])(@[A-Za-z0-9_][A-Za-z0-9_.]{2,29})(?![A-Za-z0-9_.]*@)/g;
 const EMAIL_REGEX =
   /(?<![\p{L}\p{M}\p{N}])[\p{L}\p{M}\p{N}_%+-][\p{L}\p{M}\p{N}._%+-]*@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)*\.[\p{L}\p{M}]+(?![\p{L}\p{M}\p{N}])/gu;
 
@@ -162,6 +165,18 @@ export function maskPersonalInfo(text: string): MaskResult {
   masked = masked.replace(EMAIL_REGEX, (match) => {
     items.push({ kind: "email", original: match, placeholder: "[email]" });
     return "[email]";
+  });
+
+  // Step 1b: obfuscated emails written "name [at] host [dot] com" or "name (at) host (dot) com"
+  masked = masked.replace(OBFUSCATED_EMAIL_REGEX, (match) => {
+    items.push({ kind: "email", original: match, placeholder: "[email]" });
+    return "[email]";
+  });
+
+  // Step 1c: social handles (@name) that are not part of an email
+  masked = masked.replace(SOCIAL_HANDLE_REGEX, (_match, lead: string, handle: string) => {
+    items.push({ kind: "url", original: handle, placeholder: "[link]" });
+    return `${lead}[link]`;
   });
 
   // Step 2: URLs -> [link]

@@ -575,7 +575,17 @@ export function parseApprovalCommand(
   currentCode: string,
   previousApprovedCode?: string | null,
 ): ApprovalParseResult {
-  const trimmed = rawReply.trim();
+  // Tolerate a polite or decorated command: full-width letters, emoji, "!!", "ok," / "please" before, "please" / "thanks" after.
+  const trimmed = rawReply
+    .normalize("NFKC")
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^(?:(?:ok(?:ay)?|yes|haan|ji)[,.!]?\s+)+/i, "")
+    .replace(/^please\s+(?=approve\b)/i, "")
+    .replace(/(?:[,.!\s]+(?:please|thanks|thank you|thx|ji))+[.!\s]*$/i, "")
+    .replace(/[.!\s]+$/, "")
+    .trim();
   // A code may be typed with spaces or no dash ("BR 1A2B", "br1a2b"): read it as BR-1A2B.
   const spaced = /^approve\s+br[\s\-\u2013]*([0-9a-f]{4})\s*[.!]?$/i.exec(trimmed);
   const match = spaced
