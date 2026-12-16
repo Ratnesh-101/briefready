@@ -9,13 +9,11 @@ import {
 import {
   AlertCircle,
   Check,
-  CheckCircle,
   ChevronDown,
   Copy,
-  HelpCircle,
   Lock,
-  Wave,
 } from "../icons";
+import { StatusDot } from "../marks";
 
 export type SummaryCounts = {
   confirmed: number;
@@ -302,29 +300,30 @@ export function SummaryStrip({
           </div>
 
           <div className="summary-badges" aria-label="Verification counts">
-            <span className="badge badge-confirmed">
-              <CheckCircle size={14} />
+            <span className="badge status-label badge-confirmed">
+              <StatusDot kind="confirmed" />
               <span>Confirmed</span>
               <span className="summary-badge-count">{counts.confirmed}</span>
             </span>
-            <span className="badge badge-unclear">
-              <HelpCircle size={14} />
+            <span className="badge status-label badge-unclear">
+              <StatusDot kind="unclear" />
               <span>Unclear</span>
               <span className="summary-badge-count">{counts.unclear}</span>
             </span>
             {(counts.excluded ?? 0) > 0 && (
-              <span className="badge badge-excluded">
+              <span className="badge status-label badge-excluded">
+                <StatusDot kind="excluded" />
                 <span>Excluded</span>
                 <span className="summary-badge-count">{counts.excluded}</span>
               </span>
             )}
-            <span className="badge badge-missing">
-              <AlertCircle size={14} />
+            <span className="badge status-label badge-missing">
+              <StatusDot kind="missing" />
               <span>Missing</span>
               <span className="summary-badge-count">{counts.missing}</span>
             </span>
-            <span className="badge summary-badge-vague">
-              <Wave size={14} />
+            <span className="badge status-label summary-badge-vague">
+              <StatusDot kind="vague" />
               <span>Vague</span>
               <span className="summary-badge-count">{counts.vague}</span>
             </span>

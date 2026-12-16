@@ -13,6 +13,7 @@ import {
 import { getChangedBriefLineKeys } from "../pipeline";
 import { isTightDeadline } from "../core/riskFlags";
 import { Check, ChevronDown, Copy, Edit } from "./icons";
+import { StatusDot } from "./marks";
 
 type BriefEditorProps = {
   brief: Brief;
@@ -337,8 +338,9 @@ export function BriefEditor({
 
       <div className="brief-sections">
         {feasibilityRisk && (
-          <p className="badge badge-unclear brief-feasibility-chip" role="note">
-            Check feasibility
+          <p className="badge status-label badge-unclear brief-feasibility-chip" role="note">
+            <StatusDot kind="unclear" />
+            <span>Check feasibility</span>
           </p>
         )}
         {displayedBrief.sections.map((section) => {
@@ -366,6 +368,7 @@ export function BriefEditor({
                       data-tour={key === firstChangedKey ? "v2-changes" : undefined}
                       className={`brief-line-row${isChanged ? " brief-line-changed" : ""}${isMissing ? " brief-line-missing" : ""}${isToBeConfirmed ? " brief-line-tbc" : ""}`}
                     >
+                      {isMissing && <StatusDot kind="missing" className="brief-line-dot" />}
                       <div className="brief-line-control">
                         <span className="brief-line-mirror" aria-hidden="true">
                           {line.length > 0 ? `${line}\u200b` : "\u00a0"}
@@ -390,8 +393,9 @@ export function BriefEditor({
                         </span>
                       )}
                       {isSameDayDeadline(section.heading, line) && (
-                        <span className="badge badge-unclear brief-deadline-chip">
-                          very tight deadline: confirm
+                        <span className="badge status-label badge-unclear brief-deadline-chip">
+                          <StatusDot kind="unclear" />
+                          <span>very tight deadline: confirm</span>
                         </span>
                       )}
                       {isChanged && (

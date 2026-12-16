@@ -1,12 +1,4 @@
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
-import {
-  AlertCircle,
-  Arrows,
-  CheckCircle,
-  HelpCircle,
-  MinusCircle,
-  Wave,
-} from "./icons";
 
 export type MarkKind =
   | "confirmed"
@@ -17,6 +9,8 @@ export type MarkKind =
   | "conflict";
 
 export type BadgeKind = MarkKind;
+
+export type StatusDotKind = BadgeKind | "vague" | "not_checked";
 
 export type HighlightKind = MarkKind | "selected" | "vague";
 
@@ -29,21 +23,33 @@ const BADGE_WORDS: Record<BadgeKind, string> = {
   conflict: "Conflict",
 };
 
-function BadgeIcon({ kind }: { kind: BadgeKind }) {
-  switch (kind) {
-    case "confirmed":
-      return <CheckCircle size={14} />;
-    case "unclear":
-      return <HelpCircle size={14} />;
-    case "missing":
-      return <AlertCircle size={14} />;
-    case "excluded":
-      return <MinusCircle size={14} />;
-    case "hedged":
-      return <Wave size={14} />;
-    case "conflict":
-      return <Arrows size={14} />;
-  }
+const STATUS_DOT_CLASSES: Record<StatusDotKind, string> = {
+  confirmed: "status-dot-confirmed",
+  unclear: "status-dot-unclear",
+  missing: "status-dot-missing",
+  hedged: "status-dot-hedged",
+  excluded: "status-dot-excluded",
+  conflict: "status-dot-conflict",
+  vague: "status-dot-vague",
+  not_checked: "status-dot-not-checked",
+};
+
+/**
+ * 8px semantic status dot; always paired with a visible text label.
+ */
+export function StatusDot({
+  kind,
+  className,
+}: {
+  kind: StatusDotKind;
+  className?: string;
+}) {
+  return (
+    <span
+      className={`status-dot ${STATUS_DOT_CLASSES[kind]}${className ? ` ${className}` : ""}`}
+      aria-hidden="true"
+    />
+  );
 }
 
 export type BadgeProps = {
@@ -55,7 +61,7 @@ export type BadgeProps = {
 };
 
 /**
- * Soft pill status badge combining an inline icon and visible label word.
+ * Neutral status label combining an 8px dot and visible label word.
  */
 export function Badge({
   kind,
@@ -67,11 +73,11 @@ export function Badge({
   const word = label ?? BADGE_WORDS[kind];
   return (
     <span
-      className={`badge badge-${kind}${compact ? " badge-compact" : ""}${className ? ` ${className}` : ""}`}
+      className={`badge status-label badge-${kind}${compact ? " badge-compact" : ""}${className ? ` ${className}` : ""}`}
       style={style}
       title={compact ? word : undefined}
     >
-      <BadgeIcon kind={kind} />
+      <StatusDot kind={kind} />
       <span className="badge-label">{word}</span>
     </span>
   );

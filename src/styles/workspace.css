@@ -523,7 +523,7 @@ section[aria-labelledby="brief-heading"]::before {
 }
 
 .brief-sheet .brief-line-input-missing {
-  color: var(--missing-text);
+  color: var(--text);
 }
 
 .brief-sheet .brief-line-input-unclear {
@@ -1722,7 +1722,8 @@ body:has(.results-layout) {
 }
 
 .missing-decisions-count {
-  padding: 1px var(--space-2);
+  padding: 0;
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2115,9 +2116,12 @@ body:has(.results-layout) {
 }
 
 .summary-badge-vague {
-  color: var(--unclear-text);
-  background: var(--unclear-bg);
-  border-color: var(--unclear-border);
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text);
+  background: transparent;
 }
 
 .summary-actions {
@@ -2686,21 +2690,25 @@ section[aria-labelledby="brief-heading"]::before,
   box-shadow: var(--focus-ring);
 }
 
-/* "To be confirmed" dashed Missing-coloured pill look */
+/* "To be confirmed" missing checklist lines: neutral text plus status dot */
+.brief-line-dot {
+  margin-top: 13px;
+}
+
 .brief-line-tbc .brief-line-control {
-  flex: 0 1 auto;
-  max-width: 100%;
-  display: inline-grid;
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
 }
 
 .brief-line-tbc .brief-line-mirror,
 .brief-sheet .brief-line-tbc .brief-line-input {
-  padding: 2px var(--space-3);
-  border-radius: var(--radius-pill);
-  border: 1px dashed var(--missing-border);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.5;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.6;
 }
 
 .brief-line-tbc .brief-line-mirror {
@@ -2708,13 +2716,13 @@ section[aria-labelledby="brief-heading"]::before,
 }
 
 .brief-sheet .brief-line-tbc .brief-line-input {
-  background: var(--missing-bg);
-  color: var(--missing-text);
+  background: transparent;
+  color: var(--text);
 }
 
 .brief-sheet .brief-line-tbc .brief-line-input:hover:not(:read-only) {
-  background: var(--missing-bg);
-  border-color: var(--missing-text);
+  background: var(--bg-subtle);
+  border-color: transparent;
 }
 
 .brief-sheet .brief-line-tbc .brief-line-input:focus,
@@ -3398,13 +3406,6 @@ section[aria-labelledby="brief-heading"]::before,
   .brief-line-mirror,
   .brief-sheet .brief-line-input {
     min-height: 44px;
-  }
-
-  .brief-line-tbc .brief-line-mirror,
-  .brief-sheet .brief-line-tbc .brief-line-input {
-    min-height: 44px;
-    padding-top: 10px;
-    padding-bottom: 10px;
   }
 
   .reply-sample-link {

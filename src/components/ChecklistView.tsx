@@ -1,4 +1,5 @@
 import type { ChecklistItem, ChecklistStatus } from "../core/checklist";
+import { StatusDot, type StatusDotKind } from "./marks";
 
 type ChecklistViewProps = {
   checklist: ChecklistItem[];
@@ -6,12 +7,12 @@ type ChecklistViewProps = {
 
 const STATUS_META: Record<
   ChecklistStatus,
-  { label: string; className: string }
+  { label: string; className: string; dotKind: StatusDotKind }
 > = {
-  confirmed: { label: "Confirmed", className: "badge-confirmed" },
-  unclear: { label: "Unclear", className: "badge-unclear" },
-  missing: { label: "Missing", className: "badge-missing" },
-  not_checked: { label: "Not checked", className: "badge-not-checked" },
+  confirmed: { label: "Confirmed", className: "badge-confirmed", dotKind: "confirmed" },
+  unclear: { label: "Unclear", className: "badge-unclear", dotKind: "unclear" },
+  missing: { label: "Missing", className: "badge-missing", dotKind: "missing" },
+  not_checked: { label: "Not checked", className: "badge-not-checked", dotKind: "not_checked" },
 };
 
 export function ChecklistView({ checklist }: ChecklistViewProps) {
@@ -29,7 +30,10 @@ export function ChecklistView({ checklist }: ChecklistViewProps) {
                 <span className="checklist-title">{item.title}</span>
                 {values && <span className="checklist-values">{values}</span>}
               </div>
-              <span className={`badge ${meta.className}`}>{meta.label}</span>
+              <span className={`badge status-label ${meta.className}`}>
+                <StatusDot kind={meta.dotKind} />
+                <span className="badge-label">{meta.label}</span>
+              </span>
             </li>
           );
         })}

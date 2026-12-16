@@ -160,35 +160,52 @@
   align-items: center;
 }
 
-.badge-confirmed {
-  color: var(--confirmed-text);
-  background: var(--confirmed-bg);
-  border-color: var(--confirmed-border);
+/* Status dots & neutral status labels */
+.status-dot {
+  flex: 0 0 auto;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--dot-excluded);
 }
 
-.badge-unclear {
-  color: var(--unclear-text);
-  background: var(--unclear-bg);
-  border-color: var(--unclear-border);
+.status-dot-confirmed {
+  background: var(--dot-confirmed);
 }
 
-.badge-missing {
-  color: var(--missing-text);
-  background: var(--missing-bg);
-  border-color: var(--missing-border);
+.status-dot-unclear,
+.status-dot-vague {
+  background: var(--dot-unclear);
 }
 
-.badge-excluded {
-  color: var(--excluded-text);
-  background: var(--excluded-bg);
-  border-color: var(--excluded-border);
+.status-dot-missing {
+  background: var(--dot-missing);
 }
 
+.status-dot-hedged,
+.status-dot-conflict {
+  background: var(--dot-hedged);
+}
+
+.status-dot-excluded,
+.status-dot-not-checked {
+  background: var(--dot-excluded);
+}
+
+.status-label,
+.badge-confirmed,
+.badge-unclear,
+.badge-missing,
+.badge-excluded,
 .badge-hedged,
 .badge-conflict {
-  color: var(--hedged-text);
-  background: var(--hedged-bg);
-  border-color: var(--hedged-border);
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text);
+  background: transparent;
 }
 
 /* Card */
@@ -422,9 +439,12 @@
 }
 
 .badge-not-checked {
-  background: var(--bg-subtle);
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--text-muted);
-  border-color: var(--border);
 }
 
 /* Guided 60-second DemoTour */
