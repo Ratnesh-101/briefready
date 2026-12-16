@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { briefToMarkdown, briefToPlainText } from "../src/core/brief";
+import type { ProjectKind } from "../src/core/projectKind";
+import { getProjectTemplate } from "../src/core/projectTemplates";
 import { formatQuestionsMessage } from "../src/core/questions";
 import {
   budgetFlag,
@@ -8,7 +10,9 @@ import {
   rankQuestionsBySpread,
   spreadRemovedByQuestion,
   type RatePreset,
+  type RevisionsTier,
   type SpreadInput,
+  type SpreadTier,
 } from "../src/core/spread";
 import {
   deriveSpreadInput,
@@ -228,6 +232,88 @@ describe("scope spread properties & isolation", () => {
     for (const output of clientFacingOutputs) {
       for (const forbidden of forbiddenStrings) {
         expect(output.toLowerCase()).not.toContain(forbidden.toLowerCase());
+      }
+    }
+  });
+});
+
+const TIER_OPTS: (SpreadTier | null)[] = ["low", "mid", "high", null];
+const REVISION_OPTS: (RevisionsTier | null)[] = ["1", "2", "3+", null];
+const NON_RATE_KINDS: readonly ProjectKind[] = [
+  "web_app",
+  "mobile_app",
+  "design_branding",
+];
+
+describe("non-website spread invariants (no ₹ without rates)", () => {
+  it("invariant: minMoney/maxMoney stay undefined, items stay populated, and budgetFlag is null across all non-website kinds and presets", () => {
+    const emptyBase: SpreadInput = {
+      pages: null,
+      orders: null,
+      contentBy: null,
+      hosting: null,
+    };
+
+    for (const kind of NON_RATE_KINDS) {
+      expect(getProjectTemplate(kind).estimateModel.hasRates).toBe(false);
+      for (const preset of PRESET_LIST) {
+        for (const scope of TIER_OPTS) {
+          for (const platform of TIER_OPTS) {
+            for (const revisions of REVISION_OPTS) {
+              const spread = estimateSpread(
+                { ...emptyBase, scope, platform, revisions },
+                preset,
+                kind,
+              );
+              expect(spread.minDays).toBeGreaterThanOrEqual(0);
+              expect(spread.minDays).toBeLessThanOrEqual(spread.maxDays);
+              expect(spread.minMoney).toBeUndefined();
+              expect(spread.maxMoney).toBeUndefined();
+              expect("minMoney" in spread).toBe(false);
+              expect("maxMoney" in spread).toBe(false);
+              expect(spread.items?.length).toBeGreaterThan(0);
+              expect(budgetFlag(1000, spread)).toBeNull();
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("invariant: monotonic — making scope, platform, or revisions open (null) never shrinks non-website spread width", () => {
+    const emptyBase: SpreadInput = {
+      pages: null,
+      orders: null,
+      contentBy: null,
+      hosting: null,
+    };
+
+    for (const kind of NON_RATE_KINDS) {
+      for (const scope of TIER_OPTS) {
+        for (const platform of TIER_OPTS) {
+          for (const revisions of REVISION_OPTS) {
+            const base: SpreadInput = { ...emptyBase, scope, platform, revisions };
+            const baseSpread = estimateSpread(base, PRESETS.mid, kind);
+            const baseWidth = baseSpread.maxDays - baseSpread.minDays;
+
+            const relaxations: SpreadInput[] = [
+              { ...base, scope: null },
+              { ...base, platform: null },
+              { ...base, revisions: null },
+            ];
+            for (const moreOpen of relaxations) {
+              const openSpread = estimateSpread(moreOpen, PRESETS.mid, kind);
+              const openWidth = openSpread.maxDays - openSpread.minDays;
+              expect(openWidth).toBeGreaterThanOrEqual(baseWidth - 1e-9);
+              expect(openSpread.minDays).toBeLessThanOrEqual(
+                baseSpread.minDays + 1e-9,
+              );
+              expect(openSpread.maxDays).toBeGreaterThanOrEqual(
+                baseSpread.maxDays - 1e-9,
+              );
+            }
+          }
+        }
       }
     }
   });

@@ -1,6 +1,7 @@
 import { buildBrief, type Brief } from "./core/brief";
 import { briefLineKey } from "./core/briefEdits";
 import { projectKindOf, type ProjectKind } from "./core/projectKind";
+import { getProjectTemplate } from "./core/projectTemplates";
 import type { MaskResult } from "./core/mask";
 import {
   askableChecklist,
@@ -12,7 +13,6 @@ import {
   buildQuestions,
   linkedQuestionId,
   questionIdFor,
-  QUESTION_PRIORITY,
   type Question,
 } from "./core/questions";
 import {
@@ -34,7 +34,9 @@ import type { Span } from "./core/types";
 import {
   rankQuestionsBySpread,
   type RatePreset,
+  type RevisionsTier,
   type SpreadInput,
+  type SpreadTier,
 } from "./core/spread";
 import {
   extractContentWords,
@@ -151,9 +153,21 @@ const DECISION_LABELS = new Map<Decision, string>([
 ]);
 
 /**
- * Returns a human-readable label for any `Decision` key.
+ * Returns a human-readable label for any `Decision` key, preferring the
+ * template's title when `kind` is provided.
  */
-export function getDecisionLabel(decision: Decision): string {
+export function getDecisionLabel(
+  decision: Decision,
+  kind?: ProjectKind,
+): string {
+  if (kind !== undefined) {
+    const templateTitle = getProjectTemplate(kind).checklistDecisions.find(
+      (d) => d.decision === decision,
+    )?.title;
+    if (templateTitle) {
+      return templateTitle;
+    }
+  }
   return DECISION_LABELS.get(decision) ?? decision;
 }
 
@@ -362,6 +376,7 @@ export function recomputeFromPoints(
   request: string,
   points: PipelinePoint[],
   aiAvailable: boolean,
+  kindOverride?: ProjectKind,
 ): {
   checklist: ChecklistItem[];
   brief: Brief;
@@ -370,7 +385,7 @@ export function recomputeFromPoints(
 } {
   const foundDates = findDates(request);
   const ruleFoundDeadline = foundDates.length > 0;
-  const kind = projectKindOf(request);
+  const kind = kindOverride ?? projectKindOf(request);
   const checklist = buildChecklist(
     points,
     aiAvailable,
@@ -379,7 +394,7 @@ export function recomputeFromPoints(
     kind,
   );
   const brief = appendTimelineReplyNotesToBrief(
-    applyOverrideReasonsToBrief(buildBrief(points, checklist), points),
+    applyOverrideReasonsToBrief(buildBrief(points, checklist, kind), points),
     points,
   );
   // The standard questions are asked in rules-only mode too (see askableChecklist).
@@ -558,7 +573,11 @@ function ruleFactPoints(request: string): AiPoint[] {
  * and the AI extraction result. When `ai.ok` is false, zero AI points are used
  * and rule-based checks (vague terms, date detection, rule exclusions) still run.
  */
-export function runPipeline(request: string, ai: AiInput): PipelineResult {
+export function runPipeline(
+  request: string,
+  ai: AiInput,
+  kindOverride?: ProjectKind,
+): PipelineResult {
   const aiAvailable = ai.ok;
   const aiPoints = ai.ok ? ai.points : [];
   const ruleExclusions = filterUncoveredRuleExclusions(
@@ -578,6 +597,7 @@ export function runPipeline(request: string, ai: AiInput): PipelineResult {
     request,
     verified.points,
     aiAvailable,
+    kindOverride,
   );
 
   return {
@@ -725,6 +745,7 @@ export function applyClientReply(args: {
   questions: Question[];
   replyText: string;
   aiAvailable: boolean;
+  kindOverride?: ProjectKind;
 }): ReplyApplyResult {
   const parseResult = parseReply(args.replyText, args.questions);
   const replyPoints = mergeReplyAnswers(
@@ -737,6 +758,7 @@ export function applyClientReply(args: {
     args.request,
     activePoints,
     args.aiAvailable,
+    args.kindOverride,
   );
 
   return {
@@ -967,6 +989,105 @@ function parseHostingValue(values: string[]): SpreadInput["hosting"] {
   return null;
 }
 
+function parseScopeTier(values: string[]): SpreadTier | null {
+  for (const raw of values) {
+    const lower = raw.toLowerCase().trim();
+    if (
+      lower.includes("full list") ||
+      lower.includes("stationery") ||
+      lower.includes("social media kit")
+    ) {
+      return "high";
+    }
+    if (
+      lower.includes("admin panel") ||
+      lower.includes("web admin") ||
+      lower.includes("colours and fonts") ||
+      lower.includes("colors and fonts")
+    ) {
+      return "mid";
+    }
+    if (
+      lower.includes("core modules only") ||
+      lower.includes("core screens only") ||
+      lower.includes("logo only")
+    ) {
+      return "low";
+    }
+  }
+  return null;
+}
+
+function parsePlatformTier(
+  kind: ProjectKind,
+  values: string[],
+): SpreadTier | null {
+  for (const raw of values) {
+    const lower = raw.toLowerCase().trim();
+    if (kind === "web_app") {
+      if (lower.includes("desktop") && lower.includes("mobile")) {
+        return "high";
+      }
+      if (lower.includes("mobile too")) {
+        return "mid";
+      }
+      if (lower.includes("desktop browser only")) {
+        return "low";
+      }
+    } else if (kind === "mobile_app") {
+      if (
+        (lower.includes("android") && lower.includes("ios")) ||
+        lower.includes("cross-platform") ||
+        lower.includes("cross platform") ||
+        lower.includes("both")
+      ) {
+        return "high";
+      }
+      if (lower.includes("android") || lower.includes("ios")) {
+        return "low";
+      }
+    } else if (kind === "design_branding") {
+      if (
+        lower.includes("print-ready") ||
+        lower.includes("print ready") ||
+        lower.includes("pdf")
+      ) {
+        return "high";
+      }
+      if (lower.includes("vector") && lower.includes("raster")) {
+        return "mid";
+      }
+      if (lower.includes("raster")) {
+        return "low";
+      }
+    }
+  }
+  return null;
+}
+
+function parseRevisionsTier(values: string[]): RevisionsTier | null {
+  for (const raw of values) {
+    const lower = raw.toLowerCase().trim();
+    if (/\b(?:3\s*or\s*more|3\+|unlimited)\b/.test(lower)) {
+      return "3+";
+    }
+    const numMatch = /\b(\d+)\b/.exec(lower);
+    if (numMatch) {
+      const count = Number.parseInt(numMatch[1], 10);
+      if (count === 1) {
+        return "1";
+      }
+      if (count === 2) {
+        return "2";
+      }
+      if (count >= 3) {
+        return "3+";
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * Derives `SpreadInput` from the client request and current checklist decisions.
  * Unconfirmed decisions stay `null`, except `orders` which becomes `"none"` when
@@ -975,12 +1096,14 @@ function parseHostingValue(values: string[]): SpreadInput["hosting"] {
 export function deriveSpreadInput(
   request: string,
   checklist: ChecklistItem[],
+  kindOverride?: ProjectKind,
 ): SpreadInput {
+  const kind = kindOverride ?? projectKindOf(request);
   const byDecision = new Map<Decision, ChecklistItem>(
     checklist.map((item) => [item.decision, item]),
   );
 
-  return {
+  const base: SpreadInput = {
     pages: parsePagesValue(getConfirmedValues(byDecision.get("pages"))),
     orders: parseOrdersValue(request, byDecision.get("features")),
     contentBy: parseContentValue(
@@ -988,6 +1111,23 @@ export function deriveSpreadInput(
     ),
     hosting: parseHostingValue(
       getConfirmedValues(byDecision.get("hosting_domain")),
+    ),
+  };
+
+  if (getProjectTemplate(kind).estimateModel.hasRates) {
+    return base;
+  }
+
+  return {
+    ...base,
+    kind,
+    scope: parseScopeTier(getConfirmedValues(byDecision.get("scope"))),
+    platform: parsePlatformTier(
+      kind,
+      getConfirmedValues(byDecision.get("platform")),
+    ),
+    revisions: parseRevisionsTier(
+      getConfirmedValues(byDecision.get("revisions")),
     ),
   };
 }
@@ -1062,9 +1202,9 @@ export function displayQuestionList(
 }
 
 /**
- * Re-ranks open follow-up questions by spread removed when a rate preset is active.
- * Every open question is kept (the first `CORE_QUESTION_COUNT` are the main ones),
- * and `budget`, `revisions`, and `hosting_domain` rank ahead of non-spread questions.
+ * Re-ranks open follow-up questions by spread removed when a rate preset is active
+ * and the project kind uses rate-based spread estimates (`estimateModel.hasRates`).
+ * Non-rate kinds keep their template `questionPriority` order with zero website-only questions.
  */
 export function orderQuestionsBySpread(
   checklist: ChecklistItem[],
@@ -1072,25 +1212,27 @@ export function orderQuestionsBySpread(
   preset: RatePreset,
   kind: ProjectKind = "website",
 ): Question[] {
+  const template = getProjectTemplate(kind);
   const allOpen = buildQuestions(checklist, kind);
   if (allOpen.length === 0) {
     return [];
+  }
+  if (!template.estimateModel.hasRates) {
+    return allOpen;
   }
 
   const openByDecision = new Map<Decision, Question>(
     allOpen.map((q) => [q.decision, q]),
   );
 
-  // Non-website questions (scope, platform) are not in the spread ranking or
-  // QUESTION_PRIORITY. They go first, in their own order, so no question is dropped.
-  const nonWebsiteOpen = allOpen
+  const nonPriorityOpen = allOpen
     .map((q) => q.decision)
-    .filter((decision) => !QUESTION_PRIORITY.includes(decision));
+    .filter((decision) => !template.questionPriority.includes(decision));
   const rankedDecisions: Decision[] = [
     ...new Set<Decision>([
-      ...nonWebsiteOpen,
+      ...nonPriorityOpen,
       ...rankQuestionsBySpread(spreadInput, preset),
-      ...QUESTION_PRIORITY,
+      ...template.questionPriority,
     ]),
   ];
 

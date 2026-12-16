@@ -18,7 +18,9 @@ import {
   applyLabelOverrides,
   deriveSpreadInput,
   diffPlainTextLines,
+  displayQuestionList,
   getChangedBriefLineKeys,
+  getDecisionLabel,
   getNextTabOnKey,
   mergeReplyAnswers,
   orderQuestionsBySpread,
@@ -1156,6 +1158,162 @@ describe("non-website projects in the pipeline (C2)", () => {
     expect(result.questions.map((q) => q.decision)).toEqual(
       expect.arrayContaining(["pages", "features", "hosting_domain"]),
     );
+  });
+
+  it("threads kindOverride through runPipeline, recomputeFromPoints, applyClientReply, displayQuestionList, orderQuestionsBySpread, and getDecisionLabel", () => {
+    const websiteOnlyDecisions = new Set<Decision>([
+      "pages",
+      "features",
+      "content_provider",
+      "hosting_domain",
+      "maintenance",
+    ]);
+
+    // BAKERY_REQUEST auto-detects as "website", but kindOverride: "web_app" switches all outputs.
+    const webAppV1 = runPipeline(
+      BAKERY_REQUEST,
+      { ok: true, points: BAKERY_AI_POINTS },
+      "web_app",
+    );
+    expect(
+      webAppV1.questions.some((q) => websiteOnlyDecisions.has(q.decision)),
+    ).toBe(false);
+    expect(webAppV1.questions.map((q) => q.decision)).toEqual([
+      "scope",
+      "budget",
+      "platform",
+      "revisions",
+      "payment_terms",
+    ]);
+    expect(
+      webAppV1.checklist.find((c) => c.decision === "pages")?.notApplicable,
+    ).toBe(true);
+    expect(
+      webAppV1.checklist.find((c) => c.decision === "scope")?.title,
+    ).toBe("Modules & workflows");
+    expect(briefToPlainText(webAppV1.brief)).toContain("Modules & workflows");
+    expect(briefToPlainText(webAppV1.brief)).not.toContain("Pages / size");
+
+    // displayQuestionList and orderQuestionsBySpread emit 0 website-only questions even when a RatePreset is active.
+    const spreadInput = deriveSpreadInput(
+      BAKERY_REQUEST,
+      webAppV1.checklist,
+      "web_app",
+    );
+    const displayed = displayQuestionList(
+      webAppV1,
+      PRESETS.studio,
+      spreadInput,
+      "web_app",
+    );
+    expect(displayed.map((q) => q.decision)).toEqual([
+      "scope",
+      "budget",
+      "platform",
+      "revisions",
+      "payment_terms",
+    ]);
+    expect(displayed.some((q) => websiteOnlyDecisions.has(q.decision))).toBe(
+      false,
+    );
+
+    // Even if a checklist contains open website decisions without notApplicable, non-website kinds never emit them.
+    const mixedChecklist: ChecklistItem[] = (
+      [
+        "pages",
+        "features",
+        "content_provider",
+        "hosting_domain",
+        "scope",
+        "platform",
+        "budget",
+        "revisions",
+        "payment_terms",
+        "deadline",
+      ] as Decision[]
+    ).map((decision) => ({
+      decision,
+      title: decision,
+      status: "missing",
+      points: [],
+    }));
+    for (const kind of ["web_app", "mobile_app", "design_branding"] as const) {
+      const ordered = orderQuestionsBySpread(
+        mixedChecklist,
+        spreadInput,
+        PRESETS.studio,
+        kind,
+      );
+      expect(
+        ordered.some((q) => websiteOnlyDecisions.has(q.decision)),
+        kind,
+      ).toBe(false);
+    }
+
+    // recomputeFromPoints respects kindOverride when switching project kinds.
+    const brandingRecomputed = recomputeFromPoints(
+      BAKERY_REQUEST,
+      webAppV1.verified.points,
+      true,
+      "design_branding",
+    );
+    expect(
+      brandingRecomputed.checklist.find((c) => c.decision === "scope")?.title,
+    ).toBe("Design deliverables");
+    expect(
+      brandingRecomputed.checklist.find((c) => c.decision === "maintenance")
+        ?.notApplicable,
+    ).toBe(true);
+    expect(
+      brandingRecomputed.questions.some((q) =>
+        websiteOnlyDecisions.has(q.decision),
+      ),
+    ).toBe(false);
+
+    // applyClientReply preserves kindOverride and derives days-only spread with no rupee figures.
+    const v2 = applyClientReply({
+      request: BAKERY_REQUEST,
+      v1Points: webAppV1.verified.points,
+      existingReplyPoints: [],
+      questions: webAppV1.questions,
+      replyText: "1b 2b 3a 4b",
+      aiAvailable: true,
+      kindOverride: "web_app",
+    });
+    expect(v2.questions.map((q) => q.decision)).toEqual(["payment_terms"]);
+    expect(v2.checklist.find((c) => c.decision === "pages")?.notApplicable).toBe(
+      true,
+    );
+    expect(briefToPlainText(v2.brief)).toContain(
+      "Scope: core modules plus admin panel",
+    );
+    expect(briefToPlainText(v2.brief)).toContain(
+      "[x] Modules & workflows: core modules plus admin panel",
+    );
+
+    const v2SpreadInput = deriveSpreadInput(
+      BAKERY_REQUEST,
+      v2.checklist,
+      "web_app",
+    );
+    const v2Spread = estimateSpread(v2SpreadInput, PRESETS.studio);
+    expect(v2Spread.minDays).toBe(9);
+    expect(v2Spread.maxDays).toBe(13.5);
+    expect(v2Spread.openEnded).toBe(false);
+    expect(v2Spread.minMoney).toBeUndefined();
+    expect(v2Spread.maxMoney).toBeUndefined();
+    expect(v2Spread.items).toHaveLength(3);
+    expect(budgetFlag(parseBudgetMaxRupees(v2.checklist), v2Spread)).toBeNull();
+
+    // getDecisionLabel uses template titles when kind is provided.
+    expect(getDecisionLabel("scope", "web_app")).toBe("Modules & workflows");
+    expect(getDecisionLabel("platform", "mobile_app")).toBe(
+      "Target platforms (Android / iOS)",
+    );
+    expect(getDecisionLabel("scope", "design_branding")).toBe(
+      "Design deliverables",
+    );
+    expect(getDecisionLabel("scope")).toBe("Scope");
   });
 });
 describe("AI partial analysis and empty-points notice (B5)", () => {

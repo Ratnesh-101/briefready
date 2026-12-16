@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import type { ProjectKind } from "./projectKind";
+import { getProjectTemplate } from "./projectTemplates";
 import {
   ALWAYS_ASK,
   PRESETS,
@@ -240,5 +242,105 @@ describe("budgetFlag", () => {
       dayRate: undefined,
     });
     expect(budgetFlag(1000, noMoneySpread)).toBeNull();
+  });
+});
+
+describe("type-aware estimateSpread (T-04)", () => {
+  it("preserves website rupees and adds item breakdown when kind is website", () => {
+    const spread = estimateSpread(ALL_OPEN, PRESETS.mid, "website");
+    expect(spread.minDays).toBe(1.75);
+    expect(spread.maxDays).toBe(13);
+    expect(spread.openEnded).toBe(true);
+    expect(spread.minMoney).toBe(7000);
+    expect(spread.maxMoney).toBe(52000);
+    expect(spread.items).toEqual([
+      { label: "Pages & setup", minDays: 1.5, maxDays: 6.75 },
+      { label: "Ordering / features", minDays: 0.25, maxDays: 4 },
+      { label: "Content preparation", minDays: 0, maxDays: 2 },
+      { label: "Hosting & domain setup", minDays: 0, maxDays: 0.25 },
+    ]);
+  });
+
+  it("returns days-only spread with items and no rupee figures for non-website kinds", () => {
+    const nonRateKinds: readonly ProjectKind[] = [
+      "web_app",
+      "mobile_app",
+      "design_branding",
+    ];
+
+    for (const kind of nonRateKinds) {
+      const template = getProjectTemplate(kind);
+      expect(template.estimateModel.hasRates).toBe(false);
+
+      const openSpread = estimateSpread(ALL_OPEN, PRESETS.studio, kind);
+      expect(openSpread.minMoney).toBeUndefined();
+      expect(openSpread.maxMoney).toBeUndefined();
+      expect("minMoney" in openSpread).toBe(false);
+      expect("maxMoney" in openSpread).toBe(false);
+      expect(openSpread.openEnded).toBe(true);
+      expect(openSpread.items).toEqual(
+        template.estimateModel.items.map(({ label, minDays, maxDays }) => ({
+          label,
+          minDays,
+          maxDays,
+        })),
+      );
+      expect(budgetFlag(1000, openSpread)).toBeNull();
+    }
+  });
+
+  it("narrows non-website spread ranges from confirmed scope, platform, and revisions", () => {
+    const webApp = estimateSpread(
+      { ...ALL_OPEN, scope: "low", platform: "low", revisions: "1" },
+      PRESETS.mid,
+      "web_app",
+    );
+    expect(webApp).toEqual({
+      minDays: 5,
+      maxDays: 9,
+      openEnded: false,
+      items: [
+        { label: "Core modules, API & auth", minDays: 3, maxDays: 6.25 },
+        { label: "Responsive & browser coverage", minDays: 1, maxDays: 1.75 },
+        { label: "QA & revision rounds", minDays: 1, maxDays: 1 },
+      ],
+    });
+    expect(budgetFlag(500, webApp)).toBeNull();
+
+    const mobileApp = estimateSpread(
+      { ...ALL_OPEN, scope: "mid", platform: "high", revisions: "2" },
+      PRESETS.studio,
+      "mobile_app",
+    );
+    expect(mobileApp).toEqual({
+      minDays: 12.75,
+      maxDays: 18.5,
+      openEnded: false,
+      items: [
+        { label: "App screens & backend integration", minDays: 7.5, maxDays: 11.5 },
+        { label: "Platform builds & store prep", minDays: 3.5, maxDays: 5 },
+        { label: "Testing & revision rounds", minDays: 1.75, maxDays: 2 },
+      ],
+    });
+    expect(mobileApp.minMoney).toBeUndefined();
+    expect(mobileApp.maxMoney).toBeUndefined();
+
+    const design = estimateSpread(
+      { ...ALL_OPEN, scope: "low", platform: "mid", revisions: "1" },
+      PRESETS.student,
+      "design_branding",
+    );
+    expect(design).toEqual({
+      minDays: 2.25,
+      maxDays: 4.25,
+      openEnded: false,
+      items: [
+        { label: "Concepts & design deliverables", minDays: 1, maxDays: 2.5 },
+        { label: "Export formats & print prep", minDays: 0.75, maxDays: 1.25 },
+        { label: "Revision rounds", minDays: 0.5, maxDays: 0.5 },
+      ],
+    });
+    expect(design.minMoney).toBeUndefined();
+    expect(design.maxMoney).toBeUndefined();
   });
 });

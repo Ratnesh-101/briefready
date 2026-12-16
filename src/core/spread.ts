@@ -1,3 +1,7 @@
+import type { ProjectKind } from "./projectKind";
+import { getProjectTemplate, type EstimateItemSpec } from "./projectTemplates";
+import type { Decision } from "./verifier";
+
 /**
  * Scope Spread (Improvement 3): min-max effort and cost estimate for the freelancer.
  *
@@ -52,12 +56,25 @@ export const PRESETS: Record<"student" | "mid" | "studio", RatePreset> = {
   },
 };
 
+export type SpreadTier = "low" | "mid" | "high";
+export type RevisionsTier = "1" | "2" | "3+";
+
 export type SpreadInput = {
   pages: number | "1-2" | "3-5" | "6-8" | "more" | null;
   orders: "whatsapp" | "form" | "payment" | "none" | null;
   contentBy: "you" | "me" | "mix" | null;
   hosting: "have" | "setup" | null;
+  kind?: ProjectKind;
+  scope?: SpreadTier | null;
+  platform?: SpreadTier | null;
+  revisions?: RevisionsTier | null;
 }; // null = still open
+
+export type SpreadItem = {
+  label: string;
+  minDays: number;
+  maxDays: number;
+};
 
 export type Spread = {
   minDays: number;
@@ -65,6 +82,7 @@ export type Spread = {
   openEnded: boolean;
   minMoney?: number;
   maxMoney?: number;
+  items?: SpreadItem[];
 };
 
 export type SpreadDecision =
@@ -177,46 +195,162 @@ function resolveHostingRange(
   };
 }
 
+const TIER_FRACTIONS: Record<
+  SpreadTier | RevisionsTier,
+  readonly [number, number]
+> = {
+  low: [0, 0.35],
+  mid: [0.35, 0.75],
+  high: [0.65, 1],
+  "1": [0, 0],
+  "2": [0.35, 0.5],
+  "3+": [0.5, 1],
+};
+
+function roundQuarter(days: number): number {
+  return Math.round(days * 4) / 4;
+}
+
+function resolveItemTierRange(
+  spec: EstimateItemSpec,
+  tier: SpreadTier | RevisionsTier | null | undefined,
+): { minDays: number; maxDays: number } {
+  if (!tier) {
+    return { minDays: spec.minDays, maxDays: spec.maxDays };
+  }
+  const [lowFrac, highFrac] = TIER_FRACTIONS[tier];
+  const span = spec.maxDays - spec.minDays;
+  const minDays =
+    lowFrac === 0
+      ? spec.minDays
+      : Math.max(spec.minDays, roundQuarter(spec.minDays + span * lowFrac));
+  const maxDays =
+    highFrac === 1
+      ? spec.maxDays
+      : Math.min(spec.maxDays, roundQuarter(spec.minDays + span * highFrac));
+  return {
+    minDays,
+    maxDays: Math.max(minDays, maxDays),
+  };
+}
+
+function tierForDecision(
+  input: SpreadInput,
+  decision: Decision,
+): SpreadTier | RevisionsTier | null | undefined {
+  switch (decision) {
+    case "scope":
+      return input.scope;
+    case "platform":
+      return input.platform;
+    case "revisions":
+      return input.revisions;
+    default:
+      return null;
+  }
+}
+
+function estimateDaysOnlyTemplateSpread(
+  input: SpreadInput,
+  itemsSpec: readonly EstimateItemSpec[],
+): Spread {
+  const items: SpreadItem[] = itemsSpec.map((spec) => {
+    const { minDays, maxDays } = resolveItemTierRange(
+      spec,
+      tierForDecision(input, spec.decision),
+    );
+    return {
+      label: spec.label,
+      minDays,
+      maxDays,
+    };
+  });
+
+  const minDays = items.reduce((sum, item) => sum + item.minDays, 0);
+  const maxDays = items.reduce((sum, item) => sum + item.maxDays, 0);
+
+  return {
+    minDays,
+    maxDays,
+    openEnded: (input.scope ?? null) === null,
+    items,
+  };
+}
+
 /**
- * Estimates the minimum and maximum days (and money when `preset.dayRate` is set)
- * for a website brief given what is still open (`null`).
+ * Estimates the minimum and maximum days (and money when `preset.dayRate` is set
+ * for rate-enabled project kinds) given what is still open (`null`).
  *
  * Reminder: spread figures are "your estimate" and must NEVER go into client messages.
  */
 export function estimateSpread(
   input: SpreadInput,
   preset: RatePreset,
+  kind?: ProjectKind,
 ): Spread {
+  const resolvedKind = kind ?? input.kind;
+  if (resolvedKind !== undefined) {
+    const template = getProjectTemplate(resolvedKind);
+    if (!template.estimateModel.hasRates) {
+      return estimateDaysOnlyTemplateSpread(input, template.estimateModel.items);
+    }
+  }
+
   const { minPages, maxPages, openEnded } = resolvePagesRange(input.pages);
   const { minOrders, maxOrders } = resolveOrdersRange(input.orders, preset);
   const { minFactor, maxFactor } = resolveContentMultiplier(input.contentBy);
   const { minHosting, maxHosting } = resolveHostingRange(input.hosting, preset);
 
-  const minDays =
-    preset.setupDays +
-    minPages * preset.perPageDays +
-    minOrders +
-    minPages * preset.contentPerPageDays * minFactor +
-    minHosting;
+  const pagesMin = preset.setupDays + minPages * preset.perPageDays;
+  const pagesMax = preset.setupDays + maxPages * preset.perPageDays;
+  const contentMin = minPages * preset.contentPerPageDays * minFactor;
+  const contentMax = maxPages * preset.contentPerPageDays * maxFactor;
 
-  const maxDays =
-    preset.setupDays +
-    maxPages * preset.perPageDays +
-    maxOrders +
-    maxPages * preset.contentPerPageDays * maxFactor +
-    maxHosting;
+  const minDays = pagesMin + minOrders + contentMin + minHosting;
+  const maxDays = pagesMax + maxOrders + contentMax + maxHosting;
 
-  if (preset.dayRate !== undefined) {
-    return {
-      minDays,
-      maxDays,
-      openEnded,
-      minMoney: minDays * preset.dayRate,
-      maxMoney: maxDays * preset.dayRate,
-    };
+  let items: SpreadItem[] | undefined;
+  if (resolvedKind !== undefined) {
+    const templateItems = getProjectTemplate(resolvedKind).estimateModel.items;
+    const labelFor = (decision: Decision, fallback: string) =>
+      templateItems.find((item) => item.decision === decision)?.label ??
+      fallback;
+    items = [
+      {
+        label: labelFor("pages", "Pages & setup"),
+        minDays: pagesMin,
+        maxDays: pagesMax,
+      },
+      {
+        label: labelFor("features", "Ordering / features"),
+        minDays: minOrders,
+        maxDays: maxOrders,
+      },
+      {
+        label: labelFor("content_provider", "Content preparation"),
+        minDays: contentMin,
+        maxDays: contentMax,
+      },
+      {
+        label: labelFor("hosting_domain", "Hosting & domain setup"),
+        minDays: minHosting,
+        maxDays: maxHosting,
+      },
+    ];
   }
 
-  return { minDays, maxDays, openEnded };
+  return {
+    minDays,
+    maxDays,
+    openEnded,
+    ...(preset.dayRate !== undefined
+      ? {
+          minMoney: minDays * preset.dayRate,
+          maxMoney: maxDays * preset.dayRate,
+        }
+      : {}),
+    ...(items !== undefined ? { items } : {}),
+  };
 }
 
 const PAGE_BAND_ANSWERS: readonly SpreadInput["pages"][] = [
