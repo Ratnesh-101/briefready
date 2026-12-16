@@ -850,6 +850,109 @@ describe("label override reasons, masked summary, tab navigation, and XSS output
     ).toBe(false);
   });
 
+  it("attaches override reasons by stable line key even when freelancer-request points are filtered out", () => {
+    const request =
+      "Need a website for my bakery. Stack is your choice. We want our menu and something modern and simple.";
+    const base = runPipeline(request, {
+      ok: true,
+      points: [
+        {
+          decision: "deliverable",
+          value: "website for my bakery",
+          suggested_label: "confirmed",
+          quotes: ["website for my bakery"],
+        },
+        {
+          decision: "other",
+          value: "stack",
+          suggested_label: "confirmed",
+          quotes: ["Stack is your choice"],
+        },
+        {
+          decision: "features",
+          value: "menu",
+          suggested_label: "confirmed",
+          quotes: ["our menu"],
+        },
+        {
+          decision: "design_style",
+          value: "modern and simple",
+          suggested_label: "confirmed",
+          quotes: ["modern and simple"],
+        },
+      ],
+    });
+
+    const stackPoint = base.verified.points.find((p) => p.value === "stack");
+    const menuPoint = base.verified.points.find((p) => p.value === "menu");
+    const stylePoint = base.verified.points.find(
+      (p) => p.decision === "design_style",
+    );
+    expect(stackPoint).toMatchObject({
+      decision: "other",
+      label: "unclear",
+      reason: "asked of you, not a requirement",
+    });
+    expect(menuPoint?.label).toBe("confirmed");
+    expect(stylePoint?.label).toBe("unclear");
+    if (!stackPoint || !menuPoint || !stylePoint) return;
+
+    // 1. stackPoint stays unclear (filtered out of Open questions) before menuPoint (overridden with reason)
+    // and stylePoint (unclear with no override reason).
+    const openOnlyPoints = applyLabelOverrides(base.verified.points, {
+      [menuPoint.id]: {
+        label: "unclear",
+        reason: "PDF vs interactive menu undecided",
+      },
+    });
+    const openOnlyBrief = recomputeFromPoints(
+      request,
+      openOnlyPoints,
+      base.aiAvailable,
+    ).brief;
+    const openQuestions = openOnlyBrief.sections.find(
+      (s) => s.heading === "Open questions",
+    );
+    expect(openQuestions?.lines).toEqual([
+      'Features (e.g. orders, payments): "our menu" (overridden by you: PDF vs interactive menu undecided)',
+      'Design style: "modern and simple" (vague style words)',
+    ]);
+
+    // 2. stackPoint overridden to confirmed with a reason (still filtered out of Confirmed requirements)
+    // must not bleed its reason onto stylePoint when stylePoint is confirmed with its own reason.
+    const confirmedPoints = applyLabelOverrides(base.verified.points, {
+      [stackPoint.id]: {
+        label: "confirmed",
+        reason: "should not bleed onto style",
+      },
+      [menuPoint.id]: {
+        label: "unclear",
+        reason: "PDF vs interactive menu undecided",
+      },
+      [stylePoint.id]: {
+        label: "confirmed",
+        reason: "client confirmed minimal look on call",
+      },
+    });
+    const confirmedBrief = recomputeFromPoints(
+      request,
+      confirmedPoints,
+      base.aiAvailable,
+    ).brief;
+    const confirmedReq = confirmedBrief.sections.find(
+      (s) => s.heading === "Confirmed requirements",
+    );
+    expect(confirmedReq?.lines).toEqual([
+      "modern and simple (overridden by you: client confirmed minimal look on call)",
+    ]);
+    const openAfterConfirm = confirmedBrief.sections.find(
+      (s) => s.heading === "Open questions",
+    );
+    expect(openAfterConfirm?.lines).toEqual([
+      'Features (e.g. orders, payments): "our menu" (overridden by you: PDF vs interactive menu undecided)',
+    ]);
+  });
+
   it("summarizes masked items with pluralization", () => {
     const masked = maskPersonalInfo(
       "Call +91 9876543210 or 9811122233, email test@example.com, visit https://example.com, pay ravi@oksbi",

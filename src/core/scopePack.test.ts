@@ -800,4 +800,48 @@ describe("findPerspectiveLeaks", () => {
       findPerspectiveLeaks("Hum aapke liye main karunga mera kaam apna budget"),
     ).toEqual(["hum", "aapke", "main", "mera", "apna"]);
   });
+
+  it("normalizes checklist fallback lines to third person while leaving user brief edits verbatim", () => {
+    const points = [
+      makePoint({
+        id: "p1",
+        decision: "deliverable",
+        value: "website for my studio",
+        label: "confirmed",
+      }),
+      makePoint({
+        id: "p2",
+        decision: "hosting_domain",
+        value: "deployed to my hosting",
+        label: "confirmed",
+      }),
+      makePoint({
+        id: "p3",
+        decision: "features",
+        value: "contact form emails me",
+        label: "confirmed",
+      }),
+    ];
+    const checklist = buildChecklist(points, true, false);
+    const brief = buildBrief(points, checklist);
+    const editedBrief = applyBriefEdits(brief, {
+      "features:p3": "I will review form submissions myself",
+    });
+    const briefWithoutChecklistSection: Brief = {
+      sections: editedBrief.sections.filter(
+        (s) => s.heading !== "Deliverables checklist",
+      ),
+    };
+
+    const pack = buildScopePack({
+      brief: briefWithoutChecklistSection,
+      checklist,
+    });
+
+    expect(pack.assumptions).toContain(
+      "Hosting and domain: deployed to the client's hosting",
+    );
+    expect(findPerspectiveLeaks(pack.assumptions.join("\n"))).toEqual([]);
+    expect(pack.scope).toContain("I will review form submissions myself");
+  });
 });

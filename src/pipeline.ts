@@ -245,92 +245,45 @@ function applyOverrideReasonsToBrief(
   brief: Brief,
   points: PipelinePoint[],
 ): Brief {
-  const confirmedIncluded = points.filter(
-    (p) => p.label === "confirmed" && p.subLabel !== "excluded",
-  );
-  const projectPoints = confirmedIncluded.filter(
-    (p) => p.decision === "deliverable",
-  );
-  const deadlinePoint = confirmedIncluded.find(
-    (p) => p.decision === "deadline",
-  );
-  const requirementPoints = confirmedIncluded.filter(
-    (p) =>
-      p.decision !== "deliverable" &&
-      p.decision !== "deadline" &&
-      p.decision !== "budget" &&
-      p.decision !== "revisions",
-  );
-  const budgetLinePoints = confirmedIncluded.filter(
-    (p) => p.decision === "budget" || p.decision === "revisions",
-  );
-  const unclearPoints = points.filter((p) => p.label === "unclear");
+  const reasonByKey = new Map<string, string>();
+  for (const point of points) {
+    const reason = point.overrideReason?.trim();
+    if (reason) {
+      reasonByKey.set(`${point.decision}:${point.id}`, reason);
+    }
+  }
+  if (reasonByKey.size === 0) {
+    return brief;
+  }
+
+  const annotatedSections = new Set([
+    "Project",
+    "Budget and revisions",
+    "Timeline",
+    "Confirmed requirements",
+    "Open questions",
+  ]);
 
   return {
     sections: brief.sections.map((section) => {
-      if (section.heading === "Project" && projectPoints.length > 0) {
-        return {
-          ...section,
-          lines: section.lines.map((line, idx) => {
-            const reason = projectPoints[idx]?.overrideReason?.trim();
-            return reason ? `${line} (overridden by you: ${reason})` : line;
-          }),
-        };
+      if (!annotatedSections.has(section.heading) || !section.keys) {
+        return section;
       }
-
-      if (section.heading === "Budget and revisions") {
-        return {
-          ...section,
-          lines: section.lines.map((line, idx) => {
-            const reason = budgetLinePoints[idx]?.overrideReason?.trim();
-            return reason ? `${line} (overridden by you: ${reason})` : line;
-          }),
-        };
-      }
-
-      if (section.heading === "Timeline" && deadlinePoint) {
-        const reason = deadlinePoint.overrideReason?.trim();
-        return {
-          ...section,
-          lines: section.lines.map((line, idx) =>
-            idx === 0 && reason
-              ? `${line} (overridden by you: ${reason})`
-              : line,
-          ),
-        };
-      }
-
-      if (
-        section.heading === "Confirmed requirements" &&
-        requirementPoints.length > 0
-      ) {
-        return {
-          ...section,
-          lines: section.lines.map((line, idx) => {
-            const reason = requirementPoints[idx]?.overrideReason?.trim();
-            return reason ? `${line} (overridden by you: ${reason})` : line;
-          }),
-        };
-      }
-
-      if (section.heading === "Open questions" && unclearPoints.length > 0) {
-        return {
-          ...section,
-          lines: section.lines.map((line, idx) => {
-            const point = unclearPoints[idx];
-            const reason = point?.overrideReason?.trim();
-            if (!reason) {
-              return line;
-            }
-            if (line.endsWith(" (marked unclear by user)")) {
-              return `${line.slice(0, -" (marked unclear by user)".length)} (overridden by you: ${reason})`;
-            }
-            return `${line} (overridden by you: ${reason})`;
-          }),
-        };
-      }
-
-      return section;
+      const isOpenQuestions = section.heading === "Open questions";
+      return {
+        ...section,
+        lines: section.lines.map((line, idx) => {
+          const key = section.keys?.[idx];
+          const reason = key ? reasonByKey.get(key) : undefined;
+          if (!reason) {
+            return line;
+          }
+          if (isOpenQuestions && line.endsWith(" (marked unclear by user)")) {
+            return `${line.slice(0, -" (marked unclear by user)".length)} (overridden by you: ${reason})`;
+          }
+          return `${line} (overridden by you: ${reason})`;
+        }),
+      };
     }),
   };
 }

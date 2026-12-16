@@ -1,4 +1,10 @@
-import type { Brief, BriefSection } from "./brief";
+import {
+  isFreelancerRequestPoint,
+  isReplyNotePoint,
+  toThirdPersonWording,
+  type Brief,
+  type BriefSection,
+} from "./brief";
 import type { ChecklistItem } from "./checklist";
 import { replyAnswerWording } from "./questions";
 import type { Spread } from "./spread";
@@ -244,8 +250,19 @@ function formatChecklistFallbackLine(item: ChecklistItem): string {
     return `${item.title}: Not checked`;
   }
   const confirmedValues = item.points
-    .filter((p) => p.label === "confirmed" && p.subLabel !== "excluded")
-    .map((p) => replyAnswerWording(p)?.value ?? p.value);
+    .filter(
+      (p) =>
+        p.label === "confirmed" &&
+        p.subLabel !== "excluded" &&
+        !isFreelancerRequestPoint(p),
+    )
+    .map((p) => {
+      const answer = replyAnswerWording(p);
+      if (answer) {
+        return answer.value;
+      }
+      return isReplyNotePoint(p) ? p.value : toThirdPersonWording(p.value);
+    });
   if (item.status === "confirmed") {
     const valueText =
       confirmedValues.length > 0

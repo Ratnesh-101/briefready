@@ -1,6 +1,14 @@
 import { describe, it, expect } from "vitest";
+import { applyBriefEdits } from "./briefEdits";
 import { buildChecklist } from "./checklist";
-import { buildBrief, briefToPlainText, briefToMarkdown } from "./brief";
+import {
+  buildBrief,
+  briefToPlainText,
+  briefToMarkdown,
+  isFreelancerRequestPoint,
+  projectWording,
+  toThirdPersonWording,
+} from "./brief";
 import type { Decision, Label, SubLabel, VerifiedPoint } from "./verifier";
 
 function makePoint(
@@ -316,5 +324,151 @@ describe("briefToMarkdown and briefToPlainText", () => {
       'Browsers & devices: "mobile support" (depends on budget)',
     ]);
     expect(openSection?.keys).toEqual(["platform:p2"]);
+  });
+
+  it("normalizes derived point text to third person while preserving quotes, reply notes, user edits, and keys", () => {
+    expect(
+      toThirdPersonWording('emails me about "my domain" and your rates for our US office'),
+    ).toBe('emails the client about "my domain" and the freelancer\'s rates for the client\'s US office');
+    expect(projectWording("website for my bakery")).toBe("website for a bakery");
+    expect(projectWording("website for our online store")).toBe("website for an online store");
+    expect(projectWording('website for "my bakery"')).toBe('website for "my bakery"');
+
+    const points: VerifiedPoint[] = [
+      makePoint({
+        id: "p1",
+        decision: "deliverable",
+        value: "website to promote my new business",
+        label: "confirmed",
+      }),
+      makePoint({
+        id: "p2",
+        decision: "deadline",
+        value: "before we launch",
+        label: "confirmed",
+      }),
+      makePoint({
+        id: "p3",
+        decision: "hosting_domain",
+        value: "moving it to my domain",
+        label: "confirmed",
+      }),
+      makePoint({
+        id: "p4",
+        decision: "features",
+        value: "contact form that emails me inquiries",
+        label: "confirmed",
+      }),
+      makePoint({
+        id: "p5",
+        decision: "other",
+        value: "communicates our brand and works with our team",
+        label: "confirmed",
+      }),
+      makePoint({
+        id: "p6",
+        decision: "budget",
+        value: "our cap is $800",
+        label: "confirmed",
+      }),
+      makePoint({
+        id: "p7",
+        decision: "features",
+        value: "you manage our hosting",
+        label: "unclear",
+        subLabel: "excluded",
+      }),
+      makePoint({
+        id: "reply-note-1",
+        decision: "other",
+        value: "Client said: \"use my domain\"",
+        label: "confirmed",
+      }),
+    ];
+
+    const checklist = buildChecklist(points, true, false);
+    const brief = buildBrief(points, checklist);
+    const byHeading = new Map(brief.sections.map((s) => [s.heading, s]));
+
+    expect(byHeading.get("Project")?.lines).toEqual([
+      "website to promote a new business",
+    ]);
+    expect(byHeading.get("Project")?.keys).toEqual(["deliverable:p1"]);
+
+    expect(byHeading.get("Timeline")?.lines).toEqual(["before the client launch"]);
+    expect(byHeading.get("Timeline")?.keys).toEqual(["deadline:p2"]);
+
+    expect(byHeading.get("Confirmed requirements")?.lines).toEqual([
+      "moving it to the client's domain",
+      "contact form that emails the client inquiries",
+      "communicates the client's brand and works with the client's team",
+      'Client said: "use my domain"',
+    ]);
+    expect(byHeading.get("Confirmed requirements")?.keys).toEqual([
+      "hosting_domain:p3",
+      "features:p4",
+      "other:p5",
+      "other:reply-note-1",
+    ]);
+
+    expect(byHeading.get("Budget and revisions")?.lines).toEqual([
+      "Budget: the client's cap is $800",
+    ]);
+    expect(byHeading.get("Out of scope")?.lines).toEqual([
+      "Not included: the freelancer manage the client's hosting",
+    ]);
+    expect(byHeading.get("Deliverables checklist")?.lines).toContain(
+      "[x] Hosting and domain: moving it to the client's domain",
+    );
+
+    const edited = applyBriefEdits(brief, {
+      "features:p4": "I want the form emailed to me directly",
+    });
+    const editedReq = edited.sections.find(
+      (s) => s.heading === "Confirmed requirements",
+    );
+    expect(editedReq?.lines[1]).toBe("I want the form emailed to me directly");
+  });
+
+  it("omits freelancer-request points from brief sections while keeping genuine client open questions", () => {
+    const askedOfYouPoint = makePoint({
+      id: "p-stack",
+      decision: "other",
+      value: "stack",
+      quotes: ["Stack is your choice"],
+      label: "unclear",
+      reason: "asked of you, not a requirement",
+    });
+    const directApproachPoint = makePoint({
+      id: "p-approach",
+      decision: "other",
+      value: "approach and timeline",
+      quotes: ["Let me know your approach and timeline."],
+      label: "unclear",
+    });
+    const genuineOpenBudget = makePoint({
+      id: "p-budget",
+      decision: "budget",
+      value: "budget",
+      quotes: ["I'm open to your input on budget and design."],
+      label: "unclear",
+      reason: "no amount given",
+    });
+
+    expect(isFreelancerRequestPoint(askedOfYouPoint)).toBe(true);
+    expect(isFreelancerRequestPoint(directApproachPoint)).toBe(true);
+    expect(isFreelancerRequestPoint(genuineOpenBudget)).toBe(false);
+
+    const points = [askedOfYouPoint, directApproachPoint, genuineOpenBudget];
+    const checklist = buildChecklist(points, true, false);
+    const brief = buildBrief(points, checklist);
+
+    const openQuestions = brief.sections.find(
+      (s) => s.heading === "Open questions",
+    );
+    expect(openQuestions?.lines).toEqual([
+      'Budget: "I\'m open to your input on budget and design." (no amount given)',
+    ]);
+    expect(openQuestions?.keys).toEqual(["budget:p-budget"]);
   });
 });

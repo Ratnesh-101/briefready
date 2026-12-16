@@ -45,6 +45,142 @@ function isConfirmedAndIncluded(point: VerifiedPoint): boolean {
   return point.label === "confirmed" && point.subLabel !== "excluded";
 }
 
+const ASKED_OF_YOU_REASON = "asked of you, not a requirement";
+
+const QUOTED_SPAN_SPLIT_REGEX = /("[^"\r\n]*"|\u201C[^\u201D\r\n]*\u201D)/g;
+
+const THIRD_PERSON_REPLACEMENTS = new Map<string, string>([
+  ["i'm", "the client is"],
+  ["i'll", "the client will"],
+  ["i've", "the client has"],
+  ["i'd", "the client would"],
+  ["we're", "the client is"],
+  ["we'll", "the client will"],
+  ["we've", "the client has"],
+  ["we'd", "the client would"],
+  ["let's", "let the client"],
+  ["myself", "the client"],
+  ["ourselves", "the client"],
+  ["mine", "the client's"],
+  ["ours", "the client's"],
+  ["my", "the client's"],
+  ["our", "the client's"],
+  ["me", "the client"],
+  ["us", "the client"],
+  ["we", "the client"],
+  ["i", "the client"],
+  ["you're", "the freelancer is"],
+  ["you'll", "the freelancer will"],
+  ["you've", "the freelancer has"],
+  ["you'd", "the freelancer would"],
+  ["yourself", "the freelancer"],
+  ["yourselves", "the freelancer"],
+  ["yours", "the freelancer's"],
+  ["your", "the freelancer's"],
+  ["you", "the freelancer"],
+]);
+
+const PERSPECTIVE_WORD_REGEX =
+  /(?<![a-zA-Z0-9'\u2018\u2019])(?:i['\u2018\u2019](?:m|ll|ve|d)|we['\u2018\u2019](?:re|ll|ve|d)|you['\u2018\u2019](?:re|ll|ve|d)|let['\u2018\u2019]s|myself|ourselves|yourself|yourselves|yours|mine|ours|your|our|you|me|us|we|my|i)(?![a-zA-Z0-9'\u2018\u2019])/gi;
+
+const FREELANCER_DIRECT_REQUEST_REGEX =
+  /\b(?:asked\s+of\s+(?:you|the\s+freelancer)|your\s+(?:choice|call|decision|pick|preference|approach|stack|tech\s*stack|portfolio|rates?|pricing|availability|estimate|hourly\s+rate)|let\s+(?:me|us)\s+know\s+(?:your|what\s+you|how\s+you)|share\s+(?:your|some\s+of\s+your|past\s+work|examples|portfolio)|send\s+(?:your|over\s+your|examples|portfolio)|(?:share|send|propose|give(?:\s+me|\s+us)?)\s+(?:a|an|your)\s+(?:milestone\s+)?timeline|(?:what|which)\s+(?:stack|tech|platform|framework|tools?|approach)\s+(?:would|do|can)\s+you\s+(?:recommend|suggest|prefer|use)|you\s+(?:suggest|recommend|choose|pick|decide)|(?:aap|tum)\s+(?:suggest|recommend|batao|bataiye|bhejo)|suggest\s+karo|(?:looking\s+for|need|want|hiring|seeking)\s+(?:a|an)\s+(?:seasoned|experienced|senior|native|freelance|reliable)?\s*(?:english\s+speaker|developer|designer|coder|engineer|freelancer|writer|editor))\b/i;
+
+/** True for client reply notes whose wording must remain verbatim. */
+export function isReplyNotePoint(point: VerifiedPoint): boolean {
+  return point.id.startsWith("reply-note-");
+}
+
+/**
+ * True when a point asks the freelancer for their choice, portfolio, role, or
+ * proposal rather than stating a client scope requirement.
+ */
+export function isFreelancerRequestPoint(point: VerifiedPoint): boolean {
+  if (point.decision === "other" && point.reason === ASKED_OF_YOU_REASON) {
+    return true;
+  }
+  if (point.label !== "unclear") {
+    return false;
+  }
+  if (point.reason === ASKED_OF_YOU_REASON) {
+    return true;
+  }
+  const combined = `${point.value} ${point.quotes.join(" ")}`;
+  return FREELANCER_DIRECT_REQUEST_REGEX.test(combined);
+}
+
+function rewriteUnquotedSegment(segment: string, isFirstSegment: boolean): string {
+  return segment.replace(PERSPECTIVE_WORD_REGEX, (match: string, offset: number) => {
+    // Preserve country abbreviation "US" and Latin/list markers ("i.e.", "(i)").
+    if (match === "US") {
+      return match;
+    }
+    const lower = match.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+    if (lower === "i") {
+      const before = segment.slice(0, offset);
+      const after = segment.slice(offset + match.length);
+      if (
+        (after.startsWith(".") && /[a-zA-Z]/.test(after[1] ?? "")) ||
+        (before.endsWith("(") && after.startsWith(")"))
+      ) {
+        return match;
+      }
+    }
+    const replacement = THIRD_PERSON_REPLACEMENTS.get(lower);
+    if (!replacement) {
+      return match;
+    }
+    if (isFirstSegment && offset === 0 && /^[A-Z]/.test(match)) {
+      return replacement[0].toUpperCase() + replacement.slice(1);
+    }
+    return replacement;
+  });
+}
+
+/**
+ * Rewrites derived text outside double quotation marks into neutral third person:
+ * client first-person pronouns become "the client" forms and freelancer
+ * second-person pronouns become "the freelancer" forms.
+ */
+export function toThirdPersonWording(text: string): string {
+  return text
+    .split(QUOTED_SPAN_SPLIT_REGEX)
+    .map((segment, index) =>
+      index % 2 === 1 ? segment : rewriteUnquotedSegment(segment, index === 0),
+    )
+    .join("");
+}
+
+/**
+ * Normalizes the Project / deliverable line wording by replacing client
+ * possessives (`my`/`our`) before a noun with `a`/`an` outside quotes,
+ * while rewriting any other unquoted perspective words to third person.
+ */
+export function projectWording(text: string): string {
+  return text
+    .split(QUOTED_SPAN_SPLIT_REGEX)
+    .map((segment, index) =>
+      index % 2 === 1
+        ? segment
+        : rewriteUnquotedSegment(
+            segment.replace(
+              /(?<![a-zA-Z0-9'\u2018\u2019])(?:my|our)\s+([a-zA-Z0-9]+)/gi,
+              (match: string, nextWord: string, offset: number) => {
+                const article = /^[aeiou]/i.test(nextWord) ? "an" : "a";
+                const isCap = index === 0 && offset === 0 && /^[A-Z]/.test(match);
+                return `${isCap ? article[0].toUpperCase() + article.slice(1) : article} ${nextWord}`;
+              },
+            ),
+            index === 0,
+          ),
+    )
+    .join("");
+}
+
+function normalizeDerivedPointText(point: VerifiedPoint, text: string): string {
+  return isReplyNotePoint(point) ? text : toThirdPersonWording(text);
+}
+
 const BUDGET_LINE_LABELS: Partial<Record<Decision, string>> = {
   budget: "Budget",
   revisions: "Revisions",
@@ -76,7 +212,7 @@ function formatChecklistLine(
       ? item.points
       : allPoints.filter((p) => p.decision === decision);
   const confirmedValues = sourcePoints
-    .filter(isConfirmedAndIncluded)
+    .filter((point) => isConfirmedAndIncluded(point) && !isFreelancerRequestPoint(point))
     .map((point) => pointValue(point, kind));
 
   if (status === "confirmed") {
@@ -96,24 +232,21 @@ function pointValue(
   point: VerifiedPoint & { fromReply?: boolean },
   kind: ProjectKind,
 ): string {
-  return replyAnswerWording(point, kind)?.value ?? point.value;
+  return (
+    replyAnswerWording(point, kind)?.value ??
+    normalizeDerivedPointText(point, point.value)
+  );
 }
 
-/** A requirement line. Reply answers read as "Label: value", other points keep their text. */
+/** A requirement line. Reply answers read as "Label: value", other points keep their normalized text. */
 function requirementText(
   point: VerifiedPoint & { fromReply?: boolean },
   kind: ProjectKind,
 ): string {
   const answer = replyAnswerWording(point, kind);
-  return answer ? `${answer.label}: ${answer.value}` : point.value;
-}
-
-/** Project wording: first-person possessives become the object's article ("my bakery" -> "a bakery"). */
-function projectWording(value: string): string {
-  return value.replace(
-    /\b(?:my|our)\s+([a-z])/gi,
-    (_match, letter: string) => `${/[aeiou]/i.test(letter) ? "an" : "a"} ${letter}`,
-  );
+  return answer
+    ? `${answer.label}: ${answer.value}`
+    : normalizeDerivedPointText(point, point.value);
 }
 
 function formatOpenQuestionLine(
@@ -122,7 +255,8 @@ function formatOpenQuestionLine(
 ): string {
   const title = titleForDecision(point.decision);
   const quote = point.quotes[0] ?? point.value;
-  const detail = point.reason || point.subLabel || "unclear";
+  const rawDetail = point.reason || point.subLabel || "unclear";
+  const detail = normalizeDerivedPointText(point, rawDetail);
   return `${title}: "${quote}" (${detail})`;
 }
 
@@ -135,7 +269,8 @@ export function buildBrief(
   checklist: ChecklistItem[],
   kind: ProjectKind = "website",
 ): Brief {
-  const confirmedIncluded = points.filter(isConfirmedAndIncluded);
+  const briefPoints = points.filter((p) => !isFreelancerRequestPoint(p));
+  const confirmedIncluded = briefPoints.filter(isConfirmedAndIncluded);
   const templateTitles = new Map<Decision, string>(
     getProjectTemplate(kind).checklistDecisions.map((d) => [d.decision, d.title]),
   );
@@ -150,7 +285,10 @@ export function buildBrief(
   const projectEntries: KeyedLine[] =
     projectPoints.length > 0
       ? projectPoints.map((p) => ({
-          text: projectWording(p.value).replace(/^Project:\s*/i, ""),
+          text: (isReplyNotePoint(p) ? p.value : projectWording(p.value)).replace(
+            /^Project:\s*/i,
+            "",
+          ),
           key: `deliverable:${p.id}`,
         }))
       : [{ text: "Project: To be confirmed", key: "deliverable:none" }];
@@ -161,7 +299,10 @@ export function buildBrief(
   );
   const timelineEntries: KeyedLine[] = [
     deadlinePoint
-      ? { text: deadlinePoint.value, key: `deadline:${deadlinePoint.id}` }
+      ? {
+          text: normalizeDerivedPointText(deadlinePoint, deadlinePoint.value),
+          key: `deadline:${deadlinePoint.id}`,
+        }
       : { text: "To be confirmed", key: "deadline:none" },
   ];
 
@@ -186,8 +327,9 @@ export function buildBrief(
     .map((p) => {
       const answer = replyAnswerWording(p, kind);
       const label = answer?.label ?? BUDGET_LINE_LABELS[p.decision];
+      const value = answer?.value ?? normalizeDerivedPointText(p, p.value);
       return {
-        text: `${label}: ${answer?.value ?? p.value}`,
+        text: `${label}: ${value}`,
         key: `${p.decision}:${p.id}`,
       };
     });
@@ -196,7 +338,7 @@ export function buildBrief(
   // One line per excluded thing: the AI can report the same exclusion under two
   // decisions (bakery: "mobile app" as platform and as deliverable).
   const seenExcluded = new Set<string>();
-  const excludedPoints = points.filter((p) => {
+  const excludedPoints = briefPoints.filter((p) => {
     if (p.subLabel !== "excluded") {
       return false;
     }
@@ -225,14 +367,14 @@ export function buildBrief(
         item.decision,
         item.title,
         checklistByDecision.get(item.decision),
-        points,
+        briefPoints,
         kind,
       ),
       key: `checklist:${item.decision}`,
     }));
 
-  // 6. Open questions (all unclear points)
-  const unclearPoints = points.filter((p) => p.label === "unclear");
+  // 6. Open questions (all unclear points, excluding requests addressed to the freelancer)
+  const unclearPoints = briefPoints.filter((p) => p.label === "unclear");
   const openQuestionEntries: KeyedLine[] = unclearPoints.map((p) => ({
     text: formatOpenQuestionLine(p, titleForDecision),
     key: `${p.decision}:${p.id}`,
@@ -266,7 +408,7 @@ export function buildBrief(
       keyedSection(
         "Out of scope",
         excludedPoints.map((p) => ({
-          text: `Not included: ${p.value}`,
+          text: `Not included: ${normalizeDerivedPointText(p, p.value)}`,
           key: `out_of_scope:${p.id}`,
         })),
       ),
