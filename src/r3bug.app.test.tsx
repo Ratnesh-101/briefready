@@ -1146,7 +1146,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
     ).not.toBeNull();
   });
 
-  it.fails("R3-BUG-tour-demo-chat: finishing the guided tour must not create or overwrite any saved chat", async () => {
+  it("R3-BUG-tour-demo-chat: finishing the guided tour must not create or overwrite any saved chat", async () => {
     seedChat("saved-chat-1", "Need an Android app for gym");
     await mountApp();
 
@@ -1266,7 +1266,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
     expect(chats[0]?.id).toBe("chat-a");
   });
 
-  it.fails("R3-BUG-state-9: custom Estimate rates and partial-analysis pass counts persist across reload", async () => {
+  it("R3-BUG-state-9: custom Estimate rates and partial-analysis pass counts persist across reload", async () => {
     seedChat("chat-a", "Need a 5 page bakery website.", { ok: true, points: [] }, {
       spreadMode: "custom",
       spreadRates: {
@@ -1462,7 +1462,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
     expect(unusedBox?.textContent).toContain("also add dark mode");
   });
 
-  it.fails("R3-BUG-api-8: valid requests passing preview intake are not blocked on Send and analyse when masking shrinks length below 15 chars", async () => {
+  it("R3-BUG-api-8: valid requests passing preview intake are not blocked on Send and analyse when masking shrinks length below 15 chars", async () => {
     mockFetchImpl = vi.fn<typeof fetch>(() =>
       Promise.resolve(
         new Response(JSON.stringify({ ok: true, points: [] }), {

@@ -1130,9 +1130,31 @@ export function deriveSpreadInput(
   };
 }
 
+const BUDGET_UNIT_MULTIPLIERS: Record<string, number> = {
+  k: 1_000,
+  hazaar: 1_000,
+  hazar: 1_000,
+  thousand: 1_000,
+  lakh: 100_000,
+  lakhs: 100_000,
+  lac: 100_000,
+  lacs: 100_000,
+  crore: 10_000_000,
+  crores: 10_000_000,
+  cr: 10_000_000,
+};
+
+const BUDGET_UNIT_PATTERN =
+  "k|hazaar|hazar|thousand|lakhs?|lacs?|crores?|cr";
+
+function scaleBudgetAmount(amount: number, unit: string | undefined): number {
+  const mult = unit ? (BUDGET_UNIT_MULTIPLIERS[unit.toLowerCase()] ?? 1) : 1;
+  return Math.round(amount * mult * 100) / 100;
+}
+
 /**
  * Extracts the client's upper-bound budget in rupees when `budget` is confirmed
- * (e.g. `"₹10–20k"` -> `20000`, `"under ₹10k"` -> `10000`, `"above ₹40k"` -> `null`).
+ * (e.g. `"₹10–20k"` -> `20000`, `"1.5 lakh"` -> `150000`, `"under ₹10k"` -> `10000`, `"above ₹40k"` -> `null`).
  */
 export function parseBudgetMaxRupees(
   checklist: ChecklistItem[],
@@ -1150,27 +1172,31 @@ export function parseBudgetMaxRupees(
     }
 
     const sanitized = lower
-      .replace(/₹|rs\.?|inr|,/gi, "")
+      .replace(/₹|\brs\.?(?=\s|\d|$)|\binr(?=\s|\d|$)|\brupees?\b|,/gi, "")
       .replace(/[\u2013\u2014]/g, "-")
       .trim();
 
-    const rangeMatch =
-      /(\d+(?:\.\d+)?)\s*k?\s*-\s*(\d+(?:\.\d+)?)\s*(k)?\b/i.exec(sanitized);
+    const rangeRegex = new RegExp(
+      `(\\d+(?:\\.\\d+)?)\\s*(?:${BUDGET_UNIT_PATTERN})?(?![a-z0-9])\\s*(?:-|to(?![a-z0-9]))\\s*(\\d+(?:\\.\\d+)?)\\s*(${BUDGET_UNIT_PATTERN})?(?![a-z0-9])`,
+      "i",
+    );
+    const rangeMatch = rangeRegex.exec(sanitized);
     if (rangeMatch) {
       const upper = Number.parseFloat(rangeMatch[2]);
       if (Number.isFinite(upper) && upper > 0) {
-        return rangeMatch[3] ? upper * 1000 : upper;
+        return scaleBudgetAmount(upper, rangeMatch[3]);
       }
     }
 
-    const singleMatch =
-      /(?:under|below|upto|up\s+to|<)?\s*(\d+(?:\.\d+)?)\s*(k)?\b/i.exec(
-        sanitized,
-      );
+    const singleRegex = new RegExp(
+      `(?:under|below|upto|up\\s+to|<)?\\s*(\\d+(?:\\.\\d+)?)\\s*(${BUDGET_UNIT_PATTERN})?(?![a-z0-9])`,
+      "i",
+    );
+    const singleMatch = singleRegex.exec(sanitized);
     if (singleMatch) {
       const amount = Number.parseFloat(singleMatch[1]);
       if (Number.isFinite(amount) && amount > 0) {
-        return singleMatch[2] ? amount * 1000 : amount;
+        return scaleBudgetAmount(amount, singleMatch[2]);
       }
     }
   }

@@ -2,6 +2,7 @@ export type TourSnapshotFields = {
   showSavedAnalysis: boolean;
   editedRequestFromHome: boolean;
   activeChatId: string | null;
+  demoResultActive?: boolean;
 };
 
 export type TourVisibilityState<TSnap extends TourSnapshotFields> = {
@@ -10,6 +11,7 @@ export type TourVisibilityState<TSnap extends TourSnapshotFields> = {
   showSavedAnalysis: boolean;
   editedRequestFromHome: boolean;
   activeChatId: string | null;
+  demoResultActive: boolean;
   preTourSnapshot: TSnap | null;
 };
 
@@ -26,6 +28,7 @@ export function startDemoTourState<TSnap extends TourSnapshotFields>(
     showSavedAnalysis: false,
     editedRequestFromHome: snapshot.editedRequestFromHome,
     activeChatId: null,
+    demoResultActive: true,
     preTourSnapshot: snapshot,
   };
 }
@@ -40,10 +43,10 @@ export function shouldShowResultsInTourStep(stepIndex: number): boolean {
 
 /**
  * Completes the guided tour, leaving the demo results visible without
- * restoring the pre-tour `activeChatId`.
+ * restoring the pre-tour `activeChatId` or persisting the demo as a saved chat.
  */
 export function finishDemoTourState<TSnap extends TourSnapshotFields>(
-  currentActiveChatId: string | null,
+  _currentActiveChatId: string | null,
   currentEditedRequestFromHome: boolean,
 ): TourVisibilityState<TSnap> {
   return {
@@ -51,7 +54,8 @@ export function finishDemoTourState<TSnap extends TourSnapshotFields>(
     demoStepIndex: 0,
     showSavedAnalysis: true,
     editedRequestFromHome: currentEditedRequestFromHome,
-    activeChatId: currentActiveChatId,
+    activeChatId: null,
+    demoResultActive: true,
     preTourSnapshot: null,
   };
 }
@@ -68,6 +72,7 @@ export function skipDemoTourState<TSnap extends TourSnapshotFields>(
     showSavedAnalysis: snapshot?.showSavedAnalysis ?? false,
     editedRequestFromHome: snapshot?.editedRequestFromHome ?? false,
     activeChatId: snapshot?.activeChatId ?? null,
+    demoResultActive: snapshot?.demoResultActive ?? false,
     preTourSnapshot: null,
   };
 }

@@ -264,7 +264,7 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
     }
   });
 
-  it.fails("R3-BUG-verifier-7: attached Indian budget units confirm and parseBudgetMaxRupees scales lakh/hazaar/crore", () => {
+  it("R3-BUG-verifier-7: attached Indian budget units confirm and parseBudgetMaxRupees scales lakh/hazaar/crore", () => {
     const twentyK = verify("Can we do this for 20k?", [
       {
         decision: "budget",

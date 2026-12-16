@@ -125,6 +125,16 @@ export function loadSavedChats(): SavedChat[] {
   }
 }
 
+function findOldestEvictableIndex(chats: SavedChat[]): number {
+  let oldestIdx = chats.length - 1;
+  for (let i = chats.length - 2; i >= 1; i -= 1) {
+    if (chats[i]!.updatedAt < chats[oldestIdx]!.updatedAt) {
+      oldestIdx = i;
+    }
+  }
+  return oldestIdx;
+}
+
 export function saveChat(id: string, snapshot: BriefStateSnapshot): SavedChat[] {
   const persisted = sanitizePersistedState(snapshot.persisted);
   const safeSnapshot: BriefStateSnapshot = {
@@ -133,13 +143,19 @@ export function saveChat(id: string, snapshot: BriefStateSnapshot): SavedChat[] 
   };
   const title = safeSnapshot.persisted.requestText.replace(/\s+/g, " ").trim().slice(0, 80) || "Untitled request";
   const chat: SavedChat = { id, title, updatedAt: Date.now(), snapshot: safeSnapshot };
-  const chats = [chat, ...loadSavedChats().filter((item) => item.id !== id)].slice(0, MAX_SAVED_CHATS);
-  try {
-    window.localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(chats));
-  } catch {
-    // Keep the active draft usable if browser storage is unavailable.
+  const candidate = [chat, ...loadSavedChats().filter((item) => item.id !== id)].slice(0, MAX_SAVED_CHATS);
+  while (candidate.length > 0) {
+    try {
+      window.localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(candidate));
+      return candidate;
+    } catch {
+      if (candidate.length === 1) {
+        break;
+      }
+      candidate.splice(findOldestEvictableIndex(candidate), 1);
+    }
   }
-  return chats;
+  return loadSavedChats();
 }
 
 export function loadActiveChatId(): string | null {
@@ -299,9 +315,13 @@ export function syncActiveSavedChat(args: {
     args.createId?.() ??
     globalThis.crypto?.randomUUID?.() ??
     `${Date.now()}`;
-  saveActiveChatId(id);
+  const savedChats = saveChat(id, args.snapshot);
+  const persisted = savedChats.some((chat) => chat.id === id);
+  if (persisted) {
+    saveActiveChatId(id);
+  }
   return {
-    activeChatId: id,
-    savedChats: saveChat(id, args.snapshot),
+    activeChatId: persisted ? id : args.activeChatId,
+    savedChats,
   };
 }

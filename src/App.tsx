@@ -68,6 +68,7 @@ type PreTourSnapshot = {
   showSavedAnalysis: boolean;
   editedRequestFromHome: boolean;
   activeChatId: string | null;
+  demoResultActive: boolean;
 };
 
 
@@ -81,6 +82,7 @@ function PipelineErrorTrigger(): never {
 
 export default function App() {
   const [demoOpen, setDemoOpen] = useState(false);
+  const [demoResultActive, setDemoResultActive] = useState(false);
   const [demoStepIndex, setDemoStepIndex] = useState(0);
   const [demoUsedFallback, setDemoUsedFallback] = useState(false);
   const [showSavedAnalysis, setShowSavedAnalysis] = useState(false);
@@ -97,7 +99,7 @@ export default function App() {
   // Set when an analysis succeeds or the demo ends; consumed once the results heading is mounted.
   const landOnResultsPendingRef = useRef<boolean>(false);
 
-  const brief = useBriefState({ pausePersistence: demoOpen });
+  const brief = useBriefState({ pausePersistence: demoOpen || demoResultActive });
   const [initialActiveChatId] = useState<string | null>(() =>
     resolveInitialActiveChatId(savedChats, brief.getSnapshot().persisted),
   );
@@ -128,6 +130,7 @@ export default function App() {
       setBriefFallback(null);
       setShowSavedAnalysis(false);
       setEditedRequestFromHome(false);
+      setDemoResultActive(false);
       activeChatIdRef.current = null;
       saveActiveChatId(null);
       errorResetStageRef.current = 0;
@@ -190,7 +193,7 @@ export default function App() {
   useEffect(() => {
     const synced = syncActiveSavedChat({
       hasSavedAnalysis,
-      demoOpen,
+      demoOpen: demoOpen || demoResultActive,
       activeChatId: activeChatIdRef.current,
       savedChats,
       snapshot: brief.getSnapshot(),
@@ -200,7 +203,7 @@ export default function App() {
     if (synced.savedChats !== null) {
       setSavedChats(synced.savedChats);
     }
-  }, [hasSavedAnalysis, demoOpen, brief.analysedText, brief.aiInput, brief.labelOverrides, brief.briefEdits, brief.replyPoints, brief.ignoredReplyParts, brief.replyEventId, brief.spreadMode, brief.projectKindOverride, brief.includeEstimateInPack, brief.packApproval, brief.hasReplyV2, brief.computedResult]);
+  }, [hasSavedAnalysis, demoOpen, demoResultActive, brief.analysedText, brief.aiInput, brief.labelOverrides, brief.briefEdits, brief.replyPoints, brief.ignoredReplyParts, brief.replyEventId, brief.spreadMode, brief.spreadRates, brief.projectKindOverride, brief.includeEstimateInPack, brief.packApproval, brief.hasReplyV2, brief.computedResult]);
   const isCompactRequest =
     (resultsVisible || (analysis.isLoading && computedResult !== null && !analysis.showPreview)) &&
     !editingRequest;
@@ -346,6 +349,7 @@ export default function App() {
       showSavedAnalysis,
       editedRequestFromHome,
       activeChatId: activeChatIdRef.current,
+      demoResultActive,
     };
     const next = startDemoTourState(snapshot);
     preTourSnapshotRef.current = next.preTourSnapshot;
@@ -355,6 +359,7 @@ export default function App() {
     setDemoUsedFallback(false);
     setDemoStepIndex(next.demoStepIndex);
     setShowSavedAnalysis(next.showSavedAnalysis);
+    setDemoResultActive(next.demoResultActive);
     setDemoOpen(next.demoOpen);
 
     brief.loadDemoRequest(BAKERY_REQUEST);
@@ -376,6 +381,7 @@ export default function App() {
       );
       preTourSnapshotRef.current = next.preTourSnapshot;
       activeChatIdRef.current = next.activeChatId;
+      setDemoResultActive(next.demoResultActive);
       setDemoOpen(next.demoOpen);
       setShowSavedAnalysis(next.showSavedAnalysis);
       landOnResultsPendingRef.current = true;
@@ -535,6 +541,7 @@ export default function App() {
     }
     setShowSavedAnalysis(next.showSavedAnalysis);
     setEditedRequestFromHome(next.editedRequestFromHome);
+    setDemoResultActive(next.demoResultActive);
     setDemoOpen(next.demoOpen);
     setDemoStepIndex(next.demoStepIndex);
     setDemoUsedFallback(false);
@@ -559,6 +566,7 @@ export default function App() {
   }
 
   function handleSelectSavedChat(chat: SavedChat) {
+    setDemoResultActive(false);
     activeChatIdRef.current = chat.id;
     saveActiveChatId(chat.id);
     brief.restoreSnapshot(chat.snapshot, JSON.stringify(chat.snapshot.persisted));
@@ -588,6 +596,7 @@ export default function App() {
     const nextId = computeReanalysisChatId(activeChatIdRef.current, ran);
     activeChatIdRef.current = nextId;
     if (ran) {
+      setDemoResultActive(false);
       saveActiveChatId(nextId);
       setShowSavedAnalysis(true);
       setEditedRequestFromHome(false);

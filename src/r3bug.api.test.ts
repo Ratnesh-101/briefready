@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 describe("R3 API timeout bug reproduction", () => {
-  it.fails("R3-BUG-api-7: callOpenAI aborts a stalled response.json() body read at the 20s server timeout", async () => {
+  it("R3-BUG-api-7: callOpenAI aborts a stalled response.json() body read at the 20s server timeout", async () => {
     vi.useFakeTimers();
 
     const stalledBodyFetch = vi.fn<typeof fetch>(async (_input, init) => {

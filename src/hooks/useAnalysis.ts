@@ -428,18 +428,41 @@ function formatRetryAfterWait(seconds: number): string {
 export function validateRequestInput(
   text: string,
   emptyMessage = "Please paste a client request or choose an example first.",
+  options?: { skipMinLength?: boolean; skipMaxLength?: boolean },
 ): string | null {
   const trimmed = text.trim();
   if (trimmed.length === 0) {
     return emptyMessage;
   }
-  if (trimmed.length < MIN_REQUEST_CHARS) {
+  if (!options?.skipMinLength && trimmed.length < MIN_REQUEST_CHARS) {
     return `Add a bit more detail (at least ${MIN_REQUEST_CHARS} characters)`;
   }
-  if (text.length > MAX_REQUEST_CHARS) {
+  if (!options?.skipMaxLength && text.length > MAX_REQUEST_CHARS) {
     return `Message is too long (${text.length} / ${MAX_REQUEST_CHARS} characters). Please shorten it before sending.`;
   }
   return null;
+}
+
+function validateSendRequest(
+  textToSend: string,
+  userSourceText: string,
+): string | null {
+  if (textToSend.trim().length === 0) {
+    return "The preview text to send cannot be empty.";
+  }
+  const minError = validateRequestInput(
+    userSourceText,
+    "Please paste a client request or choose an example first.",
+    { skipMaxLength: true },
+  );
+  if (minError !== null) {
+    return minError;
+  }
+  return validateRequestInput(
+    textToSend,
+    "The preview text to send cannot be empty.",
+    { skipMinLength: true },
+  );
 }
 
 export type FetchAnalyseOptions = {
@@ -789,6 +812,7 @@ export function useAnalysis({
   const nextManualIdRef = useRef(1);
   const runSeqRef = useRef(0);
   const activeControllerRef = useRef<AbortController | null>(null);
+  const previewSourceRef = useRef<string | null>(null);
 
   function cancelActiveRun(): number {
     runSeqRef.current += 1;
@@ -834,6 +858,7 @@ export function useAnalysis({
   }
 
   function cancelPreview() {
+    previewSourceRef.current = null;
     setShowPreview(false);
     setMaskResult(null);
     setPreviewMaskState(null);
@@ -850,6 +875,7 @@ export function useAnalysis({
 
   function handleSelectExample(text: string) {
     cancelActiveRun();
+    previewSourceRef.current = null;
     onChangeRequestText(text);
     setShowPreview(false);
     setMaskResult(null);
@@ -867,12 +893,14 @@ export function useAnalysis({
     const validationError = validateRequestInput(
       targetText,
       "Please paste a client request or choose an example first.",
+      { skipMaxLength: true },
     );
     if (validationError !== null) {
       setErrorMsg(validationError);
       return;
     }
     setErrorMsg(null);
+    previewSourceRef.current = targetText;
     const masked = maskPersonalInfo(targetText);
     const nextMaskState = createPreviewMaskState(masked.masked);
     setMaskResult(masked);
@@ -906,10 +934,12 @@ export function useAnalysis({
 
   async function handleSendAndAnalyse(overrideText?: string): Promise<boolean> {
     const textToSend = overrideText ?? previewText;
-    const validationError = validateRequestInput(
-      textToSend,
-      "The preview text to send cannot be empty.",
-    );
+    const userSourceText =
+      overrideText ??
+      (requestText.trim().length > 0
+        ? requestText
+        : (previewSourceRef.current ?? textToSend));
+    const validationError = validateSendRequest(textToSend, userSourceText);
     if (validationError !== null) {
       setErrorMsg(validationError);
       return false;
@@ -993,10 +1023,12 @@ export function useAnalysis({
     },
   ): Promise<BakeryDemoAnalysisResult> {
     const textToSend = overrideText ?? previewText;
-    const validationError = validateRequestInput(
-      textToSend,
-      "The preview text to send cannot be empty.",
-    );
+    const userSourceText =
+      overrideText ??
+      (requestText.trim().length > 0
+        ? requestText
+        : (previewSourceRef.current ?? textToSend));
+    const validationError = validateSendRequest(textToSend, userSourceText);
     if (validationError !== null) {
       setErrorMsg(validationError);
       return {
@@ -1132,6 +1164,7 @@ export function useAnalysis({
 
   function handleClear() {
     cancelActiveRun();
+    previewSourceRef.current = null;
     onResetBriefState();
     setMaskResult(null);
     setPreviewMaskState(null);

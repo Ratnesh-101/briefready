@@ -156,6 +156,38 @@ function mergePassPoints(passResults: CallOpenAIResult[]): AnalysePoint[] {
   return kept.map((item) => item.point);
 }
 
+async function readJsonWithAbort(
+  response: Response,
+  signal: AbortSignal,
+): Promise<unknown> {
+  if (signal.aborted) {
+    const abortError = new Error("Aborted");
+    abortError.name = "AbortError";
+    throw abortError;
+  }
+  let onAbort: (() => void) | undefined;
+  const abortPromise = new Promise<never>((_, reject) => {
+    onAbort = () => {
+      const abortError = new Error("Aborted");
+      abortError.name = "AbortError";
+      reject(abortError);
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  abortPromise.catch(() => {});
+
+  const jsonPromise = response.json();
+  jsonPromise.catch(() => {});
+
+  try {
+    return await Promise.race([jsonPromise, abortPromise]);
+  } finally {
+    if (onAbort) {
+      signal.removeEventListener("abort", onAbort);
+    }
+  }
+}
+
 async function callOpenAISinglePass(
   request: string,
   env: OpenAIEnv,
@@ -195,7 +227,7 @@ async function callOpenAISinglePass(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  let response: Response;
+  let data: unknown;
   try {
     const init: RequestInit = {
       method: "POST",
@@ -206,10 +238,28 @@ async function callOpenAISinglePass(
       body: JSON.stringify(payload),
       signal: controller.signal,
     };
-    response = await fetchImpl(OPENAI_CHAT_COMPLETIONS_URL, init);
+    let response = await fetchImpl(OPENAI_CHAT_COMPLETIONS_URL, init);
     if (response.status === 429 || (response.status >= 500 && response.status <= 599)) {
       await new Promise<void>((resolve) => setTimeout(resolve, TRANSIENT_RETRY_DELAY_MS));
-      response = await fetchImpl(OPENAI_CHAT_COMPLETIONS_URL, init);
+      if (!controller.signal.aborted) {
+        response = await fetchImpl(OPENAI_CHAT_COMPLETIONS_URL, init);
+      }
+    }
+
+    if (!response.ok) {
+      return { ok: false, error: `AI service error (${response.status}).` };
+    }
+
+    try {
+      data = await readJsonWithAbort(response, controller.signal);
+    } catch (error: unknown) {
+      if (
+        controller.signal.aborted ||
+        (error instanceof Error && error.name === "AbortError")
+      ) {
+        return { ok: false, error: "AI request timed out." };
+      }
+      return { ok: false, error: "Invalid response from AI service." };
     }
   } catch (error: unknown) {
     if (
@@ -221,17 +271,6 @@ async function callOpenAISinglePass(
     return { ok: false, error: "AI request failed." };
   } finally {
     clearTimeout(timeoutId);
-  }
-
-  if (!response.ok) {
-    return { ok: false, error: `AI service error (${response.status}).` };
-  }
-
-  let data: unknown;
-  try {
-    data = await response.json();
-  } catch {
-    return { ok: false, error: "Invalid response from AI service." };
   }
 
   if (!isRecord(data) || !Array.isArray(data.choices) || data.choices.length === 0) {

@@ -99,7 +99,7 @@ describe("R3 saved-chat validation and storage quota bug reproductions", () => {
     }
   });
 
-  it.fails("R3-BUG-state-6: saveChat evicts older chats on quota error or does not return unpersisted items as saved", () => {
+  it("R3-BUG-state-6: saveChat evicts older chats on quota error or does not return unpersisted items as saved", () => {
     saveChat("c1", makeSnapshot("a".repeat(400)));
     saveChat("c2", makeSnapshot("b".repeat(400)));
     saveChat("c3", makeSnapshot("c".repeat(400)));

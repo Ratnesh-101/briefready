@@ -252,6 +252,44 @@ export function parsePersistedPackApproval(raw: unknown): PackApproval | null {
   };
 }
 
+function parsePersistedPasses(
+  raw: unknown,
+): { ok: number; total: number } | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return undefined;
+  }
+  const record = raw as Record<string, unknown>;
+  const passesRaw = record.passes;
+  if (
+    typeof passesRaw === "object" &&
+    passesRaw !== null &&
+    !Array.isArray(passesRaw)
+  ) {
+    const passes = passesRaw as Record<string, unknown>;
+    if (
+      typeof passes.ok === "number" &&
+      Number.isFinite(passes.ok) &&
+      typeof passes.total === "number" &&
+      Number.isFinite(passes.total)
+    ) {
+      return { ok: passes.ok, total: passes.total };
+    }
+  }
+  return undefined;
+}
+
+function parsePersistedAiInput(raw: unknown): AiInput | null {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+  const parsed = parseAnalyseResponse(raw);
+  if (!parsed.ok || parsed.passes) {
+    return parsed;
+  }
+  const passes = parsePersistedPasses(raw);
+  return passes ? { ...parsed, passes } : parsed;
+}
+
 /**
  * Validates and normalizes a persisted state record, dropping or falling back
  * on malformed nested fields. Shared by `loadPersistedState` and `loadSavedChats`.
@@ -265,10 +303,7 @@ export function parsePersistedRecord(
       : "";
   const analysedText =
     typeof record.analysedText === "string" ? record.analysedText : null;
-  const aiInput =
-    record.aiInput !== null && record.aiInput !== undefined
-      ? parseAnalyseResponse(record.aiInput)
-      : null;
+  const aiInput = parsePersistedAiInput(record.aiInput);
 
   const labelOverrides = parsePersistedLabelOverrides(record.labelOverrides);
   const briefEdits = parsePersistedBriefEdits(record.briefEdits);
