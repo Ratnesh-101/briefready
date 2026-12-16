@@ -66,3 +66,5 @@ Both checks below were run on synthetic requests; as with the gold set above, no
 For context: the 20 Study D labels were 20/20 where the classifier author saw the labels, and the 12 fresh requests scored 10/12 (83%) before this round; the keyword fallback then fixed F09 and F12, so that set is in-sample now.
 
 A real out-of-sample, human-labelled evaluation would need requests drafted and project-type labels assigned by people who did not build or tune the classifier, with the labels fixed before the classifier is run on those requests.
+
+**Second holdout** (`eval/holdout-types-2.json`, 16 AI-drafted requests, AI-assigned labels, not human-reviewed): first run 14/16 (87.5%) before any change; after the classifier change 16/16 and 11/14 on the first holdout, both in-sample because their misses guided the change.

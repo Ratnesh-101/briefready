@@ -86,6 +86,8 @@ const FALLBACK_KIND_WORDS: [ProjectKind, RegExp][] = [
     "design_branding",
     /\b(brand kits?|rebrand\w*|packaging design|app design\w*|figma)\b/i,
   ],
+  ["design_branding", new RegExp("(?:\\b(?:cover art|podcast cover)\\b)|(?:\\bsocial media templates\\b)|(?:\\b(?:title|visiting|business)\\s+cards?\\b)|(?:\\b(?:signage|packaging|banner)\\s+design\\b)|(?:\\b(?:brand identity|stationery)\\b)|(?:\\bapp screens? in figma\\b|\\bui mockups?\\b)", "i")],
+  ["mobile_app", new RegExp("(?:\\bmobile app\\b)|(?:\\bapp\\s+(?:chahiye|banwana|banwani|banana|banaye)\\b)|(?:\\b(?:humein|hamein|mujhe|muje|humhe)\\s+(?:ek\\s+|an?\\s+)?app\\b)|(?:\\bapp\\b.{0,25}\\b(?:iphone|android|ios)\\b)|(?:\\b(?:play|app)\\s*store\\b)|(?:\\b(?:android|ios)\\s+app\\b)", "i")],
   [
     "mobile_app",
     /(?<!mobile\s)(?<!android\s)(?<!ios\s)(?<!iphone\s)(?<!web\s)(?<!web)\bapps?\b(?!\s+(?:design\w*|screens?|mock-?ups?))/i,
@@ -174,7 +176,19 @@ function findFirstActiveMatch(
  * the website default.
  */
 export function projectKindOf(text: string): ProjectKind {
-  if (findFirstActiveMatch(text, WEBSITE_WORDS, true) !== null) {
+  const websiteIndex = findFirstActiveMatch(text, WEBSITE_WORDS, true);
+  if (websiteIndex !== null) {
+    // The first deliverable the client names is the main one: "an app ... and also a small website" is an app.
+    const plainWebsiteIndex = findFirstActiveMatch(text, /\b(website|web site|webpage|web page|landing page)\b/i);
+    let earlier: { kind: ProjectKind; index: number } | null = null;
+    for (const [kind, pattern] of [...KIND_WORDS, ...FALLBACK_KIND_WORDS]) {
+      if (kind === "web_app") continue;
+      const index = findFirstActiveMatch(text, pattern);
+      if (plainWebsiteIndex !== null && index !== null && index < plainWebsiteIndex && (earlier === null || index < earlier.index)) {
+        earlier = { kind, index };
+      }
+    }
+    if (earlier) return earlier.kind;
     if (
       findFirstActiveMatch(text, ECOMMERCE_STOREFRONT_WORDS) === null &&
       findFirstActiveMatch(text, STRONG_WEB_APP_WORDS) !== null
