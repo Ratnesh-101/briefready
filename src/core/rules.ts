@@ -232,11 +232,8 @@ export const HEDGE_CUES: string[] = [
   "final nahin",
   "no fixed",
   "no specific",
-  "no particular",
   "no exact",
-  "no hard",
-  "no strict",
-  "no definite",
+  "no set",
 ];
 
 /** Phrases that contain "no"/"not" but are NOT negating a feature or date. */
@@ -256,35 +253,20 @@ export const NON_EXCLUSION_NEGATION_PHRASES: string[] = [
   "not sure",
   "don't know",
   "do not know",
-  "dont know",
   "don't remember",
-  "dont remember",
   "can't say",
-  "cant say",
   "can't tell",
-  "cant tell",
   "can't decide",
-  "cant decide",
   "can't confirm",
-  "cant confirm",
   "won't know",
-  "wont know",
   "isn't sure",
-  "isnt sure",
   "isn't clear",
-  "isnt clear",
   "isn't decided",
-  "isnt decided",
   "isn't fixed",
-  "isnt fixed",
   "isn't final",
-  "isnt final",
   "isn't finalised",
-  "isnt finalised",
   "isn't finalized",
-  "isnt finalized",
   "isn't confirmed",
-  "isnt confirmed",
   "not decided",
   "not finalised",
   "not finalized",
@@ -292,7 +274,6 @@ export const NON_EXCLUSION_NEGATION_PHRASES: string[] = [
   "not fixed",
   "not clear",
   "can't wait",
-  "cant wait",
   "no problem",
   "no problems",
   "no worries",
@@ -308,14 +289,10 @@ export const NON_EXCLUSION_NEGATION_PHRASES: string[] = [
   "no clue",
   "no fixed",
   "no specific",
-  "no particular",
   "no exact",
-  "no hard",
-  "no strict",
-  "no definite",
   "no set",
-  "no issue",
-  "no issues",
+  "no issue with",
+  "no issues with",
   "no major issue",
   "no major issues",
   "no big issue",
@@ -324,8 +301,8 @@ export const NON_EXCLUSION_NEGATION_PHRASES: string[] = [
   "no major problems",
   "no big problem",
   "no big problems",
-  "no objection",
-  "no objections",
+  "no objection to",
+  "no objections to",
   "no trouble",
   "no hassle",
   "no concern",
@@ -336,22 +313,24 @@ export const NON_EXCLUSION_NEGATION_PHRASES: string[] = [
   "no tension",
   "don't mind",
   "do not mind",
-  "dont mind",
   "don't have a problem",
   "do not have a problem",
-  "dont have a problem",
   "don't have any problem",
   "do not have any problem",
-  "dont have any problem",
   "don't have an issue",
   "do not have an issue",
-  "dont have an issue",
   "don't have any issue",
   "do not have any issue",
-  "dont have any issue",
   "don't have issues",
   "do not have issues",
-  "dont have issues",
+  "don't have a budget",
+  "do not have a budget",
+  "don't have any budget",
+  "do not have any budget",
+  "don't have a deadline",
+  "do not have a deadline",
+  "don't have any deadline",
+  "do not have any deadline",
   "koi issue nahi",
   "koi issue nahin",
   "koi issues nahi",
@@ -382,7 +361,10 @@ function normaliseQuotes(text: string): string {
 
 // Build a case-insensitive whole-word/phrase regex for a term or cue.
 function buildPhraseRegex(phrase: string, allowApostropheInWord: boolean): RegExp {
-  const escaped = escapeRegex(normaliseQuotes(phrase)).replace(/\s+/g, "\\s+");
+  let escaped = escapeRegex(normaliseQuotes(phrase)).replace(/\s+/g, "\\s+");
+  if (allowApostropheInWord) {
+    escaped = escaped.replace(/n't\b/gi, "n'?t");
+  }
   const wordChar = allowApostropheInWord ? "[a-zA-Z0-9']" : "[a-zA-Z0-9]";
   return new RegExp(`(?<!${wordChar})${escaped}(?!${wordChar})`, "gi");
 }
@@ -451,14 +433,13 @@ export function findVagueTerms(text: string): VagueHit[] {
 }
 
 /**
- * Splits `text` into clauses on . , ; ! ? newlines, contrastive conjunctions
- * ("but", "lekin", "magar", "par"), and "and"/"aur" when followed by a positive
- * inclusion verb ("Skip the blog and add a gallery").
+ * Splits `text` into clauses on . , ; ! ? newlines and contrastive conjunctions
+ * ("but", "lekin", "magar", and Hinglish "par" right after a finished verb).
  * Trims surrounding whitespace from each span and drops empty clauses.
  */
 export function splitClauses(text: string): Span[] {
   const delimiterRegex =
-    /[.,;!?\r\n]+|\b(?:but|lekin|magar|par)\b|\b(?:and|aur)\b(?=\s+(?:(?:we|i|you|they|please|pls|just|also|instead|rather)\s+){0,2}(?:add|include|keep|build|create|make|want|need|require|give|put|show|display|enable|support|chahiye)\b(?!-)(?!\s+to\s+cart\b))/gi;
+    /[.,;!?\r\n]+|\b(?:but|lekin|magar)\b|(?<=\b(?:chahiye|hai|hain|karna)\s+)par\b/gi;
   const clauses: Span[] = [];
   let cursor = 0;
 
@@ -486,29 +467,162 @@ export function splitClauses(text: string): Span[] {
   return clauses;
 }
 
-const BETWEEN_PREPOSITION_REGEX =
-  /\b(?!(?:a|an|the|any|some|all|this|that|my|our|your)\b)[a-z0-9']+\s+(?<!-)(?:on|in|inside|within|from|into|onto)\b|\b(?!(?:a|an|the|any|some|all|this|that|my|our|your)\b)[a-z0-9']+\s+(?<!-)to\s+(?:the|a|an|my|our|your|this|that)\b/i;
+const SHIFT_CLAUSE_VERBS =
+  "add|include|keep|build|create|make|want|need|require|give|put|show|display|enable|support|use|have|chahiye";
 
-function hasPositiveShiftBetween(between: string): boolean {
-  const match = /\b(?:and|aur|instead|rather)\b[\s\S]*$/i.exec(between);
+const NEGATABLE_VERBS_REGEX = new RegExp(
+  `\\b(?:${SHIFT_CLAUSE_VERBS}|design|develop|write|install|integrate|connect|set|setup|buy|get|send|upload|offer|allow|accept)\\b$`,
+  "i",
+);
+
+const POSITIVE_SHIFT_BOUNDARY_REGEX = new RegExp(
+  `\\b(?:and|aur|instead|rather)\\b|\\bjust\\b(?=\\s+(?:${SHIFT_CLAUSE_VERBS})\\b)`,
+  "gi",
+);
+
+const POSITIVE_SHIFT_VERB_REGEX = new RegExp(
+  `\\b(?:${SHIFT_CLAUSE_VERBS})\\b(?!-)`,
+  "i",
+);
+
+function hasPositiveShiftBetween(
+  between: string,
+  clauseUpToCueEnd: string,
+): boolean {
+  POSITIVE_SHIFT_BOUNDARY_REGEX.lastIndex = 0;
+  let lastMatch: RegExpExecArray | null = null;
+  let match: RegExpExecArray | null;
+  while ((match = POSITIVE_SHIFT_BOUNDARY_REGEX.exec(between)) !== null) {
+    lastMatch = match;
+  }
+  if (!lastMatch) {
+    return false;
+  }
+  const beforeConj = between.slice(0, lastMatch.index).trim();
+  if (!beforeConj) {
+    return false;
+  }
+  if (/\bto\s+[a-z']+$/i.test(beforeConj)) {
+    return false;
+  }
+  if (/\bto\s*$/i.test(clauseUpToCueEnd) && /^[a-z']+$/i.test(beforeConj)) {
+    return false;
+  }
+  if (NEGATABLE_VERBS_REGEX.test(beforeConj)) {
+    return false;
+  }
+  if (
+    /\b(?:don't|do\s+not|dont|won't|wont|can't|cant|cannot|never)\s*$/i.test(
+      clauseUpToCueEnd,
+    ) &&
+    /^[a-z']+$/i.test(beforeConj)
+  ) {
+    return false;
+  }
+  return POSITIVE_SHIFT_VERB_REGEX.test(between.slice(lastMatch.index));
+}
+
+const NON_MODIFIER_HEAD_WORDS = new Set([
+  "a",
+  "an",
+  "the",
+  "any",
+  "no",
+  "not",
+  "only",
+  "just",
+  "also",
+  "really",
+  "even",
+  "worry",
+  "bother",
+  "concern",
+  "care",
+  "think",
+  "ask",
+  "wait",
+  "look",
+  "looking",
+  "go",
+  "opt",
+  "pay",
+  "sure",
+  "ready",
+  "interested",
+  "open",
+  "keen",
+  "happy",
+  "good",
+  "need",
+  "plan",
+  "plans",
+  "reason",
+  "use",
+  "point",
+  "sense",
+  "chance",
+  "budget",
+  "time",
+  "room",
+  "space",
+  "support",
+  "option",
+  "options",
+  "way",
+  "idea",
+  "clue",
+  "doubt",
+  "issue",
+  "issues",
+  "problem",
+  "problems",
+]);
+
+const PREPOSITIONAL_MODIFIER_REGEX =
+  /(?:([a-z']+)\s+)?([a-z0-9']+)\s+(on|in|at|to|for|of|with|from|into|onto|upon|under|over|about|near|by)\s+((?:the|a|an|our|my|your|this|that|each|every)\s+)?$/i;
+
+/** Words that mark the head before the preposition as a verb ("to rely on", "don't switch to"). */
+const VERB_MARKER_WORDS = new Set([
+  "to",
+  "not",
+  "don't",
+  "dont",
+  "won't",
+  "wont",
+  "can't",
+  "cant",
+  "never",
+]);
+
+/**
+ * Returns true when the text right before a target word ends in a distinct noun
+ * plus preposition (e.g. "comments on the " before "blog"), meaning the target is
+ * a prepositional modifier rather than the direct object/subject of the clause.
+ * A verb head ("rely on a", "switch to a") or a bare "in <noun>" naming a language
+ * or format ("content in Hindi") does not count.
+ */
+export function isPrepositionalTarget(textBeforeTarget: string): boolean {
+  const match = PREPOSITIONAL_MODIFIER_REGEX.exec(
+    normaliseQuotes(textBeforeTarget),
+  );
   if (!match) {
     return false;
   }
-  const beforeConj = between.slice(0, match.index);
-  if (/\bto\s+[a-z']+\s*$/i.test(beforeConj)) {
+  const [, before, head, preposition, determiner] = match;
+  if (before && VERB_MARKER_WORDS.has(before.toLowerCase())) {
     return false;
   }
-  return /\b(?:add|include|keep|build|create|make|want|need|require|give|put|show|display|enable|support|use|have|chahiye)\b(?!-)/i.test(
-    match[0],
-  );
+  if (preposition.toLowerCase() === "in" && !determiner) {
+    return false;
+  }
+  return !NON_MODIFIER_HEAD_WORDS.has(head.toLowerCase());
 }
 
 /**
  * Returns true if a negation cue appears before `valueIndexInClause` in `clause`
  * and that cue is NOT part of a `NEGATION_EXCEPTIONS` phrase (like "no later than"),
  * does not precede a positive inclusion shift ("Skip the blog and add a gallery"),
- * and does not negate an earlier noun attached to the value via a preposition
- * ("no need for comments on the blog").
+ * and does not target a prepositional modifier of an earlier noun ("no need for comments on the blog").
  */
 export function hasNegationBefore(
   clause: string,
@@ -536,9 +650,10 @@ export function hasNegationBefore(
       continue;
     }
     const between = safeClause.slice(cueSpan.end, valueIndexInClause);
+    const clauseUpToCueEnd = safeClause.slice(0, cueSpan.end);
     if (
-      hasPositiveShiftBetween(between) ||
-      BETWEEN_PREPOSITION_REGEX.test(between)
+      hasPositiveShiftBetween(between, clauseUpToCueEnd) ||
+      isPrepositionalTarget(between)
     ) {
       continue;
     }
@@ -550,26 +665,22 @@ export function hasNegationBefore(
 
 /**
  * Returns true if a trailing English exclusion ("not needed" / "not required")
- * directly follows `valueEndInClause` within `clause`, unless the target value
- * is only a prepositional modifier of an earlier subject ("comments on the blog
- * are not needed").
+ * directly follows `valueEndInClause` within `clause`, unless the value sits
+ * inside a prepositional modifier of an earlier noun ("comments on the blog are not needed").
  */
 export function hasTrailingNegation(
   clause: string,
   valueEndInClause: number,
   valueStartInClause?: number,
 ): boolean {
-  if (valueStartInClause !== undefined) {
-    const before = normaliseQuotes(clause.slice(0, valueStartInClause));
-    if (
-      /\b(?!(?:a|an|the|any|some|all|this|that|my|our|your)\b)[a-z0-9']+\s+(?:on|in|inside|within|from|into|onto)\s+(?:(?:the|a|an|my|our|your|this|that)\s+)?$/i.test(
-        before,
-      )
-    ) {
-      return false;
-    }
+  const safeClause = normaliseQuotes(clause);
+  if (
+    valueStartInClause !== undefined &&
+    isPrepositionalTarget(safeClause.slice(0, valueStartInClause))
+  ) {
+    return false;
   }
-  const safeAfter = normaliseQuotes(clause.slice(valueEndInClause));
+  const safeAfter = safeClause.slice(valueEndInClause);
   return /^(?:[ \t]+(?:is|are|was|were|be|also|really|actually))*(?:[ \t]*[:\-\u2013\u2014(][ \t]*|[ \t]+)(?:not|isn't|isnt|aren't|arent|wasn't|wasnt|weren't|werent)[ \t]+(?:really[ \t]+)?(?:needed|required)(?![a-zA-Z0-9'])/i.test(
     safeAfter,
   );
@@ -592,7 +703,7 @@ const HINDI_BEFORE_UNDECIDED_REGEX =
   /(?:^|\s)(?:pata|malum|maloom|abhi|decide|decided|final|finalised|finalized|confirm|confirmed|fixed|fix|clear|sure)$/i;
 
 const HINDI_SUBCLAUSE_BOUNDARY_REGEX =
-  /\b(?:aur|ke\s+liye|par|lekin|magar)\b/i;
+  /\b(?:aur|ke\s+liye|lekin|magar|but)\b|(?<=\b(?:chahiye|hai|hain|karna)\s+)par\b/gi;
 
 /**
  * Extension to the English `hasNegationBefore` rule for Hindi-English (Hinglish) clauses.
@@ -656,12 +767,33 @@ export function hasHindiNegation(
       if (spansOverlap(cueSpan, valueSpanInClause)) {
         return false;
       }
-      const between =
+      if (cue === "bina") {
+        const beforeCue = safeClause.slice(0, cueSpan.start);
+        if (
+          /\bke\s*$/i.test(beforeCue) &&
+          valueSpanInClause.start >= cueSpan.end
+        ) {
+          return false;
+        }
+        if (
+          valueSpanInClause.start >= cueSpan.end &&
+          /\bke\b/i.test(
+            safeClause.slice(cueSpan.end, valueSpanInClause.start),
+          )
+        ) {
+          return false;
+        }
+      }
+      const [betweenStart, betweenEnd] =
         cueSpan.start >= valueSpanInClause.end
-          ? safeClause.slice(valueSpanInClause.end, cueSpan.start)
-          : safeClause.slice(cueSpan.end, valueSpanInClause.start);
-      if (HINDI_SUBCLAUSE_BOUNDARY_REGEX.test(between)) {
-        return false;
+          ? [valueSpanInClause.end, cueSpan.start]
+          : [cueSpan.end, valueSpanInClause.start];
+      HINDI_SUBCLAUSE_BOUNDARY_REGEX.lastIndex = 0;
+      let boundaryMatch: RegExpExecArray | null;
+      while ((boundaryMatch = HINDI_SUBCLAUSE_BOUNDARY_REGEX.exec(safeClause)) !== null) {
+        if (boundaryMatch.index >= betweenStart && boundaryMatch.index < betweenEnd) {
+          return false;
+        }
       }
     }
     return true;

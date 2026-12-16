@@ -13,6 +13,7 @@ import {
   hasTrailingNegation,
   hasHindiNegation,
   hasHedge,
+  isPrepositionalTarget,
   NEGATION_CUES,
   HINDI_NEGATION_CUES,
   NEGATION_EXCEPTIONS,
@@ -152,25 +153,14 @@ function extractBudgetCanonicalNumbers(text: string): number[] {
   const cleaned = normalise(text).text.replace(/(?<=\d),(?=\d)/g, "");
   const numbers: number[] = [];
   const regex =
-    /(\d+(?:\.\d+)?)(?:\s*(k|hazaar|hazar|lakhs?|lacs?))?(?![a-z0-9])/gi;
+    /(\d+(?:\.\d+)?)(?:\s*(k|hazaar|hazar|lakhs?|lacs?|crores?|cr))?(?![a-z0-9])/gi;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(cleaned)) !== null) {
     const base = Number.parseFloat(match[1]);
     if (!Number.isFinite(base)) {
       continue;
     }
-    const unit = match[2]?.toLowerCase();
-    let mult = 1;
-    if (unit === "k" || unit === "hazaar" || unit === "hazar") {
-      mult = 1000;
-    } else if (
-      unit === "lakh" ||
-      unit === "lakhs" ||
-      unit === "lac" ||
-      unit === "lacs"
-    ) {
-      mult = 100_000;
-    }
+    const mult = budgetUnitMultiplier(match[2]);
     numbers.push(base * mult);
   }
   return numbers.sort((a, b) => a - b);
@@ -184,6 +174,9 @@ const BUDGET_MULTIPLIER_WORDS = new Set([
   "lakhs",
   "lac",
   "lacs",
+  "crore",
+  "crores",
+  "cr",
 ]);
 
 const BUDGET_CURRENCY_OR_CUE_REGEX =
@@ -224,35 +217,36 @@ const REQUEST_TO_FREELANCER_REGEX =
   /\b(?:share|send|suggest|recommend|propose|give|provide|tell\s+us|let\s+us\s+know|what(?:'s|\s+is))\s+(?:us\s+a\s+|us\s+|your\s+|a\s+|the\s+)?(?:[\w'-]+[\s,]+){0,4}?(?:timelines?|schedules?|estimates?|dates?|timeframes?|deadlines?|stacks?|portfolios?|approach|references?|sites?\s+you)\b|\b(?:is|are)\s+your\s+(?:choice|call|decision|pick)\b|\b(?:aap|tum)\s+(?:suggest|recommend|batao|bataiye|bata\s+do|share|bhejo|bhejiye)\b|\bsuggest\s+karo\b|\b(?:from|by|be|hire|need|want|looking\s+for|prefer|you(?:'re|\s+are))\s+(?:an?\s+)?native\s+\w+\s+speakers?\b/i;
 
 const FREELANCER_ROLE_REGEX =
-  /\b(?:seasoned|experienced|senior|junior|skilled|expert|qualified|professional|full[- ]stack|ui\s*\/\s*ux|ux\s*\/\s*ui)?\s*(?:web\s+|mobile\s+|full[- ]stack\s+)?(?:developer|designer|engineer|writer|freelancer|specialist|consultant|agency|artist|photographer|copywriter)\b/i;
+  /\b(?:(?:seasoned|experienced|senior|junior|skilled|expert|qualified|professional|full[- ]stack|ui\s*\/\s*ux|ux\s*\/\s*ui)\s+)?(?:(?:web|mobile|full[- ]stack)\s+)?(?:developer|designer|engineer|writer|freelancer|specialist|consultant|agency|artist|photographer|copywriter)\b/i;
 
 const CLIENT_REQUIREMENT_CUE_REGEX =
-  /\b(?:we|i|our|my|the\s+client|need|needs|want|wants|require|requires|have|has|must|should|will|looking\s+for|chahiye|chahte|chahti|hume|mujhe|hum)\b/i;
+  /\b(?:we|i|our|my|the\s+client|need|needs|want|wants|require|requires|chahiye|chahte|chahti|hume|mujhe|hum)\b/i;
+
+const SECOND_PERSON_OR_ASK_REGEX =
+  /\b(?:you|your|you're|youre|you'll|youll|you'd|youd|aap|tum|suggest|suggestions?|recommend(?:ation)?s?|propose|advise|advice)\b/i;
 
 function isClientOwnedRole(value: string, sentence: string): boolean {
   const roleMatch = FREELANCER_ROLE_REGEX.exec(value);
   if (!roleMatch) {
     return false;
   }
-  const checkBefore = (beforeRole: string): boolean => {
-    const isClientPossessive = /\b(?:my|our)\s+(?:[\w'-]+\s+){0,2}$/i.test(
-      beforeRole,
-    );
-    const isForDeliverable =
-      /\b(?:website|web\s*site|site|webpage|web\s*page|landing\s+page|app|application|logo|branding|store|shop|portal|platform|dashboard|portfolio|e-?commerce|ecommerce)\b.{0,24}\bfor\b/i.test(
-        beforeRole,
-      );
-    return isClientPossessive || isForDeliverable;
-  };
+  const isClientPossessive = (beforeRole: string): boolean =>
+    /\b(?:my|our)\s+(?:[\w'-]+\s+){0,2}$/i.test(beforeRole);
 
-  if (checkBefore(value.slice(0, roleMatch.index))) {
+  if (isClientPossessive(value.slice(0, roleMatch.index))) {
     return true;
   }
-  const valueHit = findInOriginal(sentence, value);
-  if (valueHit) {
-    return checkBefore(
-      sentence.slice(0, valueHit.span.start + roleMatch.index),
-    );
+  const targetRole = roleMatch[0].trim().toLowerCase();
+  const sentenceRoleRegex = new RegExp(FREELANCER_ROLE_REGEX.source, "gi");
+  let match: RegExpExecArray | null;
+  while ((match = sentenceRoleRegex.exec(sentence)) !== null) {
+    const candidate = match[0].trim().toLowerCase();
+    if (
+      (candidate.includes(targetRole) || targetRole.includes(candidate)) &&
+      isClientPossessive(sentence.slice(0, match.index))
+    ) {
+      return true;
+    }
   }
   return false;
 }
@@ -301,12 +295,15 @@ function isAskedOfFreelancer(
         return true;
       }
       const between = prefix.slice(matchEnd, targetRelStart);
-      if (
-        !CLIENT_REQUIREMENT_CUE_REGEX.test(between) &&
-        !containingClauses.some((clause) =>
+      const isOwnLaterCommaClause =
+        between.includes(",") &&
+        containingClauses.some((clause) =>
           CLIENT_REQUIREMENT_CUE_REGEX.test(clause),
-        )
-      ) {
+        ) &&
+        !containingClauses.some((clause) =>
+          SECOND_PERSON_OR_ASK_REGEX.test(clause),
+        );
+      if (!isOwnLaterCommaClause) {
         return true;
       }
     }
@@ -417,6 +414,26 @@ function isTechOnly(value: string): boolean {
     .split(/[\s,/&+()]+/)
     .filter((w) => w.length > 0 && !TECH_LIST_CONNECTORS.has(w));
   return words.length > 0 && words.every((w) => TECH_TERMS.has(w));
+}
+
+const FILE_FORMAT_WORDS = new Set([
+  "vector", "raster", "svg", "eps", "ai", "psd", "pdf", "png", "jpg", "jpeg", "webp", "tiff",
+  "print-ready", "print", "ready", "file", "files", "format", "formats",
+]);
+const CORE_FILE_FORMAT_WORDS = new Set([
+  "vector", "raster", "svg", "eps", "ai", "psd", "pdf", "png", "jpg", "jpeg", "webp", "tiff",
+]);
+
+function isFileFormatOnly(value: string): boolean {
+  const words = value
+    .toLowerCase()
+    .split(/[\s,/&+()]+/)
+    .filter((w) => w.length > 0 && !TECH_LIST_CONNECTORS.has(w));
+  return (
+    words.length > 0 &&
+    words.every((w) => FILE_FORMAT_WORDS.has(w)) &&
+    words.some((w) => CORE_FILE_FORMAT_WORDS.has(w))
+  );
 }
 
 const NUMBER_WORDS = "zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve";
@@ -555,7 +572,9 @@ export function stripLeadingNegation(rawValue: string): {
     ...NEGATION_EXCEPTIONS,
     ...NON_EXCLUSION_NEGATION_PHRASES,
   ]) {
-    const escaped = escapeRegExp(exception).replace(/\s+/g, "\\s+");
+    const escaped = escapeRegExp(exception)
+      .replace(/\s+/g, "\\s+")
+      .replace(/n't\b/gi, "n'?t");
     const exceptionRegex = new RegExp(
       `^${escaped}(?=$|[^a-zA-Z0-9'])`,
       "i",
@@ -680,6 +699,9 @@ function budgetUnitMultiplier(unit: string | undefined): number {
   ) {
     return 100_000;
   }
+  if (lower === "crore" || lower === "crores" || lower === "cr") {
+    return 10_000_000;
+  }
   return 1;
 }
 
@@ -706,7 +728,7 @@ function hasDroppedRangeBound(
   }
   if (valueBudgetNums && valueBudgetNums.length === 1) {
     const budgetRangeRegex =
-      /(\d+(?:\.\d+)?)\s*(k|hazaar|hazar|lakhs?|lacs?)?\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(k|hazaar|hazar|lakhs?|lacs?)?(?![a-z0-9])/gi;
+      /(\d+(?:\.\d+)?)\s*(k|hazaar|hazar|lakhs?|lacs?|crores?|cr)?\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(k|hazaar|hazar|lakhs?|lacs?|crores?|cr)?(?![a-z0-9])/gi;
     let match: RegExpExecArray | null;
     while ((match = budgetRangeRegex.exec(cleanSpan)) !== null) {
       const highMult = budgetUnitMultiplier(match[4]);
@@ -1127,6 +1149,54 @@ function splitVagueList(point: AiPoint): AiPoint[] {
   });
 }
 
+const LIST_ITEM_VERB_REGEX =
+  /\b(?:want|wants|need|needs|require|requires|include|includes|add|keep|build|create|make|chahiye|chahte|chahti)\b/i;
+
+function hasTrailingListNegation(clauseText: string): boolean {
+  const safe = clauseText
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .trim();
+  return /(?:^|[:\-\u2013\u2014]|\b(?:are|were))\s*(?:not|aren't|arent|weren't|werent)\s+(?:really\s+)?(?:needed|required)\s*$/i.test(
+    safe,
+  );
+}
+
+function hasListClosingNegation(
+  clauseEntries: readonly {
+    clause: Span;
+    clauseText: string;
+    target: { index: number; span?: Span };
+  }[],
+  clauseIndex: number,
+  request: string,
+): boolean {
+  const { clause, clauseText } = clauseEntries[clauseIndex];
+  const prevTargetIdx = clauseEntries.findIndex(
+    (entry, idx) => idx < clauseIndex && entry.target.span !== undefined,
+  );
+  if (prevTargetIdx === -1) {
+    return false;
+  }
+  const betweenClauses = request.slice(
+    clauseEntries[prevTargetIdx].clause.end,
+    clause.start,
+  );
+  if (/[.;!?\r\n]|\b(?:but|lekin|magar|par)\b/i.test(betweenClauses)) {
+    return false;
+  }
+  if (
+    /\b(?:ye|yeh|in|wo|woh)\s+sab\b/i.test(clauseText) &&
+    hasHindiNegation(clauseText)
+  ) {
+    return true;
+  }
+  return (
+    !LIST_ITEM_VERB_REGEX.test(clauseEntries[prevTargetIdx].clauseText) &&
+    hasTrailingListNegation(clauseText)
+  );
+}
+
 /**
  * Deterministic verifier for AI-extracted brief points.
  * Only this function may mark a point as `"confirmed"`, after checking that:
@@ -1196,8 +1266,10 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
       reason = "value goes beyond the quote";
     } else {
       const clauseTexts: string[] = [];
-      let anyExcluded = false;
-      let anyHedged = false;
+      let anyCleanSpan = false;
+      let anyExcludedSpan = false;
+      let anyHedgedSpan = false;
+      let anyNonPrepositionalHedgedSpan = false;
 
       for (const span of spans) {
         const spanClauses = findContainingClauses(clauses, span);
@@ -1216,38 +1288,88 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
           (entry) => entry.target.span !== undefined,
         );
 
-        for (const { clause, clauseText, target } of clauseEntries) {
-          if (!strippedNegation) {
-            const checkNegation =
-              spanClauses.length === 1 ||
-              !anyClauseMatchedTarget ||
-              target.span !== undefined;
+        let spanExcluded = false;
+        let spanHedged = false;
+        let spanHedgedNonPrepositional = false;
+
+        for (let ci = 0; ci < clauseEntries.length; ci += 1) {
+          const { clause, clauseText, target } = clauseEntries[ci];
+          if (strippedNegation) {
+            continue;
+          }
+          const inTargetClause =
+            spanClauses.length === 1 ||
+            !anyClauseMatchedTarget ||
+            target.span !== undefined;
+          const isListNegationClause =
+            !inTargetClause &&
+            hasListClosingNegation(clauseEntries, ci, request);
+          const nextTargetEntry =
+            !inTargetClause && anyClauseMatchedTarget
+              ? clauseEntries.find(
+                  (entry, idx) => idx > ci && entry.target.span !== undefined,
+                )
+              : undefined;
+          const isLeadingConditionalAntecedent =
+            nextTargetEntry !== undefined &&
+            /^\s*(?:if|unless|agar)\b/i.test(clauseText) &&
+            !/[.;!?\r\n]|\b(?:but|lekin|magar|par)\b/i.test(
+              request.slice(clause.end, nextTargetEntry.clause.start),
+            ) &&
+            conditionalAppliesToSpan(clauseText, span, clause.start);
+
+          if (
+            (inTargetClause || isListNegationClause) &&
+            (hasNegationBefore(clauseText, target.index) ||
+              (target.span !== undefined &&
+                hasTrailingNegation(
+                  clauseText,
+                  target.span.end,
+                  target.span.start,
+                )) ||
+              (isListNegationClause && hasTrailingListNegation(clauseText)) ||
+              hasHindiNegation(
+                clauseText,
+                isListNegationClause ? undefined : target.span,
+              ))
+          ) {
+            spanExcluded = true;
+          } else if (
+            isLeadingConditionalAntecedent ||
+            (inTargetClause &&
+              (hasHedge(stripNegationExceptions(clauseText)) ||
+                conditionalAppliesToSpan(clauseText, span, clause.start)))
+          ) {
+            spanHedged = true;
             if (
-              checkNegation &&
-              (hasNegationBefore(clauseText, target.index) ||
-                (target.span !== undefined &&
-                  hasTrailingNegation(
-                    clauseText,
-                    target.span.end,
-                    target.span.start,
-                  )) ||
-                hasHindiNegation(clauseText, target.span))
+              isLeadingConditionalAntecedent ||
+              target.span === undefined ||
+              !isPrepositionalTarget(clauseText.slice(0, target.span.start))
             ) {
-              anyExcluded = true;
-            } else if (
-              hasHedge(stripNegationExceptions(clauseText)) ||
-              conditionalAppliesToSpan(clauseText, span, clause.start)
-            ) {
-              anyHedged = true;
+              spanHedgedNonPrepositional = true;
             }
           }
         }
+
+        if (spanExcluded) {
+          anyExcludedSpan = true;
+        } else if (spanHedged) {
+          anyHedgedSpan = true;
+          if (spanHedgedNonPrepositional) {
+            anyNonPrepositionalHedgedSpan = true;
+          }
+        } else {
+          anyCleanSpan = true;
+        }
       }
 
-      if (strippedNegation || anyExcluded) {
+      if (strippedNegation || anyExcludedSpan) {
         // Excluded points stay excluded; do not apply hedged on top of a negation clause.
         subLabel = "excluded";
-      } else if (anyHedged) {
+      } else if (
+        anyHedgedSpan &&
+        (anyNonPrepositionalHedgedSpan || !anyCleanSpan)
+      ) {
         label = "unclear";
         subLabel = "hedged";
         reason = "hedged wording";
@@ -1259,7 +1381,14 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
         const firstValueWord = extractContentWords(groundedValue)[0];
         if (!firstValueWord) return false;
         const valueAt = sentence.toLowerCase().indexOf(firstValueWord.toLowerCase());
-        return valueAt >= goal.index;
+        if (valueAt < goal.index) return false;
+        const betweenGoalAndValue = sentence.slice(
+          goal.index + goal[0].length,
+          valueAt,
+        );
+        return !/\b(?:with|including|featuring|having)\b/i.test(
+          betweenGoalAndValue,
+        );
       });
       if (
         decision === "features" &&
@@ -1291,8 +1420,11 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
           label = "unclear";
           decision = "other";
           reason = ASKED_OF_YOU_REASON;
-        } else if (decision === "features" && isTechOnly(effectiveValue)) {
-          // "CSS, HTML5, jQuery" is the technology (platform), not a feature.
+        } else if (
+          decision === "features" &&
+          (isTechOnly(effectiveValue) || isFileFormatOnly(effectiveValue))
+        ) {
+          // "CSS, HTML5, jQuery" or "vector and raster files" is platform/formats, not a feature.
           decision = "platform";
         } else if (
           decision === "budget" &&
@@ -1323,19 +1455,19 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
           reason = "who provides the content is not stated";
         } else if (
           decision === "revisions" &&
-          !hasCountNear(spansText, "rounds?|revisions?")
+          !hasCountNear(sentenceText, "rounds?|revisions?")
         ) {
           label = "unclear";
           reason = "no number of revision rounds given";
         } else if (
           decision === "payment_terms" &&
-          !PAYMENT_TERMS_REGEX.test(spansText)
+          !PAYMENT_TERMS_REGEX.test(sentenceText)
         ) {
           label = "unclear";
           reason = "no payment schedule given";
         } else if (
           decision === "hosting_domain" &&
-          !HOSTING_DOMAIN_REGEX.test(spansText)
+          !HOSTING_DOMAIN_REGEX.test(sentenceText)
         ) {
           label = "unclear";
           reason = "no domain or hosting detail given";

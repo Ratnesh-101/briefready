@@ -21,28 +21,54 @@ const KIND_WORDS: [ProjectKind, RegExp][] = [
 ];
 
 const ALREADY_OWNED_BEFORE_REGEX =
-  /(?:\balready\s+(?:have|has|had|got|own)\s+(?:(?:a|an|the|my|our|one)\s+)?|\b(?:have|has|had|got|own)\s+(?:a|an|the|my|our)\s+(?:existing|current|live|working|old)\s+|\bpehle\s+se\s+(?:ek\s+)?)(?:(?!(?:and|or|need|want|build|create|make|redesign|update)\b)[a-z0-9'-]+\s+){0,2}$/i;
+  /(?:\balready\s+(?:have|has|had|got|own)\s+(?:(?:a|an|the|my|our|one)\s+)?|\bpehle\s+se\s+(?:ek\s+)?)(?:(?!(?:and|or|need|want|build|create|make|redesign|update)\b)[a-z0-9'-]+\s+){0,2}$/i;
 
 const ALREADY_OWNED_AFTER_REGEX =
   /^\s+(?:already\b|(?:is|are|was)\s+already\b|exists?\b|pehle\s+se\b)/i;
 
-function isInactiveKindMention(clause: string, start: number, end: number): boolean {
+const REDESIGN_REQUEST_REGEX =
+  /\b(?:redesign(?:ed|ing)?|revamp(?:ed|ing)?|redo(?:ing)?|rebuild(?:ing)?|rebuilt|overhaul(?:ed|ing)?)\b|\bupdate\b(?!\s+(?:the\s+|my\s+|our\s+)?(?:logos?|apps?|brand(?:ing)?|brochures?|flyers?|posters?)\b)/i;
+
+const NON_WEBSITE_INDICATOR_ONLY_WORDS =
+  /^(?:e-?commerce|ecommerce|online\s+store|online\s+shop)$/i;
+
+function isInactiveKindMention(
+  clause: string,
+  start: number,
+  end: number,
+  fullText: string,
+  isWebsiteMatch: boolean,
+): boolean {
+  const matched = clause.slice(start, end);
+  const after = clause.slice(end);
+  const skipNegation =
+    isWebsiteMatch &&
+    (NON_WEBSITE_INDICATOR_ONLY_WORDS.test(matched) ||
+      /^\s+builder\b/i.test(after));
+
   if (
-    hasNegationBefore(clause, start) ||
-    hasTrailingNegation(clause, end, start) ||
-    hasHindiNegation(clause, { start, end })
+    !skipNegation &&
+    (hasNegationBefore(clause, start) ||
+      hasTrailingNegation(clause, end, start) ||
+      hasHindiNegation(clause, { start, end }))
   ) {
     return true;
   }
+  if (isWebsiteMatch && REDESIGN_REQUEST_REGEX.test(fullText)) {
+    return false;
+  }
   const before = clause.slice(0, start);
-  const after = clause.slice(end);
   return (
     ALREADY_OWNED_BEFORE_REGEX.test(before) ||
     ALREADY_OWNED_AFTER_REGEX.test(after)
   );
 }
 
-function findFirstActiveMatch(text: string, pattern: RegExp): number | null {
+function findFirstActiveMatch(
+  text: string,
+  pattern: RegExp,
+  isWebsiteMatch = false,
+): number | null {
   const globalFlags = pattern.flags.includes("g")
     ? pattern.flags
     : `${pattern.flags}g`;
@@ -53,7 +79,7 @@ function findFirstActiveMatch(text: string, pattern: RegExp): number | null {
     while ((match = regex.exec(clause)) !== null) {
       const start = match.index;
       const end = start + match[0].length;
-      if (!isInactiveKindMention(clause, start, end)) {
+      if (!isInactiveKindMention(clause, start, end, text, isWebsiteMatch)) {
         return clauseSpan.start + start;
       }
     }
@@ -69,7 +95,7 @@ function findFirstActiveMatch(text: string, pattern: RegExp): number | null {
  * so "logo for my mobile app" is branding.
  */
 export function projectKindOf(text: string): ProjectKind {
-  if (findFirstActiveMatch(text, WEBSITE_WORDS) !== null) {
+  if (findFirstActiveMatch(text, WEBSITE_WORDS, true) !== null) {
     return "website";
   }
   let best: { kind: ProjectKind; index: number } | null = null;

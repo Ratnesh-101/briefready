@@ -38,7 +38,7 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
     }
   });
 
-  it.fails("R3-BUG-verifier-2: negation does not bleed across and, just, par, or bina-ke boundaries", () => {
+  it("R3-BUG-verifier-2: negation does not bleed across and, just, par, or bina-ke boundaries", () => {
     const englishAnd = verify(
       "I don't have a website yet and need a 5-page website with online ordering",
       [
@@ -116,7 +116,7 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
     expect(hinglishPar.points[0]?.subLabel).toBeUndefined();
   });
 
-  it.fails("R3-BUG-verifier-3: repeated short quotes do not inherit excluded or hedged from a later unrelated mention", () => {
+  it("R3-BUG-verifier-3: repeated short quotes do not inherit excluded or hedged from a later unrelated mention", () => {
     const excludedLater = verify(
       "We want a blog for our recipes, no need for comments on the blog.",
       [
@@ -146,7 +146,7 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
     expect(hedgedLater.points[0]?.subLabel).toBeUndefined();
   });
 
-  it.fails("R3-BUG-verifier-4: non-exclusion phrases like no fixed deadline and no issues are not marked excluded", () => {
+  it("R3-BUG-verifier-4: non-exclusion phrases like no fixed deadline and no issues are not marked excluded", () => {
     const noFixed = verify("No fixed deadline", [
       {
         decision: "deadline",
@@ -195,7 +195,7 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
     expect(noIssuePayment.points[0]?.subLabel).toBeUndefined();
   });
 
-  it.fails("R3-BUG-verifier-5: isAskedOfFreelancer keeps requirements after commas and client business types", () => {
+  it("R3-BUG-verifier-5: isAskedOfFreelancer keeps requirements after commas and client business types", () => {
     const afterComma = verify(
       "Please share your timeline, we need 5 pages and online payment.",
       [
@@ -233,7 +233,7 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
     expect(clientAgency.points[0]?.label).toBe("confirmed");
   });
 
-  it.fails("R3-BUG-verifier-6: business goal wording does not downgrade concrete features in the same sentence", () => {
+  it("R3-BUG-verifier-6: business goal wording does not downgrade concrete features in the same sentence", () => {
     const request =
       "We want a website to promote our business with online ordering, WhatsApp chat, and a photo gallery.";
     const result = verify(request, [
@@ -450,7 +450,7 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
     ).toBe("mobile_app");
   });
 
-  it.fails("R3-BUG-open-1: category gates for revisions, payment_terms, and hosting_domain check full sentenceText", () => {
+  it("R3-BUG-open-1: category gates for revisions, payment_terms, and hosting_domain check full sentenceText", () => {
     const rev = verify("We allow 2 rounds of revisions.", [
       {
         decision: "revisions",
@@ -482,7 +482,7 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
     expect(host.points[0]?.label).toBe("confirmed");
   });
 
-  it.fails("R3-BUG-open-2: branding request R15 stating vector and raster files does not ask file formats question", () => {
+  it("R3-BUG-open-2: branding request R15 stating vector and raster files does not ask file formats question", () => {
     const r15 =
       'Hi, I need a distinctive logo for my mobile app [BUSINESS], slogan "Tap. Bill. Done." I want a memorable initials icon that works as the app icon, modern and clean, in colour and mono, with vector and raster files. Colour: blue, something like a hex I have in mind. Please give a fixed quote including concepts and revisions.';
     const result = runPipeline(r15, {

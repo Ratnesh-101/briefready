@@ -254,6 +254,9 @@ export type Question = {
 const INTRO_LINE =
   'Hi! A few quick questions so I can give you a firm quote. Reply with the letters, e.g. "1b 2a 3a". Anything else, just write it and I\'ll update the brief 🙂';
 
+const BRANDING_FILE_FORMATS_REGEX =
+  /\b(?:vector|raster|svg|eps|psd|pdf|png|jpe?g)\b/i;
+
 /**
  * Follow-up questions in `QUESTION_PRIORITY` order for checklist items whose
  * status is `"missing"` or `"unclear"`. The first `CORE_QUESTION_COUNT` are the
@@ -268,10 +271,23 @@ export function buildQuestions(
     checklist.map((item) => [item.decision, item]),
   );
   const priority = kind === "website" ? QUESTION_PRIORITY : NON_WEBSITE_PRIORITY;
+  const hasBrandingFileFormats =
+    kind === "branding" &&
+    checklist.some((item) =>
+      item.points.some(
+        (point) =>
+          point.label === "confirmed" &&
+          point.subLabel !== "excluded" &&
+          BRANDING_FILE_FORMATS_REGEX.test(point.value),
+      ),
+    );
 
   const questions: Question[] = [];
 
   for (const decision of priority) {
+    if (decision === "platform" && hasBrandingFileFormats) {
+      continue;
+    }
     const item = byDecision.get(decision);
     const answeredByReply = item?.points.some(
       (point) => point.fromReply === true && point.label === "confirmed",
