@@ -54,3 +54,15 @@ npx vitest run eval/precision.test.ts -t "writes the before"
 - The stored raw AI points were used while choosing the fixes. The latest live run was collected after the accuracy changes, but the gold set is not human-reviewed and is not a held-out evaluation.
 - The scored labels cover 9 decisions only; other checklist fields and quote correctness are not scored.
 - The verifier’s separate `inventedConfirmed` check is an internal grounding self-check, not a substitute for this precision measure.
+
+## Fresh baseline and holdout (Round 3)
+
+Both checks below were run on synthetic requests; as with the gold set above, none of the data has been reviewed by a human.
+
+**Fresh baseline.** Confirmed precision 85.7% (24/28) and recall 80.0% (24/30) on 12 synthetic requests. These numbers were measured on pre-Round 3 code and were not re-measured on the Round 3 code.
+
+**Project-type holdout.** `eval/holdout-types.json` contains 14 synthetic requests. Provenance: **AI-drafted requests, AI-assigned labels; not human-reviewed**. The first run, on the classifier as it stood before the Round 3 changes, scored 7/14 (50%). After the keyword fallback the score was still 7/14. After the `web_app` rule the score is 10/14; that number is in-sample, because the rule's examples were paraphrased from three holdout misses (H04–H06). The cases still wrong are H07, H09, and H10 (mobile app vs website/design) and H13 (design vs mobile app).
+
+For context: the 20 Study D labels were 20/20 where the classifier author saw the labels, and the 12 fresh requests scored 10/12 (83%) before this round; the keyword fallback then fixed F09 and F12, so that set is in-sample now.
+
+A real out-of-sample, human-labelled evaluation would need requests drafted and project-type labels assigned by people who did not build or tune the classifier, with the labels fixed before the classifier is run on those requests.
