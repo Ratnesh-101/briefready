@@ -1,0 +1,1574 @@
+[
+  {
+    "id": "F01",
+    "res": {
+      "ok": true,
+      "points": [
+        {
+          "decision": "deliverable",
+          "value": "5-page website",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "5-page website"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Home",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Home"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Collections",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Collections"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Bridal Appointments",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Bridal Appointments"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "About",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "About"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Contact",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Contact"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "WhatsApp chat button",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "WhatsApp chat button"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "Photos",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Photos are already shot by our team"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "text",
+          "suggested_label": "unclear",
+          "quotes": [
+            "text is still rough so maybe you can polish it?"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "hosting_domain",
+          "value": "domain",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Domain we bought last year on GoDaddy"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "hosting_domain",
+          "value": "hosting",
+          "suggested_label": "unclear",
+          "quotes": [
+            "hosting not sorted yet"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "budget",
+          "value": "18-20k",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "18-20k max"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deadline",
+          "value": "next month",
+          "suggested_label": "unclear",
+          "quotes": [
+            "launch before wedding season next month ideally"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "5",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "5-page"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "walk-in enquiries from Instagram traffic",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "really want more walk-in enquiries from Instagram traffic, not just likes"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "online cart",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "No online cart"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "payment gateway",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "payment gateway needed"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "hosting_domain",
+          "value": "GoDaddy",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Domain we bought last year on GoDaddy"
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "F02",
+    "res": {
+      "ok": true,
+      "points": [
+        {
+          "decision": "deliverable",
+          "value": "website",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Ek clean website banwani hai"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "other",
+          "value": "credibility badhani",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "credibility badhani hai taaki bade builders trust karein"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "design_style",
+          "value": "clean",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "clean website"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Home",
+          "suggested_label": "unclear",
+          "quotes": [
+            "Home, Products, aur Contact, par abhi exact pages final nahi kiye hain"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Products",
+          "suggested_label": "unclear",
+          "quotes": [
+            "Home, Products, aur Contact, par abhi exact pages final nahi kiye hain"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Contact",
+          "suggested_label": "unclear",
+          "quotes": [
+            "Home, Products, aur Contact, par abhi exact pages final nahi kiye hain"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "Catalogue PDF download",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Catalogue PDF download"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "Inquiry form",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Inquiry form"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "e-commerce",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "e-commerce nahi chahiye"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "rate online",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "rate online nahi dikhana hai"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "Photos",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Photos"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "details",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "details"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "hosting_domain",
+          "value": "Domain hosting",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Domain hosting aap hi handle kar lena"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "maintenance",
+          "value": "monthly update support",
+          "suggested_label": "unclear",
+          "quotes": [
+            "baad mein shayad monthly update support bhi lagega, dekhte hain"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "payment_terms",
+          "value": "30% advance",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "30% advance"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "payment_terms",
+          "value": "baaki live hone pe",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "baaki live hone pe"
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "F03",
+    "res": {
+      "ok": true,
+      "points": [
+        {
+          "decision": "deliverable",
+          "value": "WordPress site",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "We have an outdated WordPress site"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "platform",
+          "value": "WordPress",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "WordPress site"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "design_style",
+          "value": "trustworthy",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "look trustworthy"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "7 pages",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "7 pages"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Home",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Home"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Treatments",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Treatments"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Doctors",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Doctors"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Gallery",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Gallery"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Testimonials",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Testimonials"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Blog",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Blog"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Contact",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Contact"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "online slot booking",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "online slot booking"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "synced to Google Calendar",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "synced to Google Calendar"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "WhatsApp reminders",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "WhatsApp reminders"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "patient login portal",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "no patient login portal needed"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "doctor bios",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "doctor bios"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "clinic photos",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "clinic photos"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "treatment descriptions",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "please write the treatment descriptions"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deadline",
+          "value": "10 January",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Go-live must be by 10 January"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "budget",
+          "value": "30k",
+          "suggested_label": "unclear",
+          "quotes": [
+            "maybe around 30k?"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "other",
+          "value": "root canal and aligner patients",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "root canal and aligner patients"
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "F04",
+    "res": {
+      "ok": true,
+      "points": [
+        {
+          "decision": "deliverable",
+          "value": "website",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "ek website"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "Student result showcase",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Student result showcase"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "faculty profiles",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "faculty profiles"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "free demo class registration form",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "free demo class registration form"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "online test series",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "online test series abhi nahi daalni hai"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "pages",
+          "value": "Pages",
+          "suggested_label": "unclear",
+          "quotes": [
+            "Pages kitne honge woh aap suggest kar dena."
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "copywriting",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "copywriting aap hi dekh lena"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deadline",
+          "value": "March end",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "March end tak"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "budget",
+          "value": "12k",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Total budget 12k fixed hai, usse upar nahi ja payenge."
+          ],
+          "note": ""
+        },
+        {
+          "decision": "payment_terms",
+          "value": "50% start mein aur 50% delivery pe",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "50% start mein aur 50% delivery pe"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "other",
+          "value": "admissions",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "NEET aur JEE batch ke admissions badhane hain"
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "F05",
+    "res": {
+      "ok": true,
+      "points": [
+        {
+          "decision": "deliverable",
+          "value": "site",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "simple site"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "design_style",
+          "value": "simple",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "simple site"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "room photos",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "room photos"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "tariff table",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "tariff table"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "send an enquiry",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "send an enquiry"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "live payment checkout",
+          "suggested_label": "unclear",
+          "quotes": [
+            "not sure yet if we want live payment checkout"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "hosting_domain",
+          "value": ".in domain",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "own the .in domain"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "hosting_domain",
+          "value": "hosting",
+          "suggested_label": "unclear",
+          "quotes": [
+            "hosting we'll figure out later"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "Text",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Text and photos are on our Drive"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "photos",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Text and photos are on our Drive"
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "F06",
+    "res": {
+      "ok": true,
+      "points": [
+        {
+          "decision": "deliverable",
+          "value": "web portal",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "we want a web portal"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "manual data entry by half",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "cut manual data entry by half"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "400+ retailers",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "400+ retailers can log in"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "log in",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "400+ retailers can log in"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "real-time stock by fabric GSM",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "view real-time stock by fabric GSM"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "bulk orders",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "place bulk orders"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "download GST invoices",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "download GST invoices"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "retail B2C checkout",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "No retail B2C checkout"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "B2B credit customers",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "strictly B2B credit customers"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deadline",
+          "value": "Q2",
+          "suggested_label": "unclear",
+          "quotes": [
+            "Launch target is Q2, around May, though not set in stone."
+          ],
+          "note": ""
+        },
+        {
+          "decision": "budget",
+          "value": "1.5 to 2 lakhs",
+          "suggested_label": "unclear",
+          "quotes": [
+            "Budget is roughly 1.5 to 2 lakhs depending on stack."
+          ],
+          "note": ""
+        },
+        {
+          "decision": "hosting_domain",
+          "value": "AWS account",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Hosting should be on our AWS account"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "maintenance",
+          "value": "annual maintenance contract",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "we'll need an annual maintenance contract afterwards"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "payment_terms",
+          "value": "NEFT on net-15 terms after each milestone sign-off",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "We pay via NEFT on net-15 terms after each milestone sign-off."
+          ],
+          "note": ""
+        },
+        {
+          "decision": "payment_terms",
+          "value": "NEFT, net-15 terms, each milestone sign-off",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "We pay via NEFT on net-15 terms after each milestone sign-off."
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "F07",
+    "res": {
+      "ok": true,
+      "points": [
+        {
+          "decision": "deliverable",
+          "value": "web app",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Ek web app chahiye"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "weekly meal plan pause",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "users apna weekly meal plan pause"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "weekly meal plan swap",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "swap kar sakein"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "subah daily prep count",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "kitchen team ko subah daily prep count dikhe"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "hosting_domain",
+          "value": "Domain",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Domain already hai"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "hosting_domain",
+          "value": "server",
+          "suggested_label": "unclear",
+          "quotes": [
+            "server ka koi idea nahi"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "budget",
+          "value": "60k",
+          "suggested_label": "unclear",
+          "quotes": [
+            "Budget 60k ke aas-paas socha hai, par kam ho toh better."
+          ],
+          "note": ""
+        },
+        {
+          "decision": "payment_terms",
+          "value": "weekly progress UPI",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Advance payment pe hum comfortable nahi hain, weekly progress dekh ke UPI karenge."
+          ],
+          "note": ""
+        },
+        {
+          "decision": "other",
+          "value": "better retention",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "better retention dena hai"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "delivery boy tracking app",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "abhi delivery boy tracking app nahi banana hai"
+          ],
+          "note": "Explicitly excluded."
+        },
+        {
+          "decision": "payment_terms",
+          "value": "Advance payment",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Advance payment pe hum comfortable nahi hain"
+          ],
+          "note": "Advance payment is not preferred."
+        }
+      ]
+    }
+  },
+  {
+    "id": "F08",
+    "res": {
+      "ok": true,
+      "points": [
+        {
+          "decision": "deliverable",
+          "value": "mobile app",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Android-only mobile app for drivers"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "platform",
+          "value": "Android-only",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Android-only mobile app for drivers (no iOS right now)"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "live GPS ping",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "live GPS ping"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "delivery proof photo upload",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "delivery proof photo upload"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "offline mode",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "offline mode when highway network drops"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "Store listing screenshots",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Store listing screenshots and UI copy will come from our ops team."
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "UI copy",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Store listing screenshots and UI copy will come from our ops team."
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deadline",
+          "value": "25 February",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "first beta must be testable by 25 February."
+          ],
+          "note": ""
+        },
+        {
+          "decision": "budget",
+          "value": "budget",
+          "suggested_label": "unclear",
+          "quotes": [
+            "We don't have a fixed budget yet"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "maintenance",
+          "value": "Play Store updates",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "monthly retainer charges for Play Store updates and crash fixes"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "maintenance",
+          "value": "crash fixes",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "monthly retainer charges for Play Store updates and crash fixes"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "platform",
+          "value": "iOS",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "no iOS right now"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "ops team",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Store listing screenshots and UI copy will come from our ops team."
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "F09",
+    "res": {
+      "ok": true,
+      "points": [
+        {
+          "decision": "deliverable",
+          "value": "app",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Ek app chahiye"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "platform",
+          "value": "Android",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Android"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "platform",
+          "value": "iOS",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "iOS"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "morning milk aur kirana delivery",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "morning milk aur kirana delivery"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "morning slot",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "morning slot select karein"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "wallet recharge",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "wallet recharge karein"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "repeat order",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "repeat order lagayein"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "budget",
+          "value": "40-50k",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "40-50k ke beech"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "supplier",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Product photos hum supplier se le lenge"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "app ka text",
+          "suggested_label": "unclear",
+          "quotes": [
+            "app ka text shayad aapko likhna pade"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "revisions",
+          "value": "Two rounds of design changes",
+          "suggested_label": "unclear",
+          "quotes": [
+            "Two rounds of design changes toh included honge na?"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "live chat support",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "live chat support nahi chahiye"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "other",
+          "value": "Pune ke ek gated society area",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Pune ke ek gated society area mein"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "Product photos",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "Product photos hum supplier se le lenge"
+          ],
+          "note": "Supplier se le lenge."
+        }
+      ]
+    }
+  },
+  {
+    "id": "F10",
+    "res": {
+      "ok": true,
+      "points": [
+        {
+          "decision": "deliverable",
+          "value": "member app",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "simple member app"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "workout logs",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "workout logs"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "attendance QR scan",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "attendance QR scan"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "membership expiry alerts",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "membership expiry alerts"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "diet plan",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "no diet plan or video streaming modules"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "video streaming modules",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "no diet plan or video streaming modules"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deadline",
+          "value": "6 weeks max",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "6 weeks max"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "hosting_domain",
+          "value": "Firebase",
+          "suggested_label": "unclear",
+          "quotes": [
+            "Hosting on Firebase is fine?"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "payment_terms",
+          "value": "40% upfront, 60% after Play Store approval",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "40% upfront, 60% after Play Store approval"
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "F11",
+    "res": {
+      "ok": true,
+      "points": [
+        {
+          "decision": "deliverable",
+          "value": "logo design",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "logo design"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deliverable",
+          "value": "color palette",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "color palette"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deliverable",
+          "value": "typography",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "typography"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deliverable",
+          "value": "print-ready labels for 4 SKUs",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "print-ready labels for 4 SKUs"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deliverable",
+          "value": "packaging mockups",
+          "suggested_label": "unclear",
+          "quotes": [
+            "if packaging mockups are included"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "design_style",
+          "value": "stand out on supermarket shelves",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "stand out on supermarket shelves"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "product names",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "All product names"
+          ],
+          "note": "Provided by us."
+        },
+        {
+          "decision": "content_provider",
+          "value": "FSSAI text",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "FSSAI text"
+          ],
+          "note": "Provided by us."
+        },
+        {
+          "decision": "content_provider",
+          "value": "nutrition tables",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "nutrition tables will be provided by us"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "revisions",
+          "value": "3 rounds",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "capping revisions at 3 rounds max"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deadline",
+          "value": "5 February",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "by 5 February"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "budget",
+          "value": "25k",
+          "suggested_label": "unclear",
+          "quotes": [
+            "around 25k, maybe a bit more if packaging mockups are included"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deliverable",
+          "value": "final print files",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "final print files"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "design_style",
+          "value": "homemade",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "not look homemade"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "website",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "don't need a website or social media posts right now"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "social media posts",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "don't need a website or social media posts right now"
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "F12",
+    "res": {
+      "ok": true,
+      "points": [
+        {
+          "decision": "deliverable",
+          "value": "cover artwork",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "fresh cover artwork"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deliverable",
+          "value": "YouTube banner",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "YouTube banner"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deliverable",
+          "value": "5 Canva templates",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "5 Canva templates I can edit myself"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "features",
+          "value": "edit myself",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "I can edit myself"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "budget",
+          "value": "8k flat",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "My budget is 8k flat"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "headshots",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "my headshots"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "content_provider",
+          "value": "taglines",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "taglines"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deliverable",
+          "value": "rebrand",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "want to rebrand"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deliverable",
+          "value": "video editing",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "no video editing"
+          ],
+          "note": ""
+        },
+        {
+          "decision": "deliverable",
+          "value": "website work",
+          "suggested_label": "confirmed",
+          "quotes": [
+            "website work"
+          ],
+          "note": ""
+        }
+      ]
+    }
+  }
+]
