@@ -153,21 +153,34 @@ const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
   check('Ignore hides part', !/pink/i.test(stillUnused), JSON.stringify(stillUnused.slice(0, 120)));
   // label change (evidence is closed by default on desktop, and row actions live inside the "..." menu)
   const evidenceDetails = p.locator('details.results-source-details');
-  if (await evidenceDetails.count() && !(await evidenceDetails.evaluate((el) => el.open))) {
-    await evidenceDetails.locator('summary.results-source-summary').click();
-    await p.waitForTimeout(200);
+  if (await evidenceDetails.count()) {
+    const evidenceSummary = evidenceDetails.locator('summary.results-source-summary');
+    if (!(await evidenceDetails.evaluate((el) => el.open))) {
+      await evidenceSummary.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await evidenceSummary.click();
+      await p.locator('details.results-source-details[open]').waitFor({ state: 'attached', timeout: 5000 }).catch(async () => {
+        await evidenceSummary.click();
+      });
+    }
+    await p.locator('details.results-source-details[open]').waitFor({ state: 'attached', timeout: 5000 });
   }
-  const actionMenuBtn = p.locator('.point-menu-trigger').nth(1);
+  const actionMenuBtn = p.locator('#panel-points .point-menu-trigger').nth(1);
+  await actionMenuBtn.waitFor({ state: 'visible', timeout: 10000 });
+  await actionMenuBtn.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await actionMenuBtn.click();
-  await p.waitForTimeout(200);
-  const changeBtn = p.locator('.point-action-menu:not([hidden])').getByRole('button', { name: /Change label to/ }).first();
+  const changeBtn = p.locator('.point-action-menu:not([hidden])').getByRole('button', { name: /^Change label to / }).first();
+  await changeBtn.waitFor({ state: 'visible', timeout: 5000 });
+  await changeBtn.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await changeBtn.click();
   await p.waitForTimeout(300);
   let vals = await p.locator('[aria-labelledby="brief-heading"] textarea').evaluateAll((els) => els.map((e) => e.value));
   check('edit survives label change', vals.some((v) => v.includes('menu with prices (edited)')));
   await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 }); await p.waitForTimeout(1000);
   const reloadedChat = p.locator('.saved-chat-item').first();
-  if (await reloadedChat.count()) await reloadedChat.click();
+  if (await reloadedChat.count()) {
+    await reloadedChat.click();
+    await p.locator('#brief-heading').waitFor({ state: 'visible', timeout: 10000 });
+  }
   await p.waitForTimeout(300);
   vals = await p.locator('[aria-labelledby="brief-heading"] textarea').evaluateAll((els) => els.map((e) => e.value));
   check('edit survives reload', vals.some((v) => v.includes('menu with prices (edited)')));
@@ -215,6 +228,7 @@ const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
   await p.getByRole('tab', { name: /^Questions/ }).first().click();
   await p.locator('#reply-textarea').fill('4b');
   await p.getByRole('tabpanel', { name: 'Questions' }).getByRole('button', { name: 'Apply reply' }).click();
+  await p.locator('.reply-box-card[data-reply-applied]').waitFor({ state: 'attached', timeout: 10000 });
   await p.waitForTimeout(500);
   const phoneAction = (await p.locator('.mobile-action-bar-btn').innerText()).trim();
   check('phone reply switches to v2 brief action', phoneAction === 'Copy brief', phoneAction);
