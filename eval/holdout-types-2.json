@@ -1,0 +1,85 @@
+{
+  "note": "AI-drafted synthetic requests (ASI1) with AI-assigned labels, NOT human-reviewed. Second holdout, drafted 17 Dec 2026 BEFORE the second round of classifier changes; scored once before any change. Do not tune on this file.",
+  "requests": [
+    {
+      "id": "G01",
+      "text": "We run a small family vineyard in the valley and need a website to showcase our wines, tasting room hours, and harvest events. Ideally something elegant with a mailing list signup and a simple map to the estate. Nothing too flashy, we want it to feel warm and premium.",
+      "kind": "website"
+    },
+    {
+      "id": "G02",
+      "text": "Our NGO gives free legal aid to slum dwellers, and we want one web portal where volunteers can register cases, assign them to advocates, and track status till disposal. Kindly note we have no in-house IT person, so it must be simple to maintain. Also add report generation for our monthly donor updates.",
+      "kind": "web_app"
+    },
+    {
+      "id": "G03",
+      "text": "We operate a fleet of 14 school buses and want a mobile app so parents can see the live GPS location of their child's bus and get notified about delays. Drivers need a simple check-in screen at the start of each route. It should work on both Android and iPhone.",
+      "kind": "mobile_app"
+    },
+    {
+      "id": "G04",
+      "text": "We are opening a boutique yoga studio and want a fresh visual identity — logo, colour palette, and a set of screens for our booking app designed in Figma. To be clear, we only need design work; our developers will handle all the coding themselves. Please deliver editable Figma files plus a short brand guideline.",
+      "kind": "design_branding"
+    },
+    {
+      "id": "G05",
+      "text": "We are a handloom textile exporter based in Bhagalpur and want a proper website showing our fabric catalogue with HD photos, minimum order quantities, and export certifications. Kindly include an enquiry form where overseas buyers can send their requirements. The site should look premium since we mostly deal with European clients.",
+      "kind": "website"
+    },
+    {
+      "id": "G06",
+      "text": "I am launching a true-crime podcast and need cover art for Spotify and Apple, social media templates, and title card designs for the video version. I have no logo or brand colours yet, so you would be building the identity from scratch. Dark, moody aesthetic please.",
+      "kind": "design_branding"
+    },
+    {
+      "id": "G07",
+      "text": "Bhai humara tattoo studio Mumbai mein hai, humein ek mobile app chahiye jisme clients artist ka portfolio dekhein, designs shortlist karein aur appointment slots book kar sakein. Payment app se hi ho jaye toh best. Aur haan, ek chhota sa website bhi saath mein bana dena, bas 3-4 pages ka.",
+      "kind": "mobile_app"
+    },
+    {
+      "id": "G08",
+      "text": "Hum ek farmers collective hain Vidarbha mein, 200 se zyada kisan members hain. Hamein ek web-based system chahiye jisme members apni fasal list karein, buyers mandi ke rates dekh sakein aur order place kar sakein. Admin panel bhi chahiye jisse hum sab records track kar sakein. Budget limited hai, toh phase-wise bana sakte hain.",
+      "kind": "web_app"
+    },
+    {
+      "id": "G09",
+      "text": "We need a small website for our family vineyard in Nashik with a homepage, about page, and a wine list. Just add a WhatsApp chat button so people can message us directly, plus a payment link where customers can pay for tasting sessions. Nothing fancy, maybe some photos of the estate.",
+      "kind": "website"
+    },
+    {
+      "id": "G10",
+      "text": "Bhai humare yoga studio ke liye ek simple website banwani hai, class timings, fees aur trainer photos ke saath. Ek contact form bhi daal dena jisse log trial class ke liye message kar sakein. Weekend pe batch schedule update hota rehta hai to design simple aur clean rakhna.",
+      "kind": "website"
+    },
+    {
+      "id": "G11",
+      "text": "We're an NGO offering free legal aid and we need a website built, but really it's more of a case portal. Volunteers should be able to log in, file new client cases, and upload documents, while admins assign cases to lawyers and track status. Also need role-based access so interns can't see confidential notes.",
+      "kind": "web_app"
+    },
+    {
+      "id": "G12",
+      "text": "We are textile exporters from Surat and want a web app where overseas buyers can log in and see live stock of fabric rolls, place orders, and track shipment status. Admin panel is needed for our staff to update inventory and generate invoices daily. Please keep enquiry history per buyer also.",
+      "kind": "web_app"
+    },
+    {
+      "id": "G13",
+      "text": "We run a fleet of 14 school buses and parents keep calling to ask where the bus is. Build a mobile app where parents can see the live GPS location of their child's bus and get a notification when it's five minutes away. Drivers should also be able to mark attendance when kids board.",
+      "kind": "mobile_app"
+    },
+    {
+      "id": "G14",
+      "text": "Hamare bike rental business ke liye ek app chahiye jisse customer apne phone se hi bike book kar sake aur QR scan karke unlock kar le. Ride time aur charges app pe dikhte rehna chahiye, aur payment UPI se ho jaye. Ek aur baat, bike ki live location humko bhi dikhni chahiye.",
+      "kind": "mobile_app"
+    },
+    {
+      "id": "G15",
+      "text": "Launching a true-crime podcast called 'Midnight Docket' and I need branding from scratch — logo, cover art that still works at tiny sizes, and a color palette. Also need reusable templates for episode audiograms I can post on Instagram. I want it moody but not cheesy.",
+      "kind": "design_branding"
+    },
+    {
+      "id": "G16",
+      "text": "We opened a tattoo studio in Goa and want a full brand identity — logo, visiting cards, and signage design. Our style is traditional-meets-minimal, so the branding should feel bold but classy. Also need a small style guide so our Instagram posts look consistent.",
+      "kind": "design_branding"
+    }
+  ]
+}
