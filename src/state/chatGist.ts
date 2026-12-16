@@ -29,14 +29,15 @@ export function buildChatMetadata(snapshot: BriefStateSnapshot): ChatMetadata {
   const kind = normalizeProjectKind(snapshot.persisted.projectKind) ?? projectKindOf(request);
   const kindLabel = PROJECT_KIND_LABELS[kind];
   const context = getContextNoun(request);
-  const deliverable = snapshot.persisted.aiInput.ok
-    ? snapshot.persisted.aiInput.points.find((point) => point.decision === "deliverable")?.value : undefined;
+  const aiInput = snapshot.persisted.aiInput;
+  const deliverable = aiInput?.ok
+    ? aiInput.points.find((point) => point.decision === "deliverable")?.value : undefined;
   let title = context ? `${titleCase(context)} ${kindLabel}`
     : deliverable ? `${titleCase(cleanText(deliverable))} brief` : getFallbackTitle(request);
   title = cleanText(title).slice(0, 56) || "Untitled request";
   const grouped = new Map<string, string[]>();
-  if (snapshot.persisted.aiInput.ok) {
-    for (const point of snapshot.persisted.aiInput.points) {
+  if (aiInput?.ok) {
+    for (const point of aiInput.points) {
       const label = POINT_LABELS[point.decision], value = cleanText(maskAllPersonalInfo(point.value));
       if (!label || !value || /^\[(?:name|phone|email|address|private|link)\]$/i.test(value)) continue;
       const values = grouped.get(label) ?? [];
