@@ -1,5 +1,7 @@
 # BriefReady frontend redesign spec (source of truth for the redesign lanes)
 
+> **Historical (Round 2, 13 Dec 2026).** This was the working spec for the Round 2 redesign and is kept as a record. It no longer describes the current app: Round 3 changed the results layout (two columns at 1024px and wider, Evidence area closed by default), added the project-type chip and the scope pack, and added new design tokens; the fonts named below are not the ones in use (the app uses Geist). For the current design see [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`SUBMISSION.md`](SUBMISSION.md).
+
 Goal: judges open the live link cold and decide in 10 seconds. The logic works and is tested; only the frontend is redesigned. Deadline Sun 13 Dec 10:00 IST.
 
 ## 0. Hard constraints (never break)

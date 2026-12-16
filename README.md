@@ -4,23 +4,26 @@ BriefReady takes a messy client message (from WhatsApp, email, or call notes), m
 
 **Live app:** https://briefready-flame.vercel.app
 
-**Screenshots:** 11 desktop and phone captures in [`docs/screenshots/`](docs/screenshots/) (`01-landing-light-desktop.png` through `11-reply-applied-v2-phone.png`), refreshed on 2026-12-14 against deployed build `2216d73`; see [`docs/SUBMISSION.md`](docs/SUBMISSION.md#j-screenshots).
+**Screenshots:** 11 desktop and phone captures in [`docs/screenshots/`](docs/screenshots/) (`01-landing-light-desktop.png` through `11-reply-applied-v2-phone.png`), refreshed on 2026-12-14 against deployed build `2216d73`; see [`docs/SUBMISSION.md`](docs/SUBMISSION.md#j-screenshots). They predate Round 3: they show the earlier three-column layout and do not show the project-type chip or the scope pack.
 
-## What It Produces (6 Outputs + Optional Scope Spread)
+**Round 3:** project-type templates, verified free-text and Hinglish replies, and a client scope pack with an approval code are built. See [Round 3 improvements (delivered)](#round-3-improvements-delivered) below and [`docs/SUBMISSION.md`](docs/SUBMISSION.md), section (i). For when this work was done, see [`docs/SUBMISSION.md`](docs/SUBMISSION.md) section "Work prepared before the window".
+
+## What It Produces
 
 1. **Highlighted client message (`OriginalPane`)** — Shows the masked request text with interactive spans for `Selected`, `Confirmed`, `Unclear`, `Hedged`, `Conflict`, `Excluded`, and `Vague term` hits.
 2. **Evidence & Missing decisions (`PointsPane`)** — Lists **Missing decisions** with `Ask → Q{n}` links directly into the follow-up questions bubble, followed by points that passed the code checks, each with verbatim quote(s), status badges, meta tags (`found by rules`, `Snapped`, `Overridden`, `Client reply`, `Superseded`), verification reasons, manual `Change label` + optional reason, and dropped AI suggestion count.
-3. **10-item scope checklist** — Tracks 10 fixed website scope decisions (`Pages / size`, `Features (e.g. orders, payments)`, `Deadline`, `Budget`, `Who provides the content`, `Rounds of revisions`, `Hosting and domain`, `Maintenance after launch`, `Payment terms`, `Design style`) as `Confirmed`, `Unclear`, `Missing`, or `Not checked`, surfaced in `SummaryStrip`, `PointsPane`, and the **Deliverables checklist** section of `BriefEditor`.
-4. **Editable brief (`BriefEditor` + `SummaryStrip`)** — The section heading reads **Verified brief** (UI text; it means the points passed the code checks, not that the brief is proven). Builds a 7-section structured brief (`Project`, `Timeline`, `Confirmed requirements`, optional `Out of scope`, `Deliverables checklist`, `Open questions`, and collapsed-by-default `Your terms`) with auto-wrapping inline editing, dashed `To be confirmed` pills, a **Copy brief** split button (`Plain text` / `Markdown`), `Show v1` / `Show v2` toggle with `Updated` badges, and `Reset edits`.
-5. **WhatsApp follow-up questions (`QuestionsView`)** — Generates plain-text multiple-choice (or open-ended deadline) questions in priority order (the first 6 are the main list and the rest follow under "More questions (optional)"; after a reply, answered questions are left out and the rest keep their numbers) inside a keyboard-focusable outgoing WhatsApp-style bubble (`#DCF8C6` light / `#005C4B` dark) with `#question-{n}` targets and `Copy for WhatsApp`.
-6. **Client reply parser & v2 brief update (`ReplyBox` + `Toast`)** — Parses short client replies (e.g. `1b 2a 3c`), turns unambiguous answers into confirmed `Client reply` points that update the brief to `v2`, leaves ambiguous tokens open under **Still open, not guessed** alongside **Try a sample reply**, and shows toast feedback (`ToastProvider`). The sample reply is generated from the current numbered list.
-7. **Scope Spread (`SpreadDrawer` + `SpreadPanel`, optional, off by default)** — Opened via **Your estimate** in `SummaryStrip`; lets you pick `Student`, `Mid-level`, `Studio`, or `Custom rates`, estimates min–max days and fee range (`"your estimate"`), re-ranks follow-up questions by spread reduced, warns if a confirmed budget ceiling is below your estimate minimum, and is marked `"Private: never included in anything you copy."`.
+3. **Per-type scope checklist** — The project type (website, web app, mobile app, design / branding) is detected and shown as a **Project type** chip the user can change. Each type has its own decisions (`src/core/projectTemplates.ts`: website 10, web app 8, mobile app 8, design / branding 7; the website list is `Pages / size`, `Features (e.g. orders, payments)`, `Deadline`, `Budget`, `Who provides the content`, `Rounds of revisions`, `Hosting and domain`, `Maintenance after launch`, `Payment terms`, `Design style`), tracked as `Confirmed`, `Unclear`, `Missing`, or `Not checked` and surfaced in `SummaryStrip`, `PointsPane`, and the **Deliverables checklist** section of `BriefEditor`.
+4. **Editable brief (`BriefEditor` + `SummaryStrip`)** — The section heading reads **Verified brief** (UI text; it means the points passed the code checks, not that the brief is proven). Builds a structured brief of up to 8 sections (`Project`, `Timeline`, `Confirmed requirements`, `Budget and revisions` when there is a budget or revisions line, `Out of scope` when something is excluded, `Deliverables checklist`, `Open questions`, and `Your terms` when it has lines; `Your terms` is never copied) with auto-wrapping inline editing, dashed `To be confirmed` pills, a **Copy brief** split button (`Plain text` / `Markdown`), `Show v1` / `Show v2` toggle with `Updated` badges, and `Reset edits`.
+5. **WhatsApp follow-up questions (`QuestionsView`)** — Generates plain-text multiple-choice (or open-ended deadline) questions in the project type's priority order (9 decisions for a website, 6 for the other types; the first 6 are the main list and the rest follow under "More questions (optional)"; after a reply, answered questions are left out and the rest keep their numbers) inside a keyboard-focusable outgoing WhatsApp-style bubble (`#DCF8C6` light / `#005C4B` dark) with `#question-{n}` targets and `Copy for WhatsApp`.
+6. **Client reply parser & v2 brief update (`ReplyBox` + `Toast`)** — Parses short coded client replies (e.g. `1b 2a 3c`) in code with no AI call; for free-text and Hinglish replies the AI proposes answers and code applies only those whose quote is found in the reply (Round 3, see [Reply Parser](#reply-parser)). It turns unambiguous answers into confirmed `Client reply` points that update the brief to `v2`, leaves ambiguous tokens open under **Still open, not guessed** alongside **Try a sample reply**, and shows toast feedback (`ToastProvider`). The sample reply is generated from the current numbered list.
+7. **Scope Spread (`SpreadDrawer` + `SpreadPanel`, optional, off by default)** — Opened via **Your estimate** in `SummaryStrip`; lets you pick `Student`, `Mid-level`, `Studio`, or `Custom rates`, estimates min–max days and fee range (`"your estimate"`), re-ranks follow-up questions by spread reduced, warns if a confirmed budget ceiling is below your estimate minimum, and is marked `"Private: never included in anything you copy."`. Rupee figures are for websites only; the other project types get a days-only range.
+8. **Client scope pack (`ScopePackModal`, Round 3)** — Opened via **Scope pack**; a print / PDF pack built from the brief on screen, with a `BR-XXXX` version code and a WhatsApp message asking the client to reply `APPROVE BR-XXXX`. The estimate is included only if the user switches it on.
 
 ### UI, Themes & Masking Preview
 
 - **Modern light & dark UI**: Self-hosted `@fontsource-variable/geist` and `@fontsource-variable/geist-mono` fonts, light/dark themes toggled via `ThemeToggle` in `SiteHeader` (stored in `localStorage` under `briefready:theme`, defaulting to `prefers-color-scheme`), hero landing with `"AI proposes · code verifies"` badge, example chips, **How it works** cards, trust row, a 4-step `LoadingProgress` status card (`Masked`, `Rules checked`, `AI proposing points`, `Code verifying`) alongside a 3-column workspace skeleton (`"AI proposing points"` renders while awaiting `/api/analyse`, with `"Still working..."` after `8s`), `ErrorBoundary` staged recovery around the results workspace, and a `SiteFooter` build stamp (`build <hash> - <date>`).
 - **Local masking preview**: `maskPersonalInfo()` (`src/core/mask.ts`) masks emails, URLs, UPI IDs, GSTIN, PAN, IFSC, triggered bank accounts, Aadhaar, phones, and triggered PIN codes locally, and `src/core/maskNames.ts` composes with it to mask likely person names (`[name]`), street addresses, and 6-digit Indian PIN codes (`[address]`) by deterministic rules (best effort, user-controlled) before opening the editable **What will be sent** `PreviewBox` inside the prompt card with removable unmask chips and a **Mark private** (`[private]`) selection action.
-- **Responsive workspace (`ResultsLayout`)**: 3 columns on wide screens (`>= 1280px`), 2 columns + collapsible `Client message` bar at `768–1279px`, and segmented tabs (`Brief`, `Message`, `Review`, `Questions`) with a sticky `MobileActionBar` on phones (`< 768px`). Results open on `Brief`.
+- **Responsive workspace (`ResultsLayout`)**: since Round 3, 2 columns at `>= 1024px` (brief on the left; questions, **Copy for WhatsApp** and the reply box sticky on the right; narrower right column below 1280px) with the client message and review merged into one **Evidence** area closed by default, 1 column at `768–1023px`, and segmented tabs (`Brief`, `Message`, `Review`, `Questions`) with a sticky `MobileActionBar` on phones (`< 768px`). Results open on `Brief`.
 - **Guided 60-second demo (`DemoTour`)**: Click **Take a 60-second guided tour** on the landing page to step through the full 8-step bakery workflow (trying `/api/analyse` with an `8s` timeout and falling back to a recorded real-model bakery response if unavailable or slow).
 
 ## Core Principle: "AI proposes, code verifies"
@@ -29,7 +32,7 @@ The AI model's output never becomes a Confirmed point on its own:
 
 - The backend (`api/analyse.ts` + `api/_lib/openai.ts`, `maxDuration: 30` in `vercel.json`) receives the **masked** request inside `<<<REQUEST ... REQUEST>>>` delimiters and uses OpenAI strict JSON Schema output across parallel passes (`OPENAI_PASSES`, default `2`, clamped `1–3`, `20s` timeout per pass) so the model (`gpt-6-luna`) only proposes `{ decision, value, suggested_label, quotes, note }`.
 - Deterministic TypeScript code (`src/core/verifier.ts`) is the **only** component allowed to mark an extracted point as `Confirmed`. If the model invents a requirement with no matching quote in the request, the verifier drops it. If the value goes beyond the quote, is hedged, is vague, or conflicts with another statement, the verifier downgrades it to `Unclear`.
-- **What the code checks guarantee:** every Confirmed point from the message has a quote that appears in the masked message (after normalisation) and passes the value, negation, hedge and conflict checks described below. **What it does not guarantee:** that the quote supports the decision the point is filed under, or that every point was extracted. Against the AI-drafted, not human-reviewed gold set, current-code visible-row precision/recall are 100.0% (69/69) / 95.8% (69/72) on the stored run and 100.0% (72/72) / 100.0% (72/72) on the latest live run. The fixes were selected on these same requests; this is in-sample evidence. See [`eval/precision.md`](eval/precision.md) for the method and limits.
+- **What the code checks guarantee:** every Confirmed point from the message has a quote that appears in the masked message (after normalisation) and passes the value, negation, hedge and conflict checks described below. **What it does not guarantee:** that the quote supports the decision the point is filed under, or that every point was extracted. Against the AI-drafted, not human-reviewed gold set, visible-row precision/recall recorded at commit `2216d73` (14 Dec, before the Round 3 code) are 100.0% (69/69) / 95.8% (69/72) on the stored run and 100.0% (72/72) / 100.0% (72/72) on the latest live run. The fixes were selected on these same requests; this is in-sample evidence. See [`eval/precision.md`](eval/precision.md) for the method and limits.
 - On the client (`src/hooks/useAnalysis.ts`), `/api/analyse` requests use an `AbortController` (`25s` timeout) with one automatic retry on network errors, timeouts, or `5xx` (never on `4xx`/`429`), `Retry-After` cooldown handling on `429`, and run-sequence cancellation. If the AI endpoint is unavailable, times out, or returns an error, BriefReady falls back cleanly to **rules-only mode** (`aiAvailable: false`), running deterministic vague-term, date, and exclusion checks without pretending AI-dependent checklist items are `Missing` (they show as `Not checked`), and shows an amber rules-only banner with **Try AI again** (disabled during active `429` cooldowns).
 
 ## Pipeline Architecture
@@ -48,23 +51,27 @@ Client message (browser)
   │ { ok: true, points }                                                     │ { ok: false, error }
   ▼                                                                          ▼
 [3. rule pass + verifier decides]  src/pipeline.ts + src/core/rules.ts + src/core/exclusions.ts + src/core/verifier.ts
-  │  • Rule pass: findVagueTerms() (48 cues), findDates() (chrono-node + aaj/parso/agle hafte/agle mahine),
+  │  • Rule pass: findVagueTerms() (52 VAGUE_TERMS entries), projectKindOf() (project type), findDates() (chrono-node + aaj/parso/agle hafte/agle mahine),
   │    splitClauses(), negation/hedge cues, detectExclusions()
   │  • Verifier: grounds quotes, checks valueInSpans(), flags exclusions/hedges/conflicts
   │  • Rules-only fallback: 0 AI points; vague terms + findDates() + detectExclusions() still run
   ▼
-[4. checklist]  src/core/checklist.ts -> 10 decisions (Confirmed / Unclear / Missing / Not checked)
+[4. checklist]  src/core/checklist.ts + src/core/projectTemplates.ts -> the type's decisions, 10 / 8 / 8 / 7 (Confirmed / Unclear / Missing / Not checked)
   │
   ▼
-[5. brief]      src/core/brief.ts -> 7-section editable brief (plain text / Markdown)
+[5. brief]      src/core/brief.ts -> editable brief, up to 8 sections (plain text / Markdown)
   │
   ▼
 [6. questions]  src/core/questions.ts -> WhatsApp-formatted questions (6 main + optional) (ranked by src/core/spread.ts if active)
   │
   ▼
 [7. UI]         src/App.tsx -> SummaryStrip, ResultsLayout (OriginalPane, PointsPane, BriefEditor, QuestionsView, ReplyBox, MobileActionBar)
-                  │            (5 consolidated stylesheets in src/styles/: tokens.css, base.css, components.css, landing.css, workspace.css)
-                  ├──► ReplyBox -> src/core/replyparser.ts -> v2 brief diff + Toast feedback
+                  │            (6 stylesheets in src/styles/: tokens.css, base.css, components.css, landing.css, workspace.css, print.css)
+                  ├──► ReplyBox -> "APPROVE BR-xxxx" checked first (src/core/scopePack.ts, no network call)
+                  │             -> coded reply: src/core/replyparser.ts (no AI call)
+                  │             -> free text left open: POST /api/parse-reply -> src/core/replyVerifier.ts
+                  │             -> v2 brief diff + Toast feedback
+                  ├──► ScopePackModal -> src/core/scopePack.ts (BR-XXXX code, print.css)
                   └──► SpreadDrawer / SpreadPanel -> src/core/spread.ts ("your estimate" only)
 ```
 
@@ -121,12 +128,14 @@ Because live LLM extraction can occasionally skip an explicit client exclusion, 
   - Bare question numbers without a letter (`1 2a 3c`, `Q1, 2a`), out-of-range question numbers (`7a`, `0a`), or non-existent option letters (`6c`).
   - Positional replies whose letter count is not the number of main-list questions that have options (`b a a`, and `bac` for a 6-question list), or free-text replies (`Let's discuss this on a quick call tomorrow`).
 - Clean answers become `Confirmed` points (`Client reply`), supersede earlier `Unclear` points for those decisions, and produce an updated **`v2`** brief with `Updated` line highlights against **`v1`**.
-- Reply text that matches no question is listed under **From the client, not matched to a question**, with **Add to brief** and **Ignore** for each part, so it is not dropped silently.
+- Reply text that matches no question is listed under **New from client**, with **Add to brief** and **Ignore** for each part, so it is not dropped silently.
+- **Free-text and Hinglish replies (Round 3):** when the code parser finds nothing or leaves clauses open, the app sends the masked reply to `POST /api/parse-reply`. The AI proposes (question, option, quote); `verifyReplyProposals()` (`src/core/replyVerifier.ts`) applies a proposal only if its quote is found in the masked reply and it is not negated, hedged or in conflict with another answer. Everything else stays under **New from client**. On any failure (429, 5xx, timeout, offline) the code-only result is kept. Coded replies like `1b 2a` never call the AI.
+- **Approval replies (Round 3):** `APPROVE BR-xxxx` is checked before any other parsing; only the current scope pack code approves.
 
-**Measured vs not measured (keep these separate):**
+**Measured (keep these separate):**
 
-- *Measured:* the hand-written reply set in [`eval/replies.json`](eval/replies.json) (38 cases: 18 clean, 20 ambiguous) run through `parseReply`: **38/38** passed (clean 18/18, ambiguous left open 20/20). The set has one free-text case (`rep-35`) and no Hinglish free-text reply, so it is not a measure of free-text handling.
-- *Not measured:* free-text and Hinglish reply handling, including the **From the client, not matched to a question** list. No accuracy figure exists for it. It is covered by regression tests (`src/core/replyUnused.regression.test.ts`, `src/components/replyUnused.regression.test.tsx`). Quote-checked free-text matching is planned, not built (see [`docs/SUBMISSION.md`](docs/SUBMISSION.md), section (i)).
+- *Coded replies:* the hand-written reply set in [`eval/replies.json`](eval/replies.json) (38 cases: 18 clean, 20 ambiguous) run through `parseReply`: **38/38** passed (clean 18/18, ambiguous left open 20/20).
+- *Free-text and Hinglish replies* ([`r3/EVAL-NOTES.md`](r3/EVAL-NOTES.md); 40 replies, 131 expected answers; drafted by AI and **not human-reviewed**; `gpt-6-luna`, one run each): on the **first run**, before any diagnosis, code only **33/131 (25.2%)** correct, with the AI proposals checked by code **114/131 (87.0%)** correct and **0** wrong options (but 4 unexpected answers applied, and the harness then reported 118 "ungrounded" and 33 "dropped"). The **final run** is **in-sample** (the replies were used to find and fix failures, and the drop metric was redefined after run 1): 114/131 (87.0%), 0 wrong options, 0 unexpected answers, 0 applied without a grounded quote, 0 sentences dropped.
 
 ## Scope Spread (Optional)
 
@@ -137,6 +146,18 @@ Because live LLM extraction can occasionally skip an explicit client exclusion, 
 - **Question ranking (`rankQuestionsBySpread` / `orderQuestionsBySpread`)**: When a preset is active, open follow-up questions are ordered by worst-case spread width removed while keeping `budget`, `revisions`, and `hosting_domain` (`ALWAYS_ASK`) prioritised. No question is dropped: the first 6 form the main list and the rest are listed as optional.
 - **Budget warning (`budgetFlag`)**: Flags `below_estimate` in `SpreadPanel` when a confirmed client budget ceiling (`parseBudgetMaxRupees`) is below `spread.minMoney`.
 - **Private to the freelancer (`"your estimate"`)**: Spread figures and warnings are labelled `"your estimate"` / `"Private: never included in anything you copy."` in the UI and never appear in the generated brief or client WhatsApp messages.
+
+## Round 3 improvements (delivered)
+
+The three improvements planned in Round 2 are built. Full plan text, evidence and caveats: [`docs/SUBMISSION.md`](docs/SUBMISSION.md), section (i); work log [`r3/WORKLOG.md`](r3/WORKLOG.md); measurements [`r3/EVAL-NOTES.md`](r3/EVAL-NOTES.md). All Round 3 test data was made by AI and **no human has reviewed it** ([`eval/r3/README.md`](eval/r3/README.md)). For when this work was done, see [`docs/SUBMISSION.md`](docs/SUBMISSION.md) section "Work prepared before the window".
+
+| Improvement | Plan (Round 2) | What was built | Evidence and result | Gaps / differs from plan |
+| --- | --- | --- | --- | --- |
+| 1. Project-type templates | Detect website / web app / mobile app / design-branding, show a chip the user can change, each type with its own 8–10 decisions, questions and estimate items. Targets: 0 website-only questions on non-website requests; ≥ 18/20 Study D types correct. | `projectKindOf()` (`src/core/projectKind.ts`), `PROJECT_TEMPLATES` (`src/core/projectTemplates.ts`: 10 / 8 / 8 / 7 checklist rows), **Project type** chip with auto-detected marker and reset; changing it recomputes everything without a new AI call; days-only estimate (no rupee figure) for types without rates. | Fresh synthetic requests (AI-written and AI-labelled, never shown to the coding agent): **10/12 (83%)** type correct. Study D labels (tuned: the classifier's author saw them): **20/20**, and website-only questions in **0 of 21** non-website runs in each run file. Tests: `src/core/projectKind.test.ts`, `R3-BUG-open-4`. | Misses F09 (mobile app) and F12 (design / branding), both called a website. Design / branding has 7 rows, not 8–10. Rupee rates only for websites; day ranges are uncalibrated defaults. |
+| 2. Verified free-text and Hinglish replies | AI proposes (question, answer, quote); code accepts only if the quote is in the reply; unmatched sentences shown as **New from client**, none dropped. Targets on 40 frozen replies: ≥ 80% correct, 0 applied without a quote, 0 sentences dropped. | `api/parse-reply.ts`, `src/core/replyVerifier.ts`, async flow in `useBriefState` / `ReplyBox`: quote must exist in the masked reply; negated, hedged or conflicting answers rejected; code-only fallback on any failure; coded replies never call the AI. | First run (held out from the coding agent): code only **25.2%** (33/131); with AI + verifier **87.0%** (114/131), **0** wrong options; 4 unexpected answers; harness reported 118 "ungrounded" and 33 "dropped". Final run (**in-sample**, metric redefined): 87.0%, 0 wrong, 0 ungrounded, 0 dropped. Harness: `eval/r3-replies.test.ts`. | Replies AI-drafted, not human-reviewed; one model, one run each; drop metric changed after run 1; no per-answer Undo. |
+| 3. Client scope pack | 1–2 page print / PDF of the brief with scope, out of scope, assumptions, revisions, payment milestones; estimate only on opt-in; version code `BR-XXXX` and WhatsApp `APPROVE` message; approval in `localStorage`. Targets: 20/20 export = screen, 0 person words, 0 estimate figures when off, 20/20 at 390px. | `src/core/scopePack.ts` (pack from the displayed brief; `BR-` + 4 hex digits from a 32-bit FNV-1a hash; `APPROVE BR-xxxx` parsed before any other parsing), `ScopePackModal.tsx`, `src/styles/print.css`. | `qa/scopePack.test.ts`: all 20 Study D requests match the brief, no first/second-person words outside quotes, no estimate unless opted in, stable code, 2-page line budget; it found person-word leaks on 12 of 20 requests, fixed in `brief.ts`. Edge check (bakery only, 1440 and 390px): no horizontal scroll, 2 A4 pages; wrong code rejected, right code approves, edit makes it stale. | Approval is a browser-side mark, not a signature (a **Mark approved locally** button also exists). 4 hex digits can collide. 390px checked on 1 request, not 20; no manual review of all 20 packs recorded. An edit marks approval stale rather than clearing it. No real iPhone/Safari test. |
+
+Also in Round 3: bug fixes for the bugs in [`r3/bug-table.md`](r3/bug-table.md), each first reproduced as a failing test (5 still expected-fail), and a two-column results layout: page height at 1440px went from 3585px to 1965px (v1), at 1024px from 3866px to 1972px (`r3/WORKLOG.md`, unit 22). This is not a phone improvement (see below).
 
 ## Running Locally
 
@@ -169,8 +190,8 @@ npx vercel dev
 
 | Variable | Required | Where Used | Notes |
 | --- | --- | --- | --- |
-| `OPENAI_API_KEY` | Yes (for AI mode & live eval) | `api/analyse.ts`, `api/_lib/openai.ts`, `eval/eval.test.ts` | OpenAI API key. Without it, `/api/analyse` returns an error and the UI falls back to rules-only mode. |
-| `OPENAI_MODEL` | Yes (for AI mode & live eval) | `api/analyse.ts`, `api/_lib/openai.ts`, `eval/eval.test.ts` | OpenAI model ID used in Chat Completions (set to `gpt-6-luna` via `OPENAI_MODEL` in the live deployment and live eval). |
+| `OPENAI_API_KEY` | Yes (for AI mode & live eval) | `api/analyse.ts`, `api/parse-reply.ts`, `api/_lib/openai.ts`, `eval/eval.test.ts`, `eval/r3-replies.test.ts` | OpenAI API key. Without it, `/api/analyse` returns an error and the UI falls back to rules-only mode. |
+| `OPENAI_MODEL` | Yes (for AI mode & live eval) | `api/analyse.ts`, `api/parse-reply.ts`, `api/_lib/openai.ts`, `eval/eval.test.ts`, `eval/r3-replies.test.ts` | OpenAI model ID used in Chat Completions (set to `gpt-6-luna` via `OPENAI_MODEL` in the live deployment and live eval). |
 | `OPENAI_TEMPERATURE` | No | `api/analyse.ts`, `api/_lib/openai.ts` | Optional numeric temperature; omitted from the API payload if unset or non-numeric. |
 | `OPENAI_PASSES` | No | `api/analyse.ts`, `api/_lib/openai.ts` | Number of parallel extraction passes (default `2`, min `1`, max `3`; invalid falls back to `2`). Cost note: each pass is one model call. |
 | `UPSTASH_REDIS_REST_URL` | No | `api/_lib/ratelimit.ts` | Optional Upstash Redis REST endpoint for distributed rate limiting; falls back to in-memory `Map` if unset or unreachable. |
@@ -187,7 +208,7 @@ npx vercel dev
 npm test
 ```
 
-Runs `vitest run` across the test suite (`775` tests passed and `1` skipped across `69` test files on `2026-12-14`, commit `2216d73`).
+Runs `vitest run` across the test suite. On the Round 3 working tree (16 Dec 2026, just before this documentation update): `94` test files passed; `1057` tests passed, `5` expected fail, `5` skipped (`1067` total). The 5 expected-fail tests are listed under [What does not work yet](#what-does-not-work-yet). This update makes `R3-BUG-open-5` (stale docs) pass, so its `it.fails` marker has to be removed; after that, 4 remain expected-fail.
 
 ### Evaluation harness
 
@@ -254,11 +275,11 @@ The verifier kept `Invented-Confirmed` at **0** in all 15 runs (`0/15` failed). 
 
 Latest live run: `gpt-6-luna`, two passes, three repeats of each of 20 requests (60 analyses), generated 2026-12-14 15:17 UTC. It had 0 failed runs and 110/540 extracted decisions (85 Confirmed, 25 Unclear): **1.83/9 per request**, with 430 Missing. The 13:37 UTC live run also extracted 110/540; the 2026-12-11 stored run extracted 145/540 (2.42/9). At matching request/run indices, 45 stored-run extracted cells were absent in the latest live run, 41 of those gold-labelled Missing. Between the two Dec 14 live runs, two previously extracted cells were missing in the newer run, one gold-labelled Missing. These are descriptive comparisons and do not establish why model output changed.
 
-- Current-code visible-row Confirmed precision/recall against the gold set: **100.0% (69/69) / 95.8% (69/72)** on the stored run and **100.0% (72/72) / 100.0% (72/72)** on the latest live run. In-sample; gold is not human-reviewed. See [`eval/precision.md`](eval/precision.md).
+- Visible-row Confirmed precision/recall against the gold set (recorded at commit `2216d73`, 14 Dec, before the Round 3 code): **100.0% (69/69) / 95.8% (69/72)** on the stored run and **100.0% (72/72) / 100.0% (72/72)** on the latest live run. In-sample (the fixes were chosen on these 20 requests); gold is not human-reviewed. See [`eval/precision.md`](eval/precision.md).
 - Internal grounding self-check: 0 `inventedConfirmed` across 60 runs. This is not a semantic accuracy measure.
 - 416 questions total (6.93/request), 120 verifier downgrades (2.00/request) and 22 dropped points (0.37/request). Payment terms appeared in 60/60 runs, always in the main six; maintenance in 42/60 (12 main list, 30 optional).
 - Round 1 chatbot coverage was reported as 4.6–5.7 of 9 decisions. BriefReady's latest 1.83 extracted decisions per request is lower under the current extraction measure; the workflows and scoring are not fully equivalent.
-- A keyword guard selects website, mobile app, web app or branding questions. Per-type templates and rates are not implemented; estimates remain website-priced in INR. Physical iPhone/Safari testing is pending.
+- These Study D figures predate the Round 3 project-type templates. After them, the offline status snapshot hides 30 website-only rows per run file as not applicable on non-website requests, with 0 statuses changed (`r3/WORKLOG.md`, unit 09). Rupee estimates remain website-only. Physical iPhone/Safari testing is pending.
 
 Full data and comparison: latest [`eval/study-d-live-results.md`](eval/study-d-live-results.md), raw outputs [`eval/study-d-live-raw.json`](eval/study-d-live-raw.json), earlier raw run [`eval/study-d-raw.json`](eval/study-d-raw.json), and [`eval/study-d-comparison.md`](eval/study-d-comparison.md).
 ## Hardening after audit and independent review
@@ -278,23 +299,45 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 - Summary counts combine point totals with decision totals; the labels distinguish Confirmed/Unclear points from Missing decisions, but they are not one shared denominator.
 - `api/` and `eval/` are outside `tsc -b`; vitest covers the verifier and evaluation harness separately.
 - Name and address masking is best-effort and still needs review in the preview.
-- Round 3 items in [`docs/SUBMISSION.md`](docs/SUBMISSION.md) are proposals only.
-## Known Limitations
+- Round 3 items are built; see [Round 3 improvements (delivered)](#round-3-improvements-delivered) and [What does not work yet](#what-does-not-work-yet).
+## Testing notes
+
+- `npm test` runs all unit, integration and `qa/*.test.ts` suites (Round 3 working tree, 16 Dec 2026, before this documentation update: 94 files; 1057 passed, 5 expected fail, 5 skipped). Expected-fail tests (`it.fails`) reproduce known bugs.
+- Free-text reply scoring: `eval/r3-replies.test.ts`. Offline (code-only) mode runs without a key; `LIVE=1` with `OPENAI_API_KEY` and `OPENAI_MODEL` also runs the model through the app's verifier, e.g. `LIVE=1 npx vitest run eval/r3-replies.test.ts`. It skips if `eval/r3/replies-freetext.json` is absent.
+- `npm run eval` and `npm run eval:study-d` (live parts need `LIVE=1` and credentials). A pre-Round 3 baseline on the 12 fresh requests is in [`eval/r3/baseline.md`](eval/r3/baseline.md) (one live run on unchanged code: Confirmed precision 85.7% (24/28), recall 80.0% (24/30)); not re-measured on the Round 3 code.
+- Browser QA scripts: `npm run qa:accessibility`, `npm run qa:keyboard`, `npm run qa:screenshots -- <site-url> <output-directory>` (last run 14 Dec on build `2216d73`, before Round 3).
+
+## What does not work yet
+
+- **Approval is not a signature.** `APPROVE BR-xxxx` and **Mark approved locally** only set a mark in this browser's `localStorage`; nothing proves the client sent it.
+- **Version codes can collide:** 4 hex digits (16 bits).
+- **No real iPhone or Safari test** (Edge at 390px and earlier WebKit emulation only).
+- **Phone layout:** the two-column layout helps wide screens only; at 390px the results page got taller (2363px to 2705px, measured before the phone pass, `r3/WORKLOG.md` unit 22). It is being fixed separately.
+- **Hinglish limits:** negation and hedge handling uses fixed cue lists; the 40 test replies are AI-drafted and not human-reviewed; real client replies are not measured.
+- **No per-answer Undo** after a reply is applied (`R3-BUG-open-3`).
+- **5 documented expected-fail tests:** `R3-BUG-verifier-1` (vague words stripped rather than marked Unclear; a deliberate trade-off against the gold set), `R3-BUG-verifier-9` (non-website question coverage; conflicts with an existing question test), `R3-BUG-open-3` (per-answer Undo), `R3-BUG-open-5` (stale docs; this documentation update makes it pass, so its marker has to be removed), `R3-BUG-open-6` (old "9/9 covered" metric in Study D result files).
+- **The project-type classifier misses 2 of 12 fresh requests** (F09, F12); the user must correct the chip.
+
 
 - **In-memory rate limiter resets when Upstash is unconfigured**: `api/_lib/ratelimit.ts` allows 15 requests per 10 minutes per IP, using Upstash Redis REST when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are configured and failing open to a per-instance in-memory `Map` otherwise (so counters reset on cold starts and are not shared across instances when Upstash is unconfigured).
 - **`localStorage` only**: Request text (stored masked via `maskAllPersonalInfo()`), analysis results, label overrides, brief edits, client replies, saved chat history, and theme preference are stored only in browser `localStorage` (`briefready:state:v1`, `briefready:chats:v1`, `briefready:theme`). The app opens on its home screen; click the BriefReady logo to return to the saved-chat list. There is no server-side storage or user accounts.
 - **Stateless AI with no character coordinates & best-effort name/address masking**: Each AI call is stateless with no memory across messages, and the model returns verbatim quote strings rather than character coordinates (`spans` are resolved deterministically in `src/core/verifier.ts` via `findInOriginal`). Client-side masking (`maskPersonalInfo` in `src/core/mask.ts`) masks emails, URLs, UPI IDs, phone numbers, GSTIN, PAN, IFSC, triggered bank account numbers, Aadhaar, and triggered PIN codes, while `src/core/maskNames.ts` masks likely person names (`[name]`), street addresses, and unmasked 6-digit PIN codes (`[address]`) by deterministic rules (best effort, user-controlled: click any removable chip in `PreviewBox` to unmask a false positive, or select any text and click **Mark private** for `[private]`). Unusual names without cues or unmarked place nouns may still pass through—review the preview before sending.
-- **Fixed Hindi-English word list & website pricing**: Hinglish support in `src/core/rules.ts` uses a fixed deterministic vocabulary of vague words, negation cues, hedge cues, and date cues (`aaj`, `kal tak`, `parso tak`, `agle hafte`, `agle mahine`); standalone `kal` remains ambiguous. `CHECKLIST_DECISIONS`, `OPTIONS`, and `spread.ts` assume website projects priced in INR (`₹`); the keyword guard in `src/core/projectKind.ts` changes questions and checklist rows for non-website kinds.
+- **Fixed Hindi-English word list & website pricing**: Hinglish support in `src/core/rules.ts` uses a fixed deterministic vocabulary of vague words, negation cues, hedge cues, and date cues (`aaj`, `kal tak`, `parso tak`, `agle hafte`, `agle mahine`); standalone `kal` remains ambiguous. Only the website template has rupee rates (`src/core/projectTemplates.ts`); web app, mobile app and design / branding get days-only estimates from uncalibrated default ranges.
 - **Model output varies & omissions show as `Missing`**: `gpt-6-luna` output varies across runs (**57.0%** mean stability across 3 runs in `eval/live-results.md`; earlier sessions measured 74.2% and 66.7%); even with two-pass extraction (`OPENAI_PASSES=2`), any checklist decision with zero points that passed verification is marked `Missing` until added manually or via follow-up questions.
 - **Live-model eval requires credentials**: Simulated AI suites test the verifier and pipeline deterministically using `simulatedAi` fixtures; live OpenAI extraction accuracy and `LIVE_RUNS` stability are only measured when `LIVE=1` (or `RUN_LIVE_EVAL=1`), `OPENAI_API_KEY`, and `OPENAI_MODEL` are provided.
 - **Maintenance and payment terms**: the `0/60` figure was measured before these questions were added to `src/core/questions.ts`. In the live run (`eval/study-d-live-raw.json`), `payment_terms` was asked in 60/60 runs, always in the main 6, and `maintenance` in 42/60 runs, but only 9 times in the main 6; the other 33 times it was under "More questions (optional)".
 - **No human audit of Confirmed points**: Confirmed precision is measured only against a gold set drafted and reviewed by AI, not yet reviewed by a human ([`eval/precision.md`](eval/precision.md)). The 0 invented-Confirmed figure only checks that quotes are grounded in the client's words.
 - **Automated accessibility scan**: the deployed site had 0 axe violations across 8 desktop/phone, light/dark, landing/saved-results combinations; keyboard smoke checks also passed for the estimate preset, stale-edit choices and **File under** selector ([scan details and limitations](docs/audit/accessibility-live-2026-12-14.md)). Incomplete axe checks still need manual review. Phone checks ran in Chromium and WebKit emulation, not on a physical iPhone. Auto-growing brief lines fall back to the mirror-sized layout where `field-sizing` is unsupported.
 
+## Contributions
+
+> **[PLACEHOLDER: owner to write.]** The owner's own account of their contribution goes here. It is intentionally left blank and must be written by the owner, not by an AI agent.
+
 ## Disclosure
 
-- **Model**: The OpenAI model used in the live deployment and by the live eval is `gpt-6-luna`, configured via the `OPENAI_MODEL` environment variable.
-- **AI coding assistance**: Code in this repository was written with AI coding assistance and reviewed and tested by the owner/orchestrator.
+- **Model**: The OpenAI model used at runtime (`/api/analyse` and `/api/parse-reply`) and by the live eval is `gpt-6-luna`, configured via the `OPENAI_MODEL` environment variable.
+- **AI coding assistance**: The code was written with AI coding agents under the owner's direction, and reviewed and tested by the owner. In Round 3, `agy` (Google Antigravity) was the coding agent, Claude Code orchestrated and reviewed (task briefs, diff review, test runs), and an Opus model was used for reviews and some fixes ([`r3/WORKLOG.md`](r3/WORKLOG.md)). Earlier rounds also used OpenAI Codex.
+- **AI-made evaluation data**: the Study D gold set and all Round 3 test sets were written or labelled by AI; none has been reviewed by a human.
 - **Open-source libraries** (from `package.json`):
   - `react` / `react-dom` — MIT
   - `@fontsource-variable/geist` / `@fontsource-variable/geist-mono` — OFL-1.1

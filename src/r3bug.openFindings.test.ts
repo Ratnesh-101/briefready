@@ -28,7 +28,7 @@ describe("R3 open findings reproductions", () => {
     expect(html).not.toMatch(/₹[\d,]+/);
   });
 
-  it.fails("R3-BUG-open-5: README, SUBMISSION, and ARCHITECTURE docs match current brief sections, tour label, and cue/question counts", () => {
+  it("R3-BUG-open-5: README, SUBMISSION, and ARCHITECTURE docs match current brief sections, tour label, and cue/question counts", () => {
     const readme = readFileSync(
       new URL("../README.md", import.meta.url),
       "utf8",

@@ -306,3 +306,13 @@ Checked on the live site with Playwright driving installed Edge. One live analys
 ## Privacy masking fixes (15 Dec 2026, made between rounds)
 
 Six inputs sent personal data to the server unmasked: "PIN code is" / "postal code" / "zip code" numbers, a bank account number after another masked ID, the end of a name written with double spaces, a name after "Hi!" or "Hello!", a PIN written as "City-400001", and t.me / x.com links and bare-domain query strings. Tests: `src/core/mask.privacy.regression.test.ts`. These are pattern rules, so other formats can still slip through.
+
+## Round 3 (Dec 2026)
+
+Details: `r3/WORKLOG.md` (step by step), `r3/EVAL-NOTES.md` (measurements), `docs/SUBMISSION.md` section (i). For when this work was done, see `docs/SUBMISSION.md` section "Work prepared before the window".
+
+- **Project-type templates:** website, web app, mobile app and design / branding, detected and shown as a chip the user can change; per-type checklist rows, questions and brief wording (`src/core/projectTemplates.ts`); days-only estimate with no rupee figure for types without rates; recompute without a new AI call.
+- **Verified free-text and Hinglish replies:** `/api/parse-reply` proposes answers with quotes; `src/core/replyVerifier.ts` applies only those whose quote is in the masked reply and that are not negated, hedged or conflicting; code-only fallback on any failure; coded replies never call the AI. "From the client, not matched to a question" is now "New from client".
+- **Client scope pack:** print / PDF pack from the displayed brief, `BR-XXXX` version code, `APPROVE BR-xxxx` parsed before any other parsing; estimate only on opt-in. The approval is a browser-side mark, not a signature.
+- **Bug fixes** from `r3/bug-table.md` (5 tests still expected-fail), derived brief lines in the third person, and a two-column results layout for screens 1024px and wider.
+- **Deliberately changed test expectations** are listed per unit in `r3/WORKLOG.md`.
