@@ -1309,7 +1309,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
     const chatButtons = container.querySelectorAll(".saved-chat-item");
     const chatABtn =
       chatButtons.find((btn) =>
-        btn.textContent.includes("Build a modern website quickly"),
+        btn.textContent.toLowerCase().includes("build a modern website quickly"),
       ) ?? null;
     await clickEl(chatABtn);
 
@@ -1326,7 +1326,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
       container
         .querySelectorAll(".saved-chat-item")
         .find((btn) =>
-          btn.textContent.includes("Need a simple portfolio website."),
+          btn.textContent.toLowerCase().includes("need a simple portfolio website"),
         ) ?? null;
     await clickEl(chatBBtn);
 
