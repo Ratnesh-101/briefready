@@ -129,6 +129,7 @@ const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
   const reply = '1b 2b 3a 4b 5b 6a. Also please add a gallery page. We love pink.';
   await p.locator('#reply-textarea').fill(reply);
   await p.getByRole('button', { name: /Apply reply/ }).click();
+  await p.locator('.reply-box-card[data-reply-applied]').waitFor({ timeout: 25000 });
   await p.waitForTimeout(800);
   const unusedSec = p.locator('[aria-labelledby="unused-heading"]');
   const unusedText = (await unusedSec.count()) ? await unusedSec.innerText() : '';
@@ -150,12 +151,18 @@ const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
   check('edit survives reply', briefVals.some((v) => v.includes('menu with prices (edited)')));
   const stillUnused = (await unusedSec.count()) ? await unusedSec.innerText() : '';
   check('Ignore hides part', !/pink/i.test(stillUnused), JSON.stringify(stillUnused.slice(0, 120)));
-  // label change
-  const changeBtn = p.getByRole('button', { name: /Change label to/ }).nth(1);
+  // label change (evidence is closed by default on desktop, and row actions live inside the "..." menu)
+  const evidenceDetails = p.locator('details.results-source-details');
+  if (await evidenceDetails.count() && !(await evidenceDetails.evaluate((el) => el.open))) {
+    await evidenceDetails.locator('summary.results-source-summary').click();
+    await p.waitForTimeout(200);
+  }
+  const actionMenuBtn = p.locator('.point-menu-trigger').nth(1);
+  await actionMenuBtn.click();
+  await p.waitForTimeout(200);
+  const changeBtn = p.locator('.point-action-menu:not([hidden])').getByRole('button', { name: /Change label to/ }).first();
   await changeBtn.click();
   await p.waitForTimeout(300);
-  const menuItem = p.getByRole('menuitem').first();
-  if (await menuItem.count()) { await menuItem.click(); await p.waitForTimeout(300); }
   let vals = await p.locator('[aria-labelledby="brief-heading"] textarea').evaluateAll((els) => els.map((e) => e.value));
   check('edit survives label change', vals.some((v) => v.includes('menu with prices (edited)')));
   await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 }); await p.waitForTimeout(1000);

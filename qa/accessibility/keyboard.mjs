@@ -38,15 +38,17 @@ try {
   await page.waitForSelector("#brief-heading", { timeout: 10000 });
   await page.waitForTimeout(1200);
   await page.getByRole("tab", { name: "Brief" }).click();
-  const budgetIndex = await page.locator('textarea[data-brief-line-key^="Open questions#"]')
+  const budgetLines = page.locator('.brief-to-confirm textarea[data-brief-line-key^="budget:"]');
+  const budgetIndex = await budgetLines
     .evaluateAll((elements) => elements.findIndex((element) => element.value.startsWith("Budget:")));
   if (budgetIndex < 0) throw new Error("Saved-results fixture has no open budget line to edit");
-  const budgetLine = page.locator('textarea[data-brief-line-key^="Open questions#"]').nth(budgetIndex);
+  const budgetLine = budgetLines.nth(budgetIndex);
   await budgetLine.fill("Budget: My preferred amount");
   await page.getByRole("tab", { name: "Questions" }).click();
   const reply = page.locator("#reply-textarea");
   await reply.fill("4b. Also need 50% advance");
   await page.getByRole("tabpanel", { name: "Questions" }).getByRole("button", { name: "Apply reply" }).click();
+  await page.locator('.reply-box-card[data-reply-applied]').waitFor({ timeout: 25000 });
   await page.getByRole("tab", { name: "Brief" }).click();
   const keepMine = page.getByRole("button", { name: "Keep mine" });
   const useReply = page.getByRole("button", { name: "Use reply" });
