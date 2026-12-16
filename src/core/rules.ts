@@ -134,14 +134,25 @@ const EXTRA_VERIFIER_NEGATION_CUES: string[] = [
 export const HINDI_NEGATION_CUES: string[] = [
   "nahi chahiye",
   "nahin chahiye",
+  "nai chahiye",
+  "nahi chahie",
+  "nahin chahie",
+  "nai chahie",
   "zaroorat nahi",
   "zaroorat nahin",
   "zarurat nahi",
   "zarurat nahin",
   "mat banao",
+  "mat karo",
+  "mat rakhna",
+  "mat rakho",
+  "mat daalo",
   "nahi karna",
   "nahin karna",
   "chhod do",
+  "hata do",
+  "rehne do",
+  "rahne do",
   "nahi",
   "nahin",
   "mat",
@@ -168,6 +179,8 @@ export const HEDGE_CUES: string[] = [
   "roughly",
   "tentative",
   "i think",
+  "i guess",
+  "unsure",
   "not sure",
   "don't know",
   "do not know",
@@ -230,6 +243,23 @@ export const HEDGE_CUES: string[] = [
   "decide nahin",
   "final nahi",
   "final nahin",
+  "pakka nahi",
+  "pakka nahin",
+  "pata nahin",
+  "nahin pata",
+  "abhi nahin",
+  "sure nahi",
+  "sure nahin",
+  "clear nahi",
+  "clear nahin",
+  "sochna padega",
+  "sochna hoga",
+  "dekhna padega",
+  "soch ke batata",
+  "soch ke bataunga",
+  "soch ke batate",
+  "dekh lenge",
+  "dekha jayega",
   "no fixed",
   "no specific",
   "no exact",
@@ -694,13 +724,15 @@ const HINDI_NON_EXCLUSION_NAHI_PHRASES: string[] = [
   "nahin pata",
   "abhi nahi",
   "abhi nahin",
+  "pakka nahi",
+  "pakka nahin",
 ];
 
 const HINDI_COPULA_OR_KNOW_REGEX =
   /^(?:hai|hain|ho|hoga|hogi|honge|tha|thi|the|hua|hui|hue|pata|malum|maloom)\b/i;
 
 const HINDI_BEFORE_UNDECIDED_REGEX =
-  /(?:^|\s)(?:pata|malum|maloom|abhi|decide|decided|final|finalised|finalized|confirm|confirmed|fixed|fix|clear|sure)$/i;
+  /(?:^|\s)(?:pata|malum|maloom|abhi|decide|decided|final|finalised|finalized|confirm|confirmed|fixed|fix|clear|sure|pakka)$/i;
 
 const HINDI_SUBCLAUSE_BOUNDARY_REGEX =
   /\b(?:aur|ke\s+liye|lekin|magar|but)\b|(?<=\b(?:chahiye|hai|hain|karna)\s+)par\b/gi;
@@ -801,17 +833,35 @@ export function hasHindiNegation(
 }
 
 /**
+ * Returns the first hedge cue matching `clause` (whole-word/phrase, case-insensitive),
+ * ignoring matches that fall inside a `NEGATION_EXCEPTIONS` phrase (like "later" in "no later than"),
+ * or `null` if none matched.
+ */
+export function findHedgeMatch(clause: string): string | null {
+  const exceptionSpans = findPhraseSpans(clause, NEGATION_EXCEPTIONS, true);
+  const safeClause = normaliseQuotes(clause);
+  const sortedHedges = [...HEDGE_CUES].sort((a, b) => b.length - a.length);
+
+  for (const cue of sortedHedges) {
+    const regex = buildPhraseRegex(cue, true);
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(safeClause)) !== null) {
+      const hedgeSpan = { start: match.index, end: match.index + match[0].length };
+      if (!exceptionSpans.some((exSpan) => spansOverlap(hedgeSpan, exSpan))) {
+        return cue;
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
  * Returns true if any hedge cue appears in `clause` (whole-word/phrase, case-insensitive),
  * ignoring matches that fall inside a `NEGATION_EXCEPTIONS` phrase (like "later" in "no later than").
  */
 export function hasHedge(clause: string): boolean {
-  const exceptionSpans = findPhraseSpans(clause, NEGATION_EXCEPTIONS, true);
-  const hedgeSpans = findPhraseSpans(clause, HEDGE_CUES, true);
-
-  return hedgeSpans.some(
-    (hedgeSpan) =>
-      !exceptionSpans.some((exSpan) => spansOverlap(hedgeSpan, exSpan)),
-  );
+  return findHedgeMatch(clause) !== null;
 }
 
 /**

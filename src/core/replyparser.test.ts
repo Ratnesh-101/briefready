@@ -2,6 +2,9 @@ import { describe, it, expect } from "vitest";
 import type { Question } from "./questions";
 import {
   answerToPoint,
+  findDeterministicCoveredSpans,
+  findUnusedParts,
+  isConcreteFreeTextAnswer,
   parseReply,
   positionalReplyExpectedCount,
 } from "./replyparser";
@@ -532,5 +535,67 @@ describe("answerToPoint", () => {
       spans: [],
       snapped: false,
     });
+  });
+
+  it("preserves grounded free-text quotes in VerifiedPoint.quotes and reason", () => {
+    const replyText = "3-5 pages chahiye";
+    const point = answerToPoint(
+      {
+        questionNumber: 1,
+        letter: "b",
+        token: "3-5 pages chahiye",
+        optionLabel: "3–5",
+        decision: "pages",
+        quote: "3-5 pages chahiye",
+      },
+      replyText,
+    );
+    expect(point).toEqual({
+      id: "reply-q1",
+      decision: "pages",
+      value: "3–5",
+      label: "confirmed",
+      reason: 'Client reply "3-5 pages chahiye" = 3–5',
+      quotes: ["3-5 pages chahiye"],
+      spans: [],
+      snapped: false,
+    });
+
+    const withDistinctToken = answerToPoint(
+      {
+        questionNumber: 1,
+        letter: "b",
+        token: "1b",
+        optionLabel: "3–5",
+        decision: "pages",
+        quote: "3-5 pages",
+      },
+      "1b (3-5 pages)",
+    );
+    expect(withDistinctToken.quotes).toEqual(["3-5 pages"]);
+    expect(withDistinctToken.reason).toBe('Client reply "3-5 pages" (1b) = 3–5');
+  });
+});
+
+describe("replyparser exported helpers", () => {
+  it("validates concrete deadline free-text answers including kal tak and Hinglish durations", () => {
+    expect(isConcreteFreeTextAnswer("deadline", "15 Jan")).toBe(true);
+    expect(isConcreteFreeTextAnswer("deadline", "kal tak")).toBe(true);
+    expect(isConcreteFreeTextAnswer("deadline", "do hafte")).toBe(true);
+    expect(isConcreteFreeTextAnswer("deadline", "end of month")).toBe(true);
+    expect(isConcreteFreeTextAnswer("deadline", "kal")).toBe(false);
+    expect(isConcreteFreeTextAnswer("deadline", "asap")).toBe(false);
+  });
+
+  it("computes deterministic covered spans and uncovered non-filler parts", () => {
+    const reply = "1b, also need GST invoice";
+    const spans = findDeterministicCoveredSpans(reply, QUESTIONS);
+    expect(spans).toEqual([{ start: 0, end: 2 }]);
+    expect(findUnusedParts(reply, spans)).toEqual(["also need GST invoice"]);
+
+    const positional = "b a c d a b";
+    const posSpans = findDeterministicCoveredSpans(positional, QUESTIONS);
+    expect(posSpans).toEqual([{ start: 0, end: positional.length }]);
+    expect(findUnusedParts(positional, posSpans)).toEqual([]);
   });
 });

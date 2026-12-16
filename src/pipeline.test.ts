@@ -23,6 +23,7 @@ import {
   getDecisionLabel,
   getNextTabOnKey,
   mergeReplyAnswers,
+  mergeVerifiedReplyProposals,
   orderQuestionsBySpread,
   parseAnalyseResponse,
   parseBudgetMaxRupees,
@@ -1377,5 +1378,121 @@ describe("AI partial analysis and empty-points notice (B5)", () => {
     );
     expect(html).toContain("Partial analysis (1 of 2 passes). ");
     expect(html).toContain(">Retry</button>");
+  });
+});
+
+describe("mergeVerifiedReplyProposals and free-text quote preservation (R-05)", () => {
+  it("preserves grounded free-text quotes in mergeReplyAnswers while keeping coded 1b identical", () => {
+    const replyText = "1b, payment delivery pe hi";
+    const merged = mergeReplyAnswers(
+      [],
+      [
+        {
+          questionNumber: 1,
+          letter: "b",
+          token: "1b",
+          optionLabel: "3–5",
+          decision: "pages",
+        },
+        {
+          questionNumber: 6,
+          letter: "b",
+          token: "payment delivery pe hi",
+          optionLabel: "100% on delivery",
+          decision: "payment_terms",
+          quote: "payment delivery pe hi",
+        },
+      ],
+      replyText,
+    );
+
+    expect(merged).toHaveLength(2);
+    expect(merged[0]).toMatchObject({
+      id: "reply-pages",
+      quotes: ["1b"],
+      reason: 'Client reply "1b" = 3–5',
+    });
+    expect(merged[1]).toMatchObject({
+      id: "reply-payment_terms",
+      quotes: ["payment delivery pe hi"],
+      reason: 'Client reply "payment delivery pe hi" = 100% on delivery',
+    });
+  });
+
+  it("combines deterministic fast-path with verified AI proposals and leaves uncovered clauses in unused", () => {
+    const v1 = runPipeline(BAKERY_REQUEST, {
+      ok: true,
+      points: BAKERY_AI_POINTS,
+    });
+    const replyText =
+      "1b, payment delivery pe hi, online payment nahi chahiye, also need GST invoice";
+
+    const merged = mergeVerifiedReplyProposals({
+      maskedReply: replyText,
+      questions: v1.questions,
+      existingReplyPoints: [],
+      proposals: [
+        {
+          questionNumber: 6,
+          option: "b",
+          value: "100% on delivery",
+          quote: "payment delivery pe hi",
+        },
+        {
+          questionNumber: 2,
+          option: "c",
+          value: "Online payment",
+          quote: "online payment nahi chahiye",
+        },
+        {
+          questionNumber: 4,
+          option: "b",
+          value: "₹10–20k",
+          quote: "budget 15k",
+        },
+      ],
+    });
+
+    expect(merged.parseResult.answers.map((a) => [a.questionNumber, a.letter])).toEqual([
+      [1, "b"],
+      [6, "b"],
+    ]);
+    expect(merged.parseResult.unresolved).toEqual([
+      { token: "online payment nahi chahiye", reason: "negated answer" },
+    ]);
+    expect(merged.parseResult.unused).toEqual([
+      "online payment nahi chahiye, also need GST invoice",
+    ]);
+    expect(merged.parseResult.rejected).toHaveLength(1);
+    expect(merged.replyPoints.find((p) => p.decision === "payment_terms")).toMatchObject({
+      value: "100% on delivery",
+      quotes: ["payment delivery pe hi"],
+      reason: 'Client reply "payment delivery pe hi" = 100% on delivery',
+    });
+
+    const v2 = applyClientReply({
+      request: BAKERY_REQUEST,
+      v1Points: v1.verified.points,
+      existingReplyPoints: [],
+      questions: v1.questions,
+      replyText,
+      aiAvailable: v1.aiAvailable,
+      proposals: [
+        {
+          questionNumber: 6,
+          option: "b",
+          value: "100% on delivery",
+          quote: "payment delivery pe hi",
+        },
+      ],
+    });
+    const statusByDecision = new Map(
+      v2.checklist.map((item) => [item.decision, item.status]),
+    );
+    expect(statusByDecision.get("pages")).toBe("confirmed");
+    expect(statusByDecision.get("payment_terms")).toBe("confirmed");
+    expect(statusByDecision.get("features")).toBe(
+      v1.checklist.find((item) => item.decision === "features")?.status,
+    );
   });
 });

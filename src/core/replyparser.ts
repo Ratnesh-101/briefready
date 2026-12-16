@@ -13,6 +13,12 @@ export type ParsedAnswer = {
   token: string;
   optionLabel: string;
   decision: Decision;
+  quote?: string;
+};
+
+export type ReplyCoveredSpan = {
+  start: number;
+  end: number;
 };
 
 /**
@@ -264,7 +270,7 @@ function isArticleABeforeProse(
   return nextWord !== null && ARTICLE_A_FOLLOWERS.has(nextWord[1].toLowerCase());
 }
 
-function isConcreteFreeTextAnswer(
+export function isConcreteFreeTextAnswer(
   decision: Decision,
   answerText: string,
 ): boolean {
@@ -732,22 +738,33 @@ function findHedgeCue(
   return null;
 }
 
+function isBareNumberItem(
+  item: ScannedItem | ReplyCoveredSpan,
+): item is BareNumberMatch {
+  return "kind" in item && item.kind === "bare_number";
+}
+
 /**
- * Parts of the reply that no question code accounts for. A bare number also covers
+ * Parts of the reply that no question code or verified span accounts for. A bare number also covers
  * the prose word right after it ("2 rounds"), because the number is reported on its own.
  * The rest is split at sentence breaks, with filler-only pieces dropped.
  */
-function findUnusedParts(reply: string, items: ScannedItem[]): string[] {
+export function findUnusedParts(
+  reply: string,
+  items: readonly (ScannedItem | ReplyCoveredSpan)[],
+): string[] {
   const covered = new Array<boolean>(reply.length).fill(false);
   for (const item of items) {
     let end = item.end;
-    if (item.kind === "bare_number") {
+    if (isBareNumberItem(item)) {
       const word = /^[ \t]+[a-zA-Z]{2,}/.exec(reply.slice(end));
       if (word) {
         end += word[0].length;
       }
     }
-    for (let k = item.start; k < end; k += 1) {
+    const clampedStart = Math.max(0, item.start);
+    const clampedEnd = Math.min(reply.length, end);
+    for (let k = clampedStart; k < clampedEnd; k += 1) {
       covered[k] = true;
     }
   }
@@ -908,21 +925,10 @@ function tryParsePositional(
   return { answers, unresolved, unused: [] };
 }
 
-/**
- * Parses a client's reply to numbered multiple-choice questions (`Question[]`).
- * Follows a strict "never guess" rule: ambiguous, hedged, out-of-range, or conflicting
- * tokens are left open in `unresolved` with a clear reason.
- */
-export function parseReply(reply: string, questions: Question[]): ParseResult {
-  const trimmed = reply.trim();
-  if (!trimmed) {
-    return {
-      answers: [],
-      unresolved: [{ token: "", reason: "no answer found" }],
-      unused: [],
-    };
-  }
-
+function collectScannedItems(
+  reply: string,
+  questions: Question[],
+): ScannedItem[] {
   const invalidNumbers = scanInvalidNumberTokens(reply);
   const freeTextMatches = scanFreeTextAnswers(reply, questions, invalidNumbers);
   const numbered = scanNumberedTokens(
@@ -938,12 +944,60 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
     invalidNumbers,
     freeTextMatches,
   );
-  const items: ScannedItem[] = [
+  return [
     ...invalidNumbers,
     ...freeTextMatches,
     ...numbered,
     ...bareNumbers,
   ].sort((a, b) => a.start - b.start);
+}
+
+/**
+ * Returns the character spans in `reply` already covered by deterministic parsing
+ * (`parseReply` tokens, including whole-reply coverage for positional replies).
+ */
+export function findDeterministicCoveredSpans(
+  reply: string,
+  questions: Question[],
+): ReplyCoveredSpan[] {
+  if (!reply.trim()) {
+    return [];
+  }
+  const items = collectScannedItems(reply, questions);
+  if (items.length === 0) {
+    if (tryParsePositional(reply, questions) !== null) {
+      return [{ start: 0, end: reply.length }];
+    }
+    return [];
+  }
+  return items.map((item) => {
+    let end = item.end;
+    if (item.kind === "bare_number") {
+      const word = /^[ \t]+[a-zA-Z]{2,}/.exec(reply.slice(end));
+      if (word) {
+        end += word[0].length;
+      }
+    }
+    return { start: item.start, end };
+  });
+}
+
+/**
+ * Parses a client's reply to numbered multiple-choice questions (`Question[]`).
+ * Follows a strict "never guess" rule: ambiguous, hedged, out-of-range, or conflicting
+ * tokens are left open in `unresolved` with a clear reason.
+ */
+export function parseReply(reply: string, questions: Question[]): ParseResult {
+  const trimmed = reply.trim();
+  if (!trimmed) {
+    return {
+      answers: [],
+      unresolved: [{ token: "", reason: "no answer found" }],
+      unused: [],
+    };
+  }
+
+  const items = collectScannedItems(reply, questions);
 
   // If no numbered or bare-number tokens were found, try positional or fall back to free text.
   if (items.length === 0) {
@@ -1160,13 +1214,19 @@ export function answerToPoint(
   // `VerifiedPoint.spans` indexes into the original request, not the follow-up reply.
   void replyText;
 
+  const evidence = a.quote ?? a.token;
+  const reason =
+    a.quote && a.token && a.token !== a.quote
+      ? `Client reply "${a.quote}" (${a.token}) = ${a.optionLabel}`
+      : `Client reply "${evidence}" = ${a.optionLabel}`;
+
   return {
     id: `reply-q${a.questionNumber}`,
     decision: a.decision,
     value: a.optionLabel,
     label: "confirmed",
-    reason: `Client reply "${a.token}" = ${a.optionLabel}`,
-    quotes: [a.token],
+    reason,
+    quotes: [evidence],
     spans: [],
     snapped: false,
   };

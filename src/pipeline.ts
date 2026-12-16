@@ -22,6 +22,11 @@ import {
   type ParseResult,
 } from "./core/replyparser";
 import {
+  verifyReplyProposals,
+  type ReplyProposal,
+  type VerifiedReplyResult,
+} from "./core/replyVerifier";
+import {
   findDates,
   findHinglishBudgetCues,
   findVagueTerms,
@@ -734,7 +739,38 @@ export function applyReplyPoints(
 }
 
 /**
- * Parses a client reply against the current open questions, merges confirmed
+ * Combines the deterministic `parseReply` fast-path with verified AI reply proposals
+ * and merges all confirmed answers into `existingReplyPoints` (preserving grounded quotes).
+ */
+export function mergeVerifiedReplyProposals(args: {
+  maskedReply: string;
+  questions: Question[];
+  existingReplyPoints: PipelinePoint[];
+  proposals: readonly ReplyProposal[];
+  deterministicResult?: ParseResult;
+}): {
+  parseResult: VerifiedReplyResult;
+  replyPoints: PipelinePoint[];
+} {
+  const deterministicResult =
+    args.deterministicResult ?? parseReply(args.maskedReply, args.questions);
+  const parseResult = verifyReplyProposals(
+    args.maskedReply,
+    args.questions,
+    deterministicResult,
+    args.proposals,
+  );
+  const replyPoints = mergeReplyAnswers(
+    args.existingReplyPoints,
+    parseResult.answers,
+    args.maskedReply,
+  );
+  return { parseResult, replyPoints };
+}
+
+/**
+ * Parses a client reply against the current open questions (optionally verifying
+ * AI reply proposals on top of the deterministic fast-path), merges confirmed
  * answers with any prior reply points, marks superseded unclear v1 points,
  * and recomputes checklist, brief, and questions.
  */
@@ -746,8 +782,17 @@ export function applyClientReply(args: {
   replyText: string;
   aiAvailable: boolean;
   kindOverride?: ProjectKind;
+  proposals?: readonly ReplyProposal[];
 }): ReplyApplyResult {
-  const parseResult = parseReply(args.replyText, args.questions);
+  const deterministicResult = parseReply(args.replyText, args.questions);
+  const parseResult = args.proposals
+    ? verifyReplyProposals(
+        args.replyText,
+        args.questions,
+        deterministicResult,
+        args.proposals,
+      )
+    : deterministicResult;
   const replyPoints = mergeReplyAnswers(
     args.existingReplyPoints,
     parseResult.answers,

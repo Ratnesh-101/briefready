@@ -10,6 +10,7 @@ import {
   hasNegationBefore,
   hasHindiNegation,
   hasHedge,
+  findHedgeMatch,
   findDates,
   findHinglishBudgetCues,
 } from "./rules";
@@ -184,6 +185,10 @@ describe("hasHindiNegation", () => {
 
     expect(hasHindiNegation("Pages kitne honge pata nahi")).toBe(false);
     expect(hasHindiNegation("Gallery abhi nahi")).toBe(false);
+    expect(hasHindiNegation("3-5 pages pakka nahi")).toBe(false);
+    expect(hasHindiNegation("online payment nai chahiye")).toBe(true);
+    expect(hasHindiNegation("blog rehne do")).toBe(true);
+    expect(hasHindiNegation("live chat hata do")).toBe(true);
   });
 });
 
@@ -219,6 +224,10 @@ describe("hasHedge", () => {
     expect(hasHedge("Gallery abhi nahi")).toBe(true);
     expect(hasHedge("Dark mode agar budget ho toh")).toBe(true);
     expect(hasHedge("Kitne pages chahiye pata nahi")).toBe(true);
+    expect(hasHedge("Pages ke liye sochna padega")).toBe(true);
+    expect(hasHedge("3-5 pages pakka nahi")).toBe(true);
+    expect(findHedgeMatch("3-5 pages pakka nahi")).toBe("pakka nahi");
+    expect(findHedgeMatch("Deliver no later than Friday")).toBeNull();
   });
 });
 
