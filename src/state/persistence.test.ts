@@ -119,4 +119,61 @@ describe("persistence privacy masking", () => {
     const loaded = loadPersistedState();
     expect(loaded.requestText).toBe(clean);
   });
+
+  it("loads legacy drafts lacking projectKind and normalises 'branding'/'design' to 'design_branding' without dropping fields", () => {
+    const { store, restore } = installMemoryStorage();
+    restoreWindow = restore;
+
+    const frozenQuestions = [
+      {
+        decision: "scope" as const,
+        text: "What exactly do you need?",
+        options: [{ letter: "a", label: "Logo only" }],
+      },
+    ];
+
+    // Legacy draft without projectKind
+    const legacyWithoutKind = {
+      ...makeState("Need a web app with auth and APIs."),
+      analysedText: "Need a web app with auth and APIs.",
+      aiInput: { ok: true, points: [] },
+      frozenQuestions,
+    };
+    store.set(STORAGE_KEY, JSON.stringify(legacyWithoutKind));
+    const loadedLegacy = loadPersistedState();
+    expect(loadedLegacy.projectKind).toBeUndefined();
+    expect(loadedLegacy.frozenQuestions).toEqual(frozenQuestions);
+    expect(loadedLegacy.analysedText).toBe("Need a web app with auth and APIs.");
+
+    // Draft with old "branding" value
+    store.set(
+      STORAGE_KEY,
+      JSON.stringify({ ...legacyWithoutKind, projectKind: "branding" }),
+    );
+    const loadedBranding = loadPersistedState();
+    expect(loadedBranding.projectKind).toBe("design_branding");
+    expect(loadedBranding.frozenQuestions).toEqual(frozenQuestions);
+
+    // Draft with eval "design" value
+    store.set(
+      STORAGE_KEY,
+      JSON.stringify({ ...legacyWithoutKind, projectKind: "design" }),
+    );
+    expect(loadPersistedState().projectKind).toBe("design_branding");
+
+    // Draft with unknown projectKind falls back cleanly
+    store.set(
+      STORAGE_KEY,
+      JSON.stringify({ ...legacyWithoutKind, projectKind: "unknown_kind" }),
+    );
+    expect(loadPersistedState().projectKind).toBeUndefined();
+    expect(loadPersistedState().frozenQuestions).toEqual(frozenQuestions);
+
+    // Explicit override round-trips and null resets to absent/auto-detect
+    savePersistedState({ ...makeState("Need a site"), projectKind: "web_app" });
+    expect(loadPersistedState().projectKind).toBe("web_app");
+
+    savePersistedState({ ...makeState("Need a site"), projectKind: null });
+    expect(loadPersistedState().projectKind).toBeUndefined();
+  });
 });

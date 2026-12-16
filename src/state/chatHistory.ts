@@ -2,6 +2,7 @@ import type { ReplyFeedback } from "../components/ReplyBox";
 import type { UnresolvedItem } from "../core/replyparser";
 import type { BriefStateSnapshot } from "../hooks/useBriefState";
 import { maskAllPersonalInfo } from "../core/mask";
+import { normalizeProjectKind } from "../core/projectKind";
 import { parsePersistedRecord, type PersistedState } from "./persistence";
 
 const CHAT_HISTORY_KEY = "briefready:chats:v1";
@@ -119,12 +120,19 @@ export function loadSavedChats(): SavedChat[] {
 }
 
 export function saveChat(id: string, snapshot: BriefStateSnapshot): SavedChat[] {
+  const normalizedKind = normalizeProjectKind(snapshot.persisted.projectKind);
+  const persisted: PersistedState = {
+    ...snapshot.persisted,
+    requestText: maskAllPersonalInfo(snapshot.persisted.requestText),
+  };
+  if (normalizedKind !== null) {
+    persisted.projectKind = normalizedKind;
+  } else {
+    delete persisted.projectKind;
+  }
   const safeSnapshot: BriefStateSnapshot = {
     ...snapshot,
-    persisted: {
-      ...snapshot.persisted,
-      requestText: maskAllPersonalInfo(snapshot.persisted.requestText),
-    },
+    persisted,
   };
   const title = safeSnapshot.persisted.requestText.replace(/\s+/g, " ").trim().slice(0, 80) || "Untitled request";
   const chat: SavedChat = { id, title, updatedAt: Date.now(), snapshot: safeSnapshot };
@@ -197,6 +205,7 @@ function normalizePersistedForMatch(p: PersistedState) {
     spreadMode: p.spreadMode,
     spreadRates: p.spreadRates,
     ignoredReplyParts: p.ignoredReplyParts ?? [],
+    projectKind: normalizeProjectKind(p.projectKind),
   };
 }
 

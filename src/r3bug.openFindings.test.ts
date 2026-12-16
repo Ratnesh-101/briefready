@@ -6,7 +6,7 @@ import { SpreadPanel } from "./components/SpreadPanel";
 import { estimateSpread, PRESETS } from "./core/spread";
 
 describe("R3 open findings reproductions", () => {
-  it.fails("R3-BUG-open-4: SpreadPanel does not compute or display rupee fee estimate for non-website projects", () => {
+  it("R3-BUG-open-4: SpreadPanel does not compute or display rupee fee estimate for non-website projects", () => {
     const spread = estimateSpread(
       { pages: null, orders: null, contentBy: null, hosting: null },
       PRESETS.mid,

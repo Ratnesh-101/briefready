@@ -1,4 +1,5 @@
 import type { AiNotice } from "../../pipeline";
+import { PROJECT_KIND_LABELS, type ProjectKind } from "../../core/projectKind";
 import {
   useEffect,
   useId,
@@ -41,7 +42,19 @@ export type SummaryStripProps = {
   onCopyMarkdown?: () => CopyActionResult;
   onOpenEstimate?: () => void;
   onEditRequest?: () => void;
+  projectKind?: ProjectKind;
+  detectedProjectKind?: ProjectKind;
+  projectKindOverridden?: boolean;
+  hasAppliedReply?: boolean;
+  onSelectProjectKind?: (next: ProjectKind | null) => void;
 };
+
+const PROJECT_KIND_ORDER: readonly ProjectKind[] = [
+  "website",
+  "web_app",
+  "mobile_app",
+  "design_branding",
+];
 
 type MenuActionItem = {
   id: "plain" | "markdown";
@@ -78,9 +91,18 @@ export function SummaryStrip({
   onCopyPlain,
   onCopyMarkdown,
   onOpenEstimate,
+  projectKind,
+  detectedProjectKind,
+  projectKindOverridden,
+  hasAppliedReply = false,
+  onSelectProjectKind,
 }: SummaryStripProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [pendingKindSwitch, setPendingKindSwitch] = useState<{
+    target: ProjectKind | null;
+    label: string;
+  } | null>(null);
   const menuId = useId();
   const splitRef = useRef<HTMLDivElement | null>(null);
   const toggleBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -248,6 +270,42 @@ export function SummaryStrip({
     ? `${trimmedAiError || "Rate limit reached."} Rules-only mode: vague terms, dates and missing decisions were checked; AI extraction was skipped.`
     : "Rules-only mode: vague terms, dates and missing decisions were checked; AI extraction was skipped.";
 
+  const showProjectKindSelector =
+    projectKind !== undefined ||
+    detectedProjectKind !== undefined ||
+    onSelectProjectKind !== undefined;
+  const resolvedDetectedKind: ProjectKind =
+    detectedProjectKind ?? projectKind ?? "website";
+  const resolvedActiveKind: ProjectKind = projectKind ?? resolvedDetectedKind;
+  const isKindOverridden =
+    projectKindOverridden ?? resolvedActiveKind !== resolvedDetectedKind;
+  const activePendingSwitch = hasAppliedReply ? pendingKindSwitch : null;
+
+  function requestProjectKindSwitch(nextTarget: ProjectKind | null) {
+    const nextResolved = nextTarget ?? resolvedDetectedKind;
+    if (nextTarget === null && !isKindOverridden) {
+      setPendingKindSwitch(null);
+      return;
+    }
+    if (nextTarget !== null && nextTarget === resolvedActiveKind && isKindOverridden) {
+      setPendingKindSwitch(null);
+      return;
+    }
+    if (nextTarget !== null && nextTarget === resolvedDetectedKind && !isKindOverridden) {
+      setPendingKindSwitch(null);
+      return;
+    }
+    if (hasAppliedReply) {
+      setPendingKindSwitch({
+        target: nextTarget,
+        label: PROJECT_KIND_LABELS[nextResolved],
+      });
+      return;
+    }
+    setPendingKindSwitch(null);
+    onSelectProjectKind?.(nextTarget);
+  }
+
   return (
     <section className="summary-strip" aria-label="Analysis summary">
       {!aiAvailable && (
@@ -328,6 +386,91 @@ export function SummaryStrip({
               <span className="summary-badge-count">{counts.vague}</span>
             </span>
           </div>
+
+          {showProjectKindSelector && (
+            <div
+              className="summary-project-kind"
+              role="group"
+              aria-label="Project type"
+            >
+              <span className="summary-project-kind-label">Project type</span>
+              <div className="segmented summary-project-kind-chips">
+                {PROJECT_KIND_ORDER.map((kind) => {
+                  const isActive = resolvedActiveKind === kind;
+                  const isDetected = resolvedDetectedKind === kind;
+                  const label = PROJECT_KIND_LABELS[kind];
+                  const nextTarget =
+                    kind === resolvedDetectedKind ? null : kind;
+                  return (
+                    <button
+                      key={kind}
+                      type="button"
+                      className={`segmented-item summary-kind-chip${isActive ? " summary-kind-chip-active" : ""}`}
+                      aria-pressed={isActive}
+                      aria-label={
+                        isDetected ? `${label} (auto-detected)` : label
+                      }
+                      title={
+                        isDetected ? "Auto-detected from request" : undefined
+                      }
+                      onClick={() => requestProjectKindSwitch(nextTarget)}
+                    >
+                      <span>{label}</span>
+                      {isDetected && (
+                        <span className="summary-kind-detected-tag">Auto</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {isKindOverridden && (
+                <button
+                  type="button"
+                  className="btn btn-ghost summary-kind-reset-btn"
+                  onClick={() => requestProjectKindSwitch(null)}
+                >
+                  {`Reset to detected (${PROJECT_KIND_LABELS[resolvedDetectedKind]})`}
+                </button>
+              )}
+
+              {hasAppliedReply && !activePendingSwitch && (
+                <span className="muted-note summary-kind-reply-note">
+                  Reply applied — switching type keeps existing question numbers.
+                </span>
+              )}
+
+              {activePendingSwitch && (
+                <div
+                  className="callout callout-warning summary-kind-confirm"
+                  role="alert"
+                >
+                  <span className="summary-kind-confirm-text">
+                    {`A client reply is already applied. Switch to ${activePendingSwitch.label}? Existing question numbers stay unchanged.`}
+                  </span>
+                  <div className="button-group">
+                    <button
+                      type="button"
+                      className="btn btn-secondary summary-kind-confirm-btn"
+                      onClick={() => {
+                        onSelectProjectKind?.(activePendingSwitch.target);
+                        setPendingKindSwitch(null);
+                      }}
+                    >
+                      Switch type
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost summary-kind-cancel-btn"
+                      onClick={() => setPendingKindSwitch(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {hasAnyAction && (

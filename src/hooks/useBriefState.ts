@@ -4,7 +4,12 @@ import type { ReplyFeedback } from "../components/ReplyBox";
 import type { SpreadMode } from "../components/SpreadPanel";
 import type { Brief } from "../core/brief";
 import { selectDisplayedResult } from "../core/briefVersion";
-import { projectKindOf } from "../core/projectKind";
+import {
+  normalizeProjectKind,
+  projectKindOf,
+  type ProjectKind,
+} from "../core/projectKind";
+import { getProjectTemplate } from "../core/projectTemplates";
 import {
   applyBriefEdits,
   findStaleBriefEdits,
@@ -99,6 +104,12 @@ export type EditRemoval = {
   undo: UndoSnapshot | null;
 };
 
+export function shouldRefreezeQuestionsOnKindSwitch(
+  hasReplyV2: boolean,
+): boolean {
+  return !hasReplyV2;
+}
+
 /**
  * Builds the state fields applied when restoring a saved chat or pre-tour
  * snapshot, always clearing any pending "edit removed / Undo" state.
@@ -110,6 +121,7 @@ export function buildRestoredBriefState(snapshot: BriefStateSnapshot) {
     analysedText: persisted.analysedText,
     aiInput: persisted.aiInput,
     frozenQuestions: persisted.frozenQuestions ?? null,
+    projectKindOverride: normalizeProjectKind(persisted.projectKind),
     labelOverrides: persisted.labelOverrides,
     briefEdits: persisted.briefEdits,
     replyPoints: persisted.replyPoints,
@@ -161,6 +173,8 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   const [frozenQuestions, setFrozenQuestions] = useState<Question[] | null>(
     initial.frozenQuestions ?? null,
   );
+  const [projectKindOverride, setProjectKindOverrideState] =
+    useState<ProjectKind | null>(normalizeProjectKind(initial.projectKind));
   const skipPersistJsonRef = useRef<string | null>(null);
 
   // Persist request text, edits, and spread preset/rates safely in localStorage.
@@ -179,6 +193,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       spreadRates,
       frozenQuestions,
       ignoredReplyParts,
+      ...(projectKindOverride !== null
+        ? { projectKind: projectKindOverride }
+        : {}),
     };
     if (skipPersistJsonRef.current !== null) {
       if (JSON.stringify(payload) === skipPersistJsonRef.current) {
@@ -199,18 +216,29 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     spreadRates,
     frozenQuestions,
     ignoredReplyParts,
+    projectKindOverride,
   ]);
+
+  const detectedProjectKind = useMemo<ProjectKind>(
+    () => projectKindOf(analysedText ?? requestText),
+    [analysedText, requestText],
+  );
+  const effectiveProjectKind: ProjectKind =
+    projectKindOverride ?? detectedProjectKind;
 
   const basePipelineState = useMemo(() => {
     if (analysedText === null || aiInput === null) {
       return { value: null, error: false };
     }
     try {
-      return { value: runPipeline(analysedText, aiInput), error: false };
+      return {
+        value: runPipeline(analysedText, aiInput, effectiveProjectKind),
+        error: false,
+      };
     } catch {
       return { value: null, error: true };
     }
-  }, [analysedText, aiInput]);
+  }, [analysedText, aiInput, effectiveProjectKind]);
   const basePipeline = basePipelineState.value;
 
   const v1State = useMemo(() => {
@@ -242,6 +270,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
         analysedText,
         points,
         basePipeline.aiAvailable,
+        effectiveProjectKind,
       );
       return {
         value: {
@@ -258,7 +287,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     } catch {
       return { value: null, error: true };
     }
-  }, [basePipeline, analysedText, labelOverrides]);
+  }, [basePipeline, analysedText, labelOverrides, effectiveProjectKind]);
   const v1Result = v1State.value;
 
   const hasReplyV2 = replyPoints.length > 0;
@@ -280,6 +309,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
         analysedText,
         activePoints,
         v1Result.aiAvailable,
+        effectiveProjectKind,
       );
       return {
         value: {
@@ -296,7 +326,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     } catch {
       return { value: null, error: true };
     }
-  }, [v1Result, analysedText, replyPoints]);
+  }, [v1Result, analysedText, replyPoints, effectiveProjectKind]);
   const computedResult = computedState.value;
 
   const displayedResult = selectDisplayedResult(
@@ -364,6 +394,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   }, [displayedResult]);
 
   const activePreset = spreadMode === "off" ? null : spreadRates;
+  const hasRates = getProjectTemplate(effectiveProjectKind).estimateModel.hasRates;
 
   const spreadInputState = useMemo(() => {
     if (!computedResult || analysedText === null) {
@@ -371,25 +402,36 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     }
     try {
       return {
-        value: deriveSpreadInput(analysedText, computedResult.checklist),
+        value: deriveSpreadInput(
+          analysedText,
+          computedResult.checklist,
+          effectiveProjectKind,
+        ),
         error: false,
       };
     } catch {
       return { value: null, error: true };
     }
-  }, [computedResult, analysedText]);
+  }, [computedResult, analysedText, effectiveProjectKind]);
   const spreadInput = spreadInputState.value;
 
   const spreadState = useMemo(() => {
-    if (!activePreset || !spreadInput) {
+    if (!spreadInput || (hasRates && !activePreset)) {
       return { value: null, error: false };
     }
     try {
-      return { value: estimateSpread(spreadInput, activePreset), error: false };
+      return {
+        value: estimateSpread(
+          spreadInput,
+          activePreset ?? spreadRates,
+          effectiveProjectKind,
+        ),
+        error: false,
+      };
     } catch {
       return { value: null, error: true };
     }
-  }, [activePreset, spreadInput]);
+  }, [hasRates, activePreset, spreadRates, spreadInput, effectiveProjectKind]);
   const spread = spreadState.value;
 
   const pipelineError = Boolean(
@@ -422,9 +464,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       computedResult,
       activePreset,
       spreadInput,
-      projectKindOf(requestText),
+      effectiveProjectKind,
     );
-  }, [computedResult, activePreset, spreadInput, requestText]);
+  }, [computedResult, activePreset, spreadInput, effectiveProjectKind]);
 
   const recoveryQuestions = useMemo(() => {
     if (!hasReplyV2 || !v1Result || analysedText === null) return null;
@@ -432,13 +474,17 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       return displayQuestionList(
         v1Result,
         activePreset,
-        deriveSpreadInput(analysedText, v1Result.checklist),
-        projectKindOf(requestText),
+        deriveSpreadInput(
+          analysedText,
+          v1Result.checklist,
+          effectiveProjectKind,
+        ),
+        effectiveProjectKind,
       );
     } catch {
       return v1Result.questions;
     }
-  }, [hasReplyV2, v1Result, analysedText, activePreset, requestText]);
+  }, [hasReplyV2, v1Result, analysedText, activePreset, effectiveProjectKind]);
   const questionSource = frozenQuestions === null && recoveryQuestions
     ? recoveryQuestions
     : liveQuestions;
@@ -692,6 +738,17 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setSpreadRates({ ...nextRates, name: "Custom (your rates)" });
   }
 
+  function setProjectKindOverride(next: ProjectKind | null) {
+    const normalized = next === null ? null : normalizeProjectKind(next);
+    if (normalized === projectKindOverride) {
+      return;
+    }
+    setProjectKindOverrideState(normalized);
+    if (shouldRefreezeQuestionsOnKindSwitch(replyPoints.length > 0)) {
+      setFrozenQuestions(null);
+    }
+  }
+
   function applyAnalysisResult(nextAnalysedText: string, nextAi: AiInput) {
     // IMPORTANT: run the pipeline against the MASKED preview text that was sent.
     pendingUndoRef.current = null;
@@ -699,6 +756,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setIgnoredReplyParts([]);
     setAiInput(nextAi);
     setFrozenQuestions(null);
+    setProjectKindOverrideState(null);
     setLabelOverrides({});
     setEditRemoval(null);
     setBriefEdits({});
@@ -718,6 +776,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAnalysedText(null);
     setAiInput(null);
     setFrozenQuestions(null);
+    setProjectKindOverrideState(null);
     setLabelOverrides({});
     setEditRemoval(null);
     setBriefEdits({});
@@ -742,6 +801,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
         spreadRates: clonePreset(spreadRates),
         frozenQuestions,
         ignoredReplyParts,
+        ...(projectKindOverride !== null
+          ? { projectKind: projectKindOverride }
+          : {}),
       },
       replyText,
       replyFeedback,
@@ -763,6 +825,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAnalysedText(next.analysedText);
     setAiInput(next.aiInput);
     setFrozenQuestions(next.frozenQuestions);
+    setProjectKindOverrideState(next.projectKindOverride);
     setLabelOverrides(next.labelOverrides);
     setBriefEdits(next.briefEdits);
     setReplyPoints(next.replyPoints);
@@ -780,6 +843,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAnalysedText(null);
     setAiInput(null);
     setFrozenQuestions(null);
+    setProjectKindOverrideState(null);
     setLabelOverrides({});
     setEditRemoval(null);
     setBriefEdits({});
@@ -794,6 +858,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAnalysedText(null);
     setAiInput(null);
     setFrozenQuestions(null);
+    setProjectKindOverrideState(null);
     setLabelOverrides({});
     setEditRemoval(null);
     setBriefEdits({});
@@ -814,6 +879,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   }
 
   function clearOverridesAndReplies() {
+    setProjectKindOverrideState(null);
     setLabelOverrides({});
     setEditRemoval(null);
     setBriefEdits({});
@@ -828,6 +894,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAnalysedText(null);
     setAiInput(null);
     setFrozenQuestions(null);
+    setProjectKindOverrideState(null);
     setLabelOverrides({});
     setEditRemoval(null);
     setBriefEdits({});
@@ -843,6 +910,10 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setRequestText,
     analysedText,
     aiInput,
+    projectKindOverride,
+    detectedProjectKind,
+    effectiveProjectKind,
+    setProjectKindOverride,
     labelOverrides,
     briefEdits,
     replyText,

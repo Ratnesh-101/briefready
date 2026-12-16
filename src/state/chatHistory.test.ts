@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BriefStateSnapshot } from "../hooks/useBriefState";
-import { loadSavedChats, saveChat } from "./chatHistory";
+import { loadSavedChats, persistedStatesMatch, saveChat, syncActiveSavedChat } from "./chatHistory";
 
 const KEY = "briefready:chats:v1";
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -62,5 +62,79 @@ describe("saved chat history", () => {
   it("ignores malformed history data", () => {
     store.set(KEY, JSON.stringify([{ id: "bad", title: "bad", updatedAt: 1, snapshot: {} }]));
     expect(loadSavedChats()).toEqual([]);
+  });
+
+  it("loads legacy chats without projectKind, normalises 'branding', and tracks projectKind changes in sync", () => {
+    const frozenQuestions = [
+      {
+        decision: "scope" as const,
+        text: "What exactly do you need?",
+        options: [{ letter: "a", label: "Logo only" }],
+      },
+    ];
+    const base = snapshot("Need a logo for my app");
+    base.persisted.frozenQuestions = frozenQuestions;
+
+    // Legacy chat without projectKind and one with "branding"
+    store.set(
+      KEY,
+      JSON.stringify([
+        {
+          id: "legacy",
+          title: "Need a logo for my app",
+          updatedAt: 1700000000000,
+          snapshot: base,
+        },
+        {
+          id: "old-branding",
+          title: "Brand identity",
+          updatedAt: 1700000000001,
+          snapshot: {
+            ...base,
+            persisted: { ...base.persisted, projectKind: "branding" },
+          },
+        },
+      ]),
+    );
+
+    const loaded = loadSavedChats();
+    expect(loaded).toHaveLength(2);
+    expect(loaded[0].snapshot.persisted.projectKind).toBeUndefined();
+    expect(loaded[0].snapshot.persisted.frozenQuestions).toEqual(frozenQuestions);
+    expect(loaded[1].snapshot.persisted.projectKind).toBe("design_branding");
+
+    expect(
+      persistedStatesMatch(
+        base.persisted,
+        { ...base.persisted, projectKind: null },
+      ),
+    ).toBe(true);
+    expect(
+      persistedStatesMatch(
+        { ...base.persisted, projectKind: "design_branding" },
+        { ...base.persisted, projectKind: "branding" as unknown as BriefStateSnapshot["persisted"]["projectKind"] },
+      ),
+    ).toBe(true);
+    expect(
+      persistedStatesMatch(
+        { ...base.persisted, projectKind: "website" },
+        { ...base.persisted, projectKind: "web_app" },
+      ),
+    ).toBe(false);
+
+    const switchedSnapshot: BriefStateSnapshot = {
+      ...base,
+      persisted: { ...base.persisted, projectKind: "web_app" },
+    };
+    const synced = syncActiveSavedChat({
+      hasSavedAnalysis: true,
+      demoOpen: false,
+      activeChatId: "legacy",
+      savedChats: loaded,
+      snapshot: switchedSnapshot,
+      replyEventId: 0,
+    });
+    expect(synced.savedChats).not.toBeNull();
+    expect(synced.savedChats?.[0].snapshot.persisted.projectKind).toBe("web_app");
   });
 });

@@ -1,16 +1,28 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BriefEditor } from "./components/BriefEditor";
 import { OriginalPane } from "./components/OriginalPane";
 import { SummaryStrip } from "./components/layout/SummaryStrip";
 import { PointsPane } from "./components/PointsPane";
+import { SpreadPanel } from "./components/SpreadPanel";
 import { briefToMarkdown, briefToPlainText } from "./core/brief";
+import { reconcileBriefEdits } from "./core/briefEdits";
 import { missingDecisionItems, type ChecklistItem } from "./core/checklist";
 import { maskPersonalInfo } from "./core/mask";
+import {
+  PROJECT_KIND_LABELS,
+  projectKindOf,
+  type ProjectKind,
+} from "./core/projectKind";
+import { getProjectTemplate } from "./core/projectTemplates";
 import { buildQuestions, formatQuestionsMessage } from "./core/questions";
 import { parseReply } from "./core/replyparser";
 import { budgetFlag, estimateSpread, PRESETS } from "./core/spread";
+import {
+  buildRestoredBriefState,
+  shouldRefreezeQuestionsOnKindSwitch,
+} from "./hooks/useBriefState";
 import { BAKERY_REQUEST } from "./examples";
 import {
   aiNoticeFor,
@@ -1494,5 +1506,305 @@ describe("mergeVerifiedReplyProposals and free-text quote preservation (R-05)", 
     expect(statusByDecision.get("features")).toBe(
       v1.checklist.find((item) => item.decision === "features")?.status,
     );
+  });
+});
+
+describe("project-type switching, rate-free SpreadPanel & SummaryStrip chips (T-05, T-06, T-07)", () => {
+  const R07_REQUEST =
+    "Hi, I need a seasoned full-stack developer who is a native English speaker to take my new business website from concept to launch: responsive front end, back-end APIs, auth, database design and deployment guidance. Core features aren't fixed yet. A contact channel is the minimum; a blog or gated user area depends on scope and budget.";
+
+  const R07_POINTS: AiPoint[] = [
+    {
+      decision: "deliverable",
+      value: "new business website from concept to launch",
+      suggested_label: "confirmed",
+      quotes: ["new business website from concept to launch"],
+    },
+    {
+      decision: "pages",
+      value: "responsive front end",
+      suggested_label: "confirmed",
+      quotes: ["responsive front end"],
+    },
+    {
+      decision: "features",
+      value: "contact channel",
+      suggested_label: "confirmed",
+      quotes: ["A contact channel is the minimum"],
+    },
+    {
+      decision: "scope",
+      value: "back-end APIs, auth, database design",
+      suggested_label: "confirmed",
+      quotes: ["back-end APIs, auth, database design"],
+    },
+  ];
+
+  it("switches Study D R07 between website and web_app across checklist, questions, brief, and spread with zero fetch calls", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      expect(projectKindOf(R07_REQUEST)).toBe("web_app");
+
+      // Auto-detected web_app
+      const webApp = runPipeline(
+        R07_REQUEST,
+        { ok: true, points: R07_POINTS },
+        "web_app",
+      );
+      expect(
+        webApp.checklist.find((c) => c.decision === "pages")?.notApplicable,
+      ).toBe(true);
+      expect(
+        webApp.checklist.find((c) => c.decision === "features")?.notApplicable,
+      ).toBe(true);
+      expect(
+        webApp.checklist.find((c) => c.decision === "scope")?.title,
+      ).toBe("Modules & workflows");
+      expect(webApp.questions.map((q) => q.decision)).not.toContain("pages");
+      expect(webApp.questions.map((q) => q.decision)).not.toContain(
+        "hosting_domain",
+      );
+      const webAppBriefText = briefToPlainText(webApp.brief);
+      expect(webAppBriefText).toContain("Modules & workflows");
+      expect(webAppBriefText).not.toContain("Pages / size");
+
+      const webAppSpreadInput = deriveSpreadInput(
+        R07_REQUEST,
+        webApp.checklist,
+        "web_app",
+      );
+      const webAppSpread = estimateSpread(
+        webAppSpreadInput,
+        PRESETS.studio,
+        "web_app",
+      );
+      expect(webAppSpread.minMoney).toBeUndefined();
+      expect(webAppSpread.maxMoney).toBeUndefined();
+      expect(webAppSpread.items?.length).toBeGreaterThan(0);
+
+      // Switch to website with zero network calls
+      const website = recomputeFromPoints(
+        R07_REQUEST,
+        webApp.verified.points,
+        webApp.aiAvailable,
+        "website",
+      );
+      expect(
+        website.checklist.find((c) => c.decision === "pages")?.notApplicable,
+      ).toBeUndefined();
+      expect(
+        website.checklist.find((c) => c.decision === "scope"),
+      ).toBeUndefined();
+      expect(website.questions.map((q) => q.decision)).toContain("pages");
+      expect(website.questions.map((q) => q.decision)).toContain(
+        "hosting_domain",
+      );
+      const websiteBriefText = briefToPlainText(website.brief);
+      expect(websiteBriefText).toContain("Pages / size");
+      expect(websiteBriefText).not.toContain("Modules & workflows");
+
+      const websiteSpreadInput = deriveSpreadInput(
+        R07_REQUEST,
+        website.checklist,
+        "website",
+      );
+      const websiteSpread = estimateSpread(
+        websiteSpreadInput,
+        PRESETS.studio,
+        "website",
+      );
+      expect(websiteSpread.minMoney).toBeGreaterThan(0);
+      expect(websiteSpread.maxMoney).toBeGreaterThanOrEqual(
+        websiteSpread.minMoney!,
+      );
+
+      // Brief edits on removed website-only lines reconcile cleanly when switching back to web_app
+      const backToWebApp = recomputeFromPoints(
+        R07_REQUEST,
+        webApp.verified.points,
+        webApp.aiAvailable,
+        "web_app",
+      );
+      const liveKeys = backToWebApp.brief.sections.flatMap((section) =>
+        section.lines.map((_, i) => section.keys?.[i] ?? ""),
+      );
+      const keptKey = liveKeys.find((key) => key.startsWith("deliverable:"));
+      expect(keptKey).toBeDefined();
+      const reconciled = reconcileBriefEdits(
+        {
+          "checklist:pages": "[x] Pages / size: 5 pages",
+          [keptKey!]: "custom web app",
+        },
+        backToWebApp.brief,
+      );
+      expect(reconciled.removed).toEqual({
+        "checklist:pages": "[x] Pages / size: 5 pages",
+      });
+      expect(reconciled.edits).toEqual({ [keptKey!]: "custom web app" });
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("normalises restored projectKind and only re-freezes questions on chip switch when no reply was applied", () => {
+    const restoredLegacy = buildRestoredBriefState({
+      persisted: {
+        requestText: R07_REQUEST,
+        analysedText: R07_REQUEST,
+        aiInput: { ok: false, error: "offline" },
+        labelOverrides: {},
+        briefEdits: {},
+        replyPoints: [],
+        spreadMode: "off",
+        spreadRates: PRESETS.mid,
+        projectKind: "branding" as unknown as ProjectKind,
+      },
+      replyText: "",
+      replyFeedback: null,
+      briefVersion: "v2",
+      selectedPointId: null,
+    });
+    expect(restoredLegacy.projectKindOverride).toBe("design_branding");
+
+    const restoredAbsent = buildRestoredBriefState({
+      persisted: {
+        requestText: R07_REQUEST,
+        analysedText: R07_REQUEST,
+        aiInput: { ok: false, error: "offline" },
+        labelOverrides: {},
+        briefEdits: {},
+        replyPoints: [],
+        spreadMode: "off",
+        spreadRates: PRESETS.mid,
+      },
+      replyText: "",
+      replyFeedback: null,
+      briefVersion: "v2",
+      selectedPointId: null,
+    });
+    expect(restoredAbsent.projectKindOverride).toBeNull();
+
+    expect(shouldRefreezeQuestionsOnKindSwitch(false)).toBe(true);
+    expect(shouldRefreezeQuestionsOnKindSwitch(true)).toBe(false);
+  });
+
+  it("renders accessible project-type chips in SummaryStrip and rate-free SpreadPanel with zero ₹ for non-website kinds", () => {
+    const nonWebsiteKinds: readonly ProjectKind[] = [
+      "web_app",
+      "mobile_app",
+      "design_branding",
+    ];
+
+    for (const kind of nonWebsiteKinds) {
+      const summaryHtml = renderToStaticMarkup(
+        createElement(SummaryStrip, {
+          counts: { confirmed: 2, unclear: 1, missing: 3, vague: 0 },
+          questionCount: 3,
+          briefVersion: "v1",
+          aiAvailable: true,
+          projectKind: kind,
+          detectedProjectKind: kind,
+          projectKindOverridden: false,
+          hasAppliedReply: false,
+          onSelectProjectKind: () => undefined,
+        }),
+      );
+
+      const visibleSummaryText = summaryHtml
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&amp;/g, "&");
+      for (const label of Object.values(PROJECT_KIND_LABELS)) {
+        expect(visibleSummaryText).toContain(label);
+      }
+      expect(summaryHtml).toContain('aria-pressed="true"');
+      expect(summaryHtml).toContain('aria-pressed="false"');
+      expect(summaryHtml).toContain("(auto-detected)");
+      expect(summaryHtml).not.toContain("₹");
+
+      const template = getProjectTemplate(kind);
+      const spread = estimateSpread(
+        {
+          pages: null,
+          orders: null,
+          contentBy: null,
+          hosting: null,
+        },
+        PRESETS.studio,
+        kind,
+      );
+      const spreadHtml = renderToStaticMarkup(
+        createElement(SpreadPanel, {
+          mode: "off",
+          rates: PRESETS.studio,
+          projectKind: kind,
+          spread,
+          clientBudgetMax: 500,
+          budgetWarning: "below_estimate",
+          onSelectPreset: () => undefined,
+          onChangeRates: () => undefined,
+        }),
+      );
+
+      expect(spreadHtml).not.toContain("₹");
+      expect(spreadHtml).not.toContain("spread-day-rate");
+      expect(spreadHtml).not.toContain("Day rate");
+      expect(spreadHtml).not.toContain("spread-setup-days");
+      expect(spreadHtml).not.toContain("Your rates (editable, your estimate)");
+      expect(spreadHtml).not.toContain("Fee (your estimate)");
+      expect(spreadHtml).not.toContain("Budget warning");
+      expect(spreadHtml).not.toContain("Scope spread preset");
+      expect(spreadHtml).toContain("Effort breakdown (days)");
+      const visibleSpreadText = spreadHtml
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&amp;/g, "&");
+      for (const item of template.estimateModel.items) {
+        expect(visibleSpreadText).toContain(item.label);
+      }
+    }
+
+    // Overridden SummaryStrip with applied reply shows reset button and reply warning without ₹
+    const overriddenSummaryHtml = renderToStaticMarkup(
+      createElement(SummaryStrip, {
+        counts: { confirmed: 4, unclear: 0, missing: 1, vague: 0 },
+        questionCount: 1,
+        briefVersion: "v2",
+        aiAvailable: true,
+        projectKind: "website",
+        detectedProjectKind: "web_app",
+        projectKindOverridden: true,
+        hasAppliedReply: true,
+        onSelectProjectKind: () => undefined,
+      }),
+    );
+    expect(overriddenSummaryHtml).toContain("Reset to detected (Web app)");
+    expect(overriddenSummaryHtml).toContain(
+      "Reply applied — switching type keeps existing question numbers.",
+    );
+    expect(overriddenSummaryHtml).not.toContain("₹");
+
+    // Website SpreadPanel preserves presets, ₹ fee, and dayRate input
+    const websiteSpread = estimateSpread(
+      { pages: "3-5", orders: "form", contentBy: "you", hosting: "setup" },
+      PRESETS.mid,
+      "website",
+    );
+    const websiteSpreadHtml = renderToStaticMarkup(
+      createElement(SpreadPanel, {
+        mode: "mid",
+        rates: PRESETS.mid,
+        projectKind: "website",
+        spread: websiteSpread,
+        clientBudgetMax: 10000,
+        budgetWarning: "below_estimate",
+        onSelectPreset: () => undefined,
+        onChangeRates: () => undefined,
+      }),
+    );
+    expect(websiteSpreadHtml).toContain("spread-preset-label");
+    expect(websiteSpreadHtml).toContain("Fee (your estimate)");
+    expect(websiteSpreadHtml).toContain("₹");
+    expect(websiteSpreadHtml).toContain("spread-day-rate");
   });
 });

@@ -1,5 +1,6 @@
 import type { SpreadMode } from "../components/SpreadPanel";
 import { maskAllPersonalInfo } from "../core/mask";
+import { normalizeProjectKind, type ProjectKind } from "../core/projectKind";
 import type { Question } from "../core/questions";
 import { PRESETS, type RatePreset } from "../core/spread";
 import {
@@ -25,6 +26,8 @@ export type PersistedState = {
   frozenQuestions?: Question[] | null;
   /** Client reply fragments explicitly ignored by the user for this request. */
   ignoredReplyParts?: string[];
+  /** Optional user override for project type (`null` or absent = auto-detect). */
+  projectKind?: ProjectKind | null;
 };
 
 export function clonePreset(preset: RatePreset): RatePreset {
@@ -241,6 +244,7 @@ export function parsePersistedRecord(
   const ignoredReplyParts = parsePersistedIgnoredReplyParts(
     record.ignoredReplyParts,
   );
+  const projectKind = normalizeProjectKind(record.projectKind);
 
   return {
     requestText,
@@ -253,6 +257,7 @@ export function parsePersistedRecord(
     spreadRates,
     ignoredReplyParts,
     ...(frozenQuestions ? { frozenQuestions } : {}),
+    ...(projectKind !== null ? { projectKind } : {}),
   };
 }
 
@@ -285,10 +290,16 @@ export function loadPersistedState(): PersistedState {
 
 export function savePersistedState(payload: PersistedState): void {
   try {
+    const normalizedKind = normalizeProjectKind(payload.projectKind);
     const sanitized: PersistedState = {
       ...payload,
       requestText: maskAllPersonalInfo(payload.requestText),
     };
+    if (normalizedKind !== null) {
+      sanitized.projectKind = normalizedKind;
+    } else {
+      delete sanitized.projectKind;
+    }
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
   } catch {
     // Ignore storage quota / privacy mode errors.

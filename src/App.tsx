@@ -41,7 +41,6 @@ import { missingDecisionItems } from "./core/checklist";
 import { buildSampleReply } from "./core/questions";
 import { hasDiscardableBriefWork, shouldConfirmReanalysis } from "./core/analysisGuard";
 import { needsFeasibilityCheck } from "./core/riskFlags";
-import { projectKindOf } from "./core/projectKind";
 import { DEMO_RECORDED_FALLBACK_LABEL } from "./demo/bakeryRecorded";
 import { BAKERY_REQUEST, EXAMPLES } from "./examples";
 import { useAnalysis } from "./hooks/useAnalysis";
@@ -183,7 +182,7 @@ export default function App() {
     if (synced.savedChats !== null) {
       setSavedChats(synced.savedChats);
     }
-  }, [hasSavedAnalysis, demoOpen, brief.analysedText, brief.aiInput, brief.labelOverrides, brief.briefEdits, brief.replyPoints, brief.ignoredReplyParts, brief.replyEventId, brief.spreadMode, brief.hasReplyV2, brief.computedResult]);
+  }, [hasSavedAnalysis, demoOpen, brief.analysedText, brief.aiInput, brief.labelOverrides, brief.briefEdits, brief.replyPoints, brief.ignoredReplyParts, brief.replyEventId, brief.spreadMode, brief.projectKindOverride, brief.hasReplyV2, brief.computedResult]);
   const isCompactRequest =
     (resultsVisible || (analysis.isLoading && computedResult !== null && !analysis.showPreview)) &&
     !editingRequest;
@@ -820,6 +819,11 @@ export default function App() {
                     setDrawerOpen(true);
                   }}
                   onEditRequest={() => setEditingRequest(true)}
+                  projectKind={brief.effectiveProjectKind}
+                  detectedProjectKind={brief.detectedProjectKind}
+                  projectKindOverridden={brief.projectKindOverride !== null}
+                  hasAppliedReply={brief.hasReplyV2}
+                  onSelectProjectKind={brief.setProjectKindOverride}
                 />
 
                 <ResultsLayout
@@ -911,7 +915,7 @@ export default function App() {
         <SpreadPanel
           mode={brief.spreadMode}
           rates={brief.spreadRates}
-          projectKind={projectKindOf(brief.analysedText ?? brief.requestText)}
+          projectKind={brief.effectiveProjectKind}
           spread={brief.spread}
           clientBudgetMax={brief.clientBudgetMax}
           budgetWarning={brief.spreadBudgetWarning}

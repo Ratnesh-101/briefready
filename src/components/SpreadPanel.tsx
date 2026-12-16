@@ -7,6 +7,7 @@ import {
 } from "../core/spread";
 import { AlertCircle, Lock } from "./icons";
 import type { ProjectKind } from "../core/projectKind";
+import { getProjectTemplate } from "../core/projectTemplates";
 
 export type SpreadMode = "off" | "student" | "mid" | "studio" | "custom";
 
@@ -201,11 +202,14 @@ export function SpreadPanel({
     }
   }, [mode]);
 
-  const isExpanded = mode !== "off";
+  const template = getProjectTemplate(projectKind);
+  const hasRates = template.estimateModel.hasRates;
+  const isExpanded = !hasRates || mode !== "off";
 
   const maxPossibleDays = estimateSpread(
     { pages: null, orders: null, contentBy: null, hosting: null },
     rates,
+    projectKind,
   ).maxDays;
   const scaleMax = spread
     ? Math.max(maxPossibleDays, spread.maxDays, 1)
@@ -221,6 +225,7 @@ export function SpreadPanel({
   const clampedWidthPct = Math.min(100 - clampedLeftPct, barWidthPct);
 
   const hasMoney =
+    hasRates &&
     spread !== null &&
     spread.minMoney !== undefined &&
     spread.maxMoney !== undefined;
@@ -274,69 +279,65 @@ export function SpreadPanel({
           </p>
         </div>
 
-        <div
-          className="segmented spread-presets"
-          role="radiogroup"
-          aria-label="Scope spread preset"
-        >
-          {(
-            [
-              { id: "off", label: "Off" },
-              {
-                id: "student",
-                label: "Student",
-                title: PRESETS.student.name,
-              },
-              {
-                id: "mid",
-                label: "Mid-level",
-                title: PRESETS.mid.name,
-              },
-              {
-                id: "studio",
-                label: "Studio",
-                title: PRESETS.studio.name,
-              },
-              { id: "custom", label: "Custom rates" },
-            ] as const
-          ).map((option) => {
-            const active = mode === option.id;
-            const inputId = `${presetGroupId}-${option.id}`;
-            return (
-              <label
-                key={option.id}
-                htmlFor={inputId}
-                className={`segmented-item spread-preset-option${active ? " spread-preset-option-active" : ""}`}
-                title={"title" in option ? option.title : undefined}
-              >
-                <input
-                  id={inputId}
-                  type="radio"
-                  name={`spread-preset-${presetGroupId}`}
-                  value={option.id}
-                  checked={active}
-                  className="spread-preset-input"
-                  onChange={() => {
-                    setDrafts({});
-                    onSelectPreset(option.id);
-                  }}
-                />
-                <span className="spread-preset-label">{option.label}</span>
-              </label>
-            );
-          })}
-        </div>
+        {hasRates && (
+          <div
+            className="segmented spread-presets"
+            role="radiogroup"
+            aria-label="Scope spread preset"
+          >
+            {(
+              [
+                { id: "off", label: "Off" },
+                {
+                  id: "student",
+                  label: "Student",
+                  title: PRESETS.student.name,
+                },
+                {
+                  id: "mid",
+                  label: "Mid-level",
+                  title: PRESETS.mid.name,
+                },
+                {
+                  id: "studio",
+                  label: "Studio",
+                  title: PRESETS.studio.name,
+                },
+                { id: "custom", label: "Custom rates" },
+              ] as const
+            ).map((option) => {
+              const active = mode === option.id;
+              const inputId = `${presetGroupId}-${option.id}`;
+              return (
+                <label
+                  key={option.id}
+                  htmlFor={inputId}
+                  className={`segmented-item spread-preset-option${active ? " spread-preset-option-active" : ""}`}
+                  title={"title" in option ? option.title : undefined}
+                >
+                  <input
+                    id={inputId}
+                    type="radio"
+                    name={`spread-preset-${presetGroupId}`}
+                    value={option.id}
+                    checked={active}
+                    className="spread-preset-input"
+                    onChange={() => {
+                      setDrafts({});
+                      onSelectPreset(option.id);
+                    }}
+                  />
+                  <span className="spread-preset-label">{option.label}</span>
+                </label>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {projectKind !== "website" && (
-        <p className="callout callout-warning" role="note">
-          Website rates; this estimate may not apply to a{" "}
-          {projectKind === "mobile_app"
-            ? "mobile app"
-            : projectKind === "web_app"
-              ? "web app"
-              : "branding or design project"}
-          .
+      {!hasRates && (
+        <p className="callout spread-days-only-note" role="note">
+          Days-only effort estimate for {template.label.toLowerCase()} projects. Rate tables and fee presets are available for websites only.
         </p>
       )}
 
@@ -360,7 +361,8 @@ export function SpreadPanel({
                     </strong>
                   </div>
 
-                  {spread.minMoney !== undefined &&
+                  {hasMoney &&
+                    spread.minMoney !== undefined &&
                     spread.maxMoney !== undefined && (
                       <div className="spread-figure">
                         <span className="spread-figure-label">
@@ -410,11 +412,34 @@ export function SpreadPanel({
                     </span>
                   </div>
                 </div>
+
+                {spread.items && spread.items.length > 0 && (
+                  <div className="spread-breakdown">
+                    <h3 className="spread-breakdown-heading">
+                      Effort breakdown (days)
+                    </h3>
+                    <ul className="spread-breakdown-list">
+                      {spread.items.map((item) => (
+                        <li key={item.label} className="spread-breakdown-item">
+                          <span className="spread-breakdown-label">
+                            {item.label}
+                          </span>
+                          <span className="spread-breakdown-days">
+                            {item.minDays === item.maxDays
+                              ? `${formatDays(item.minDays)}d`
+                              : `${formatDays(item.minDays)}–${formatDays(item.maxDays)}d`}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </>
             )}
           </div>
 
-          {budgetWarning === "below_estimate" &&
+          {hasRates &&
+            budgetWarning === "below_estimate" &&
             spread?.minMoney !== undefined &&
             clientBudgetMax !== null && (
               <div
@@ -430,49 +455,51 @@ export function SpreadPanel({
               </div>
             )}
 
-          <div className="spread-rates-section">
-            <h3 className="spread-rates-heading">
-              Your rates (editable, your estimate)
-            </h3>
-            <div className="spread-rates-grid">
-              {RATE_FIELDS.map((field) => {
-                const draft = drafts[field.key];
-                const value =
-                  draft ?? getNumericFieldValue(rates, field.key);
-                const bounds = RATE_BOUNDS[field.key];
-                const invalid = draft !== undefined && isOutOfRange(field.key, draft);
-                const errorId = `${field.id}-error`;
-                return (
-                  <div key={field.key} className="spread-rate-field">
-                    <label htmlFor={field.id} className="spread-rate-label">
-                      {field.label}
-                    </label>
-                    <input
-                      id={field.id}
-                      type="number"
-                      min={bounds.min}
-                      max={bounds.max}
-                      step="any"
-                      className="input spread-rate-input"
-                      value={value}
-                      placeholder={field.placeholder}
-                      aria-invalid={invalid ? true : undefined}
-                      aria-describedby={invalid ? errorId : undefined}
-                      onChange={(e) =>
-                        handleFieldChange(field.key, e.target.value)
-                      }
-                      onBlur={() => handleFieldBlur(field.key)}
-                    />
-                    {invalid && (
-                      <p id={errorId} className="field-error">
-                        {`Use ${bounds.min} to ${bounds.max}. The value is set to the nearest limit when you leave the field.`}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
+          {hasRates && (
+            <div className="spread-rates-section">
+              <h3 className="spread-rates-heading">
+                Your rates (editable, your estimate)
+              </h3>
+              <div className="spread-rates-grid">
+                {RATE_FIELDS.map((field) => {
+                  const draft = drafts[field.key];
+                  const value =
+                    draft ?? getNumericFieldValue(rates, field.key);
+                  const bounds = RATE_BOUNDS[field.key];
+                  const invalid = draft !== undefined && isOutOfRange(field.key, draft);
+                  const errorId = `${field.id}-error`;
+                  return (
+                    <div key={field.key} className="spread-rate-field">
+                      <label htmlFor={field.id} className="spread-rate-label">
+                        {field.label}
+                      </label>
+                      <input
+                        id={field.id}
+                        type="number"
+                        min={bounds.min}
+                        max={bounds.max}
+                        step="any"
+                        className="input spread-rate-input"
+                        value={value}
+                        placeholder={field.placeholder}
+                        aria-invalid={invalid ? true : undefined}
+                        aria-describedby={invalid ? errorId : undefined}
+                        onChange={(e) =>
+                          handleFieldChange(field.key, e.target.value)
+                        }
+                        onBlur={() => handleFieldBlur(field.key)}
+                      />
+                      {invalid && (
+                        <p id={errorId} className="field-error">
+                          {`Use ${bounds.min} to ${bounds.max}. The value is set to the nearest limit when you leave the field.`}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </section>

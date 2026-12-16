@@ -2124,6 +2124,63 @@ body:has(.results-layout) {
   background: transparent;
 }
 
+.summary-project-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  max-width: 100%;
+}
+
+.summary-project-kind-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.summary-project-kind-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.summary-kind-chip {
+  gap: var(--space-1);
+}
+
+.summary-kind-detected-tag {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--brand);
+}
+
+.summary-kind-reset-btn {
+  min-height: 30px;
+  padding: var(--space-1) var(--space-2);
+  font-size: 12px;
+}
+
+.summary-kind-reply-note {
+  margin: 0;
+  font-size: 12px;
+}
+
+.summary-kind-confirm {
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.summary-kind-confirm-text {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .summary-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2443,6 +2500,11 @@ body:has(.results-layout) {
 
   .summary-split-toggle {
     min-width: 44px;
+  }
+
+  .summary-kind-chip,
+  .summary-kind-reset-btn {
+    min-height: 44px;
   }
 }
 
@@ -3341,6 +3403,59 @@ section[aria-labelledby="brief-heading"]::before,
   font-weight: 500;
   line-height: 1.4;
   color: var(--text-muted);
+}
+
+.spread-days-only-note {
+  margin: var(--space-3) 0 0;
+}
+
+.spread-breakdown {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.spread-breakdown-heading {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.spread-breakdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.spread-breakdown-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.spread-breakdown-label {
+  color: var(--text-muted);
+  min-width: 0;
+}
+
+.spread-breakdown-days {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .spread-budget-warning {
