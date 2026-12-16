@@ -49,16 +49,23 @@ const SYSTEM_PROMPT = [
   "Set note to \"\" when no additional note is needed.",
 ].join("\n");
 
-function stripDelimiters(input: string): string {
+export function stripDelimiters(
+  input: string,
+  startDelimiter = REQUEST_START_DELIMITER,
+  endDelimiter = REQUEST_END_DELIMITER,
+): string {
   let sanitized = input;
   // Loop until neither delimiter remains so nested combinations cannot re-form a delimiter.
   while (
-    sanitized.includes(REQUEST_START_DELIMITER) ||
-    sanitized.includes(REQUEST_END_DELIMITER)
+    (startDelimiter.length > 0 && sanitized.includes(startDelimiter)) ||
+    (endDelimiter.length > 0 && sanitized.includes(endDelimiter))
   ) {
-    sanitized = sanitized
-      .replaceAll(REQUEST_START_DELIMITER, "")
-      .replaceAll(REQUEST_END_DELIMITER, "");
+    if (startDelimiter.length > 0) {
+      sanitized = sanitized.replaceAll(startDelimiter, "");
+    }
+    if (endDelimiter.length > 0) {
+      sanitized = sanitized.replaceAll(endDelimiter, "");
+    }
   }
   return sanitized;
 }

@@ -2,6 +2,9 @@
   "functions": {
     "api/analyse.ts": {
       "maxDuration": 30
+    },
+    "api/parse-reply.ts": {
+      "maxDuration": 30
     }
   },
   "headers": [
@@ -28,6 +31,15 @@
     },
     {
       "source": "/api/analyse",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/api/parse-reply",
       "headers": [
         {
           "key": "Cache-Control",
