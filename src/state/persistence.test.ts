@@ -176,4 +176,59 @@ describe("persistence privacy masking", () => {
     savePersistedState({ ...makeState("Need a site"), projectKind: null });
     expect(loadPersistedState().projectKind).toBeUndefined();
   });
+
+  it("defaults includeEstimateInPack to false and validates packApproval (BR-XXXX + finite timestamp)", () => {
+    const { store, restore } = installMemoryStorage();
+    restoreWindow = restore;
+
+    // Empty storage defaults includeEstimateInPack to false
+    expect(loadPersistedState().includeEstimateInPack).toBe(false);
+    expect(loadPersistedState().packApproval).toBeUndefined();
+
+    // Legacy draft without new fields
+    store.set(STORAGE_KEY, JSON.stringify(makeState("Need a 5 page website")));
+    const legacyLoaded = loadPersistedState();
+    expect(legacyLoaded.includeEstimateInPack).toBe(false);
+    expect(legacyLoaded.packApproval).toBeUndefined();
+
+    // Valid opt-in and approval round-trip
+    savePersistedState({
+      ...makeState("Need a 5 page website"),
+      includeEstimateInPack: true,
+      packApproval: { code: "BR-1A2B", approvedAt: 1700000000000, source: "reply" },
+    });
+    const validLoaded = loadPersistedState();
+    expect(validLoaded.includeEstimateInPack).toBe(true);
+    expect(validLoaded.packApproval).toEqual({
+      code: "BR-1A2B",
+      approvedAt: 1700000000000,
+      source: "reply",
+    });
+
+    // Rejects malformed packApproval codes and non-finite / negative timestamps without dropping other fields
+    const invalidApprovals: unknown[] = [
+      { code: "br-1a2b", approvedAt: 1700000000000 },
+      { code: "BR-123", approvedAt: 1700000000000 },
+      { code: "BR-GGGG", approvedAt: 1700000000000 },
+      { code: "BR-1A2B", approvedAt: Number.NaN },
+      { code: "BR-1A2B", approvedAt: Number.POSITIVE_INFINITY },
+      { code: "BR-1A2B", approvedAt: -1 },
+      { code: "BR-1A2B", approvedAt: "1700000000000" },
+      "BR-1A2B",
+    ];
+    for (const badApproval of invalidApprovals) {
+      store.set(
+        STORAGE_KEY,
+        JSON.stringify({
+          ...makeState("Need a 5 page website"),
+          includeEstimateInPack: "yes",
+          packApproval: badApproval,
+        }),
+      );
+      const loadedBad = loadPersistedState();
+      expect(loadedBad.requestText).toBe("Need a 5 page website");
+      expect(loadedBad.includeEstimateInPack).toBe(false);
+      expect(loadedBad.packApproval).toBeUndefined();
+    }
+  });
 });

@@ -6,6 +6,10 @@ import { buildChecklist } from "../core/checklist";
 import { buildScopePack } from "../core/scopePack";
 import { estimateSpread, PRESETS } from "../core/spread";
 import type { Decision, Label, SubLabel, VerifiedPoint } from "../core/verifier";
+import { BriefEditor } from "./BriefEditor";
+import { getMobileActionLabel } from "./layout/mobileActionLabel";
+import { SummaryStrip } from "./layout/SummaryStrip";
+import { ReplyBox } from "./ReplyBox";
 import { ScopePackModal } from "./ScopePackModal";
 
 function makePoint(
@@ -264,5 +268,141 @@ describe("ScopePackModal static markup", () => {
     expect(staleHtml).toContain("Approval stale");
     expect(staleHtml).toContain("BR-0001");
     expect(staleHtml).toContain("Mark approved locally");
+  });
+});
+
+describe("SummaryStrip, BriefEditor, and unlocked ReplyBox Scope Pack wiring (UNIT S-04)", () => {
+  it("renders Scope pack button and status pill (Pending approval / Approved BR-xxxx / Approval stale) in SummaryStrip and BriefEditor", () => {
+    const points: VerifiedPoint[] = [
+      makePoint({
+        id: "p1",
+        decision: "deliverable",
+        value: "website for my bakery",
+        label: "confirmed",
+      }),
+    ];
+    const checklist = buildChecklist(points, true, false, [], "website");
+    const brief = buildBrief(points, checklist, "website");
+
+    const statuses = [
+      { status: "pending" as const, code: "BR-1A2B", expected: "Pending approval" },
+      { status: "approved" as const, code: "BR-1A2B", expected: "Approved BR-1A2B" },
+      { status: "stale" as const, code: "BR-1A2B", expected: "Approval stale" },
+    ];
+
+    for (const item of statuses) {
+      const summaryHtml = renderToStaticMarkup(
+        createElement(SummaryStrip, {
+          counts: { confirmed: 1, unclear: 0, missing: 4, vague: 0 },
+          questionCount: 4,
+          briefVersion: "v1",
+          aiAvailable: true,
+          onOpenScopePack: () => undefined,
+          packApprovalStatus: item.status,
+          packApprovalCode: item.code,
+        }),
+      );
+      expect(summaryHtml).toContain("Scope pack");
+      expect(summaryHtml).toContain(item.expected);
+      expect(summaryHtml).not.toContain("₹");
+
+      const briefHtml = renderToStaticMarkup(
+        createElement(BriefEditor, {
+          brief,
+          v1Brief: null,
+          briefVersion: "v1",
+          onChangeBriefVersion: () => undefined,
+          edits: {},
+          onEditLine: () => undefined,
+          onResetEdits: () => undefined,
+          onOpenScopePack: () => undefined,
+          packApprovalStatus: item.status,
+          packApprovalCode: item.code,
+        }),
+      );
+      expect(briefHtml).toContain("Scope pack");
+      expect(briefHtml).toContain(item.expected);
+    }
+  });
+
+  it("keeps ReplyBox textarea and Apply reply enabled at 0 open questions when hasBrief is true, disables Try a sample reply without MC options, and renders approval/rejection callouts", () => {
+    const unlockedHtml = renderToStaticMarkup(
+      createElement(ReplyBox, {
+        questions: [],
+        openQuestionCount: 0,
+        hasBrief: true,
+        replyText: "APPROVE BR-1A2B",
+        onChangeReplyText: () => undefined,
+        feedback: null,
+        approvalFeedback: { kind: "approved", code: "BR-1A2B" },
+        onApplyReply: () => undefined,
+      }),
+    );
+
+    const textareaMatch = unlockedHtml.match(/<textarea[^>]*id="reply-textarea"[^>]*>/);
+    expect(textareaMatch).not.toBeNull();
+    expect(textareaMatch?.[0]).not.toContain("disabled");
+
+    const applyBtnMatch = unlockedHtml.match(/<button[^>]*>Apply reply<\/button>/);
+    expect(applyBtnMatch).not.toBeNull();
+    expect(applyBtnMatch?.[0]).not.toContain("disabled");
+
+    const sampleBtnMatch = unlockedHtml.match(/<button[^>]*class="reply-sample-link"[^>]*>/);
+    expect(sampleBtnMatch).not.toBeNull();
+    expect(sampleBtnMatch?.[0]).toContain("disabled");
+
+    expect(unlockedHtml).toContain(
+      "All questions answered — you can still paste APPROVE BR-XXXX or extra notes.",
+    );
+    expect(unlockedHtml).toContain("callout-success");
+    expect(unlockedHtml).toContain("BR-1A2B");
+
+    const rejectedHtml = renderToStaticMarkup(
+      createElement(ReplyBox, {
+        questions: [
+          {
+            decision: "deadline",
+            text: "What date do you need it by?",
+            options: [],
+          },
+        ],
+        openQuestionCount: 1,
+        hasBrief: true,
+        replyText: "APPROVE BR-9999",
+        onChangeReplyText: () => undefined,
+        feedback: null,
+        approvalFeedback: {
+          kind: "rejected",
+          reason: "wrong_code",
+          submittedCode: "BR-9999",
+          expectedCode: "BR-1A2B",
+          message: "Code BR-9999 does not match the current scope pack (BR-1A2B).",
+        },
+        onApplyReply: () => undefined,
+      }),
+    );
+    expect(rejectedHtml).toContain("callout-warning");
+    expect(rejectedHtml).toContain(
+      "Code BR-9999 does not match the current scope pack (BR-1A2B).",
+    );
+    const noMcSampleBtn = rejectedHtml.match(/<button[^>]*class="reply-sample-link"[^>]*>/);
+    expect(noMcSampleBtn?.[0]).toContain("disabled");
+
+    // Backwards compatibility when hasBrief is omitted at 0 open questions
+    const lockedHtml = renderToStaticMarkup(
+      createElement(ReplyBox, {
+        questions: [],
+        openQuestionCount: 0,
+        replyText: "",
+        onChangeReplyText: () => undefined,
+        feedback: null,
+        onApplyReply: () => undefined,
+      }),
+    );
+    const lockedTextarea = lockedHtml.match(/<textarea[^>]*id="reply-textarea"[^>]*>/);
+    expect(lockedTextarea?.[0]).toContain("disabled");
+
+    expect(getMobileActionLabel("questions", "APPROVE BR-1A2B", 0, true)).toBe("Apply reply");
+    expect(getMobileActionLabel("brief", "", 0, false)).toBe("Paste client reply");
   });
 });

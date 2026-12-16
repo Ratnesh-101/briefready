@@ -12,6 +12,8 @@ import {
 } from "../core/briefEdits";
 import { getChangedBriefLineKeys } from "../pipeline";
 import { isTightDeadline } from "../core/riskFlags";
+import type { ApprovalStatus } from "../core/scopePack";
+import { ScopePackStatusPill } from "./ScopePackModal";
 import { Check, ChevronDown, Copy, Edit } from "./icons";
 import { StatusDot } from "./marks";
 
@@ -33,6 +35,9 @@ type BriefEditorProps = {
   feasibilityRisk?: boolean;
   onKeepStaleEdit?: (oldKey: string, newKey: string) => void;
   onUseReplyForStaleEdit?: (oldKey: string) => void;
+  onOpenScopePack?: () => void;
+  packApprovalStatus?: ApprovalStatus;
+  packApprovalCode?: string | null;
 };
 
 type LineKind = "missing" | "unclear" | "hedged" | "excluded";
@@ -75,6 +80,9 @@ export function BriefEditor({
   feasibilityRisk = false,
   onKeepStaleEdit,
   onUseReplyForStaleEdit,
+  onOpenScopePack,
+  packApprovalStatus,
+  packApprovalCode = null,
 }: BriefEditorProps) {
   const [copyStatus, setCopyStatus] = useState<string>("");
   // Copy success is announced only (button label plus live region); other messages stay visible.
@@ -195,8 +203,23 @@ export function BriefEditor({
           {hasV2 && (
             <span className="badge brief-version-badge">{briefVersion}</span>
           )}
+          {packApprovalStatus !== undefined && (
+            <ScopePackStatusPill
+              status={packApprovalStatus}
+              code={packApprovalCode}
+            />
+          )}
         </div>
         <div className="button-group brief-actions">
+          {onOpenScopePack && (
+            <button
+              type="button"
+              className="btn btn-secondary brief-scope-pack-btn"
+              onClick={onOpenScopePack}
+            >
+              Scope pack
+            </button>
+          )}
           {hasV2 && (
             <div
               className="segmented brief-version-toggle"

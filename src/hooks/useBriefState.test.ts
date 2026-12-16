@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildBrief } from "../core/brief";
+import { applyBriefEdits } from "../core/briefEdits";
+import { buildChecklist } from "../core/checklist";
 import type { Question } from "../core/questions";
+import { buildScopePack } from "../core/scopePack";
+import { PRESETS } from "../core/spread";
 import type { Decision } from "../core/verifier";
 import {
+  buildRestoredBriefState,
+  evaluatePackApprovalReply,
   PARSE_REPLY_TIMEOUT_MS,
   resolveClientReply,
 } from "./useBriefState";
@@ -425,5 +432,150 @@ describe("resolveClientReply (UNIT R-06)", () => {
     expect(result.filteredUnused).toEqual([
       "3-5 pages chahiye, online payment nahi chahiye",
     ]);
+  });
+});
+
+describe("evaluatePackApprovalReply and Scope Pack staleness (UNIT S-02)", () => {
+  it("handles APPROVE BR-XXXX synchronously before reply parsing, preserves earlier approval on mismatch, and marks stale after edit", () => {
+    const points = [
+      {
+        id: "p1",
+        decision: "deliverable" as const,
+        value: "website for my bakery",
+        label: "confirmed" as const,
+        quotes: ["website for my bakery"],
+        spans: [{ start: 0, end: 21 }],
+        snapped: false,
+      },
+    ];
+    const checklist = buildChecklist(points, true, false, [], "website");
+    const brief = buildBrief(points, checklist, "website");
+    const pack = buildScopePack({
+      brief,
+      checklist,
+      briefVersion: "v1",
+      includeEstimate: false,
+    });
+
+    // Non-approval reply passes through
+    expect(
+      evaluatePackApprovalReply({
+        rawReply: "1b 2a",
+        currentPackCode: pack.code,
+        currentApproval: null,
+      }),
+    ).toEqual({ handled: false });
+
+    // Exact code records approval synchronously
+    const approved = evaluatePackApprovalReply({
+      rawReply: `  approve ${pack.code.toLowerCase()}. `,
+      currentPackCode: pack.code,
+      currentApproval: null,
+      nowMs: 1700000000000,
+    });
+    expect(approved).toEqual({
+      handled: true,
+      approvedNow: true,
+      result: { kind: "approved", code: pack.code },
+      nextApproval: {
+        code: pack.code,
+        approvedAt: 1700000000000,
+        source: "reply",
+      },
+    });
+
+    if (!approved.handled || !approved.nextApproval) {
+      throw new Error("Expected approval to succeed");
+    }
+
+    // Wrong code is rejected and leaves prior approval untouched
+    const wrong = evaluatePackApprovalReply({
+      rawReply: "APPROVE BR-9999",
+      currentPackCode: pack.code,
+      currentApproval: approved.nextApproval,
+    });
+    expect(wrong.handled).toBe(true);
+    if (wrong.handled) {
+      expect(wrong.approvedNow).toBe(false);
+      expect(wrong.result).toMatchObject({
+        kind: "rejected",
+        reason: "wrong_code",
+      });
+      expect(wrong.nextApproval).toEqual(approved.nextApproval);
+    }
+
+    // Brief edit changes code and causes earlier approval to show as stale
+    const editedBrief = applyBriefEdits(brief, {
+      "deliverable:p1": "custom bakery website",
+    });
+    const stalePack = buildScopePack({
+      brief: editedBrief,
+      checklist,
+      briefVersion: "v1",
+      includeEstimate: false,
+      approval: approved.nextApproval,
+    });
+    expect(stalePack.code).not.toBe(pack.code);
+    expect(stalePack.approvalStatus).toBe("stale");
+
+    // Re-pasting the old code reports stale_code and leaves earlier approval untouched
+    const staleAttempt = evaluatePackApprovalReply({
+      rawReply: `APPROVE ${pack.code}`,
+      currentPackCode: stalePack.code,
+      currentApproval: approved.nextApproval,
+    });
+    expect(staleAttempt.handled).toBe(true);
+    if (staleAttempt.handled) {
+      expect(staleAttempt.approvedNow).toBe(false);
+      expect(staleAttempt.result).toMatchObject({
+        kind: "rejected",
+        reason: "stale_code",
+        submittedCode: pack.code,
+        expectedCode: stalePack.code,
+      });
+      expect(staleAttempt.nextApproval).toEqual(approved.nextApproval);
+    }
+
+    // buildRestoredBriefState restores opt-in and validated approval while dropping malformed approval
+    const restored = buildRestoredBriefState({
+      persisted: {
+        requestText: "Need a bakery website",
+        analysedText: "Need a bakery website",
+        aiInput: { ok: false, error: "offline" },
+        labelOverrides: {},
+        briefEdits: {},
+        replyPoints: [],
+        spreadMode: "off",
+        spreadRates: PRESETS.mid,
+        includeEstimateInPack: true,
+        packApproval: approved.nextApproval,
+      },
+      replyText: "",
+      replyFeedback: null,
+      briefVersion: "v1",
+      selectedPointId: null,
+    });
+    expect(restored.includeEstimateInPack).toBe(true);
+    expect(restored.packApproval).toEqual(approved.nextApproval);
+
+    const restoredBad = buildRestoredBriefState({
+      persisted: {
+        requestText: "Need a bakery website",
+        analysedText: "Need a bakery website",
+        aiInput: { ok: false, error: "offline" },
+        labelOverrides: {},
+        briefEdits: {},
+        replyPoints: [],
+        spreadMode: "off",
+        spreadRates: PRESETS.mid,
+        packApproval: { code: "BAD", approvedAt: Number.NaN },
+      },
+      replyText: "",
+      replyFeedback: null,
+      briefVersion: "v1",
+      selectedPointId: null,
+    });
+    expect(restoredBad.includeEstimateInPack).toBe(false);
+    expect(restoredBad.packApproval).toBeNull();
   });
 });

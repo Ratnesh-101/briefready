@@ -464,6 +464,7 @@ describe("persisted state preservation when demo tour is skipped", () => {
       ignoredReplyParts: [],
       spreadMode: "mid",
       spreadRates: PRESETS.mid,
+      includeEstimateInPack: false,
     };
     savePersistedState(userDraft);
     const preTourRaw = readRawPersistedStorage();

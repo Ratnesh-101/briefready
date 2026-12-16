@@ -34,6 +34,13 @@ import { filterIgnoredReplyParts } from "../core/replyUnused";
 import { formatReplySummary } from "../core/replySummary";
 import { countSummaryTiles } from "../core/summaryCounts";
 import {
+  buildScopePack,
+  parseApprovalCommand,
+  type ApprovalParseResult,
+  type PackApproval,
+  type ScopePack,
+} from "../core/scopePack";
+import {
   budgetFlag,
   estimateSpread,
   PRESETS,
@@ -60,6 +67,7 @@ import {
   clearPersistedState,
   clonePreset,
   loadPersistedState,
+  parsePersistedPackApproval,
   savePersistedState,
   STORAGE_KEY,
   type PersistedState,
@@ -620,6 +628,57 @@ export type EditRemoval = {
   undo: UndoSnapshot | null;
 };
 
+export type ApprovalReplyAttempt =
+  | { handled: false }
+  | {
+      handled: true;
+      result: Exclude<ApprovalParseResult, { kind: "none" }>;
+      nextApproval: PackApproval | null;
+      approvedNow: boolean;
+    };
+
+/**
+ * Synchronously checks whether `rawReply` is an `APPROVE BR-XXXX` command
+ * against `currentPackCode` before any deterministic or AI reply parsing runs.
+ * On mismatch, leaves `currentApproval` untouched.
+ */
+export function evaluatePackApprovalReply(args: {
+  rawReply: string;
+  currentPackCode: string | null;
+  currentApproval: PackApproval | null;
+  nowMs?: number;
+}): ApprovalReplyAttempt {
+  if (!args.currentPackCode) {
+    return { handled: false };
+  }
+  const parsed = parseApprovalCommand(
+    args.rawReply,
+    args.currentPackCode,
+    args.currentApproval?.code ?? null,
+  );
+  if (parsed.kind === "none") {
+    return { handled: false };
+  }
+  if (parsed.kind === "approved") {
+    return {
+      handled: true,
+      result: parsed,
+      nextApproval: {
+        code: parsed.code,
+        approvedAt: args.nowMs ?? Date.now(),
+        source: "reply",
+      },
+      approvedNow: true,
+    };
+  }
+  return {
+    handled: true,
+    result: parsed,
+    nextApproval: args.currentApproval,
+    approvedNow: false,
+  };
+}
+
 export function shouldRefreezeQuestionsOnKindSwitch(
   hasReplyV2: boolean,
 ): boolean {
@@ -638,6 +697,8 @@ export function buildRestoredBriefState(snapshot: BriefStateSnapshot) {
     aiInput: persisted.aiInput,
     frozenQuestions: persisted.frozenQuestions ?? null,
     projectKindOverride: normalizeProjectKind(persisted.projectKind),
+    includeEstimateInPack: persisted.includeEstimateInPack === true,
+    packApproval: parsePersistedPackApproval(persisted.packApproval),
     labelOverrides: persisted.labelOverrides,
     briefEdits: persisted.briefEdits,
     replyPoints: persisted.replyPoints,
@@ -699,6 +760,15 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   );
   const [projectKindOverride, setProjectKindOverrideState] =
     useState<ProjectKind | null>(normalizeProjectKind(initial.projectKind));
+  const [includeEstimateInPack, setIncludeEstimateInPack] = useState<boolean>(
+    initial.includeEstimateInPack === true,
+  );
+  const [packApproval, setPackApproval] = useState<PackApproval | null>(
+    initial.packApproval ?? null,
+  );
+  const [approvalFeedback, setApprovalFeedback] =
+    useState<ApprovalParseResult | null>(null);
+  const [approvalEventId, setApprovalEventId] = useState(0);
   const skipPersistJsonRef = useRef<string | null>(null);
 
   function cancelActiveReplyParse(updateState = true): number {
@@ -758,6 +828,8 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       ...(projectKindOverride !== null
         ? { projectKind: projectKindOverride }
         : {}),
+      includeEstimateInPack,
+      ...(packApproval !== null ? { packApproval } : {}),
     };
     if (skipPersistJsonRef.current !== null) {
       if (JSON.stringify(payload) === skipPersistJsonRef.current) {
@@ -779,6 +851,8 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     frozenQuestions,
     ignoredReplyParts,
     projectKindOverride,
+    includeEstimateInPack,
+    packApproval,
   ]);
 
   const detectedProjectKind = useMemo<ProjectKind>(
@@ -996,6 +1070,48 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   }, [hasRates, activePreset, spreadRates, spreadInput, effectiveProjectKind]);
   const spread = spreadState.value;
 
+  const packSpread = useMemo(() => {
+    if (spread) {
+      return spread;
+    }
+    if (!includeEstimateInPack || !spreadInput) {
+      return null;
+    }
+    try {
+      const { dayRate: _omitted, ...daysOnlyPreset } = spreadRates;
+      return estimateSpread(spreadInput, daysOnlyPreset, effectiveProjectKind);
+    } catch {
+      return null;
+    }
+  }, [
+    spread,
+    includeEstimateInPack,
+    spreadInput,
+    spreadRates,
+    effectiveProjectKind,
+  ]);
+
+  const scopePack = useMemo<ScopePack | null>(() => {
+    if (!displayedBrief || !displayedResult) {
+      return null;
+    }
+    return buildScopePack({
+      brief: displayedBrief,
+      checklist: displayedResult.checklist,
+      briefVersion: effectiveBriefVersion,
+      includeEstimate: includeEstimateInPack,
+      spread: packSpread,
+      approval: packApproval,
+    });
+  }, [
+    displayedBrief,
+    displayedResult,
+    effectiveBriefVersion,
+    includeEstimateInPack,
+    packSpread,
+    packApproval,
+  ]);
+
   const pipelineError = Boolean(
     basePipelineState.error ||
       v1State.error ||
@@ -1176,11 +1292,13 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
 
   function handleEditBriefLine(key: string, value: string) {
     setEditRemoval(null);
+    setApprovalFeedback(null);
     setBriefEdits((prev) => ({ ...prev, [key]: value }));
   }
 
   function handleResetBriefEdits() {
     setEditRemoval(null);
+    setApprovalFeedback(null);
     setBriefEdits({});
   }
 
@@ -1206,6 +1324,23 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       return;
     }
 
+    const approvalAttempt = evaluatePackApprovalReply({
+      rawReply,
+      currentPackCode: scopePack?.code ?? null,
+      currentApproval: packApproval,
+    });
+    if (approvalAttempt.handled) {
+      cancelActiveReplyParse();
+      setApprovalFeedback(approvalAttempt.result);
+      if (approvalAttempt.approvedNow && approvalAttempt.nextApproval) {
+        setPackApproval(approvalAttempt.nextApproval);
+        setApprovalEventId((current) => current + 1);
+        setReplyText("");
+      }
+      return;
+    }
+
+    setApprovalFeedback(null);
     const requestId = cancelActiveReplyParse();
     const prep = prepareClientReply({
       rawReply,
@@ -1336,12 +1471,42 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setSpreadRates({ ...nextRates, name: "Custom (your rates)" });
   }
 
+  function handleToggleIncludeEstimateInPack(next: boolean) {
+    setIncludeEstimateInPack(next);
+    setApprovalFeedback(null);
+  }
+
+  function handleApprovePackToken(
+    source: "reply" | "manual" = "manual",
+  ): PackApproval | null {
+    if (!scopePack) {
+      return null;
+    }
+    const resolvedSource = source === "reply" ? "reply" : "manual";
+    const nextApproval: PackApproval = {
+      code: scopePack.code,
+      approvedAt: Date.now(),
+      source: resolvedSource,
+    };
+    setPackApproval(nextApproval);
+    setApprovalFeedback(null);
+    setApprovalEventId((current) => current + 1);
+    return nextApproval;
+  }
+
+  function resetPackState() {
+    setIncludeEstimateInPack(false);
+    setPackApproval(null);
+    setApprovalFeedback(null);
+  }
+
   function setProjectKindOverride(next: ProjectKind | null) {
     const normalized = next === null ? null : normalizeProjectKind(next);
     if (normalized === projectKindOverride) {
       return;
     }
     setProjectKindOverrideState(normalized);
+    setApprovalFeedback(null);
     if (shouldRefreezeQuestionsOnKindSwitch(replyPoints.length > 0)) {
       setFrozenQuestions(null);
     }
@@ -1358,6 +1523,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAiInput(nextAi);
     setFrozenQuestions(null);
     setProjectKindOverrideState(null);
+    resetPackState();
     setLabelOverrides({});
     setEditRemoval(null);
     setBriefEdits({});
@@ -1381,6 +1547,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAiInput(null);
     setFrozenQuestions(null);
     setProjectKindOverrideState(null);
+    resetPackState();
     setLabelOverrides({});
     setEditRemoval(null);
     setBriefEdits({});
@@ -1408,6 +1575,8 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
         ...(projectKindOverride !== null
           ? { projectKind: projectKindOverride }
           : {}),
+        includeEstimateInPack,
+        ...(packApproval !== null ? { packApproval } : {}),
       },
       replyText,
       replyFeedback,
@@ -1433,6 +1602,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAiInput(next.aiInput);
     setFrozenQuestions(next.frozenQuestions);
     setProjectKindOverrideState(next.projectKindOverride);
+    setIncludeEstimateInPack(next.includeEstimateInPack);
+    setPackApproval(next.packApproval);
+    setApprovalFeedback(null);
     setLabelOverrides(next.labelOverrides);
     setBriefEdits(next.briefEdits);
     setReplyPoints(next.replyPoints);
@@ -1454,6 +1626,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAiInput(null);
     setFrozenQuestions(null);
     setProjectKindOverrideState(null);
+    resetPackState();
     setLabelOverrides({});
     setEditRemoval(null);
     setBriefEdits({});
@@ -1472,6 +1645,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAiInput(null);
     setFrozenQuestions(null);
     setProjectKindOverrideState(null);
+    resetPackState();
     setLabelOverrides({});
     setEditRemoval(null);
     setBriefEdits({});
@@ -1487,6 +1661,8 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setReplyPoints([]);
     setReplyText("");
     setReplyFeedback(null);
+    setPackApproval(null);
+    setApprovalFeedback(null);
     setBriefVersion("v2");
     setEditRemoval(null);
     setBriefEdits({});
@@ -1495,6 +1671,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   function clearOverridesAndReplies() {
     cancelActiveReplyParse();
     setProjectKindOverrideState(null);
+    resetPackState();
     setLabelOverrides({});
     setEditRemoval(null);
     setBriefEdits({});
@@ -1513,6 +1690,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setAiInput(null);
     setFrozenQuestions(null);
     setProjectKindOverrideState(null);
+    resetPackState();
     setLabelOverrides({});
     setEditRemoval(null);
     setBriefEdits({});
@@ -1543,6 +1721,13 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setBriefVersion,
     spreadMode,
     spreadRates,
+    includeEstimateInPack,
+    setIncludeEstimateInPack: handleToggleIncludeEstimateInPack,
+    packApproval,
+    scopePack,
+    approvalFeedback,
+    approvalEventId,
+    handleApprovePackToken,
     selectedPointId,
     setSelectedPointId,
     basePipeline,

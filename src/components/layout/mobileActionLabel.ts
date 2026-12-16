@@ -8,12 +8,15 @@ import type { ResultsTab } from "./ResultsLayout";
 export function getMobileActionLabel(
   activeTab: ResultsTab,
   replyText: string,
-  _openQuestionCount?: number,
+  openQuestionCount?: number,
   hasReplyV2 = false,
 ): string {
+  if (activeTab === "questions" && replyText.trim().length > 0) {
+    return "Apply reply";
+  }
   if (hasReplyV2) return "View v2 brief";
   if (activeTab !== "questions") {
-    return "Send questions";
+    return openQuestionCount === 0 ? "Paste client reply" : "Send questions";
   }
-  return replyText.trim().length > 0 ? "Apply reply" : "Paste client reply";
+  return "Paste client reply";
 }

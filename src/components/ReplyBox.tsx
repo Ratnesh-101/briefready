@@ -1,6 +1,7 @@
 import { buildSampleReply, type Question } from "../core/questions";
 import { positionalReplyExpectedCount, type UnresolvedItem } from "../core/replyparser";
-import { AlertCircle, Spinner } from "./icons";
+import type { ApprovalParseResult } from "../core/scopePack";
+import { AlertCircle, CheckCircle, Spinner } from "./icons";
 import { useEffect, useRef, useState } from "react";
 import type { Decision } from "../core/verifier";
 import { formatReplySummary } from "../core/replySummary";
@@ -20,7 +21,9 @@ type ReplyBoxProps = {
   onChangeReplyText: (text: string) => void;
   feedback: ReplyFeedback | null;
   openQuestionCount?: number;
+  hasBrief?: boolean;
   replySummary?: string | null;
+  approvalFeedback?: ApprovalParseResult | null;
   isParsing?: boolean;
   onApplyReply: (replyText: string) => void | Promise<void>;
   onAddUnusedToBrief?: (index: number, decision: Decision) => void;
@@ -33,7 +36,9 @@ export function ReplyBox({
   onChangeReplyText,
   feedback,
   openQuestionCount = questions.length,
+  hasBrief = false,
   replySummary,
+  approvalFeedback = null,
   isParsing = false,
   onApplyReply,
   onAddUnusedToBrief,
@@ -41,7 +46,9 @@ export function ReplyBox({
 }: ReplyBoxProps) {
   const [fileUnder, setFileUnder] = useState<Record<string, Decision>>({});
   const noOpenQuestions = openQuestionCount === 0;
-  const controlsDisabled = noOpenQuestions || isParsing;
+  const replyInputDisabled = isParsing || (noOpenQuestions && !hasBrief);
+  const hasSampleOptions = buildSampleReply(questions).length > 0;
+  const sampleDisabled = noOpenQuestions || isParsing || !hasSampleOptions;
   const fallbackNotice = feedback?.fallbackNotice?.trim() ?? "";
   const unused = feedback?.unused ?? [];
   const hedged = feedback
@@ -57,13 +64,15 @@ export function ReplyBox({
     ? replySummary ?? formatReplySummary(feedback.appliedCount, feedback.unresolved, openQuestionCount)
     : "";
   // Hedged answers were understood, so they are reported separately from "not understood".
-  const doneMessage = notUnderstood.length > 0
-    ? "Some parts were not understood. See below."
-    : hedged.length > 0
-      ? "The hedged answers were understood and left open."
-      : feedback && openQuestionCount === 0
-        ? "All open questions have been answered."
-        : "No open questions to reply to.";
+  const doneMessage = hasBrief
+    ? "All questions answered — you can still paste APPROVE BR-XXXX or extra notes."
+    : notUnderstood.length > 0
+      ? "Some parts were not understood. See below."
+      : hedged.length > 0
+        ? "The hedged answers were understood and left open."
+        : feedback && openQuestionCount === 0
+          ? "All open questions have been answered."
+          : "No open questions to reply to.";
   const unresolvedSummary = notUnderstood
     .map((item) => (item.token ? `"${item.token}"` : "(empty reply)"))
     .join(", ");
@@ -93,6 +102,28 @@ export function ReplyBox({
           Client reply
         </h2>
       </div>
+
+      {approvalFeedback?.kind === "approved" && (
+        <div
+          className="callout callout-success reply-approval-callout"
+          role="status"
+        >
+          <CheckCircle size={16} className="reply-callout-icon" />
+          <span>
+            {`Scope pack ${approvalFeedback.code} marked approved (saved in this browser).`}
+          </span>
+        </div>
+      )}
+
+      {approvalFeedback?.kind === "rejected" && (
+        <div
+          className="callout callout-warning reply-amber-callout reply-approval-callout"
+          role="alert"
+        >
+          <AlertCircle size={16} className="reply-callout-icon" />
+          <span>{approvalFeedback.message}</span>
+        </div>
+      )}
 
       {!isParsing && fallbackNotice.length > 0 && (
         <div
@@ -132,13 +163,13 @@ export function ReplyBox({
           className="input reply-input"
           value={replyText}
           placeholder="1b 2a 3c"
-          disabled={controlsDisabled}
+          disabled={replyInputDisabled}
           onChange={(e) => onChangeReplyText(e.target.value)}
           onKeyDown={(e) => {
             if (
               e.key === "Enter" &&
               !e.shiftKey &&
-              !controlsDisabled &&
+              !replyInputDisabled &&
               replyText.trim().length > 0
             ) {
               e.preventDefault();
@@ -157,7 +188,7 @@ export function ReplyBox({
         <button
           type="button"
           className="btn btn-primary"
-          disabled={controlsDisabled || replyText.trim().length === 0}
+          disabled={replyInputDisabled || replyText.trim().length === 0}
           aria-busy={isParsing || undefined}
           onClick={() => void onApplyReply(replyText)}
         >
@@ -173,7 +204,7 @@ export function ReplyBox({
         <button
           type="button"
           className="reply-sample-link"
-          disabled={controlsDisabled}
+          disabled={sampleDisabled}
           onClick={() => onChangeReplyText(buildSampleReply(questions))}
         >
           Try a sample reply

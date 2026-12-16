@@ -19,6 +19,7 @@ import { OriginalPane } from "./components/OriginalPane";
 import { PointsPane } from "./components/PointsPane";
 import { QuestionsView } from "./components/QuestionsView";
 import { ReplyBox } from "./components/ReplyBox";
+import { ScopePackModal } from "./components/ScopePackModal";
 import { SpreadDrawer } from "./components/SpreadDrawer";
 import { SpreadPanel } from "./components/SpreadPanel";
 import { useToast } from "./components/Toast";
@@ -104,6 +105,7 @@ export default function App() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<ResultsTab>(RESULTS_DEFAULT_TAB);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [scopePackOpen, setScopePackOpen] = useState(false);
   const [editingRequest, setEditingRequest] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [briefFallback, setBriefFallback] = useState<{
@@ -120,6 +122,7 @@ export default function App() {
     onResetUi: () => {
       setActiveTab(RESULTS_DEFAULT_TAB);
       setDrawerOpen(false);
+      setScopePackOpen(false);
       setEditingRequest(false);
       setStatusMessage(null);
       setBriefFallback(null);
@@ -164,6 +167,21 @@ export default function App() {
     }
   }, [brief.replyEventId, brief.replyFeedback, brief.replySummary, brief.hasReplyV2, brief.setBriefVersion, toast]);
 
+  const toastedApprovalEventRef = useRef(0);
+  useEffect(() => {
+    if (
+      !brief.packApproval ||
+      brief.approvalEventId === 0 ||
+      toastedApprovalEventRef.current === brief.approvalEventId
+    ) {
+      return;
+    }
+    toastedApprovalEventRef.current = brief.approvalEventId;
+    toast(`Scope pack ${brief.packApproval.code} marked approved.`, {
+      kind: "success",
+    });
+  }, [brief.approvalEventId, brief.packApproval, toast]);
+
   const { computedResult, analysedText } = brief;
   const displayedResult = brief.displayedResult;
   const hasSavedAnalysis = computedResult !== null && analysedText !== null;
@@ -182,7 +200,7 @@ export default function App() {
     if (synced.savedChats !== null) {
       setSavedChats(synced.savedChats);
     }
-  }, [hasSavedAnalysis, demoOpen, brief.analysedText, brief.aiInput, brief.labelOverrides, brief.briefEdits, brief.replyPoints, brief.ignoredReplyParts, brief.replyEventId, brief.spreadMode, brief.projectKindOverride, brief.hasReplyV2, brief.computedResult]);
+  }, [hasSavedAnalysis, demoOpen, brief.analysedText, brief.aiInput, brief.labelOverrides, brief.briefEdits, brief.replyPoints, brief.ignoredReplyParts, brief.replyEventId, brief.spreadMode, brief.projectKindOverride, brief.includeEstimateInPack, brief.packApproval, brief.hasReplyV2, brief.computedResult]);
   const isCompactRequest =
     (resultsVisible || (analysis.isLoading && computedResult !== null && !analysis.showPreview)) &&
     !editingRequest;
@@ -343,6 +361,7 @@ export default function App() {
     analysis.handleSelectExample(BAKERY_REQUEST);
     setActiveTab("original");
     setDrawerOpen(false);
+    setScopePackOpen(false);
     setEditingRequest(false);
     setStatusMessage(null);
   }
@@ -519,6 +538,7 @@ export default function App() {
     setDemoOpen(next.demoOpen);
     setDemoStepIndex(next.demoStepIndex);
     setDemoUsedFallback(false);
+    setScopePackOpen(false);
     setCachedBakeryAi(null);
     window.requestAnimationFrame(() => {
       document.querySelector<HTMLButtonElement>(".request-compact-tour, .demo-launch-btn")?.focus();
@@ -534,6 +554,7 @@ export default function App() {
   function handleOpenHome() {
     setShowSavedAnalysis(false);
     setEditedRequestFromHome(false);
+    setScopePackOpen(false);
     setActiveTab(RESULTS_DEFAULT_TAB);
   }
 
@@ -544,6 +565,7 @@ export default function App() {
     analysis.setShowPreview(false);
     setShowSavedAnalysis(true);
     setEditedRequestFromHome(false);
+    setScopePackOpen(false);
     setActiveTab(RESULTS_DEFAULT_TAB);
     landOnResultsPendingRef.current = true;
   }
@@ -653,6 +675,7 @@ export default function App() {
       brief.setBriefVersion("v2");
       setActiveTab(RESULTS_DEFAULT_TAB);
       setDrawerOpen(false);
+      setScopePackOpen(false);
       setBriefFallback(null);
       return;
     }
@@ -666,6 +689,7 @@ export default function App() {
       brief.clearOverridesAndReplies();
       setActiveTab(RESULTS_DEFAULT_TAB);
       setDrawerOpen(false);
+      setScopePackOpen(false);
       setBriefFallback(null);
       return;
     }
@@ -674,11 +698,20 @@ export default function App() {
     brief.clearResultsKeepRequest();
     setActiveTab(RESULTS_DEFAULT_TAB);
     setDrawerOpen(false);
+    setScopePackOpen(false);
     setBriefFallback(null);
     setStatusMessage(null);
   }
 
   function handleMobileAction() {
+    if (
+      activeTab === "questions" &&
+      brief.replyText.trim().length > 0 &&
+      !brief.isParsingReply
+    ) {
+      void brief.handleApplyReply(brief.replyText);
+      return;
+    }
     if (brief.hasReplyV2) {
       brief.setBriefVersion("v2");
       setActiveTab("brief");
@@ -686,10 +719,6 @@ export default function App() {
     }
     if (activeTab !== "questions") {
       setActiveTab("questions");
-      return;
-    }
-    if (brief.replyText.trim().length > 0 && !brief.isParsingReply) {
-      void brief.handleApplyReply(brief.replyText);
       return;
     }
     document.getElementById("reply-textarea")?.focus();
@@ -818,6 +847,13 @@ export default function App() {
                   onOpenEstimate={() => {
                     setDrawerOpen(true);
                   }}
+                  onOpenScopePack={
+                    brief.scopePack ? () => setScopePackOpen(true) : undefined
+                  }
+                  packApprovalStatus={brief.scopePack?.approvalStatus}
+                  packApprovalCode={
+                    brief.scopePack?.approval?.code ?? brief.scopePack?.code ?? null
+                  }
                   onEditRequest={() => setEditingRequest(true)}
                   projectKind={brief.effectiveProjectKind}
                   detectedProjectKind={brief.detectedProjectKind}
@@ -879,6 +915,13 @@ export default function App() {
                       )}
                       onKeepStaleEdit={brief.handleKeepStaleEdit}
                       onUseReplyForStaleEdit={brief.handleUseReplyForStaleEdit}
+                      onOpenScopePack={
+                        brief.scopePack ? () => setScopePackOpen(true) : undefined
+                      }
+                      packApprovalStatus={brief.scopePack?.approvalStatus}
+                      packApprovalCode={
+                        brief.scopePack?.approval?.code ?? brief.scopePack?.code ?? null
+                      }
                     />
                   }
                   questions={
@@ -894,7 +937,9 @@ export default function App() {
                       <ReplyBox
                         questions={brief.activeQuestions}
                         openQuestionCount={brief.openQuestionCount}
+                        hasBrief={brief.displayedBrief !== null}
                         replySummary={brief.replySummary}
+                        approvalFeedback={brief.approvalFeedback}
                         replyText={brief.replyText}
                         onChangeReplyText={brief.setReplyText}
                         feedback={brief.replyFeedback}
@@ -925,15 +970,22 @@ export default function App() {
         />
       </SpreadDrawer>
 
+      {brief.scopePack && (
+        <ScopePackModal
+          open={resultsVisible && scopePackOpen}
+          onClose={() => setScopePackOpen(false)}
+          pack={brief.scopePack}
+          onToggleIncludeEstimate={brief.setIncludeEstimateInPack}
+          onApproveLocally={() => brief.handleApprovePackToken("manual")}
+        />
+      )}
+
       <SiteFooter />
 
       <MobileActionBar
         hidden={!resultsVisible}
         label={getMobileActionLabel(activeTab, brief.replyText, brief.openQuestionCount, brief.hasReplyV2)}
-        disabled={
-          (activeTab === "questions" && brief.openQuestionCount === 0 && !brief.hasReplyV2) ||
-          (activeTab === "questions" && brief.isParsingReply)
-        }
+        disabled={activeTab === "questions" && brief.isParsingReply}
         onClick={handleMobileAction}
       />
 

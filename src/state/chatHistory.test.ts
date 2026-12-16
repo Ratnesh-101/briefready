@@ -137,4 +137,81 @@ describe("saved chat history", () => {
     expect(synced.savedChats).not.toBeNull();
     expect(synced.savedChats?.[0].snapshot.persisted.projectKind).toBe("web_app");
   });
+
+  it("persists includeEstimateInPack and validated packApproval in saved chats and tracks changes in sync", () => {
+    const base = snapshot("Need a bakery website");
+    store.set(
+      KEY,
+      JSON.stringify([
+        {
+          id: "legacy-pack",
+          title: "Need a bakery website",
+          updatedAt: 1700000000000,
+          snapshot: base,
+        },
+        {
+          id: "bad-approval",
+          title: "Need a bakery website",
+          updatedAt: 1700000000001,
+          snapshot: {
+            ...base,
+            persisted: {
+              ...base.persisted,
+              includeEstimateInPack: true,
+              packApproval: { code: "INVALID", approvedAt: 1700000000000 },
+            },
+          },
+        },
+      ]),
+    );
+
+    const loaded = loadSavedChats();
+    expect(loaded).toHaveLength(2);
+    expect(loaded[0].snapshot.persisted.includeEstimateInPack).toBe(false);
+    expect(loaded[0].snapshot.persisted.packApproval).toBeUndefined();
+    expect(loaded[1].snapshot.persisted.includeEstimateInPack).toBe(true);
+    expect(loaded[1].snapshot.persisted.packApproval).toBeUndefined();
+
+    expect(
+      persistedStatesMatch(
+        base.persisted,
+        { ...base.persisted, includeEstimateInPack: false, packApproval: null },
+      ),
+    ).toBe(true);
+
+    expect(
+      persistedStatesMatch(
+        base.persisted,
+        { ...base.persisted, includeEstimateInPack: true },
+      ),
+    ).toBe(false);
+
+    const approvedSnapshot: BriefStateSnapshot = {
+      ...base,
+      persisted: {
+        ...base.persisted,
+        includeEstimateInPack: true,
+        packApproval: {
+          code: "BR-1A2B",
+          approvedAt: 1700000000500,
+          source: "reply",
+        },
+      },
+    };
+    const synced = syncActiveSavedChat({
+      hasSavedAnalysis: true,
+      demoOpen: false,
+      activeChatId: "legacy-pack",
+      savedChats: loaded,
+      snapshot: approvedSnapshot,
+      replyEventId: 0,
+    });
+    expect(synced.savedChats).not.toBeNull();
+    expect(synced.savedChats?.[0].snapshot.persisted.includeEstimateInPack).toBe(true);
+    expect(synced.savedChats?.[0].snapshot.persisted.packApproval).toEqual({
+      code: "BR-1A2B",
+      approvedAt: 1700000000500,
+      source: "reply",
+    });
+  });
 });

@@ -2,6 +2,7 @@ import type { SpreadMode } from "../components/SpreadPanel";
 import { maskAllPersonalInfo } from "../core/mask";
 import { normalizeProjectKind, type ProjectKind } from "../core/projectKind";
 import type { Question } from "../core/questions";
+import type { PackApproval } from "../core/scopePack";
 import { PRESETS, type RatePreset } from "../core/spread";
 import {
   isDecision,
@@ -28,7 +29,13 @@ export type PersistedState = {
   ignoredReplyParts?: string[];
   /** Optional user override for project type (`null` or absent = auto-detect). */
   projectKind?: ProjectKind | null;
+  /** Opt-in flag to include neutral effort/fee estimate in client Scope Pack (default false). */
+  includeEstimateInPack?: boolean;
+  /** Self-attested client Scope Pack approval stored locally in the browser. */
+  packApproval?: PackApproval | null;
 };
+
+const PACK_CODE_REGEX = /^BR-[0-9A-F]{4}$/;
 
 export function clonePreset(preset: RatePreset): RatePreset {
   return {
@@ -218,6 +225,34 @@ export function parsePersistedIgnoredReplyParts(raw: unknown): string[] {
 }
 
 /**
+ * Strictly validates a persisted Scope Pack approval (`BR-[0-9A-F]{4}` + finite timestamp).
+ */
+export function parsePersistedPackApproval(raw: unknown): PackApproval | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return null;
+  }
+  const candidate = raw as Record<string, unknown>;
+  if (
+    typeof candidate.code !== "string" ||
+    !PACK_CODE_REGEX.test(candidate.code) ||
+    typeof candidate.approvedAt !== "number" ||
+    !Number.isFinite(candidate.approvedAt) ||
+    candidate.approvedAt < 0
+  ) {
+    return null;
+  }
+  const source =
+    candidate.source === "reply" || candidate.source === "manual"
+      ? candidate.source
+      : undefined;
+  return {
+    code: candidate.code,
+    approvedAt: candidate.approvedAt,
+    ...(source !== undefined ? { source } : {}),
+  };
+}
+
+/**
  * Validates and normalizes a persisted state record, dropping or falling back
  * on malformed nested fields. Shared by `loadPersistedState` and `loadSavedChats`.
  */
@@ -245,6 +280,8 @@ export function parsePersistedRecord(
     record.ignoredReplyParts,
   );
   const projectKind = normalizeProjectKind(record.projectKind);
+  const includeEstimateInPack = record.includeEstimateInPack === true;
+  const packApproval = parsePersistedPackApproval(record.packApproval);
 
   return {
     requestText,
@@ -258,6 +295,8 @@ export function parsePersistedRecord(
     ignoredReplyParts,
     ...(frozenQuestions ? { frozenQuestions } : {}),
     ...(projectKind !== null ? { projectKind } : {}),
+    includeEstimateInPack,
+    ...(packApproval !== null ? { packApproval } : {}),
   };
 }
 
@@ -271,6 +310,7 @@ export function loadPersistedState(): PersistedState {
     replyPoints: [],
     spreadMode: "off",
     spreadRates: clonePreset(PRESETS.mid),
+    includeEstimateInPack: false,
   };
 
   try {
@@ -288,18 +328,30 @@ export function loadPersistedState(): PersistedState {
   }
 }
 
+export function sanitizePersistedState(payload: PersistedState): PersistedState {
+  const normalizedKind = normalizeProjectKind(payload.projectKind);
+  const validApproval = parsePersistedPackApproval(payload.packApproval);
+  const sanitized: PersistedState = {
+    ...payload,
+    requestText: maskAllPersonalInfo(payload.requestText),
+    includeEstimateInPack: payload.includeEstimateInPack === true,
+  };
+  if (normalizedKind !== null) {
+    sanitized.projectKind = normalizedKind;
+  } else {
+    delete sanitized.projectKind;
+  }
+  if (validApproval !== null) {
+    sanitized.packApproval = validApproval;
+  } else {
+    delete sanitized.packApproval;
+  }
+  return sanitized;
+}
+
 export function savePersistedState(payload: PersistedState): void {
   try {
-    const normalizedKind = normalizeProjectKind(payload.projectKind);
-    const sanitized: PersistedState = {
-      ...payload,
-      requestText: maskAllPersonalInfo(payload.requestText),
-    };
-    if (normalizedKind !== null) {
-      sanitized.projectKind = normalizedKind;
-    } else {
-      delete sanitized.projectKind;
-    }
+    const sanitized = sanitizePersistedState(payload);
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
   } catch {
     // Ignore storage quota / privacy mode errors.

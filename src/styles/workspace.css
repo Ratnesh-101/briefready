@@ -2583,6 +2583,7 @@ section[aria-labelledby="brief-heading"]::before,
 
 .brief-title-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -2948,6 +2949,16 @@ section[aria-labelledby="brief-heading"]::before,
 
 .reply-amber-callout {
   margin-bottom: var(--space-3);
+}
+
+.reply-approval-callout {
+  margin-bottom: var(--space-3);
+}
+
+.callout-success {
+  background: var(--confirmed-bg);
+  border-color: var(--confirmed-border);
+  color: var(--confirmed-text);
 }
 
 .reply-callout-icon {

@@ -86,16 +86,18 @@ function PrintIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-function getApprovalMeta(pack: ScopePack): {
+export function getScopePackApprovalMeta(
+  status: ApprovalStatus,
+  code?: string | null,
+): {
   dotKind: StatusDotKind;
   badgeText: string;
   badgeClass: string;
 } {
-  const status: ApprovalStatus = pack.approvalStatus;
   if (status === "approved") {
     return {
       dotKind: "confirmed",
-      badgeText: `Approved ${pack.approval?.code ?? pack.code}`,
+      badgeText: code ? `Approved ${code}` : "Approved",
       badgeClass: "scope-pack-approval-approved",
     };
   }
@@ -111,6 +113,26 @@ function getApprovalMeta(pack: ScopePack): {
     badgeText: "Pending approval",
     badgeClass: "scope-pack-approval-pending",
   };
+}
+
+export function ScopePackStatusPill({
+  status,
+  code,
+  className,
+}: {
+  status: ApprovalStatus;
+  code?: string | null;
+  className?: string;
+}) {
+  const meta = getScopePackApprovalMeta(status, code);
+  return (
+    <span
+      className={`badge scope-pack-approval-badge ${meta.badgeClass}${className ? ` ${className}` : ""}`}
+    >
+      <StatusDot kind={meta.dotKind} />
+      <span>{meta.badgeText}</span>
+    </span>
+  );
 }
 
 function formatApprovalTimestamp(timestamp: number): string {
@@ -240,7 +262,10 @@ export function ScopePackModal({
   }, [open]);
 
   const whatsappMessage = formatWhatsAppApprovalMessage(pack);
-  const approvalMeta = getApprovalMeta(pack);
+  const approvalMeta = getScopePackApprovalMeta(
+    pack.approvalStatus,
+    pack.approval?.code ?? pack.code,
+  );
 
   async function handleCopyWhatsApp() {
     try {
@@ -304,12 +329,10 @@ export function ScopePackModal({
             </h2>
             <div className="scope-pack-header-badges">
               <span className="badge scope-pack-code-badge">{pack.code}</span>
-              <span
-                className={`badge scope-pack-approval-badge ${approvalMeta.badgeClass}`}
-              >
-                <StatusDot kind={approvalMeta.dotKind} />
-                <span>{approvalMeta.badgeText}</span>
-              </span>
+              <ScopePackStatusPill
+                status={pack.approvalStatus}
+                code={pack.approval?.code ?? pack.code}
+              />
             </div>
           </div>
           <button

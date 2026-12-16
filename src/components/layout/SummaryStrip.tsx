@@ -1,5 +1,7 @@
 import type { AiNotice } from "../../pipeline";
 import { PROJECT_KIND_LABELS, type ProjectKind } from "../../core/projectKind";
+import type { ApprovalStatus } from "../../core/scopePack";
+import { ScopePackStatusPill } from "../ScopePackModal";
 import {
   useEffect,
   useId,
@@ -41,6 +43,9 @@ export type SummaryStripProps = {
   onCopyPlain?: () => CopyActionResult;
   onCopyMarkdown?: () => CopyActionResult;
   onOpenEstimate?: () => void;
+  onOpenScopePack?: () => void;
+  packApprovalStatus?: ApprovalStatus;
+  packApprovalCode?: string | null;
   onEditRequest?: () => void;
   projectKind?: ProjectKind;
   detectedProjectKind?: ProjectKind;
@@ -91,6 +96,9 @@ export function SummaryStrip({
   onCopyPlain,
   onCopyMarkdown,
   onOpenEstimate,
+  onOpenScopePack,
+  packApprovalStatus,
+  packApprovalCode = null,
   projectKind,
   detectedProjectKind,
   projectKindOverridden,
@@ -123,7 +131,8 @@ export function SummaryStrip({
   }
 
   const hasCopyActions = menuItems.length > 0;
-  const hasAnyAction = hasCopyActions || Boolean(onOpenEstimate);
+  const hasAnyAction =
+    hasCopyActions || Boolean(onOpenEstimate) || Boolean(onOpenScopePack);
   const primaryCopyAction = onCopyPlain ?? onCopyMarkdown;
 
   useEffect(() => {
@@ -350,6 +359,12 @@ export function SummaryStrip({
           <div className="summary-heading-group">
             <h2 className="pane-title summary-title">{title}</h2>
             <span className="summary-version-pill">{statusText}</span>
+            {packApprovalStatus !== undefined && (
+              <ScopePackStatusPill
+                status={packApprovalStatus}
+                code={packApprovalCode}
+              />
+            )}
             <span className="summary-questions-count">
               {questionCount === 0 && counts.missing > 0
                 ? openDecisionsLabel
@@ -475,6 +490,16 @@ export function SummaryStrip({
 
         {hasAnyAction && (
           <div className="summary-actions">
+            {onOpenScopePack && (
+              <button
+                type="button"
+                className="btn btn-secondary summary-scope-pack-btn"
+                onClick={onOpenScopePack}
+              >
+                <span>Scope pack</span>
+              </button>
+            )}
+
             {onOpenEstimate && (
               <button
                 type="button"
