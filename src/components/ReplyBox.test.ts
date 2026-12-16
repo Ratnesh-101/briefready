@@ -46,11 +46,61 @@ describe("ReplyBox static markup (UNIT R-06)", () => {
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain('id="reply-textarea"');
     expect(html).toMatch(/<textarea[^>]*id="reply-textarea"[^>]*disabled(?:="")?/);
-    expect(html).toMatch(/<button[^>]*class="btn btn-primary"[^>]*disabled(?:="")?/);
+    expect(html).toMatch(/<button[^>]*class="btn btn-secondary"[^>]*disabled(?:="")?/);
+    expect(html).not.toContain('class="btn btn-primary"');
     expect(html).toMatch(/<button[^>]*class="reply-sample-link"[^>]*disabled(?:="")?/);
     expect(html).toContain("Applying reply…");
     expect(html).toContain("Reading client reply…");
     expect(html).not.toContain("Old fallback should stay hidden while loading.");
+  });
+
+  it("renders prompt, placeholder, accessible (i) positional help, sr-only reply status, and unresolved/unused sections", () => {
+    const html = renderToStaticMarkup(
+      createElement(ReplyBox, {
+        questions: SAMPLE_QUESTIONS,
+        replyText: "",
+        onChangeReplyText: () => {},
+        feedback: {
+          appliedCount: 1,
+          unresolved: [{ token: "9z", reason: "question number out of range" }],
+          unused: ["extra note"],
+        },
+        openQuestionCount: 1,
+        isParsing: false,
+        onApplyReply: () => {},
+        onAddUnusedToBrief: () => {},
+        onIgnoreUnused: () => {},
+      }),
+    );
+
+    expect(html).toContain("Client replied? Paste it here");
+    expect(html).toContain('placeholder="1b 2a 3c… or paste what they said"');
+    expect(html).toContain('aria-label="Reply format help"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('role="tooltip"');
+    expect(html).toContain(
+      "Positional reply: exactly 2 letters, one per multiple-choice question among Q1–Q6; skip free-text questions.",
+    );
+    expect(html).toMatch(/<textarea[^>]*id="reply-textarea"[^>]*aria-describedby="/);
+    expect(html).toContain('class="sr-status reply-status sr-only"');
+    expect(html).toContain("Applied 1 answer; 1 question still open; 1 not understood");
+    expect(html).toContain("Not understood:");
+    expect(html).toContain('<h3 id="unresolved-heading">Still open, not guessed</h3>');
+    expect(html).toContain('<h3 id="unused-heading">New from client</h3>');
+    expect(html).not.toContain('class="btn btn-primary"');
+
+    const allDoneHtml = renderToStaticMarkup(
+      createElement(ReplyBox, {
+        questions: SAMPLE_QUESTIONS,
+        replyText: "",
+        onChangeReplyText: () => {},
+        feedback: { appliedCount: 2, unresolved: [] },
+        openQuestionCount: 0,
+        hasBrief: false,
+        onApplyReply: () => {},
+      }),
+    );
+    expect(allDoneHtml).toContain("All open questions have been answered.");
   });
 
   it("(d) renders fallback notice and 'New from client' heading with Add/Ignore aria-labels", () => {

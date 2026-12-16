@@ -1,8 +1,8 @@
 import { buildSampleReply, type Question } from "../core/questions";
 import { positionalReplyExpectedCount, type UnresolvedItem } from "../core/replyparser";
 import type { ApprovalParseResult } from "../core/scopePack";
-import { AlertCircle, CheckCircle, Spinner } from "./icons";
-import { useEffect, useRef, useState } from "react";
+import { AlertCircle, CheckCircle, Info, Spinner } from "./icons";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Decision } from "../core/verifier";
 import { formatReplySummary } from "../core/replySummary";
 
@@ -81,6 +81,13 @@ export function ReplyBox({
     .join(", ");
   const actionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pendingFocusRef = useRef(false);
+  const helpId = useId();
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpWrapRef = useRef<HTMLDivElement | null>(null);
+  const helpButtonRef = useRef<HTMLButtonElement | null>(null);
+  const pointerDownRef = useRef(false);
+  const openedByHoverRef = useRef(false);
+  const expectedPositionalCount = positionalReplyExpectedCount(questions);
 
   useEffect(() => {
     if (!pendingFocusRef.current) return;
@@ -89,18 +96,114 @@ export function ReplyBox({
     (next ?? document.getElementById("reply-textarea"))?.focus();
   }, [unused.length]);
 
+  useEffect(() => {
+    if (!helpOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        openedByHoverRef.current = false;
+        setHelpOpen(false);
+      }
+    };
+    const handleMouseDown = (event: MouseEvent) => {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        helpWrapRef.current &&
+        !helpWrapRef.current.contains(target)
+      ) {
+        openedByHoverRef.current = false;
+        setHelpOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleMouseDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleMouseDown);
+    };
+  }, [helpOpen]);
+
   return (
     <section
-      className={`card reply-box-card${feedback ? " reply-has-feedback" : ""}${isParsing ? " reply-is-parsing" : ""}`}
+      className={`reply-box-card${feedback ? " reply-has-feedback" : ""}${isParsing ? " reply-is-parsing" : ""}`}
       data-reply-applied={feedback ? String(feedback.appliedCount) : undefined}
       data-tour="reply-box"
       aria-labelledby="reply-heading"
       aria-busy={isParsing || undefined}
     >
-      <div className="pane-header">
+      <div className="pane-header reply-pane-header">
         <h2 id="reply-heading" className="pane-title">
-          Client reply
+          <label htmlFor="reply-textarea" className="reply-heading-label">
+            Client replied? Paste it here
+          </label>
         </h2>
+        {expectedPositionalCount > 0 && (
+          <div
+            ref={helpWrapRef}
+            className="reply-help-wrap"
+            onMouseEnter={() => {
+              openedByHoverRef.current = true;
+              setHelpOpen(true);
+            }}
+            onMouseLeave={() => {
+              openedByHoverRef.current = false;
+              if (document.activeElement !== helpButtonRef.current) {
+                setHelpOpen(false);
+              }
+            }}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                openedByHoverRef.current = false;
+                setHelpOpen(false);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.stopPropagation();
+                openedByHoverRef.current = false;
+                setHelpOpen(false);
+              }
+            }}
+          >
+            <button
+              ref={helpButtonRef}
+              type="button"
+              className="btn-icon reply-help-btn"
+              aria-label="Reply format help"
+              aria-expanded={helpOpen}
+              aria-controls={helpId}
+              aria-describedby={helpId}
+              onPointerDown={() => {
+                pointerDownRef.current = true;
+              }}
+              onFocus={() => {
+                if (!pointerDownRef.current) {
+                  setHelpOpen(true);
+                }
+              }}
+              onClick={() => {
+                pointerDownRef.current = false;
+                if (openedByHoverRef.current) {
+                  openedByHoverRef.current = false;
+                  setHelpOpen(true);
+                  return;
+                }
+                setHelpOpen((prev) => !prev);
+              }}
+            >
+              <Info size={16} />
+            </button>
+            <div
+              id={helpId}
+              role="tooltip"
+              className={`reply-help-popover${helpOpen ? " is-open" : ""}`}
+            >
+              <p className="muted-note positional-reply-hint">
+                Positional reply: exactly {expectedPositionalCount} letters, one per multiple-choice question among Q1–Q6; skip free-text questions.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {approvalFeedback?.kind === "approved" && (
@@ -154,15 +257,13 @@ export function ReplyBox({
       )}
 
       <div className="reply-field-group">
-        <label htmlFor="reply-textarea" className="field-label">
-          Paste the client&rsquo;s reply
-        </label>
         <textarea
           id="reply-textarea"
           rows={2}
           className="input reply-input"
           value={replyText}
-          placeholder="1b 2a 3c"
+          placeholder="1b 2a 3c… or paste what they said"
+          aria-describedby={expectedPositionalCount > 0 ? helpId : undefined}
           disabled={replyInputDisabled}
           onChange={(e) => onChangeReplyText(e.target.value)}
           onKeyDown={(e) => {
@@ -177,17 +278,12 @@ export function ReplyBox({
             }
           }}
         />
-        {positionalReplyExpectedCount(questions) > 0 && (
-          <p className="muted-note positional-reply-hint">
-            Positional reply: exactly {positionalReplyExpectedCount(questions)} letters, one per multiple-choice question among Q1–Q6; skip free-text questions.
-          </p>
-        )}
       </div>
 
       <div className="input-actions reply-actions">
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-secondary"
           disabled={replyInputDisabled || replyText.trim().length === 0}
           aria-busy={isParsing || undefined}
           onClick={() => void onApplyReply(replyText)}
@@ -229,6 +325,9 @@ export function ReplyBox({
       )}
 
       <p className="sr-status reply-status" aria-live="off">
+        {statusText}
+      </p>
+      <p className="sr-status reply-status sr-only" aria-live="off" aria-hidden="true">
         {statusText}
       </p>
 

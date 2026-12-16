@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { formatQuestionsMessage, type Question } from "../core/questions";
 import type { Decision } from "../core/verifier";
-import { Check, Copy, MessageCircle } from "./icons";
+import { Check, ChevronDown, Copy, MessageCircle } from "./icons";
+
+const COLLAPSED_PREVIEW_HEIGHT_PX = 320;
 
 type QuestionsViewProps = {
   questions: Question[];
@@ -32,8 +34,10 @@ export function QuestionsView({
   const [copied, setCopied] = useState<boolean>(false);
   const [showFallback, setShowFallback] = useState<boolean>(false);
   const timerRef = useRef<number | null>(null);
+  const bubbleId = useId();
   const bubbleRef = useRef<HTMLDivElement | null>(null);
-  const [hiddenQuestionCount, setHiddenQuestionCount] = useState(0);
+  const [isTall, setIsTall] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -45,25 +49,30 @@ export function QuestionsView({
 
   const message = formatQuestionsMessage(questions, answered);
   const blocks = message.length > 0 ? message.split("\n\n") : [];
+  const openQuestionCount = questions.filter(
+    (question) => !answered?.has(question.decision),
+  ).length;
+
+  useEffect(() => {
+    setExpanded(false);
+  }, [message]);
 
   useEffect(() => {
     const bubble = bubbleRef.current;
-    if (!bubble) return;
+    if (!bubble || message.length === 0) {
+      setIsTall(false);
+      return;
+    }
     const measure = () => {
-      const bounds = bubble.getBoundingClientRect();
-      const questionsInView = Array.from(bubble.querySelectorAll<HTMLElement>(".wa-bubble-question"))
-        .filter((item) => item.getBoundingClientRect().top >= bounds.bottom).length;
-      setHiddenQuestionCount(questionsInView);
+      setIsTall(bubble.scrollHeight > COLLAPSED_PREVIEW_HEIGHT_PX);
     };
     measure();
-    bubble.addEventListener("scroll", measure, { passive: true });
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(bubble);
     return () => {
-      bubble.removeEventListener("scroll", measure);
       observer?.disconnect();
     };
-  }, [questions.length, message]);
+  }, [message]);
 
   async function handleCopyQuestions() {
     if (!message) {
@@ -99,13 +108,15 @@ export function QuestionsView({
 
   return (
     <section
-      className="card questions-pane"
+      className="questions-pane"
       aria-labelledby="questions-heading"
       data-tour="questions-pane"
     >
       <div className="pane-header">
         <h2 id="questions-heading" className="pane-title">
-          Message to the client
+          {openQuestionCount > 0
+            ? `${openQuestionCount} ${openQuestionCount === 1 ? "question" : "questions"} to send`
+            : "Message to the client"}
         </h2>
         {message.length > 0 && (
           <button
@@ -142,39 +153,59 @@ export function QuestionsView({
         </div>
       ) : (
         <>
-          <div className={`questions-message-wrap${hiddenQuestionCount > 0 ? " has-overflow" : ""}`}>
-          <div
-            ref={bubbleRef}
-            className="wa-bubble-outgoing"
-            role="region"
-            aria-label="WhatsApp follow-up questions message"
-            tabIndex={0}
+          <p className="questions-preview-label">Preview</p>
+          <div className={`questions-message-wrap${isTall && !expanded ? " is-collapsed" : ""}`}>
+            <div
+              ref={bubbleRef}
+              id={bubbleId}
+              className={`wa-bubble-outgoing${expanded ? " is-expanded" : ""}`}
+              role="region"
+              aria-label="WhatsApp follow-up questions message"
+              tabIndex={0}
+              onScroll={() => {
+                if (!expanded) {
+                  if (bubbleRef.current) {
+                    bubbleRef.current.scrollTop = 0;
+                  }
+                  setExpanded(true);
+                }
+              }}
+            >
+              {blocks.map((block, blockIdx) => {
+                // Anchors use the question's own number, so the "More questions"
+                // header or a left-out answered question never shifts them.
+                const number = /^(\d+)\. /.exec(block)?.[1];
+                const isGreeting = number === undefined;
+                return (
+                  <p
+                    key={blockIdx}
+                    id={isGreeting ? undefined : `question-${number}`}
+                    className={`wa-bubble-block${isGreeting ? " wa-bubble-greeting" : " wa-bubble-question"}`}
+                  >
+                    {block.split("\n").map((line, lineIdx) => (
+                      <span
+                        key={lineIdx}
+                        className={`wa-bubble-line${!isGreeting && lineIdx === 0 ? " wa-bubble-q-title" : ""}`}
+                      >
+                        {line}
+                      </span>
+                    ))}
+                  </p>
+                );
+              })}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost questions-expand-btn"
+            aria-expanded={expanded}
+            aria-controls={bubbleId}
+            hidden={!isTall && !expanded}
+            onClick={() => setExpanded((prev) => !prev)}
           >
-            {blocks.map((block, blockIdx) => {
-              // Anchors use the question's own number, so the "More questions"
-              // header or a left-out answered question never shifts them.
-              const number = /^(\d+)\. /.exec(block)?.[1];
-              const isGreeting = number === undefined;
-              return (
-                <p
-                  key={blockIdx}
-                  id={isGreeting ? undefined : `question-${number}`}
-                  className={`wa-bubble-block${isGreeting ? " wa-bubble-greeting" : " wa-bubble-question"}`}
-                >
-                  {block.split("\n").map((line, lineIdx) => (
-                    <span
-                      key={lineIdx}
-                      className={`wa-bubble-line${!isGreeting && lineIdx === 0 ? " wa-bubble-q-title" : ""}`}
-                    >
-                      {line}
-                    </span>
-                  ))}
-                </p>
-              );
-            })}
-          </div>
-          {hiddenQuestionCount > 0 && <p className="questions-overflow-hint" aria-hidden="true">+{hiddenQuestionCount} more questions · scroll to see all</p>}
-          </div>
+            <span>{expanded ? "Show less" : `Show all ${openQuestionCount}`}</span>
+            <ChevronDown size={14} className="questions-expand-chevron" />
+          </button>
 
           {showFallback && (
             <div className="fallback-box questions-fallback">
