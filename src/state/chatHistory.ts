@@ -1,7 +1,11 @@
+import type { ReplyFeedback } from "../components/ReplyBox";
+import type { UnresolvedItem } from "../core/replyparser";
 import type { BriefStateSnapshot } from "../hooks/useBriefState";
 import { maskAllPersonalInfo } from "../core/mask";
+import { parsePersistedRecord, type PersistedState } from "./persistence";
 
 const CHAT_HISTORY_KEY = "briefready:chats:v1";
+const ACTIVE_CHAT_ID_KEY = "briefready:active-chat:v1";
 const MAX_SAVED_CHATS = 30;
 
 export type SavedChat = {
@@ -11,23 +15,104 @@ export type SavedChat = {
   snapshot: BriefStateSnapshot;
 };
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseSavedReplyFeedback(raw: unknown): ReplyFeedback | null {
+  if (!isPlainObject(raw)) {
+    return null;
+  }
+  if (
+    typeof raw.appliedCount !== "number" ||
+    !Number.isFinite(raw.appliedCount) ||
+    raw.appliedCount < 0 ||
+    !Array.isArray(raw.unresolved)
+  ) {
+    return null;
+  }
+  const unresolved: UnresolvedItem[] = [];
+  for (const item of raw.unresolved) {
+    if (!isPlainObject(item)) {
+      continue;
+    }
+    if (typeof item.token !== "string" || typeof item.reason !== "string") {
+      continue;
+    }
+    unresolved.push({
+      token: item.token,
+      reason: item.reason,
+      ...(typeof item.hedge === "string" ? { hedge: item.hedge } : {}),
+    });
+  }
+  const unused = Array.isArray(raw.unused)
+    ? raw.unused.filter((part): part is string => typeof part === "string")
+    : undefined;
+  return {
+    appliedCount: raw.appliedCount,
+    unresolved,
+    ...(unused !== undefined ? { unused } : {}),
+  };
+}
+
+function parseSavedChat(item: unknown): SavedChat | null {
+  if (!isPlainObject(item)) return null;
+  if (
+    typeof item.id !== "string" ||
+    typeof item.title !== "string" ||
+    typeof item.updatedAt !== "number" ||
+    !Number.isFinite(item.updatedAt) ||
+    Number.isNaN(new Date(item.updatedAt).getTime()) ||
+    !isPlainObject(item.snapshot)
+  ) {
+    return null;
+  }
+  const snap = item.snapshot;
+  if (
+    !isPlainObject(snap.persisted) ||
+    typeof snap.persisted.requestText !== "string" ||
+    typeof snap.persisted.analysedText !== "string" ||
+    !isPlainObject(snap.persisted.aiInput) ||
+    typeof snap.replyText !== "string" ||
+    (snap.briefVersion !== "v1" && snap.briefVersion !== "v2") ||
+    (snap.selectedPointId !== null && typeof snap.selectedPointId !== "string")
+  ) {
+    return null;
+  }
+  const persisted = parsePersistedRecord(snap.persisted);
+  if (persisted.analysedText === null || persisted.aiInput === null) {
+    return null;
+  }
+  return {
+    id: item.id,
+    title: item.title,
+    updatedAt: item.updatedAt,
+    snapshot: {
+      persisted,
+      replyText: snap.replyText,
+      replyFeedback: parseSavedReplyFeedback(snap.replyFeedback),
+      briefVersion: snap.briefVersion,
+      selectedPointId: snap.selectedPointId,
+    },
+  };
+}
+
 export function loadSavedChats(): SavedChat[] {
   try {
     const raw = window.localStorage.getItem(CHAT_HISTORY_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is SavedChat =>
-      typeof item === "object" && item !== null &&
-      typeof item.id === "string" && typeof item.title === "string" &&
-      typeof item.updatedAt === "number" && Number.isFinite(item.updatedAt) && typeof item.snapshot === "object" &&
-      item.snapshot !== null && typeof item.snapshot.persisted === "object" &&
-      item.snapshot.persisted !== null && typeof item.snapshot.persisted.requestText === "string" &&
-      typeof item.snapshot.persisted.analysedText === "string" &&
-      typeof item.snapshot.persisted.aiInput === "object" && item.snapshot.persisted.aiInput !== null &&
-      typeof item.snapshot.replyText === "string" &&
-      (item.snapshot.briefVersion === "v1" || item.snapshot.briefVersion === "v2") &&
-      (item.snapshot.selectedPointId === null || typeof item.snapshot.selectedPointId === "string"),
-    ).slice(0, MAX_SAVED_CHATS);
+    const chats: SavedChat[] = [];
+    for (const item of parsed) {
+      const chat = parseSavedChat(item);
+      if (chat) {
+        chats.push(chat);
+      }
+      if (chats.length >= MAX_SAVED_CHATS) {
+        break;
+      }
+    }
+    return chats;
   } catch {
     return [];
   }
@@ -50,4 +135,165 @@ export function saveChat(id: string, snapshot: BriefStateSnapshot): SavedChat[] 
     // Keep the active draft usable if browser storage is unavailable.
   }
   return chats;
+}
+
+export function loadActiveChatId(): string | null {
+  try {
+    const raw = window.localStorage.getItem(ACTIVE_CHAT_ID_KEY);
+    return typeof raw === "string" && raw.length > 0 ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveActiveChatId(id: string | null): void {
+  try {
+    if (id === null || id.length === 0) {
+      if (typeof window.localStorage.removeItem === "function") {
+        window.localStorage.removeItem(ACTIVE_CHAT_ID_KEY);
+      } else {
+        window.localStorage.setItem(ACTIVE_CHAT_ID_KEY, "");
+      }
+    } else {
+      window.localStorage.setItem(ACTIVE_CHAT_ID_KEY, id);
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+function deepEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== typeof b || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) {
+      return false;
+    }
+    return a.every((item, idx) => deepEqual(item, b[idx]));
+  }
+  if (typeof a === "object" && typeof b === "object") {
+    const aObj = a as Record<string, unknown>;
+    const bObj = b as Record<string, unknown>;
+    const aKeys = Object.keys(aObj).filter((k) => aObj[k] !== undefined);
+    const bKeys = Object.keys(bObj).filter((k) => bObj[k] !== undefined);
+    if (aKeys.length !== bKeys.length) return false;
+    return aKeys.every(
+      (k) =>
+        Object.prototype.hasOwnProperty.call(bObj, k) &&
+        deepEqual(aObj[k], bObj[k]),
+    );
+  }
+  return false;
+}
+
+function normalizePersistedForMatch(p: PersistedState) {
+  return {
+    requestText: maskAllPersonalInfo(p.requestText),
+    analysedText: p.analysedText,
+    aiInput: p.aiInput,
+    labelOverrides: p.labelOverrides,
+    briefEdits: p.briefEdits,
+    replyPoints: p.replyPoints,
+    spreadMode: p.spreadMode,
+    spreadRates: p.spreadRates,
+    ignoredReplyParts: p.ignoredReplyParts ?? [],
+  };
+}
+
+export function persistedStatesMatch(
+  a: PersistedState,
+  b: PersistedState,
+): boolean {
+  return deepEqual(
+    normalizePersistedForMatch(a),
+    normalizePersistedForMatch(b),
+  );
+}
+
+export function snapshotsMatch(
+  a: BriefStateSnapshot,
+  b: BriefStateSnapshot,
+): boolean {
+  return (
+    persistedStatesMatch(a.persisted, b.persisted) &&
+    a.replyText === b.replyText &&
+    deepEqual(a.replyFeedback, b.replyFeedback) &&
+    a.briefVersion === b.briefVersion &&
+    a.selectedPointId === b.selectedPointId
+  );
+}
+
+/**
+ * Restores the persisted active chat id on mount, or matches the restored draft
+ * against `savedChats` when no active chat id was stored (e.g. legacy storage).
+ */
+export function resolveInitialActiveChatId(
+  chats: SavedChat[],
+  persisted: PersistedState,
+): string | null {
+  if (persisted.analysedText === null || persisted.aiInput === null) {
+    return null;
+  }
+  const storedId = loadActiveChatId();
+  if (storedId !== null) {
+    const storedChat = chats.find((chat) => chat.id === storedId);
+    if (
+      storedChat &&
+      storedChat.snapshot.persisted.analysedText === persisted.analysedText
+    ) {
+      return storedId;
+    }
+  }
+  const matched = chats.find((chat) =>
+    persistedStatesMatch(chat.snapshot.persisted, persisted),
+  );
+  return matched?.id ?? null;
+}
+
+/**
+ * Syncs the active analysis into `savedChats`, skipping writes when the active
+ * chat already matches (e.g. on mount reload or after skipping the demo tour).
+ */
+export function syncActiveSavedChat(args: {
+  hasSavedAnalysis: boolean;
+  demoOpen: boolean;
+  activeChatId: string | null;
+  savedChats: SavedChat[];
+  snapshot: BriefStateSnapshot;
+  replyEventId: number;
+  createId?: () => string;
+}): {
+  activeChatId: string | null;
+  savedChats: SavedChat[] | null;
+} {
+  if (!args.hasSavedAnalysis || args.demoOpen) {
+    return { activeChatId: args.activeChatId, savedChats: null };
+  }
+  if (args.activeChatId !== null) {
+    const existing = args.savedChats.find(
+      (chat) => chat.id === args.activeChatId,
+    );
+    if (
+      existing &&
+      persistedStatesMatch(
+        existing.snapshot.persisted,
+        args.snapshot.persisted,
+      ) &&
+      (args.replyEventId === 0 ||
+        snapshotsMatch(existing.snapshot, args.snapshot))
+    ) {
+      saveActiveChatId(args.activeChatId);
+      return { activeChatId: args.activeChatId, savedChats: null };
+    }
+  }
+  const id =
+    args.activeChatId ??
+    args.createId?.() ??
+    globalThis.crypto?.randomUUID?.() ??
+    `${Date.now()}`;
+  saveActiveChatId(id);
+  return {
+    activeChatId: id,
+    savedChats: saveChat(id, args.snapshot),
+  };
 }

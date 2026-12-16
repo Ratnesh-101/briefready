@@ -324,7 +324,7 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
     expect(croreVsLakh.points[0]?.subLabel).not.toBe("conflict");
   });
 
-  it.fails("R3-BUG-verifier-8: Hinglish and >12 number words confirm pages/revisions and detect page conflicts", () => {
+  it("R3-BUG-verifier-8: Hinglish and >12 number words confirm pages/revisions and detect page conflicts", () => {
     const hinglish = verify(
       "Ek simple website chahiye paanch pages ka aur do rounds changes",
       [
@@ -434,7 +434,7 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
     );
   });
 
-  it.fails("R3-BUG-verifier-10: projectKindOf ignores negated or already-owned website and branding mentions", () => {
+  it("R3-BUG-verifier-10: projectKindOf ignores negated or already-owned website and branding mentions", () => {
     expect(
       projectKindOf(
         "We don't need a website, we need an Android app for delivery tracking.",

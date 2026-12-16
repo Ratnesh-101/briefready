@@ -170,6 +170,92 @@ export function parsePersistedQuestions(raw: unknown): Question[] | null {
   return questions;
 }
 
+export function parsePersistedLabelOverrides(
+  raw: unknown,
+): Record<string, LabelOverride> {
+  const labelOverrides: Record<string, LabelOverride> = {};
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return labelOverrides;
+  }
+  for (const [k, v] of Object.entries(raw)) {
+    if (v === "confirmed" || v === "unclear") {
+      labelOverrides[k] = { label: v };
+    } else if (typeof v === "object" && v !== null && !Array.isArray(v)) {
+      const ov = v as Record<string, unknown>;
+      if (ov.label === "confirmed" || ov.label === "unclear") {
+        labelOverrides[k] = {
+          label: ov.label,
+          ...(typeof ov.reason === "string" && ov.reason.length > 0
+            ? { reason: ov.reason }
+            : {}),
+        };
+      }
+    }
+  }
+  return labelOverrides;
+}
+
+export function parsePersistedBriefEdits(raw: unknown): Record<string, string> {
+  const briefEdits: Record<string, string> = {};
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return briefEdits;
+  }
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof v === "string") {
+      briefEdits[k] = v;
+    }
+  }
+  return briefEdits;
+}
+
+export function parsePersistedIgnoredReplyParts(raw: unknown): string[] {
+  return Array.isArray(raw)
+    ? raw.filter((part): part is string => typeof part === "string")
+    : [];
+}
+
+/**
+ * Validates and normalizes a persisted state record, dropping or falling back
+ * on malformed nested fields. Shared by `loadPersistedState` and `loadSavedChats`.
+ */
+export function parsePersistedRecord(
+  record: Record<string, unknown>,
+): PersistedState {
+  const requestText =
+    typeof record.requestText === "string"
+      ? maskAllPersonalInfo(record.requestText)
+      : "";
+  const analysedText =
+    typeof record.analysedText === "string" ? record.analysedText : null;
+  const aiInput =
+    record.aiInput !== null && record.aiInput !== undefined
+      ? parseAnalyseResponse(record.aiInput)
+      : null;
+
+  const labelOverrides = parsePersistedLabelOverrides(record.labelOverrides);
+  const briefEdits = parsePersistedBriefEdits(record.briefEdits);
+  const replyPoints = parsePersistedReplyPoints(record.replyPoints);
+  const spreadMode = parsePersistedSpreadMode(record.spreadMode);
+  const spreadRates = parsePersistedRates(record.spreadRates);
+  const frozenQuestions = parsePersistedQuestions(record.frozenQuestions);
+  const ignoredReplyParts = parsePersistedIgnoredReplyParts(
+    record.ignoredReplyParts,
+  );
+
+  return {
+    requestText,
+    analysedText,
+    aiInput,
+    labelOverrides,
+    briefEdits,
+    replyPoints,
+    spreadMode,
+    spreadRates,
+    ignoredReplyParts,
+    ...(frozenQuestions ? { frozenQuestions } : {}),
+  };
+}
+
 export function loadPersistedState(): PersistedState {
   const fallback: PersistedState = {
     requestText: "",
@@ -191,75 +277,7 @@ export function loadPersistedState(): PersistedState {
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
       return fallback;
     }
-    const record = parsed as Record<string, unknown>;
-
-    const requestText =
-      typeof record.requestText === "string"
-        ? maskAllPersonalInfo(record.requestText)
-        : "";
-    const analysedText =
-      typeof record.analysedText === "string" ? record.analysedText : null;
-    const aiInput =
-      record.aiInput !== null && record.aiInput !== undefined
-        ? parseAnalyseResponse(record.aiInput)
-        : null;
-
-    const labelOverrides: Record<string, LabelOverride> = {};
-    if (
-      typeof record.labelOverrides === "object" &&
-      record.labelOverrides !== null &&
-      !Array.isArray(record.labelOverrides)
-    ) {
-      for (const [k, v] of Object.entries(record.labelOverrides)) {
-        if (v === "confirmed" || v === "unclear") {
-          labelOverrides[k] = { label: v };
-        } else if (typeof v === "object" && v !== null && !Array.isArray(v)) {
-          const ov = v as Record<string, unknown>;
-          if (ov.label === "confirmed" || ov.label === "unclear") {
-            labelOverrides[k] = {
-              label: ov.label,
-              ...(typeof ov.reason === "string" && ov.reason.length > 0
-                ? { reason: ov.reason }
-                : {}),
-            };
-          }
-        }
-      }
-    }
-
-    const briefEdits: Record<string, string> = {};
-    if (
-      typeof record.briefEdits === "object" &&
-      record.briefEdits !== null &&
-      !Array.isArray(record.briefEdits)
-    ) {
-      for (const [k, v] of Object.entries(record.briefEdits)) {
-        if (typeof v === "string") {
-          briefEdits[k] = v;
-        }
-      }
-    }
-
-    const replyPoints = parsePersistedReplyPoints(record.replyPoints);
-    const spreadMode = parsePersistedSpreadMode(record.spreadMode);
-    const spreadRates = parsePersistedRates(record.spreadRates);
-    const frozenQuestions = parsePersistedQuestions(record.frozenQuestions);
-    const ignoredReplyParts = Array.isArray(record.ignoredReplyParts)
-      ? record.ignoredReplyParts.filter((part): part is string => typeof part === "string")
-      : [];
-
-    return {
-      requestText,
-      analysedText,
-      aiInput,
-      labelOverrides,
-      briefEdits,
-      replyPoints,
-      spreadMode,
-      spreadRates,
-      ignoredReplyParts,
-      ...(frozenQuestions ? { frozenQuestions } : {}),
-    };
+    return parsePersistedRecord(parsed as Record<string, unknown>);
   } catch {
     return fallback;
   }

@@ -91,12 +91,38 @@ type UndoSnapshot = {
   briefVersion: "v1" | "v2";
 };
 
-type EditRemoval = {
+export type EditRemoval = {
   /** The edits whose line was removed, keyed as they were. */
   edits: BriefEdits;
   /** Restores the state before the label change or reply that removed them. */
   undo: UndoSnapshot | null;
 };
+
+/**
+ * Builds the state fields applied when restoring a saved chat or pre-tour
+ * snapshot, always clearing any pending "edit removed / Undo" state.
+ */
+export function buildRestoredBriefState(snapshot: BriefStateSnapshot) {
+  const { persisted } = snapshot;
+  return {
+    requestText: persisted.requestText,
+    analysedText: persisted.analysedText,
+    aiInput: persisted.aiInput,
+    frozenQuestions: persisted.frozenQuestions ?? null,
+    labelOverrides: persisted.labelOverrides,
+    briefEdits: persisted.briefEdits,
+    replyPoints: persisted.replyPoints,
+    spreadMode: persisted.spreadMode,
+    spreadRates: clonePreset(persisted.spreadRates),
+    ignoredReplyParts: persisted.ignoredReplyParts ?? [],
+    replyText: snapshot.replyText,
+    replyFeedback: snapshot.replyFeedback,
+    briefVersion: snapshot.briefVersion,
+    selectedPointId: snapshot.selectedPointId,
+    editRemoval: null as EditRemoval | null,
+    pendingUndo: null as UndoSnapshot | null,
+  };
+}
 
 export function useBriefState(options: UseBriefStateOptions = {}) {
   const { pausePersistence = false } = options;
@@ -632,6 +658,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
 
   function applyAnalysisResult(nextAnalysedText: string, nextAi: AiInput) {
     // IMPORTANT: run the pipeline against the MASKED preview text that was sent.
+    pendingUndoRef.current = null;
     setAnalysedText(nextAnalysedText);
     setIgnoredReplyParts([]);
     setAiInput(nextAi);
@@ -650,6 +677,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   function resetBriefState() {
     skipPersistJsonRef.current = null;
     clearPersistedState();
+    pendingUndoRef.current = null;
     setRequestText("");
     setAnalysedText(null);
     setAiInput(null);
@@ -690,23 +718,25 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     snapshot: BriefStateSnapshot,
     rawStorage: string | null,
   ) {
-    const { persisted } = snapshot;
-    skipPersistJsonRef.current = JSON.stringify(persisted);
+    const next = buildRestoredBriefState(snapshot);
+    skipPersistJsonRef.current = JSON.stringify(snapshot.persisted);
     restoreRawPersistedStorage(rawStorage);
-    setRequestText(persisted.requestText);
-    setAnalysedText(persisted.analysedText);
-    setAiInput(persisted.aiInput);
-    setFrozenQuestions(persisted.frozenQuestions ?? null);
-    setLabelOverrides(persisted.labelOverrides);
-    setBriefEdits(persisted.briefEdits);
-    setReplyPoints(persisted.replyPoints);
-    setSpreadMode(persisted.spreadMode);
-    setSpreadRates(clonePreset(persisted.spreadRates));
-    setIgnoredReplyParts(persisted.ignoredReplyParts ?? []);
-    setReplyText(snapshot.replyText);
-    setReplyFeedback(snapshot.replyFeedback);
-    setBriefVersion(snapshot.briefVersion);
-    setSelectedPointId(snapshot.selectedPointId);
+    pendingUndoRef.current = next.pendingUndo;
+    setEditRemoval(next.editRemoval);
+    setRequestText(next.requestText);
+    setAnalysedText(next.analysedText);
+    setAiInput(next.aiInput);
+    setFrozenQuestions(next.frozenQuestions);
+    setLabelOverrides(next.labelOverrides);
+    setBriefEdits(next.briefEdits);
+    setReplyPoints(next.replyPoints);
+    setSpreadMode(next.spreadMode);
+    setSpreadRates(next.spreadRates);
+    setIgnoredReplyParts(next.ignoredReplyParts);
+    setReplyText(next.replyText);
+    setReplyFeedback(next.replyFeedback);
+    setBriefVersion(next.briefVersion);
+    setSelectedPointId(next.selectedPointId);
   }
 
   function loadDemoRequest(text: string) {

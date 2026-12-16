@@ -1,3 +1,10 @@
+import {
+  hasHindiNegation,
+  hasNegationBefore,
+  hasTrailingNegation,
+  splitClauses,
+} from "./rules";
+
 /**
  * What kind of thing the client asked for. Only "website" gets the website
  * questions (pages, ordering, hosting); the other kinds get generic ones.
@@ -13,20 +20,63 @@ const KIND_WORDS: [ProjectKind, RegExp][] = [
   ["web_app", /\b(web apps?|web application|web admin|admin panel|admin dashboard|saas|crm)\b/i],
 ];
 
+const ALREADY_OWNED_BEFORE_REGEX =
+  /(?:\balready\s+(?:have|has|had|got|own)\s+(?:(?:a|an|the|my|our|one)\s+)?|\b(?:have|has|had|got|own)\s+(?:a|an|the|my|our)\s+(?:existing|current|live|working|old)\s+|\bpehle\s+se\s+(?:ek\s+)?)(?:(?!(?:and|or|need|want|build|create|make|redesign|update)\b)[a-z0-9'-]+\s+){0,2}$/i;
+
+const ALREADY_OWNED_AFTER_REGEX =
+  /^\s+(?:already\b|(?:is|are|was)\s+already\b|exists?\b|pehle\s+se\b)/i;
+
+function isInactiveKindMention(clause: string, start: number, end: number): boolean {
+  if (
+    hasNegationBefore(clause, start) ||
+    hasTrailingNegation(clause, end, start) ||
+    hasHindiNegation(clause, { start, end })
+  ) {
+    return true;
+  }
+  const before = clause.slice(0, start);
+  const after = clause.slice(end);
+  return (
+    ALREADY_OWNED_BEFORE_REGEX.test(before) ||
+    ALREADY_OWNED_AFTER_REGEX.test(after)
+  );
+}
+
+function findFirstActiveMatch(text: string, pattern: RegExp): number | null {
+  const globalFlags = pattern.flags.includes("g")
+    ? pattern.flags
+    : `${pattern.flags}g`;
+  for (const clauseSpan of splitClauses(text)) {
+    const clause = text.slice(clauseSpan.start, clauseSpan.end);
+    const regex = new RegExp(pattern.source, globalFlags);
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(clause)) !== null) {
+      const start = match.index;
+      const end = start + match[0].length;
+      if (!isInactiveKindMention(clause, start, end)) {
+        return clauseSpan.start + start;
+      }
+    }
+  }
+  return null;
+}
+
 /**
- * The project kind named in the request. A request that names a website stays a
- * website, even if it also mentions a logo or an admin panel. Otherwise the kind
- * whose words come first wins, so "logo for my mobile app" is branding.
+ * The project kind named in the request. A request that names an active (wanted)
+ * website stays a website, even if it also mentions a logo or an admin panel;
+ * negated or already-owned mentions ("don't need a website", "already have a
+ * website") are ignored. Otherwise the kind whose active words come first wins,
+ * so "logo for my mobile app" is branding.
  */
 export function projectKindOf(text: string): ProjectKind {
-  if (WEBSITE_WORDS.test(text)) {
+  if (findFirstActiveMatch(text, WEBSITE_WORDS) !== null) {
     return "website";
   }
   let best: { kind: ProjectKind; index: number } | null = null;
   for (const [kind, pattern] of KIND_WORDS) {
-    const match = pattern.exec(text);
-    if (match && (best === null || match.index < best.index)) {
-      best = { kind, index: match.index };
+    const index = findFirstActiveMatch(text, pattern);
+    if (index !== null && (best === null || index < best.index)) {
+      best = { kind, index };
     }
   }
   return best?.kind ?? "website";

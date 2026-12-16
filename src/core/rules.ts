@@ -230,6 +230,13 @@ export const HEDGE_CUES: string[] = [
   "decide nahin",
   "final nahi",
   "final nahin",
+  "no fixed",
+  "no specific",
+  "no particular",
+  "no exact",
+  "no hard",
+  "no strict",
+  "no definite",
 ];
 
 /** Phrases that contain "no"/"not" but are NOT negating a feature or date. */
@@ -299,6 +306,66 @@ export const NON_EXCLUSION_NEGATION_PHRASES: string[] = [
   "no cap",
   "no idea",
   "no clue",
+  "no fixed",
+  "no specific",
+  "no particular",
+  "no exact",
+  "no hard",
+  "no strict",
+  "no definite",
+  "no set",
+  "no issue",
+  "no issues",
+  "no major issue",
+  "no major issues",
+  "no big issue",
+  "no big issues",
+  "no major problem",
+  "no major problems",
+  "no big problem",
+  "no big problems",
+  "no objection",
+  "no objections",
+  "no trouble",
+  "no hassle",
+  "no concern",
+  "no concerns",
+  "no doubt",
+  "no doubts",
+  "no hesitation",
+  "no tension",
+  "don't mind",
+  "do not mind",
+  "dont mind",
+  "don't have a problem",
+  "do not have a problem",
+  "dont have a problem",
+  "don't have any problem",
+  "do not have any problem",
+  "dont have any problem",
+  "don't have an issue",
+  "do not have an issue",
+  "dont have an issue",
+  "don't have any issue",
+  "do not have any issue",
+  "dont have any issue",
+  "don't have issues",
+  "do not have issues",
+  "dont have issues",
+  "koi issue nahi",
+  "koi issue nahin",
+  "koi issues nahi",
+  "koi issues nahin",
+  "koi problem nahi",
+  "koi problem nahin",
+  "koi dikkat nahi",
+  "koi dikkat nahin",
+  "koi tension nahi",
+  "koi tension nahin",
+  "koi pareshani nahi",
+  "koi pareshani nahin",
+  "koi objection nahi",
+  "koi objection nahin",
 ];
 
 // Escape special regex characters in a literal phrase.
@@ -384,11 +451,14 @@ export function findVagueTerms(text: string): VagueHit[] {
 }
 
 /**
- * Splits `text` into clauses on . , ; ! ? newlines and the whole word "but".
+ * Splits `text` into clauses on . , ; ! ? newlines, contrastive conjunctions
+ * ("but", "lekin", "magar", "par"), and "and"/"aur" when followed by a positive
+ * inclusion verb ("Skip the blog and add a gallery").
  * Trims surrounding whitespace from each span and drops empty clauses.
  */
 export function splitClauses(text: string): Span[] {
-  const delimiterRegex = /[.,;!?\r\n]+|\b(?:but|lekin|magar)\b/gi;
+  const delimiterRegex =
+    /[.,;!?\r\n]+|\b(?:but|lekin|magar|par)\b|\b(?:and|aur)\b(?=\s+(?:(?:we|i|you|they|please|pls|just|also|instead|rather)\s+){0,2}(?:add|include|keep|build|create|make|want|need|require|give|put|show|display|enable|support|chahiye)\b(?!-)(?!\s+to\s+cart\b))/gi;
   const clauses: Span[] = [];
   let cursor = 0;
 
@@ -416,14 +486,35 @@ export function splitClauses(text: string): Span[] {
   return clauses;
 }
 
+const BETWEEN_PREPOSITION_REGEX =
+  /\b(?!(?:a|an|the|any|some|all|this|that|my|our|your)\b)[a-z0-9']+\s+(?<!-)(?:on|in|inside|within|from|into|onto)\b|\b(?!(?:a|an|the|any|some|all|this|that|my|our|your)\b)[a-z0-9']+\s+(?<!-)to\s+(?:the|a|an|my|our|your|this|that)\b/i;
+
+function hasPositiveShiftBetween(between: string): boolean {
+  const match = /\b(?:and|aur|instead|rather)\b[\s\S]*$/i.exec(between);
+  if (!match) {
+    return false;
+  }
+  const beforeConj = between.slice(0, match.index);
+  if (/\bto\s+[a-z']+\s*$/i.test(beforeConj)) {
+    return false;
+  }
+  return /\b(?:add|include|keep|build|create|make|want|need|require|give|put|show|display|enable|support|use|have|chahiye)\b(?!-)/i.test(
+    match[0],
+  );
+}
+
 /**
  * Returns true if a negation cue appears before `valueIndexInClause` in `clause`
- * and that cue is NOT part of a `NEGATION_EXCEPTIONS` phrase (like "no later than").
+ * and that cue is NOT part of a `NEGATION_EXCEPTIONS` phrase (like "no later than"),
+ * does not precede a positive inclusion shift ("Skip the blog and add a gallery"),
+ * and does not negate an earlier noun attached to the value via a preposition
+ * ("no need for comments on the blog").
  */
 export function hasNegationBefore(
   clause: string,
   valueIndexInClause: number,
 ): boolean {
+  const safeClause = normaliseQuotes(clause);
   const exceptionSpans = [
     ...findPhraseSpans(clause, NEGATION_EXCEPTIONS, true),
     ...findPhraseSpans(clause, NON_EXCLUSION_NEGATION_PHRASES, true),
@@ -441,9 +532,17 @@ export function hasNegationBefore(
     const insideException = exceptionSpans.some((exSpan) =>
       spansOverlap(cueSpan, exSpan),
     );
-    if (!insideException) {
-      return true;
+    if (insideException) {
+      continue;
     }
+    const between = safeClause.slice(cueSpan.end, valueIndexInClause);
+    if (
+      hasPositiveShiftBetween(between) ||
+      BETWEEN_PREPOSITION_REGEX.test(between)
+    ) {
+      continue;
+    }
+    return true;
   }
 
   return false;
@@ -451,12 +550,25 @@ export function hasNegationBefore(
 
 /**
  * Returns true if a trailing English exclusion ("not needed" / "not required")
- * directly follows `valueEndInClause` within `clause`.
+ * directly follows `valueEndInClause` within `clause`, unless the target value
+ * is only a prepositional modifier of an earlier subject ("comments on the blog
+ * are not needed").
  */
 export function hasTrailingNegation(
   clause: string,
   valueEndInClause: number,
+  valueStartInClause?: number,
 ): boolean {
+  if (valueStartInClause !== undefined) {
+    const before = normaliseQuotes(clause.slice(0, valueStartInClause));
+    if (
+      /\b(?!(?:a|an|the|any|some|all|this|that|my|our|your)\b)[a-z0-9']+\s+(?:on|in|inside|within|from|into|onto)\s+(?:(?:the|a|an|my|our|your|this|that)\s+)?$/i.test(
+        before,
+      )
+    ) {
+      return false;
+    }
+  }
   const safeAfter = normaliseQuotes(clause.slice(valueEndInClause));
   return /^(?:[ \t]+(?:is|are|was|were|be|also|really|actually))*(?:[ \t]*[:\-\u2013\u2014(][ \t]*|[ \t]+)(?:not|isn't|isnt|aren't|arent|wasn't|wasnt|weren't|werent)[ \t]+(?:really[ \t]+)?(?:needed|required)(?![a-zA-Z0-9'])/i.test(
     safeAfter,
@@ -479,7 +591,8 @@ const HINDI_COPULA_OR_KNOW_REGEX =
 const HINDI_BEFORE_UNDECIDED_REGEX =
   /(?:^|\s)(?:pata|malum|maloom|abhi|decide|decided|final|finalised|finalized|confirm|confirmed|fixed|fix|clear|sure)$/i;
 
-const HINDI_SUBCLAUSE_BOUNDARY_REGEX = /\b(?:aur|ke\s+liye)\b/i;
+const HINDI_SUBCLAUSE_BOUNDARY_REGEX =
+  /\b(?:aur|ke\s+liye|par|lekin|magar)\b/i;
 
 /**
  * Extension to the English `hasNegationBefore` rule for Hindi-English (Hinglish) clauses.

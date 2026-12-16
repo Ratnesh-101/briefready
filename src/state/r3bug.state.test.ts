@@ -60,7 +60,7 @@ function makeSnapshot(requestText: string): BriefStateSnapshot {
 }
 
 describe("R3 saved-chat validation and storage quota bug reproductions", () => {
-  it.fails("R3-BUG-state-3: corrupt or partial saved-chat entries in localStorage are sanitized or discarded instead of crashing", () => {
+  it("R3-BUG-state-3: corrupt or partial saved-chat entries in localStorage are sanitized or discarded instead of crashing", () => {
     store.set(
       CHAT_KEY,
       JSON.stringify([

@@ -152,7 +152,7 @@ function extractBudgetCanonicalNumbers(text: string): number[] {
   const cleaned = normalise(text).text.replace(/(?<=\d),(?=\d)/g, "");
   const numbers: number[] = [];
   const regex =
-    /(\d+(?:\.\d+)?)(?:\s*(k|hazaar|hazar|lakhs?|lac))?(?![a-z0-9])/gi;
+    /(\d+(?:\.\d+)?)(?:\s*(k|hazaar|hazar|lakhs?|lacs?))?(?![a-z0-9])/gi;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(cleaned)) !== null) {
     const base = Number.parseFloat(match[1]);
@@ -163,7 +163,12 @@ function extractBudgetCanonicalNumbers(text: string): number[] {
     let mult = 1;
     if (unit === "k" || unit === "hazaar" || unit === "hazar") {
       mult = 1000;
-    } else if (unit === "lakh" || unit === "lakhs" || unit === "lac") {
+    } else if (
+      unit === "lakh" ||
+      unit === "lakhs" ||
+      unit === "lac" ||
+      unit === "lacs"
+    ) {
       mult = 100_000;
     }
     numbers.push(base * mult);
@@ -171,8 +176,18 @@ function extractBudgetCanonicalNumbers(text: string): number[] {
   return numbers.sort((a, b) => a - b);
 }
 
+const BUDGET_MULTIPLIER_WORDS = new Set([
+  "k",
+  "hazaar",
+  "hazar",
+  "lakh",
+  "lakhs",
+  "lac",
+  "lacs",
+]);
+
 const BUDGET_CURRENCY_OR_CUE_REGEX =
-  /₹|\$|€|£|\b(?:rs\.?|inr|usd|eur|gbp|rupees?|dollars?|euros?|pounds?|k|lakh|lakhs|lac|hazaar|hazar|crore|budget|cost|price|pricing|spend|spending|rate|fee|fees|quote|estimate|amount|pay|payment|afford|worth|kharcha|paisa|paise|per\s+month|per\s+project|per\s+page|per\s+hour)\b/i;
+  /₹|\$|€|£|(?<![a-z])(?:rs\.?|inr|usd|eur|gbp|k|lakhs?|lacs?|hazaar|hazar|crores?|cr)(?![a-z])|\b(?:rupees?|dollars?|euros?|pounds?|budget|cost|price|pricing|spend|spending|rate|fee|fees|quote|estimate|amount|pay|payment|afford|worth|kharcha|paisa|paise|per\s+month|per\s+project|per\s+page|per\s+hour)\b/i;
 
 const NON_BUDGET_UNIT_AFTER_NUMBER_REGEX =
   /\b\d+(?:\.\d+)?\s+(?:pages?|products?|items?|users?|bakeries|bakery|shops?|stores?|sites?|websites?|apps?|days?|weeks?|months?|years?|hours?|minutes?|revisions?|rounds?|images?|photos?|videos?|reels?|posts?|screens?|sections?|tabs?|students?|clients?|people|members|branches?|locations?|cities|seats?|tables?|rooms?|courses?|batches?)\b/i;
@@ -211,6 +226,37 @@ const REQUEST_TO_FREELANCER_REGEX =
 const FREELANCER_ROLE_REGEX =
   /\b(?:seasoned|experienced|senior|junior|skilled|expert|qualified|professional|full[- ]stack|ui\s*\/\s*ux|ux\s*\/\s*ui)?\s*(?:web\s+|mobile\s+|full[- ]stack\s+)?(?:developer|designer|engineer|writer|freelancer|specialist|consultant|agency|artist|photographer|copywriter)\b/i;
 
+const CLIENT_REQUIREMENT_CUE_REGEX =
+  /\b(?:we|i|our|my|the\s+client|need|needs|want|wants|require|requires|have|has|must|should|will|looking\s+for|chahiye|chahte|chahti|hume|mujhe|hum)\b/i;
+
+function isClientOwnedRole(value: string, sentence: string): boolean {
+  const roleMatch = FREELANCER_ROLE_REGEX.exec(value);
+  if (!roleMatch) {
+    return false;
+  }
+  const checkBefore = (beforeRole: string): boolean => {
+    const isClientPossessive = /\b(?:my|our)\s+(?:[\w'-]+\s+){0,2}$/i.test(
+      beforeRole,
+    );
+    const isForDeliverable =
+      /\b(?:website|web\s*site|site|webpage|web\s*page|landing\s+page|app|application|logo|branding|store|shop|portal|platform|dashboard|portfolio|e-?commerce|ecommerce)\b.{0,24}\bfor\b/i.test(
+        beforeRole,
+      );
+    return isClientPossessive || isForDeliverable;
+  };
+
+  if (checkBefore(value.slice(0, roleMatch.index))) {
+    return true;
+  }
+  const valueHit = findInOriginal(sentence, value);
+  if (valueHit) {
+    return checkBefore(
+      sentence.slice(0, valueHit.span.start + roleMatch.index),
+    );
+  }
+  return false;
+}
+
 function isAskedOfFreelancer(
   request: string,
   spans: readonly Span[],
@@ -218,22 +264,51 @@ function isAskedOfFreelancer(
   clauses: readonly Span[],
 ): boolean {
   return spans.some((span) => {
-    const sentence = sentenceAround(request, span);
-    const sentenceStart = Math.max(
-      request.lastIndexOf(".", span.start - 1),
-      request.lastIndexOf("!", span.start - 1),
-      request.lastIndexOf("?", span.start - 1),
-      request.lastIndexOf("\n", span.start - 1),
-    ) + 1;
-    const prefix = request.slice(sentenceStart, span.end);
+    const slice = request.slice(span.start, span.end);
+    const narrowed = findInOriginal(slice, value);
+    const targetSpan: Span = narrowed
+      ? {
+          start: span.start + narrowed.span.start,
+          end: span.start + narrowed.span.end,
+        }
+      : span;
+    const sentence = sentenceAround(request, targetSpan);
+    const sentenceStart =
+      Math.max(
+        request.lastIndexOf(".", targetSpan.start - 1),
+        request.lastIndexOf("!", targetSpan.start - 1),
+        request.lastIndexOf("?", targetSpan.start - 1),
+        request.lastIndexOf(";", targetSpan.start - 1),
+        request.lastIndexOf("\n", targetSpan.start - 1),
+      ) + 1;
+    const prefix = request.slice(sentenceStart, targetSpan.end);
     const containingClauses = clauses
-      .filter((clause) => span.start >= clause.start && span.start <= clause.end)
+      .filter(
+        (clause) =>
+          targetSpan.start < clause.end && targetSpan.end > clause.start,
+      )
       .map((clause) => request.slice(clause.start, clause.end));
     if (
-      REQUEST_TO_FREELANCER_REGEX.test(prefix) ||
       containingClauses.some((clause) => REQUEST_TO_FREELANCER_REGEX.test(clause))
     ) {
       return true;
+    }
+    const reqMatch = REQUEST_TO_FREELANCER_REGEX.exec(prefix);
+    if (reqMatch) {
+      const matchEnd = reqMatch.index + reqMatch[0].length;
+      const targetRelStart = Math.max(0, targetSpan.start - sentenceStart);
+      if (matchEnd > targetRelStart) {
+        return true;
+      }
+      const between = prefix.slice(matchEnd, targetRelStart);
+      if (
+        !CLIENT_REQUIREMENT_CUE_REGEX.test(between) &&
+        !containingClauses.some((clause) =>
+          CLIENT_REQUIREMENT_CUE_REGEX.test(clause),
+        )
+      ) {
+        return true;
+      }
     }
     if (
       /\bwho\s+(?:is|are)\b/i.test(sentence) &&
@@ -241,7 +316,12 @@ function isAskedOfFreelancer(
     ) {
       return true;
     }
-    if (FREELANCER_ROLE_REGEX.test(value)) return true;
+    if (
+      FREELANCER_ROLE_REGEX.test(value) &&
+      !isClientOwnedRole(value, sentence)
+    ) {
+      return true;
+    }
     return /^\s*remote\s*$/i.test(value);
   });
 }
@@ -343,11 +423,12 @@ const NUMBER_WORDS = "zero|one|two|three|four|five|six|seven|eight|nine|ten|elev
 
 // A number (digits or number words) within a few words of one of the given nouns.
 function hasCountNear(text: string, nouns: string): boolean {
+  const norm = normalise(text).text;
   const count = `\\b(?:\\d+|${NUMBER_WORDS})\\b`;
   return new RegExp(
-    `${count}[^.;]{0,20}?\\b(?:${nouns})\\b|\\b(?:${nouns})\\b[^.;]{0,20}?${count}`,
+    `${count}[^.,;]{0,20}?\\b(?:${nouns})\\b|\\b(?:${nouns})\\b[^.,;]{0,20}?${count}`,
     "i",
-  ).test(text);
+  ).test(norm);
 }
 
 const PAGE_NAME_STOPWORDS = new Set([
@@ -586,22 +667,58 @@ function getParsedDayMonth(item: chrono.ParsedResult): {
   };
 }
 
+function budgetUnitMultiplier(unit: string | undefined): number {
+  const lower = unit?.toLowerCase();
+  if (lower === "k" || lower === "hazaar" || lower === "hazar") {
+    return 1000;
+  }
+  if (
+    lower === "lakh" ||
+    lower === "lakhs" ||
+    lower === "lac" ||
+    lower === "lacs"
+  ) {
+    return 100_000;
+  }
+  return 1;
+}
+
 function hasDroppedRangeBound(
   spanText: string,
   valueNumbers: string[],
+  valueBudgetNums?: number[],
 ): boolean {
-  if (valueNumbers.length !== 1) {
-    return false;
-  }
   const cleanSpan = normalise(spanText).text.replace(/(?<=\d),(?=\d)/g, "");
-  const rangeRegex =
-    /(\d+(?:\.\d+)?)\s*(?:k\b)?\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(?:k\b)?/gi;
-  let match: RegExpExecArray | null;
-  while ((match = rangeRegex.exec(cleanSpan)) !== null) {
-    const low = match[1];
-    const high = match[2];
-    if (low !== high && (valueNumbers[0] === low || valueNumbers[0] === high)) {
-      return true;
+  if (valueNumbers.length === 1) {
+    const rangeRegex =
+      /(\d+(?:\.\d+)?)\s*(?:k\b)?\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(?:k\b)?/gi;
+    let match: RegExpExecArray | null;
+    while ((match = rangeRegex.exec(cleanSpan)) !== null) {
+      const low = match[1];
+      const high = match[2];
+      if (
+        low !== high &&
+        (valueNumbers[0] === low || valueNumbers[0] === high)
+      ) {
+        return true;
+      }
+    }
+  }
+  if (valueBudgetNums && valueBudgetNums.length === 1) {
+    const budgetRangeRegex =
+      /(\d+(?:\.\d+)?)\s*(k|hazaar|hazar|lakhs?|lacs?)?\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(k|hazaar|hazar|lakhs?|lacs?)?(?![a-z0-9])/gi;
+    let match: RegExpExecArray | null;
+    while ((match = budgetRangeRegex.exec(cleanSpan)) !== null) {
+      const highMult = budgetUnitMultiplier(match[4]);
+      const lowMult = match[2] ? budgetUnitMultiplier(match[2]) : highMult;
+      const lowVal = Number.parseFloat(match[1]) * lowMult;
+      const highVal = Number.parseFloat(match[3]) * highMult;
+      if (
+        lowVal !== highVal &&
+        (valueBudgetNums[0] === lowVal || valueBudgetNums[0] === highVal)
+      ) {
+        return true;
+      }
     }
   }
   return false;
@@ -693,6 +810,33 @@ export function valueInSpans(
           return false;
         }
       }
+    }
+    const valueBudgetNums = extractBudgetCanonicalNumbers(value);
+    const spanBudgetNums = extractBudgetCanonicalNumbers(spanText);
+    if (valueBudgetNums.length > 0 && spanBudgetNums.length > 0) {
+      const spanBudgetSet = new Set(spanBudgetNums);
+      if (!valueBudgetNums.every((n) => spanBudgetSet.has(n))) {
+        return false;
+      }
+      if (
+        hasDroppedRangeBound(
+          spanText,
+          extractNumbers(normalise(value).text),
+          valueBudgetNums,
+        )
+      ) {
+        return false;
+      }
+      const spanWordSet = buildSpanWordSet(spanText);
+      const remainingWords = extractContentWords(value).filter(
+        (word) =>
+          !/^\d+(?:\.\d+)?$/.test(word) &&
+          !BUDGET_MULTIPLIER_WORDS.has(word) &&
+          !isFillerWord(word),
+      );
+      return remainingWords.every((word) =>
+        stemVariants(word).some((variant) => spanWordSet.has(variant)),
+      );
     }
   }
 
@@ -946,7 +1090,7 @@ function markConflicts(points: VerifiedPoint[]): void {
 }
 
 function explicitPageCount(point: VerifiedPoint): number | undefined {
-  const evidence = `${point.value} ${point.quotes.join(" ")}`;
+  const evidence = normalise(`${point.value} ${point.quotes.join(" ")}`).text;
   const match = /\b(\d+)\s*[- ]?pages?\b/i.exec(evidence);
   return match ? Number(match[1]) : undefined;
 }
@@ -1057,22 +1201,37 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
 
       for (const span of spans) {
         const spanClauses = findContainingClauses(clauses, span);
-        for (const clause of spanClauses) {
+        const clauseEntries = spanClauses.map((clause) => {
           const clauseText = request.slice(clause.start, clause.end);
           clauseTexts.push(clauseText);
+          const target = findTargetInClause(
+            clause,
+            clauseText,
+            span,
+            effectiveValue,
+          );
+          return { clause, clauseText, target };
+        });
+        const anyClauseMatchedTarget = clauseEntries.some(
+          (entry) => entry.target.span !== undefined,
+        );
 
+        for (const { clause, clauseText, target } of clauseEntries) {
           if (!strippedNegation) {
-            const target = findTargetInClause(
-              clause,
-              clauseText,
-              span,
-              effectiveValue,
-            );
+            const checkNegation =
+              spanClauses.length === 1 ||
+              !anyClauseMatchedTarget ||
+              target.span !== undefined;
             if (
-              hasNegationBefore(clauseText, target.index) ||
-              (target.span !== undefined &&
-                hasTrailingNegation(clauseText, target.span.end)) ||
-              hasHindiNegation(clauseText, target.span)
+              checkNegation &&
+              (hasNegationBefore(clauseText, target.index) ||
+                (target.span !== undefined &&
+                  hasTrailingNegation(
+                    clauseText,
+                    target.span.end,
+                    target.span.start,
+                  )) ||
+                hasHindiNegation(clauseText, target.span))
             ) {
               anyExcluded = true;
             } else if (

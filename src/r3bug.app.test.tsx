@@ -1127,7 +1127,7 @@ function seedChat(
 }
 
 describe("R3 App, state, reply UI, and intake bug reproductions", () => {
-  it.fails("R3-BUG-state-1: demo tour from the Home screen renders the results workspace during Steps 3 to 8", async () => {
+  it("R3-BUG-state-1: demo tour from the Home screen renders the results workspace during Steps 3 to 8", async () => {
     await mountApp();
 
     await clickEl(container.querySelector(".demo-launch-btn"));
@@ -1160,7 +1160,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
     );
   });
 
-  it.fails("R3-BUG-state-4: reloading the page with a prior analysis does not duplicate the saved chat", async () => {
+  it("R3-BUG-state-4: reloading the page with a prior analysis does not duplicate the saved chat", async () => {
     const seeded = seedChat("orig-chat-1", "Need a 5 page bakery website.");
     savePersistedStateFn(seeded.snapshot.persisted);
 
@@ -1171,7 +1171,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
     expect(chats[0]?.id).toBe("orig-chat-1");
   });
 
-  it.fails("R3-BUG-state-5: stale Home screen state in another tab does not overwrite newer chat edits in localStorage", async () => {
+  it("R3-BUG-state-5: stale Home screen state in another tab does not overwrite newer chat edits in localStorage", async () => {
     seedChat("chat-a", "Bakery website v1");
     await mountApp();
 

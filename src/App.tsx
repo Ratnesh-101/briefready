@@ -22,7 +22,20 @@ import { ReplyBox } from "./components/ReplyBox";
 import { SpreadDrawer } from "./components/SpreadDrawer";
 import { SpreadPanel } from "./components/SpreadPanel";
 import { useToast } from "./components/Toast";
-import { loadSavedChats, saveChat, type SavedChat } from "./state/chatHistory";
+import {
+  loadSavedChats,
+  resolveInitialActiveChatId,
+  saveActiveChatId,
+  syncActiveSavedChat,
+  type SavedChat,
+} from "./state/chatHistory";
+import {
+  computeReanalysisChatId,
+  finishDemoTourState,
+  shouldShowResultsInTourStep,
+  skipDemoTourState,
+  startDemoTourState,
+} from "./state/tourSession";
 import { briefToMarkdown, briefToPlainText } from "./core/brief";
 import { missingDecisionItems } from "./core/checklist";
 import { buildSampleReply } from "./core/questions";
@@ -52,6 +65,9 @@ type PreTourSnapshot = {
   drawerOpen: boolean;
   editingRequest: boolean;
   statusMessage: string | null;
+  showSavedAnalysis: boolean;
+  editedRequestFromHome: boolean;
+  activeChatId: string | null;
 };
 
 
@@ -70,7 +86,6 @@ export default function App() {
   const [showSavedAnalysis, setShowSavedAnalysis] = useState(false);
   const [editedRequestFromHome, setEditedRequestFromHome] = useState(false);
   const [savedChats, setSavedChats] = useState<SavedChat[]>(() => loadSavedChats());
-  const activeChatIdRef = useRef<string | null>(null);
   const [cachedBakeryAi, setCachedBakeryAi] = useState<{
     aiInput: AiInput;
     usedFallback: boolean;
@@ -83,6 +98,10 @@ export default function App() {
   const landOnResultsPendingRef = useRef<boolean>(false);
 
   const brief = useBriefState({ pausePersistence: demoOpen });
+  const [initialActiveChatId] = useState<string | null>(() =>
+    resolveInitialActiveChatId(savedChats, brief.getSnapshot().persisted),
+  );
+  const activeChatIdRef = useRef<string | null>(initialActiveChatId);
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<ResultsTab>(RESULTS_DEFAULT_TAB);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -108,6 +127,7 @@ export default function App() {
       setShowSavedAnalysis(false);
       setEditedRequestFromHome(false);
       activeChatIdRef.current = null;
+      saveActiveChatId(null);
       errorResetStageRef.current = 0;
     },
   });
@@ -151,10 +171,18 @@ export default function App() {
   const resultsVisible = showSavedAnalysis && !analysis.isLoading && hasSavedAnalysis;
 
   useEffect(() => {
-    if (!hasSavedAnalysis || demoOpen) return;
-    const id = activeChatIdRef.current ?? globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`;
-    activeChatIdRef.current = id;
-    setSavedChats(saveChat(id, brief.getSnapshot()));
+    const synced = syncActiveSavedChat({
+      hasSavedAnalysis,
+      demoOpen,
+      activeChatId: activeChatIdRef.current,
+      savedChats,
+      snapshot: brief.getSnapshot(),
+      replyEventId: brief.replyEventId,
+    });
+    activeChatIdRef.current = synced.activeChatId;
+    if (synced.savedChats !== null) {
+      setSavedChats(synced.savedChats);
+    }
   }, [hasSavedAnalysis, demoOpen, brief.analysedText, brief.aiInput, brief.labelOverrides, brief.briefEdits, brief.replyPoints, brief.ignoredReplyParts, brief.replyEventId, brief.spreadMode, brief.hasReplyV2, brief.computedResult]);
   const isCompactRequest =
     (resultsVisible || (analysis.isLoading && computedResult !== null && !analysis.showPreview)) &&
@@ -290,7 +318,7 @@ export default function App() {
     if (analysis.isLoading) {
       return;
     }
-    preTourSnapshotRef.current = {
+    const snapshot: PreTourSnapshot = {
       rawStorage: readRawPersistedStorage(),
       brief: brief.getSnapshot(),
       preview: analysis.getPreviewSnapshot(),
@@ -298,12 +326,19 @@ export default function App() {
       drawerOpen,
       editingRequest,
       statusMessage,
+      showSavedAnalysis,
+      editedRequestFromHome,
+      activeChatId: activeChatIdRef.current,
     };
+    const next = startDemoTourState(snapshot);
+    preTourSnapshotRef.current = next.preTourSnapshot;
+    activeChatIdRef.current = next.activeChatId;
     demoSampleReplyRef.current = "";
     setCachedBakeryAi(null);
     setDemoUsedFallback(false);
-    setDemoStepIndex(0);
-    setDemoOpen(true);
+    setDemoStepIndex(next.demoStepIndex);
+    setShowSavedAnalysis(next.showSavedAnalysis);
+    setDemoOpen(next.demoOpen);
 
     brief.loadDemoRequest(BAKERY_REQUEST);
     analysis.handleSelectExample(BAKERY_REQUEST);
@@ -317,9 +352,14 @@ export default function App() {
     if (demoStepIndex >= demoSteps.length - 1) {
       demoAbortRef.current?.abort();
       demoAbortRef.current = null;
-      preTourSnapshotRef.current = null;
-      setDemoOpen(false);
-      setShowSavedAnalysis(true);
+      const next = finishDemoTourState<PreTourSnapshot>(
+        activeChatIdRef.current,
+        editedRequestFromHome,
+      );
+      preTourSnapshotRef.current = next.preTourSnapshot;
+      activeChatIdRef.current = next.activeChatId;
+      setDemoOpen(next.demoOpen);
+      setShowSavedAnalysis(next.showSavedAnalysis);
       landOnResultsPendingRef.current = true;
       return;
     }
@@ -333,6 +373,7 @@ export default function App() {
 
     if (nextIndex === 2) {
       setDemoStepIndex(2);
+      setShowSavedAnalysis(shouldShowResultsInTourStep(2));
       demoAbortRef.current?.abort();
       const controller = new AbortController();
       demoAbortRef.current = controller;
@@ -411,6 +452,7 @@ export default function App() {
     }
 
     if (prevIndex === 1) {
+      setShowSavedAnalysis(shouldShowResultsInTourStep(1));
       brief.clearAnalysisForDemo();
       analysis.handlePreparePreview(BAKERY_REQUEST);
       setDemoStepIndex(1);
@@ -462,7 +504,9 @@ export default function App() {
     demoAbortRef.current?.abort();
     demoAbortRef.current = null;
     const snap = preTourSnapshotRef.current;
-    preTourSnapshotRef.current = null;
+    const next = skipDemoTourState(snap);
+    preTourSnapshotRef.current = next.preTourSnapshot;
+    activeChatIdRef.current = next.activeChatId;
     if (snap) {
       brief.restoreSnapshot(snap.brief, snap.rawStorage);
       analysis.restorePreviewSnapshot(snap.preview);
@@ -471,8 +515,10 @@ export default function App() {
       setEditingRequest(snap.editingRequest);
       setStatusMessage(snap.statusMessage);
     }
-    setDemoOpen(false);
-    setDemoStepIndex(0);
+    setShowSavedAnalysis(next.showSavedAnalysis);
+    setEditedRequestFromHome(next.editedRequestFromHome);
+    setDemoOpen(next.demoOpen);
+    setDemoStepIndex(next.demoStepIndex);
     setDemoUsedFallback(false);
     setCachedBakeryAi(null);
     window.requestAnimationFrame(() => {
@@ -494,6 +540,7 @@ export default function App() {
 
   function handleSelectSavedChat(chat: SavedChat) {
     activeChatIdRef.current = chat.id;
+    saveActiveChatId(chat.id);
     brief.restoreSnapshot(chat.snapshot, JSON.stringify(chat.snapshot.persisted));
     analysis.setShowPreview(false);
     setShowSavedAnalysis(true);
@@ -514,17 +561,20 @@ export default function App() {
     ) {
       return false;
     }
-    activeChatIdRef.current = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`;
     setStatusMessage(null);
     setBriefFallback(null);
     const ran = await analysis.handleSendAndAnalyse(overrideText);
+    const nextId = computeReanalysisChatId(activeChatIdRef.current, ran);
+    activeChatIdRef.current = nextId;
     if (ran) {
+      saveActiveChatId(nextId);
       setShowSavedAnalysis(true);
       setEditedRequestFromHome(false);
       setEditingRequest(false);
       setActiveTab(RESULTS_DEFAULT_TAB);
       landOnResultsPendingRef.current = true;
     }
+    return ran;
   }
 
   async function handleCopyBrief(format: "plain" | "markdown"): Promise<boolean> {
