@@ -576,7 +576,11 @@ export function parseApprovalCommand(
   previousApprovedCode?: string | null,
 ): ApprovalParseResult {
   const trimmed = rawReply.trim();
-  const match = /^approve(?:\s+([^\s.!?]+))?\s*[.!]?$/i.exec(trimmed);
+  // A code may be typed with spaces or no dash ("BR 1A2B", "br1a2b"): read it as BR-1A2B.
+  const spaced = /^approve\s+br[\s\-\u2013]*([0-9a-f]{4})\s*[.!]?$/i.exec(trimmed);
+  const match = spaced
+    ? [trimmed, `BR-${spaced[1]}`]
+    : /^approve(?:\s+([^\s.!?]+))?\s*[.!]?$/i.exec(trimmed);
   if (!match) {
     return { kind: "none" };
   }
