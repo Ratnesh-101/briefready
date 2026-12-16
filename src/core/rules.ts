@@ -167,8 +167,10 @@ export const HEDGE_CUES: string[] = [
   "maybe",
   "might",
   "if possible",
+  "unless",
   "later",
   "optional",
+  "depends on",
   "depends",
   "perhaps",
   "possibly",
@@ -229,10 +231,14 @@ export const HEDGE_CUES: string[] = [
   "baad me",
   "abhi nahi",
   "agar budget ho",
+  "agar ho sake",
+  "agar",
+  "jab tak",
+  "ho toh",
+  "ho to",
   "pata nahi",
   "nahi pata",
   "kabhi",
-  "agar ho sake",
   "lagbhag",
   "kareeb",
   "confirm nahi",
@@ -469,7 +475,7 @@ export function findVagueTerms(text: string): VagueHit[] {
  */
 export function splitClauses(text: string): Span[] {
   const delimiterRegex =
-    /[.,;!?\r\n]+|\b(?:but|lekin|magar)\b|(?<=\b(?:chahiye|hai|hain|karna)\s+)par\b/gi;
+    /(?:(?<!\d)[.,]|[.,](?!\d)|[;!?\r\n])+|\b(?:but|lekin|magar)\b|(?<=\b(?:chahiye|hai|hain|karna)\s+)par\b/gi;
   const clauses: Span[] = [];
   let cursor = 0;
 
@@ -832,15 +838,35 @@ export function hasHindiNegation(
   });
 }
 
+/** Hedge cues that make an answer conditional; preferred when naming the hedge. */
+const CONDITIONAL_HEDGE_CUES = new Set([
+  "agar budget ho",
+  "agar ho sake",
+  "agar",
+  "jab tak",
+  "ho toh",
+  "ho to",
+  "depends on",
+  "unless",
+]);
+
 /**
  * Returns the first hedge cue matching `clause` (whole-word/phrase, case-insensitive),
+ * preferring conditional cues, then longer cues,
  * ignoring matches that fall inside a `NEGATION_EXCEPTIONS` phrase (like "later" in "no later than"),
  * or `null` if none matched.
  */
 export function findHedgeMatch(clause: string): string | null {
   const exceptionSpans = findPhraseSpans(clause, NEGATION_EXCEPTIONS, true);
   const safeClause = normaliseQuotes(clause);
-  const sortedHedges = [...HEDGE_CUES].sort((a, b) => b.length - a.length);
+  // Conditional cues ("agar", "jab tak", "unless", ...) are reported first: they
+  // make the whole answer conditional, so they name the hedge more precisely
+  // than a negation-style cue elsewhere in the clause ("final nahi").
+  const sortedHedges = [...HEDGE_CUES].sort(
+    (a, b) =>
+      Number(CONDITIONAL_HEDGE_CUES.has(b)) - Number(CONDITIONAL_HEDGE_CUES.has(a)) ||
+      b.length - a.length,
+  );
 
   for (const cue of sortedHedges) {
     const regex = buildPhraseRegex(cue, true);

@@ -598,4 +598,52 @@ describe("replyparser exported helpers", () => {
     expect(posSpans).toEqual([{ start: 0, end: positional.length }]);
     expect(findUnusedParts(positional, posSpans)).toEqual([]);
   });
+
+  it("never splits unused text at commas or periods inside numbers like ₹15,000 and decimals like 2.5", () => {
+    const withAmountAndDecimal = parseReply(
+      "1b, around ₹15,000 and 2.5 weeks delivery.",
+      QUESTIONS,
+    );
+    expect(withAmountAndDecimal.answers).toHaveLength(1);
+    expect(withAmountAndDecimal.answers[0]).toMatchObject({
+      questionNumber: 1,
+      letter: "b",
+    });
+    expect(withAmountAndDecimal.unresolved).toEqual([]);
+    expect(withAmountAndDecimal.unused).toEqual([
+      "around ₹15,000 and 2.5 weeks delivery",
+    ]);
+
+    const multiSentence = parseReply(
+      "1b, around ₹15,000. Need 2.5 weeks and 20-40k.",
+      QUESTIONS,
+    );
+    expect(multiSentence.unresolved).toEqual([]);
+    expect(multiSentence.unused).toEqual([
+      "around ₹15,000",
+      "Need 2.5 weeks and 20-40k",
+    ]);
+
+    expect(
+      findUnusedParts("around ₹15,000, 1,000 advance, 2.5 days, 20-40k", []),
+    ).toEqual(["around ₹15,000, 1,000 advance, 2.5 days, 20-40k"]);
+  });
+
+  it("leaves Hinglish and English conditional answers hedged in unresolved", () => {
+    const cases: [string, string][] = [
+      ["4b scope simple ho toh", "ho toh"],
+      ["Agar scope simple ho, toh 4b", "agar"],
+      ["4b jab tak confirm nahi hota", "jab tak"],
+      ["4b depends on scope", "depends on"],
+      ["4b unless more pages", "unless"],
+    ];
+
+    for (const [reply, expectedHedge] of cases) {
+      const result = parseReply(reply, QUESTIONS);
+      expect(result.answers).toEqual([]);
+      expect(result.unresolved).toEqual([
+        { token: "4b", reason: "hedged answer", hedge: expectedHedge },
+      ]);
+    }
+  });
 });

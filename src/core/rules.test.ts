@@ -103,6 +103,17 @@ describe("splitClauses", () => {
       "no chat",
     ]);
   });
+
+  it("does not split at commas or periods inside numbers and ranges", () => {
+    const text = "Around ₹15,000, maybe 2.5 weeks, budget 20-40k.";
+    const slices = splitClauses(text).map((s) => text.slice(s.start, s.end));
+
+    expect(slices).toEqual([
+      "Around ₹15,000",
+      "maybe 2.5 weeks",
+      "budget 20-40k",
+    ]);
+  });
 });
 
 describe("hasNegationBefore", () => {
@@ -228,6 +239,22 @@ describe("hasHedge", () => {
     expect(hasHedge("3-5 pages pakka nahi")).toBe(true);
     expect(findHedgeMatch("3-5 pages pakka nahi")).toBe("pakka nahi");
     expect(findHedgeMatch("Deliver no later than Friday")).toBeNull();
+  });
+
+  it("detects Hinglish and English conditional cues without matching 'magar'", () => {
+    expect(hasHedge("agar 15k mein ho toh")).toBe(true);
+    expect(findHedgeMatch("agar 15k mein ho toh")).toBe("ho toh");
+    expect(hasHedge("agar scope simple hai")).toBe(true);
+    expect(findHedgeMatch("agar scope simple hai")).toBe("agar");
+    expect(hasHedge("jab tak designs final nahi")).toBe(true);
+    expect(findHedgeMatch("jab tak designs final nahi")).toBe("jab tak");
+    expect(hasHedge("budget depends on scope")).toBe(true);
+    expect(findHedgeMatch("budget depends on scope")).toBe("depends on");
+    expect(hasHedge("₹15,000 unless more pages")).toBe(true);
+    expect(findHedgeMatch("₹15,000 unless more pages")).toBe("unless");
+    expect(hasHedge("budget 15k ho to")).toBe(true);
+    expect(findHedgeMatch("budget 15k ho to")).toBe("ho to");
+    expect(hasHedge("magar website chahiye")).toBe(false);
   });
 });
 

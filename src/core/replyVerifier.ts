@@ -31,8 +31,14 @@ export type RejectedProposal = {
   reason: string;
 };
 
+export type AcceptedProposal = {
+  proposal: ReplyProposal;
+  groundedQuote: string;
+};
+
 export type VerifiedReplyResult = ParseResult & {
   rejected: RejectedProposal[];
+  accepted?: AcceptedProposal[];
 };
 
 const SINGLE_PLACEHOLDER_REGEX = /^\[[a-z]+\]$/i;
@@ -109,6 +115,28 @@ function findTargetInClause(
   return { index: endInClause };
 }
 
+function isAgarTohContinuation(
+  maskedReply: string,
+  clauses: readonly Span[],
+  clauseIdx: number,
+  clauseText: string,
+): boolean {
+  if (!/^\s*toh\b/i.test(clauseText) || clauseIdx <= 0) {
+    return false;
+  }
+  for (let j = clauseIdx - 1; j >= 0; j -= 1) {
+    const delimiter = maskedReply.slice(clauses[j].end, clauses[j + 1].start);
+    if (/[.;!?\r\n]|\b(?:but|lekin|magar|par)\b/i.test(delimiter)) {
+      break;
+    }
+    const prevText = maskedReply.slice(clauses[j].start, clauses[j].end);
+    if (/\bagar\b/i.test(prevText)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 type SpanInspection =
   | { status: "clean" }
   | { status: "negated" }
@@ -173,6 +201,9 @@ function inspectSpansInReply(
       const hedgeCue = findHedgeMatch(clauseText);
       if (hedgeCue !== null) {
         return { status: "hedged", hedge: hedgeCue };
+      }
+      if (isAgarTohContinuation(maskedReply, clauses, idx, clauseText)) {
+        return { status: "hedged", hedge: "agar" };
       }
       if (STANDALONE_KAL_REGEX.test(clauseText)) {
         return { status: "hedged", hedge: "kal" };
@@ -273,6 +304,7 @@ export function verifyReplyProposals(
       unresolved: [...deterministicResult.unresolved],
       unused: [...deterministicResult.unused],
       rejected: [],
+      accepted: [],
     };
   }
 
@@ -451,6 +483,7 @@ export function verifyReplyProposals(
   const acceptedAiAnswers: ParsedAnswer[] = [];
   const addedUnresolved: UnresolvedItem[] = [];
   const acceptedSpans: ReplyCoveredSpan[] = [];
+  const accepted: AcceptedProposal[] = [];
   const answeredByAcceptedAi = new Set<number>();
   const conflictedDetQuestions = new Set<number>();
   let anyAiOutcome = false;
@@ -482,6 +515,10 @@ export function verifyReplyProposals(
       if (detAnswer) {
         for (const candidate of validCandidates) {
           acceptedSpans.push(candidate.span);
+          accepted.push({
+            proposal: candidate.proposal,
+            groundedQuote: candidate.answer.quote ?? candidate.answer.token,
+          });
         }
         anyAiOutcome = true;
       } else if (validCandidates.length > 0) {
@@ -489,6 +526,10 @@ export function verifyReplyProposals(
         answeredByAcceptedAi.add(qNum);
         for (const candidate of validCandidates) {
           acceptedSpans.push(candidate.span);
+          accepted.push({
+            proposal: candidate.proposal,
+            groundedQuote: candidate.answer.quote ?? candidate.answer.token,
+          });
         }
         anyAiOutcome = true;
       }
@@ -585,5 +626,6 @@ export function verifyReplyProposals(
     unresolved,
     unused,
     rejected,
+    accepted,
   };
 }

@@ -1,7 +1,13 @@
 import * as chrono from "chrono-node";
 import { normalise } from "./normalise";
 import { CORE_QUESTION_COUNT, type Question } from "./questions";
-import { findDates, hasHedge, hasHindiNegation, hasNegationBefore } from "./rules";
+import {
+  findDates,
+  findHedgeMatch,
+  hasHedge,
+  hasHindiNegation,
+  hasNegationBefore,
+} from "./rules";
 import type { Decision, VerifiedPoint } from "./verifier";
 
 /**
@@ -206,15 +212,15 @@ const FREE_TEXT_RELATIVE_PERIOD_REGEX =
 // Rejects leading dashes, slashes, and decimals before the question number (e.g. "-1b", "1-2 b", "1/2 b", "1.2 b").
 // Uses horizontal whitespace `[ \t]*` so we don't join a number on one line with a letter on the next.
 const NUMBERED_ANSWER_REGEX =
-  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?:[qQ][ \t]*)?(\d+)(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)([a-zA-Z])(?![a-zA-Z0-9])/g;
+  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?<!\d,)(?:[qQ][ \t]*)?(\d+)(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)([a-zA-Z])(?![a-zA-Z0-9])/g;
 
 // Matches negative question-number tokens like "-1b", "-1 b", "-Q1 b" (never treated as positive answers).
 const NEGATIVE_NUMBER_LETTER_REGEX =
-  /(?<![a-zA-Z0-9./\-\u2013\u2014])[\-\u2013\u2014](?:[qQ][ \t]*)?\d+(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)[a-zA-Z](?![a-zA-Z0-9])/g;
+  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?<!\d,)[\-\u2013\u2014](?:[qQ][ \t]*)?\d+(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)[a-zA-Z](?![a-zA-Z0-9])/g;
 
 // Matches numeric ranges/fractions before a single option letter like "1-2 b", "1/2 b", "1.2 b".
 const RANGE_BEFORE_LETTER_REGEX =
-  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?:[qQ][ \t]*)?\d+[ \t]*(?:[\-\u2013\u2014/]|(?<=\d)\.(?=\d))[ \t]*\d+(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)[a-zA-Z](?![a-zA-Z0-9])/g;
+  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?<!\d,)(?:[qQ][ \t]*)?\d+[ \t]*(?:[\-\u2013\u2014/]|(?<=\d)\.(?=\d))[ \t]*\d+(?:[ \t]*[).:\-\u2013\u2014][ \t]*|[ \t]*)[a-zA-Z](?![a-zA-Z0-9])(?<!\d[kKlL])/g;
 
 // Matches an extra option letter chained onto the same question: "2 a and b", "2 a/b", "2 a, b".
 const CHAINED_CONNECTOR_LETTER_REGEX =
@@ -226,15 +232,15 @@ const CHAINED_SPACE_LETTER_REGEX =
 
 // Matches explicit numbered markers without a letter, like "Q1", "1)", "1.", "1:", "1-".
 const EXPLICIT_BARE_NUMBER_REGEX =
-  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?:[qQ][ \t]*\d+|\d+[ \t]*[).:\-\u2013\u2014])(?![a-zA-Z0-9])/g;
+  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?<!\d,)(?:[qQ][ \t]*\d+|\d+[ \t]*[).:\-\u2013\u2014])(?![a-zA-Z0-9])/g;
 
 // Matches explicit question markers introducing an open-ended answer like "6) 15 Jan" or "Q6 20 March".
 const OPEN_ENDED_MARKER_REGEX =
-  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?:[qQ][ \t]*(\d+)(?:[ \t]*[).:\-\u2013\u2014])?|(\d+)[ \t]*[).:\-\u2013\u2014])[ \t]+/g;
+  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?<!\d,)(?:[qQ][ \t]*(\d+)(?:[ \t]*[).:\-\u2013\u2014])?|(\d+)[ \t]*[).:\-\u2013\u2014])[ \t]+/g;
 
-// Matches any standalone integer token (not part of ranges like "1-2" or decimals/dates like "15/01").
+// Matches any standalone integer token (not part of ranges like "1-2", thousand-separated numbers like "15,000", or decimals/dates like "15/01").
 const STANDALONE_NUMBER_REGEX =
-  /(?<![a-zA-Z0-9./\-\u2013\u2014])\d+(?![a-zA-Z0-9./\-\u2013\u2014])/g;
+  /(?<![a-zA-Z0-9./\-\u2013\u2014])(?<!\d,)\d+(?!,\d)(?![a-zA-Z0-9./\-\u2013\u2014])/g;
 
 function hasAnyHedge(text: string): boolean {
   return hasHedge(text) || EXTRA_REPLY_HEDGES.test(text);
@@ -635,7 +641,7 @@ function scanBareNumbers(
 }
 
 const REPLY_CLAUSE_BOUNDARY_REGEX =
-  /[.,;!?\r\n]|\b(?:but|lekin|magar|par)\b/gi;
+  /(?:(?<!\d)[.,]|[.,](?!\d)|[;!?\r\n])|\b(?:but|lekin|magar|par)\b/gi;
 
 function getEnclosingClause(
   reply: string,
@@ -691,6 +697,29 @@ function hedgeWordIn(text: string): string | null {
   return match ? match[1].toLowerCase().replace(/\s+/g, " ") : null;
 }
 
+function isAgarTohContinuation(
+  reply: string,
+  clauseStart: number,
+  clauseText: string,
+): boolean {
+  if (!/^\s*toh\b/i.test(clauseText) || clauseStart <= 0) {
+    return false;
+  }
+  const before = reply.slice(0, clauseStart);
+  const lastComma = before.lastIndexOf(",");
+  if (lastComma === -1 || /[^\s,]/.test(before.slice(lastComma))) {
+    return false;
+  }
+  let sentenceStart = 0;
+  const sentenceBreakRegex = /(?:(?<!\d)\.(?!\d)|[;!?\r\n])+/g;
+  let match: RegExpExecArray | null;
+  while ((match = sentenceBreakRegex.exec(before.slice(0, lastComma))) !== null) {
+    sentenceStart = match.index + match[0].length;
+  }
+  const prevSegment = before.slice(sentenceStart, lastComma);
+  return /\bagar\b/i.test(prevSegment);
+}
+
 /**
  * Checks whether a numbered item sits in a clause with a hedge cue (like "maybe")
  * or is immediately followed by a question mark (e.g. "1b?").
@@ -733,8 +762,13 @@ function findHedgeCue(
     return null;
   }
 
-  const { clauseText } = getEnclosingClause(reply, current);
-  if (hasAnyHedge(clauseText)) return hedgeWordIn(clauseText) ?? "hedged";
+  const { clauseStart, clauseText } = getEnclosingClause(reply, current);
+  if (hasAnyHedge(clauseText)) {
+    return hedgeWordIn(clauseText) ?? findHedgeMatch(clauseText) ?? "hedged";
+  }
+  if (isAgarTohContinuation(reply, clauseStart, clauseText)) {
+    return "agar";
+  }
   return null;
 }
 
@@ -791,11 +825,18 @@ export function findUnusedParts(
 
   let run = "";
   for (let k = 0; k < reply.length; k += 1) {
-    if (covered[k] || /[.;!?\r\n]/.test(reply[k])) {
+    const ch = reply[k];
+    const isBetweenDigits =
+      (ch === "." || ch === ",") &&
+      k > 0 &&
+      k + 1 < reply.length &&
+      /\d/.test(reply[k - 1]) &&
+      /\d/.test(reply[k + 1]);
+    if (covered[k] || (!isBetweenDigits && /[.;!?\r\n]/.test(ch))) {
       pushRun(run);
       run = "";
     } else {
-      run += reply[k];
+      run += ch;
     }
   }
   pushRun(run);
@@ -1042,7 +1083,9 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
       }
       const freeTextHedge =
         findHedgeCue(reply, items, i) ??
-        (item.isHedged ? (hedgeWordIn(item.value) ?? "?") : null);
+        (item.isHedged
+          ? (hedgeWordIn(item.value) ?? findHedgeMatch(item.value) ?? "?")
+          : null);
       if (item.isNegated || isAdjacentToNegation(reply, items, i)) {
         list.push({ ok: false, token: item.token, reason: "negated answer" });
       } else if (freeTextHedge !== null) {

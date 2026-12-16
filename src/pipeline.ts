@@ -122,7 +122,7 @@ export type DiffLine = {
 };
 
 export type ReplyApplyResult = {
-  parseResult: ParseResult;
+  parseResult: ParseResult | VerifiedReplyResult;
   replyPoints: PipelinePoint[];
   points: PipelinePoint[];
   activePoints: PipelinePoint[];

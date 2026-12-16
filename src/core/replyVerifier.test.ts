@@ -295,6 +295,32 @@ describe("verifyReplyProposals — negations and hedges routed to unresolved", (
       { token: "3-5 pages", reason: "hedged answer", hedge: "?" },
     ]);
   });
+
+  it("does not apply conditional Hinglish or English budget statements as confirmed answers", () => {
+    const cases: [string, string][] = [
+      ["agar budget ₹15,000 ho toh", "ho toh"],
+      ["Agar scope simple hai, toh budget ₹15,000", "agar"],
+      ["budget ₹15,000 jab tak designs final nahi", "jab tak"],
+      ["budget ₹15,000 depends on scope", "depends on"],
+      ["budget ₹15,000 unless more pages", "unless"],
+    ];
+
+    for (const [reply, expectedHedge] of cases) {
+      const result = verifyWithParse(reply, [
+        {
+          questionNumber: 4,
+          option: "b",
+          value: "₹10–20k",
+          quote: "budget ₹15,000",
+        },
+      ]);
+      expect(result.answers).toEqual([]);
+      expect(result.accepted).toEqual([]);
+      expect(result.unresolved).toEqual([
+        { token: "budget ₹15,000", reason: "hedged answer", hedge: expectedHedge },
+      ]);
+    }
+  });
 });
 
 describe("verifyReplyProposals — conflicts and New from client coverage", () => {
@@ -373,5 +399,22 @@ describe("verifyReplyProposals — conflicts and New from client coverage", () =
     expect(result.answers).toHaveLength(5);
     expect(result.unresolved).toEqual([]);
     expect(result.unused).toEqual([]);
+  });
+
+  it("preserves amounts with commas like ₹15,000 and decimals like 2.5 intact in unused and exposes accepted quotes", () => {
+    const reply = "3-5 pages chahiye, around ₹15,000 and 2.5 weeks delivery.";
+    const proposal: ReplyProposal = {
+      questionNumber: 1,
+      option: "b",
+      value: "3–5",
+      quote: "3-5 pages chahiye",
+    };
+    const result = verifyWithParse(reply, [proposal]);
+
+    expect(result.answers).toHaveLength(1);
+    expect(result.accepted).toEqual([
+      { proposal, groundedQuote: "3-5 pages chahiye" },
+    ]);
+    expect(result.unused).toEqual(["around ₹15,000 and 2.5 weeks delivery"]);
   });
 });
