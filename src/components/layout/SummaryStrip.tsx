@@ -356,7 +356,12 @@ export function SummaryStrip({
 
       <div className="card summary-card" data-tour="analysis-summary">
         <div className="summary-card-main">
-          <div className="summary-heading-group">
+          <div
+            className="summary-heading-group"
+            tabIndex={0}
+            role="group"
+            aria-label="Brief status"
+          >
             <h2 className="pane-title summary-title">{title}</h2>
             <span className="summary-version-pill">{statusText}</span>
             {packApprovalStatus !== undefined && (
@@ -372,7 +377,12 @@ export function SummaryStrip({
             </span>
           </div>
 
-          <div className="summary-badges" aria-label="Verification counts">
+          <div
+            className="summary-badges"
+            tabIndex={0}
+            role="group"
+            aria-label="Verification counts"
+          >
             <span className="badge status-label badge-confirmed">
               <StatusDot kind="confirmed" />
               <span>Confirmed</span>
@@ -409,7 +419,12 @@ export function SummaryStrip({
               aria-label="Project type"
             >
               <span className="summary-project-kind-label">Project type</span>
-              <div className="segmented summary-project-kind-chips">
+              <div
+                className="segmented summary-project-kind-chips"
+                tabIndex={0}
+                role="group"
+                aria-label="Project type options"
+              >
                 {PROJECT_KIND_ORDER.map((kind) => {
                   const isActive = resolvedActiveKind === kind;
                   const isDetected = resolvedDetectedKind === kind;
@@ -423,7 +438,7 @@ export function SummaryStrip({
                       className={`segmented-item summary-kind-chip${isActive ? " summary-kind-chip-active" : ""}`}
                       aria-pressed={isActive}
                       aria-label={
-                        isDetected ? `${label} (auto-detected)` : label
+                        isDetected ? `${label} Auto (auto-detected)` : label
                       }
                       title={
                         isDetected ? "Auto-detected from request" : undefined
@@ -432,7 +447,12 @@ export function SummaryStrip({
                     >
                       <span>{label}</span>
                       {isDetected && (
-                        <span className="summary-kind-detected-tag">Auto</span>
+                        <>
+                          {" "}
+                          <span className="summary-kind-detected-tag">
+                            Auto
+                          </span>
+                        </>
                       )}
                     </button>
                   );

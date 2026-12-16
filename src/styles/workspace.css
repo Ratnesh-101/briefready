@@ -2327,6 +2327,14 @@ body:has(.results-layout) {
   max-width: 100%;
 }
 
+.summary-heading-group:focus-visible,
+.summary-badges:focus-visible,
+.summary-project-kind-chips:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
 .summary-kind-chip {
   gap: var(--space-1);
 }
