@@ -37,7 +37,7 @@ export function buildChatMetadata(snapshot: BriefStateSnapshot): ChatMetadata {
   const grouped = new Map<string, string[]>();
   if (snapshot.persisted.aiInput.ok) {
     for (const point of snapshot.persisted.aiInput.points) {
-      const label = POINT_LABELS[point.decision], value = cleanText(point.value);
+      const label = POINT_LABELS[point.decision], value = cleanText(maskAllPersonalInfo(point.value));
       if (!label || !value || /^\[(?:name|phone|email|address|private|link)\]$/i.test(value)) continue;
       const values = grouped.get(label) ?? [];
       if (!values.some((existing) => existing.toLocaleLowerCase() === value.toLocaleLowerCase())) {
