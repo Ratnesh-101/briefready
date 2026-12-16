@@ -3,6 +3,7 @@ import type { UnresolvedItem } from "../core/replyparser";
 import type { BriefStateSnapshot } from "../hooks/useBriefState";
 import { maskAllPersonalInfo } from "../core/mask";
 import { normalizeProjectKind } from "../core/projectKind";
+import { buildChatMetadata } from "./chatGist";
 import {
   parsePersistedPackApproval,
   parsePersistedRecord,
@@ -17,6 +18,7 @@ const MAX_SAVED_CHATS = 30;
 export type SavedChat = {
   id: string;
   title: string;
+  summary: string;
   updatedAt: number;
   snapshot: BriefStateSnapshot;
 };
@@ -90,18 +92,13 @@ function parseSavedChat(item: unknown): SavedChat | null {
   if (persisted.analysedText === null || persisted.aiInput === null) {
     return null;
   }
-  return {
-    id: item.id,
-    title: item.title,
-    updatedAt: item.updatedAt,
-    snapshot: {
-      persisted,
-      replyText: snap.replyText,
-      replyFeedback: parseSavedReplyFeedback(snap.replyFeedback),
-      briefVersion: snap.briefVersion,
-      selectedPointId: snap.selectedPointId,
-    },
+  const snapshot: BriefStateSnapshot = {
+    persisted, replyText: snap.replyText,
+    replyFeedback: parseSavedReplyFeedback(snap.replyFeedback),
+    briefVersion: snap.briefVersion, selectedPointId: snap.selectedPointId,
   };
+  const metadata = buildChatMetadata(snapshot);
+  return { id: item.id, ...metadata, updatedAt: item.updatedAt, snapshot };
 }
 
 export function loadSavedChats(): SavedChat[] {
@@ -141,8 +138,8 @@ export function saveChat(id: string, snapshot: BriefStateSnapshot): SavedChat[] 
     ...snapshot,
     persisted,
   };
-  const title = safeSnapshot.persisted.requestText.replace(/\s+/g, " ").trim().slice(0, 80) || "Untitled request";
-  const chat: SavedChat = { id, title, updatedAt: Date.now(), snapshot: safeSnapshot };
+  const metadata = buildChatMetadata(safeSnapshot);
+  const chat: SavedChat = { id, ...metadata, updatedAt: Date.now(), snapshot: safeSnapshot };
   const candidate = [chat, ...loadSavedChats().filter((item) => item.id !== id)].slice(0, MAX_SAVED_CHATS);
   while (candidate.length > 0) {
     try {
