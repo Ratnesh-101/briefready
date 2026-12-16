@@ -48,7 +48,7 @@ try {
   const reply = page.locator("#reply-textarea");
   await reply.fill("4b. Also need 50% advance");
   await page.getByRole("tabpanel", { name: "Questions" }).getByRole("button", { name: "Apply reply" }).click();
-  await page.locator('.reply-box-card[data-reply-applied]').waitFor({ timeout: 25000 });
+  await page.locator('.reply-box-card[data-reply-applied]').waitFor({ state: "attached", timeout: 25000 });
   await page.getByRole("tab", { name: "Brief" }).click();
   const keepMine = page.getByRole("button", { name: "Keep mine" });
   const useReply = page.getByRole("button", { name: "Use reply" });
