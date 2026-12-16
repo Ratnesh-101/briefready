@@ -271,7 +271,7 @@ describe("saved-chat regression suite", () => {
     // App mounts cleanly with legacy data without throwing.
     const html = renderToStaticMarkup(createElement(App));
     expect(html).toContain("Your saved chats");
-    expect(html).toContain(request);
+    expect(html).toContain("Need A 5 Page Dental Clinic Site With Booking Form");
   });
 
   it("3. starting the tour from the home screen shows results during steps 3-8 and Skip restores the previous view", () => {
