@@ -164,7 +164,21 @@ const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
     }
     await p.locator('details.results-source-details[open]').waitFor({ state: 'attached', timeout: 5000 });
   }
-  const actionMenuBtn = p.locator('#panel-points .point-menu-trigger').nth(1);
+  const rowCard = p.locator('#panel-points .point-card').nth(1);
+  const rowDetails = rowCard.locator('details.point-details');
+  if (await rowDetails.count()) {
+    if (!(await rowDetails.evaluate((el) => el.open))) {
+      const rowSummary = rowDetails.locator('summary.point-summary');
+      await rowSummary.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await rowSummary.click();
+      await p.waitForTimeout(200);
+      if (!(await rowDetails.evaluate((el) => el.open))) {
+        await rowDetails.evaluate((el) => { el.open = true; });
+        await p.waitForTimeout(200);
+      }
+    }
+  }
+  const actionMenuBtn = rowCard.locator('.point-menu-trigger');
   await actionMenuBtn.waitFor({ state: 'visible', timeout: 10000 });
   await actionMenuBtn.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await actionMenuBtn.click();
