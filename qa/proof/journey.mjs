@@ -306,7 +306,7 @@ async function runJourney(page, viewport, record) {
 
   // 9) Sample reply → Apply -------------------------------------------------------------
   await page.locator('button:has-text("Try a sample reply")').click();
-  await page.locator('button:has-text("Apply reply")').click();
+  await page.locator("button.btn-secondary:has-text(\"Apply reply\")").click();
   await waitForAnyVisible(page, ["[data-reply-applied]", "text=v2"], 20000);
   await screenshot(page, `04-reply-applied-${tag}.png`);
   step("sample reply applied (v2)");
@@ -318,7 +318,7 @@ async function runJourney(page, viewport, record) {
     await page.getByRole("tab", { name: "Brief" }).click().catch(() => {});
   }
   await scopeButton.click();
-  const dialog = page.locator('[role="dialog"][aria-modal="true"]');
+  const dialog = page.locator(".scope-pack-panel");
   await dialog.waitFor({ state: "visible", timeout: 15000 });
 
   const badgeText = await firstText(page, ".scope-pack-code-badge");
@@ -354,7 +354,7 @@ async function runJourney(page, viewport, record) {
   const replyBox = page.locator("#reply-textarea");
   await replyBox.waitFor({ state: "visible", timeout: 15000 });
   await replyBox.fill(`APPROVE ${code}`);
-  await page.locator('button:has-text("Apply reply")').click();
+  await page.locator("button.btn-secondary:has-text(\"Apply reply\")").click();
 
   // 12) Approved status ------------------------------------------------------------------------
   await waitForAnyVisible(
