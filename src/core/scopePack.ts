@@ -1,5 +1,6 @@
 import type { Brief, BriefSection } from "./brief";
 import type { ChecklistItem } from "./checklist";
+import { replyAnswerWording } from "./questions";
 import type { Spread } from "./spread";
 import type { Decision } from "./verifier";
 
@@ -244,7 +245,7 @@ function formatChecklistFallbackLine(item: ChecklistItem): string {
   }
   const confirmedValues = item.points
     .filter((p) => p.label === "confirmed" && p.subLabel !== "excluded")
-    .map((p) => p.value);
+    .map((p) => replyAnswerWording(p)?.value ?? p.value);
   if (item.status === "confirmed") {
     const valueText =
       confirmedValues.length > 0
@@ -255,11 +256,26 @@ function formatChecklistFallbackLine(item: ChecklistItem): string {
   return `${item.title}: ${[...confirmedValues, "To be confirmed"].join(", ")}`;
 }
 
+function matchesItemTitle(lineText: string, title: string): boolean {
+  const titlePrefix = new RegExp(`^${escapeRegExp(title)}:`, "i");
+  return titlePrefix.test(stripCheckboxPrefix(lineText));
+}
+
+function matchesDecisionEntry(
+  entry: { text: string; key: string | undefined },
+  decision: Decision,
+  fallbackPrefix: RegExp,
+): boolean {
+  if (entry.key !== undefined) {
+    return entry.key.startsWith(`${decision}:`);
+  }
+  return fallbackPrefix.test(entry.text);
+}
+
 function findChecklistLineForDecision(
   checklistEntries: { text: string; key: string | undefined }[],
   checklistByDecision: Map<Decision, ChecklistItem>,
   decision: Decision,
-  titlePrefixPattern: RegExp,
 ): string | null {
   const item = checklistByDecision.get(decision);
   if (item?.notApplicable) {
@@ -273,14 +289,14 @@ function findChecklistLineForDecision(
     return stripCheckboxPrefix(byKey.text);
   }
 
-  const byPrefix = checklistEntries.find((entry) =>
-    titlePrefixPattern.test(stripCheckboxPrefix(entry.text)),
-  );
-  if (byPrefix) {
-    return stripCheckboxPrefix(byPrefix.text);
-  }
-
   if (item) {
+    const byTitle = checklistEntries.find(
+      (entry) =>
+        entry.key === undefined && matchesItemTitle(entry.text, item.title),
+    );
+    if (byTitle) {
+      return stripCheckboxPrefix(byTitle.text);
+    }
     return formatChecklistFallbackLine(item);
   }
 
@@ -293,23 +309,13 @@ function isNotApplicableLine(
 ): boolean {
   if (entry.key && entry.key.startsWith("checklist:")) {
     const decision = entry.key.slice("checklist:".length) as Decision;
-    if (checklistByDecision.get(decision)?.notApplicable) {
-      return true;
-    }
+    return Boolean(checklistByDecision.get(decision)?.notApplicable);
   }
 
-  const stripped = stripCheckboxPrefix(entry.text);
-  if (
-    checklistByDecision.get("hosting_domain")?.notApplicable &&
-    /^Hosting and domain:/i.test(stripped)
-  ) {
-    return true;
-  }
-  if (
-    checklistByDecision.get("maintenance")?.notApplicable &&
-    /^Maintenance after launch:/i.test(stripped)
-  ) {
-    return true;
+  for (const item of checklistByDecision.values()) {
+    if (item.notApplicable && matchesItemTitle(entry.text, item.title)) {
+      return true;
+    }
   }
   return false;
 }
@@ -393,17 +399,11 @@ export function buildScopePack(input: BuildScopePackInput): ScopePack {
     .map((entry) => entry.text);
 
   const assumptions: string[] = [];
-  const assumptionPrefixes: Record<string, RegExp> = {
-    content_provider: /^Who provides the content:/i,
-    hosting_domain: /^Hosting and domain:/i,
-    maintenance: /^Maintenance after launch:/i,
-  };
   for (const decision of ASSUMPTION_DECISIONS) {
     const line = findChecklistLineForDecision(
       rawChecklistEntries,
       checklistByDecision,
       decision,
-      assumptionPrefixes[decision],
     );
     if (line !== null) {
       assumptions.push(line);
@@ -411,16 +411,12 @@ export function buildScopePack(input: BuildScopePackInput): ScopePack {
   }
 
   const revisionsFromBudget = budgetAndRevisions
-    .filter(
-      (entry) =>
-        entry.key?.startsWith("revisions:") || /^Revisions:/i.test(entry.text),
-    )
+    .filter((entry) => matchesDecisionEntry(entry, "revisions", /^Revisions:/i))
     .map((entry) => entry.text);
   const revisionsFallback = findChecklistLineForDecision(
     rawChecklistEntries,
     checklistByDecision,
     "revisions",
-    /^Rounds of revisions:/i,
   );
   const revisions =
     revisionsFromBudget.length > 0
@@ -430,17 +426,14 @@ export function buildScopePack(input: BuildScopePackInput): ScopePack {
         : [];
 
   const paymentFromConfirmed = confirmedRequirements
-    .filter(
-      (entry) =>
-        entry.key?.startsWith("payment_terms:") ||
-        /^Payment terms:/i.test(entry.text),
+    .filter((entry) =>
+      matchesDecisionEntry(entry, "payment_terms", /^Payment terms:/i),
     )
     .map((entry) => entry.text);
   const paymentFallback = findChecklistLineForDecision(
     rawChecklistEntries,
     checklistByDecision,
     "payment_terms",
-    /^Payment terms:/i,
   );
   const paymentMilestones =
     paymentFromConfirmed.length > 0
@@ -450,10 +443,7 @@ export function buildScopePack(input: BuildScopePackInput): ScopePack {
         : [];
 
   const budget = budgetAndRevisions
-    .filter(
-      (entry) =>
-        entry.key?.startsWith("budget:") || /^Budget:/i.test(entry.text),
-    )
+    .filter((entry) => matchesDecisionEntry(entry, "budget", /^Budget:/i))
     .map((entry) => entry.text);
 
   const estimate =

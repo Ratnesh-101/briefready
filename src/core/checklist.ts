@@ -1,36 +1,14 @@
 import type { Span } from "./types";
 import type { ProjectKind } from "./projectKind";
+import { getProjectTemplate, PROJECT_TEMPLATES } from "./projectTemplates";
 import type { Decision, VerifiedPoint } from "./verifier";
 
 /**
  * Fixed list of website scope decisions tracked on every brief,
  * ordered from highest-impact project scope items to style details.
  */
-export const CHECKLIST_DECISIONS: { decision: Decision; title: string }[] = [
-  { decision: "pages", title: "Pages / size" },
-  { decision: "features", title: "Features (e.g. orders, payments)" },
-  { decision: "deadline", title: "Deadline" },
-  { decision: "budget", title: "Budget" },
-  { decision: "content_provider", title: "Who provides the content" },
-  { decision: "revisions", title: "Rounds of revisions" },
-  { decision: "hosting_domain", title: "Hosting and domain" },
-  { decision: "maintenance", title: "Maintenance after launch" },
-  { decision: "payment_terms", title: "Payment terms" },
-  { decision: "design_style", title: "Design style" },
-];
-
-/** Decisions hidden for non-website projects with no matching concept. */
-const WEBSITE_ONLY_DECISIONS: ReadonlySet<Decision> = new Set<Decision>([
-  "pages",
-  "features",
-  "hosting_domain",
-]);
-
-/** Extra decisions for non-website projects (mobile app, logo, web app). */
-const NON_WEBSITE_EXTRA_DECISIONS: { decision: Decision; title: string }[] = [
-  { decision: "scope", title: "Scope" },
-  { decision: "platform", title: "Platform or file formats" },
-];
+export const CHECKLIST_DECISIONS: { decision: Decision; title: string }[] =
+  PROJECT_TEMPLATES.website.checklistDecisions.map((item) => ({ ...item }));
 
 /** Decisions made of independent items, where one confirmed item confirms the decision. */
 const LIST_STATUS_DECISIONS: ReadonlySet<Decision> = new Set<Decision>(["features"]);
@@ -126,8 +104,8 @@ function resolveStatus(
 }
 
 /**
- * Groups verified points into the fixed `CHECKLIST_DECISIONS` table and
- * computes each decision's status (`confirmed`, `unclear`, `missing`, or `not_checked`).
+ * Groups verified points into the template's checklist rows (`getProjectTemplate(kind)`)
+ * and marks out-of-template website decisions as `notApplicable: true`.
  */
 export function buildChecklist(
   points: VerifiedPoint[],
@@ -143,11 +121,19 @@ export function buildChecklist(
     byDecision.set(point.decision, existing);
   }
 
-  const decisions =
-    kind === "website"
-      ? CHECKLIST_DECISIONS
-      : [...CHECKLIST_DECISIONS, ...NON_WEBSITE_EXTRA_DECISIONS];
-  return decisions.map(({ decision, title }) => {
+  const template = getProjectTemplate(kind);
+  const inTemplate = new Set<Decision>(
+    template.checklistDecisions.map((d) => d.decision),
+  );
+  const outOfTemplate = CHECKLIST_DECISIONS.filter(
+    (d) => !inTemplate.has(d.decision),
+  );
+
+  const toChecklistItem = (
+    decision: Decision,
+    title: string,
+    notApplicable: boolean,
+  ): ChecklistItem => {
     const decisionPoints = byDecision.get(decision) ?? [];
     const itemPoints =
       !aiAvailable &&
@@ -177,12 +163,18 @@ export function buildChecklist(
         ruleFoundDeadline,
       ),
       points: itemPoints,
-      ...(kind !== "website" && WEBSITE_ONLY_DECISIONS.has(decision) ||
-      kind === "branding" && decision === "maintenance"
-        ? { notApplicable: true as const }
-        : {}),
+      ...(notApplicable ? { notApplicable: true as const } : {}),
     };
-  });
+  };
+
+  return [
+    ...template.checklistDecisions.map(({ decision, title }) =>
+      toChecklistItem(decision, title, false),
+    ),
+    ...outOfTemplate.map(({ decision, title }) =>
+      toChecklistItem(decision, title, true),
+    ),
+  ];
 }
 
 /**

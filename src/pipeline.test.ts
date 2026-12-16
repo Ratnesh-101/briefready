@@ -699,7 +699,7 @@ describe("deriveSpreadInput, budget parsing, question ranking, and client output
       hosting: null,
     };
 
-    for (const kind of ["mobile_app", "web_app", "branding"] as const) {
+    for (const kind of ["mobile_app", "web_app", "design_branding"] as const) {
       const expected = buildQuestions(checklist, kind).map((q) => q.decision);
       const ranked = orderQuestionsBySpread(
         checklist,

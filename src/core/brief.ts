@@ -1,4 +1,6 @@
 import { CHECKLIST_DECISIONS, type ChecklistItem } from "./checklist";
+import type { ProjectKind } from "./projectKind";
+import { getProjectTemplate } from "./projectTemplates";
 import { replyAnswerWording } from "./questions";
 import type { Decision, VerifiedPoint } from "./verifier";
 
@@ -61,6 +63,7 @@ function formatChecklistLine(
   title: string,
   item: ChecklistItem | undefined,
   allPoints: VerifiedPoint[],
+  kind: ProjectKind,
 ): string {
   const status = item?.status ?? "missing";
 
@@ -74,7 +77,7 @@ function formatChecklistLine(
       : allPoints.filter((p) => p.decision === decision);
   const confirmedValues = sourcePoints
     .filter(isConfirmedAndIncluded)
-    .map(pointValue);
+    .map((point) => pointValue(point, kind));
 
   if (status === "confirmed") {
     const valueText =
@@ -89,13 +92,19 @@ function formatChecklistLine(
 }
 
 /** The value a point shows in the brief: reply answers use their brief wording. */
-function pointValue(point: VerifiedPoint & { fromReply?: boolean }): string {
-  return replyAnswerWording(point)?.value ?? point.value;
+function pointValue(
+  point: VerifiedPoint & { fromReply?: boolean },
+  kind: ProjectKind,
+): string {
+  return replyAnswerWording(point, kind)?.value ?? point.value;
 }
 
 /** A requirement line. Reply answers read as "Label: value", other points keep their text. */
-function requirementText(point: VerifiedPoint & { fromReply?: boolean }): string {
-  const answer = replyAnswerWording(point);
+function requirementText(
+  point: VerifiedPoint & { fromReply?: boolean },
+  kind: ProjectKind,
+): string {
+  const answer = replyAnswerWording(point, kind);
   return answer ? `${answer.label}: ${answer.value}` : point.value;
 }
 
@@ -107,8 +116,11 @@ function projectWording(value: string): string {
   );
 }
 
-function formatOpenQuestionLine(point: VerifiedPoint): string {
-  const title = getDecisionTitle(point.decision);
+function formatOpenQuestionLine(
+  point: VerifiedPoint,
+  titleForDecision: (decision: Decision) => string,
+): string {
+  const title = titleForDecision(point.decision);
   const quote = point.quotes[0] ?? point.value;
   const detail = point.reason || point.subLabel || "unclear";
   return `${title}: "${quote}" (${detail})`;
@@ -121,8 +133,12 @@ function formatOpenQuestionLine(point: VerifiedPoint): string {
 export function buildBrief(
   points: VerifiedPoint[],
   checklist: ChecklistItem[],
+  kind: ProjectKind = "website",
 ): Brief {
   const confirmedIncluded = points.filter(isConfirmedAndIncluded);
+  const templateTitles = new Map<Decision, string>(
+    getProjectTemplate(kind).checklistDecisions.map((d) => [d.decision, d.title]),
+  );
 
   // Line keys are "decision:pointId" (or "checklist:decision"), so a line keeps its
   // key when its point changes section, e.g. after a label change.
@@ -159,7 +175,7 @@ export function buildBrief(
   const requirementEntries: KeyedLine[] =
     requirementPoints.length > 0
       ? requirementPoints.map((p) => ({
-          text: requirementText(p),
+          text: requirementText(p, kind),
           key: `${p.decision}:${p.id}`,
         }))
       : [{ text: "To be confirmed", key: "requirements:none" }];
@@ -168,7 +184,7 @@ export function buildBrief(
   const budgetEntries: KeyedLine[] = confirmedIncluded
     .filter(isBudgetPoint)
     .map((p) => {
-      const answer = replyAnswerWording(p);
+      const answer = replyAnswerWording(p, kind);
       const label = answer?.label ?? BUDGET_LINE_LABELS[p.decision];
       return {
         text: `${label}: ${answer?.value ?? p.value}`,
@@ -196,7 +212,12 @@ export function buildBrief(
   const checklistByDecision = new Map<Decision, ChecklistItem>(
     checklist.map((item) => [item.decision, item]),
   );
-  // Rows follow the checklist passed in (website or non-website, see buildChecklist).
+  const titleForDecision = (decision: Decision): string =>
+    checklistByDecision.get(decision)?.title ??
+    templateTitles.get(decision) ??
+    getDecisionTitle(decision);
+
+  // Rows follow the checklist passed in (sourced from getProjectTemplate(kind)).
   const checklistEntries: KeyedLine[] = checklist
     .filter((item) => item.decision !== "deadline" && !item.notApplicable)
     .map((item) => ({
@@ -205,6 +226,7 @@ export function buildBrief(
         item.title,
         checklistByDecision.get(item.decision),
         points,
+        kind,
       ),
       key: `checklist:${item.decision}`,
     }));
@@ -212,7 +234,7 @@ export function buildBrief(
   // 6. Open questions (all unclear points)
   const unclearPoints = points.filter((p) => p.label === "unclear");
   const openQuestionEntries: KeyedLine[] = unclearPoints.map((p) => ({
-    text: formatOpenQuestionLine(p),
+    text: formatOpenQuestionLine(p, titleForDecision),
     key: `${p.decision}:${p.id}`,
   }));
 

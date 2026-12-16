@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { CHECKLIST_DECISIONS, buildChecklist } from "./checklist";
+import { CHECKLIST_DECISIONS, buildChecklist, missingDecisionItems } from "./checklist";
+import type { ProjectKind } from "./projectKind";
+import { getProjectTemplate } from "./projectTemplates";
 import type { Decision, Label, SubLabel, VerifiedPoint } from "./verifier";
 
 function makePoint(
@@ -223,5 +225,44 @@ describe("buildChecklist", () => {
     expect(deadline?.status).toBe("unclear");
     expect(deadline?.points).toHaveLength(1);
     expect(deadline?.points[0]?.value).toBe("15 Jan");
+  });
+
+  it("sources template checklist titles per ProjectKind and marks out-of-template items notApplicable", () => {
+    const kinds: ProjectKind[] = [
+      "website",
+      "web_app",
+      "mobile_app",
+      "design_branding",
+    ];
+    const signatures = kinds.map((kind) =>
+      getProjectTemplate(kind)
+        .checklistDecisions.map((d) => `${d.decision}:${d.title}`)
+        .join("|"),
+    );
+    expect(new Set(signatures).size).toBe(4);
+
+    for (const kind of ["web_app", "mobile_app", "design_branding"] as const) {
+      const checklist = buildChecklist([], true, false, [], kind);
+      const byDecision = new Map(checklist.map((item) => [item.decision, item]));
+
+      expect(byDecision.get("pages")?.notApplicable).toBe(true);
+      expect(byDecision.get("features")?.notApplicable).toBe(true);
+      expect(byDecision.get("hosting_domain")?.notApplicable).toBe(true);
+      expect(byDecision.get("scope")?.notApplicable).toBeUndefined();
+      expect(byDecision.get("platform")?.notApplicable).toBeUndefined();
+
+      if (kind === "design_branding") {
+        expect(byDecision.get("maintenance")?.notApplicable).toBe(true);
+      } else {
+        expect(byDecision.get("maintenance")?.notApplicable).toBeUndefined();
+      }
+
+      const missingDecisions = missingDecisionItems(checklist, true).map(
+        (item) => item.decision,
+      );
+      expect(missingDecisions).not.toContain("pages");
+      expect(missingDecisions).not.toContain("features");
+      expect(missingDecisions).not.toContain("hosting_domain");
+    }
   });
 });

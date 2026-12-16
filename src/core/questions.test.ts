@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { buildChecklist, type ChecklistItem } from "./checklist";
 import { parsePersistedQuestions } from "../state/persistence";
-import { projectKindOf } from "./projectKind";
+import { projectKindOf, type ProjectKind } from "./projectKind";
+import { getProjectTemplate } from "./projectTemplates";
 import { parseReply } from "./replyparser";
 import {
   CORE_QUESTION_COUNT,
@@ -10,6 +11,7 @@ import {
   buildQuestions,
   formatQuestionsMessage,
   freezeQuestionList,
+  replyAnswerWording,
 } from "./questions";
 import type { VerifiedPoint } from "./verifier";
 
@@ -209,7 +211,7 @@ describe("non-website projects", () => {
       projectKindOf(
         'Hi, I need a distinctive logo for my mobile app [BUSINESS], slogan "Tap. Bill. Done."',
       ),
-    ).toBe("branding");
+    ).toBe("design_branding");
     expect(
       projectKindOf(
         "Hi, hum ek solar energy company hain aur ek professional mobile app banwana chahte hain, saath mein web admin bhi.",
@@ -221,8 +223,8 @@ describe("non-website projects", () => {
   });
 
   it("asks scope and platform, plus budget, revisions, payment terms and timeline, for a logo", () => {
-    const checklist = buildChecklist([], true, false, [], "branding");
-    const questions = buildQuestions(checklist, "branding");
+    const checklist = buildChecklist([], true, false, [], "design_branding");
+    const questions = buildQuestions(checklist, "design_branding");
 
     expect(questions.map((q) => q.decision)).toEqual([
       "scope",
@@ -239,8 +241,8 @@ describe("non-website projects", () => {
     expect(questions.map((q) => q.decision)).not.toContain("features");
   });
 
-  it("asks no pages, ordering or hosting question for a mobile app, web app or branding, even when open", () => {
-    for (const kind of ["mobile_app", "web_app", "branding"] as const) {
+  it("asks no pages, ordering or hosting question for a mobile app, web app or design_branding, even when open", () => {
+    for (const kind of ["mobile_app", "web_app", "design_branding"] as const) {
       const checklist = buildChecklist([], true, false, [], kind);
       const questions = buildQuestions(checklist, kind);
       const decisions = questions.map((q) => q.decision);
@@ -265,9 +267,61 @@ describe("non-website projects", () => {
       snapped: false,
     }];
     const questions = buildQuestions(
-      buildChecklist(points, true, false, [], "branding"),
-      "branding",
+      buildChecklist(points, true, false, [], "design_branding"),
+      "design_branding",
     );
     expect(questions.map((question) => question.decision)).not.toContain("platform");
+  });
+
+  it("uses distinct questionPriority orders across all 4 project kinds and skips notApplicable items", () => {
+    const kinds: ProjectKind[] = [
+      "website",
+      "web_app",
+      "mobile_app",
+      "design_branding",
+    ];
+    const priorities = kinds.map((kind) =>
+      getProjectTemplate(kind).questionPriority.join(","),
+    );
+    expect(new Set(priorities).size).toBe(4);
+
+    const withNotApplicable: ChecklistItem[] = [
+      {
+        decision: "scope",
+        title: "Modules & workflows",
+        status: "missing",
+        points: [],
+        notApplicable: true,
+      },
+      {
+        decision: "budget",
+        title: "Budget",
+        status: "missing",
+        points: [],
+      },
+    ];
+    const filtered = buildQuestions(withNotApplicable, "web_app");
+    expect(filtered.map((q) => q.decision)).toEqual(["budget"]);
+  });
+
+  it("reads replyAnswerWording from template question briefValues for non-website kinds", () => {
+    expect(
+      replyAnswerWording(
+        { decision: "scope", value: "Core modules plus admin panel", fromReply: true },
+        "web_app",
+      ),
+    ).toEqual({ label: "Scope", value: "core modules plus admin panel" });
+    expect(
+      replyAnswerWording(
+        { decision: "platform", value: "Android and iOS", fromReply: true },
+        "mobile_app",
+      ),
+    ).toEqual({ label: "Platforms or formats", value: "Android and iOS" });
+    expect(
+      replyAnswerWording(
+        { decision: "deadline", value: "15 Jan", fromReply: true },
+        "website",
+      ),
+    ).toBeNull();
   });
 });

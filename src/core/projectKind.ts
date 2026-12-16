@@ -7,17 +7,63 @@ import {
 
 /**
  * What kind of thing the client asked for. Only "website" gets the website
- * questions (pages, ordering, hosting); the other kinds get generic ones.
+ * questions (pages, ordering, hosting); the other kinds get tailored templates.
  */
-export type ProjectKind = "website" | "mobile_app" | "branding" | "web_app";
+export type ProjectKind = "website" | "web_app" | "mobile_app" | "design_branding";
+
+export const PROJECT_KIND_LABELS: Record<ProjectKind, string> = {
+  website: "Website",
+  web_app: "Web app",
+  mobile_app: "Mobile app",
+  design_branding: "Design & branding",
+};
+
+/**
+ * Normalises a raw project kind string (including legacy `"branding"` and eval `"design"`)
+ * into a valid `ProjectKind`, or `null` when unknown or empty.
+ */
+export function normalizeProjectKind(raw: unknown): ProjectKind | null {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  switch (raw.trim().toLowerCase()) {
+    case "website":
+      return "website";
+    case "web_app":
+      return "web_app";
+    case "mobile_app":
+      return "mobile_app";
+    case "design_branding":
+    case "branding":
+    case "design":
+      return "design_branding";
+    default:
+      return null;
+  }
+}
 
 const WEBSITE_WORDS =
   /\b(website|web site|webpage|web page|landing page|online store|online shop|e-?commerce|ecommerce)\b/i;
 
+const ECOMMERCE_STOREFRONT_WORDS =
+  /\b(e-?commerce|ecommerce|online store|online shop|checkout|shopping cart|cart|payment gateways?|razorpay|shopify|woocommerce)\b/i;
+
+const STRONG_WEB_APP_WORDS =
+  /\b(web apps?|web applications?|saas|crm|apis?|rest apis?|graphql|auth(?:entication|orization)?|oauth|jwt|rbac|databases?|multi-?tenant|user roles?|role[- ]based|gated (?:user )?(?:area|portal))\b/i;
+
 const KIND_WORDS: [ProjectKind, RegExp][] = [
-  ["branding", /\b(logos?|brand identity|branding|graphic design|brand design|logo design|business cards?|visiting cards?|letterheads?|flyers?|brochures?|posters?)\b/i],
-  ["mobile_app", /\b(mobile apps?|mobile application|android apps?|ios apps?|iphone apps?|play store|app store)\b/i],
-  ["web_app", /\b(web apps?|web application|web admin|admin panel|admin dashboard|saas|crm)\b/i],
+  [
+    "design_branding",
+    /\b(logos?|brand identity|branding|graphic design|brand design|logo design|ui\s*\/\s*ux|ux\s*\/\s*ui|ui design|ux design|user interface|wireframes?|mock-?ups?|app screenshots?|ui graphics?|visual identity|brand guidelines?|style guides?|business cards?|visiting cards?|letterheads?|flyers?|brochures?|posters?)\b/i,
+  ],
+  [
+    "mobile_app",
+    /\b(mobile apps?|mobile application|android apps?|ios apps?|iphone apps?|play store|app store)\b/i,
+  ],
+  [
+    "web_app",
+    /\b(web apps?|web application|web admin|admin panel|admin dashboard|saas|crm)\b/i,
+  ],
 ];
 
 const ALREADY_OWNED_BEFORE_REGEX =
@@ -89,13 +135,20 @@ function findFirstActiveMatch(
 
 /**
  * The project kind named in the request. A request that names an active (wanted)
- * website stays a website, even if it also mentions a logo or an admin panel;
+ * website stays a website unless it carries strong web-app backend/architecture
+ * signals (APIs, auth, database, SaaS, CRM) without e-commerce storefront signals;
  * negated or already-owned mentions ("don't need a website", "already have a
  * website") are ignored. Otherwise the kind whose active words come first wins,
- * so "logo for my mobile app" is branding.
+ * so "logo for my mobile app" is design_branding.
  */
 export function projectKindOf(text: string): ProjectKind {
   if (findFirstActiveMatch(text, WEBSITE_WORDS, true) !== null) {
+    if (
+      findFirstActiveMatch(text, ECOMMERCE_STOREFRONT_WORDS) === null &&
+      findFirstActiveMatch(text, STRONG_WEB_APP_WORDS) !== null
+    ) {
+      return "web_app";
+    }
     return "website";
   }
   let best: { kind: ProjectKind; index: number } | null = null;
@@ -105,5 +158,11 @@ export function projectKindOf(text: string): ProjectKind {
       best = { kind, index };
     }
   }
-  return best?.kind ?? "website";
+  if (best) {
+    return best.kind;
+  }
+  if (findFirstActiveMatch(text, STRONG_WEB_APP_WORDS) !== null) {
+    return "web_app";
+  }
+  return "website";
 }

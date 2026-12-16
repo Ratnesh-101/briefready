@@ -253,14 +253,68 @@ describe("briefToMarkdown and briefToPlainText", () => {
     expect(briefToPlainText(brief)).not.toContain("add to your quote");
   });
 
-  it("does not add a maintenance quote reminder for branding projects", () => {
+  it("does not add a maintenance quote reminder for design_branding projects", () => {
     const points: VerifiedPoint[] = [
       makePoint({ id: "logo", decision: "deliverable", value: "logo design", label: "confirmed" }),
     ];
-    const checklist = buildChecklist(points, true, false, [], "branding");
-    const brief = buildBrief(points, checklist);
+    const checklist = buildChecklist(points, true, false, [], "design_branding");
+    const brief = buildBrief(points, checklist, "design_branding");
     expect(checklist.find((item) => item.decision === "maintenance")?.notApplicable).toBe(true);
     expect(brief.sections.some((section) => section.heading === "Your terms" &&
       section.lines.some((line) => line.startsWith("Maintenance:")))).toBe(false);
+  });
+
+  it("uses template checklist titles and preserves decision:pointId and checklist:decision keys for non-website kinds", () => {
+    const replyScope: VerifiedPoint & { fromReply?: boolean } = {
+      ...makePoint({
+        id: "reply-scope",
+        decision: "scope",
+        value: "Core modules plus admin panel",
+        label: "confirmed",
+      }),
+      fromReply: true,
+    };
+    const unclearPlatform = makePoint({
+      id: "p2",
+      decision: "platform",
+      value: "mobile support",
+      label: "unclear",
+      reason: "depends on budget",
+    });
+    const points: VerifiedPoint[] = [
+      makePoint({
+        id: "p1",
+        decision: "deliverable",
+        value: "CRM web app",
+        label: "confirmed",
+      }),
+      replyScope,
+      unclearPlatform,
+    ];
+
+    const checklist = buildChecklist(points, true, false, [], "web_app");
+    const brief = buildBrief(points, checklist, "web_app");
+
+    const reqSection = brief.sections.find(
+      (s) => s.heading === "Confirmed requirements",
+    );
+    expect(reqSection?.lines).toEqual(["Scope: core modules plus admin panel"]);
+    expect(reqSection?.keys).toEqual(["scope:reply-scope"]);
+
+    const checklistSection = brief.sections.find(
+      (s) => s.heading === "Deliverables checklist",
+    );
+    expect(checklistSection?.lines).toContain(
+      "[x] Modules & workflows: core modules plus admin panel",
+    );
+    expect(checklistSection?.lines.some((l) => l.includes("Pages / size"))).toBe(false);
+    expect(checklistSection?.keys).toContain("checklist:scope");
+    expect(checklistSection?.keys).toContain("checklist:platform");
+
+    const openSection = brief.sections.find((s) => s.heading === "Open questions");
+    expect(openSection?.lines).toEqual([
+      'Browsers & devices: "mobile support" (depends on budget)',
+    ]);
+    expect(openSection?.keys).toEqual(["platform:p2"]);
   });
 });

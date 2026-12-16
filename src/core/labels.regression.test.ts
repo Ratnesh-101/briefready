@@ -378,7 +378,7 @@ describe("label and project-kind regression suite", () => {
     ).toBe("mobile_app");
     expect(
       projectKindOf("We already have a website, now we need a logo"),
-    ).toBe("branding");
+    ).toBe("design_branding");
     expect(
       projectKindOf(
         "We already have a domain and need a website for our logo",

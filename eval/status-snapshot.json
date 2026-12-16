@@ -981,37 +981,13 @@
     {
       "run": "R07",
       "runIndex": 1,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 1,
       "decision": "deadline",
       "status": "missing"
     },
     {
       "run": "R07",
       "runIndex": 1,
-      "decision": "features",
-      "status": "unclear"
-    },
-    {
-      "run": "R07",
-      "runIndex": 1,
-      "decision": "hosting_domain",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 1,
       "decision": "maintenance",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 1,
-      "decision": "pages",
       "status": "missing"
     },
     {
@@ -1035,37 +1011,13 @@
     {
       "run": "R07",
       "runIndex": 2,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 2,
       "decision": "deadline",
       "status": "missing"
     },
     {
       "run": "R07",
       "runIndex": 2,
-      "decision": "features",
-      "status": "unclear"
-    },
-    {
-      "run": "R07",
-      "runIndex": 2,
-      "decision": "hosting_domain",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 2,
       "decision": "maintenance",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 2,
-      "decision": "pages",
       "status": "missing"
     },
     {
@@ -1089,37 +1041,13 @@
     {
       "run": "R07",
       "runIndex": 3,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 3,
       "decision": "deadline",
       "status": "missing"
     },
     {
       "run": "R07",
       "runIndex": 3,
-      "decision": "features",
-      "status": "unclear"
-    },
-    {
-      "run": "R07",
-      "runIndex": 3,
-      "decision": "hosting_domain",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 3,
       "decision": "maintenance",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 3,
-      "decision": "pages",
       "status": "missing"
     },
     {
@@ -1791,12 +1719,6 @@
     {
       "run": "R12",
       "runIndex": 1,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R12",
-      "runIndex": 1,
       "decision": "deadline",
       "status": "missing"
     },
@@ -1822,12 +1744,6 @@
       "run": "R12",
       "runIndex": 2,
       "decision": "budget",
-      "status": "missing"
-    },
-    {
-      "run": "R12",
-      "runIndex": 2,
-      "decision": "content_provider",
       "status": "missing"
     },
     {
@@ -1863,12 +1779,6 @@
     {
       "run": "R12",
       "runIndex": 3,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R12",
-      "runIndex": 3,
       "decision": "deadline",
       "status": "missing"
     },
@@ -1894,12 +1804,6 @@
       "run": "R13",
       "runIndex": 1,
       "decision": "budget",
-      "status": "missing"
-    },
-    {
-      "run": "R13",
-      "runIndex": 1,
-      "decision": "content_provider",
       "status": "missing"
     },
     {
@@ -1935,12 +1839,6 @@
     {
       "run": "R13",
       "runIndex": 2,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R13",
-      "runIndex": 2,
       "decision": "deadline",
       "status": "missing"
     },
@@ -1966,12 +1864,6 @@
       "run": "R13",
       "runIndex": 3,
       "decision": "budget",
-      "status": "missing"
-    },
-    {
-      "run": "R13",
-      "runIndex": 3,
-      "decision": "content_provider",
       "status": "missing"
     },
     {
@@ -2007,12 +1899,6 @@
     {
       "run": "R14",
       "runIndex": 1,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R14",
-      "runIndex": 1,
       "decision": "deadline",
       "status": "confirmed"
     },
@@ -2043,12 +1929,6 @@
     {
       "run": "R14",
       "runIndex": 2,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R14",
-      "runIndex": 2,
       "decision": "deadline",
       "status": "confirmed"
     },
@@ -2075,12 +1955,6 @@
       "runIndex": 3,
       "decision": "budget",
       "status": "confirmed"
-    },
-    {
-      "run": "R14",
-      "runIndex": 3,
-      "decision": "content_provider",
-      "status": "missing"
     },
     {
       "run": "R14",
@@ -2115,12 +1989,6 @@
     {
       "run": "R15",
       "runIndex": 1,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R15",
-      "runIndex": 1,
       "decision": "deadline",
       "status": "missing"
     },
@@ -2145,12 +2013,6 @@
     {
       "run": "R15",
       "runIndex": 2,
-      "decision": "content_provider",
-      "status": "unclear"
-    },
-    {
-      "run": "R15",
-      "runIndex": 2,
       "decision": "deadline",
       "status": "missing"
     },
@@ -2170,12 +2032,6 @@
       "run": "R15",
       "runIndex": 3,
       "decision": "budget",
-      "status": "unclear"
-    },
-    {
-      "run": "R15",
-      "runIndex": 3,
-      "decision": "content_provider",
       "status": "unclear"
     },
     {
@@ -2205,12 +2061,6 @@
     {
       "run": "R16",
       "runIndex": 1,
-      "decision": "content_provider",
-      "status": "confirmed"
-    },
-    {
-      "run": "R16",
-      "runIndex": 1,
       "decision": "deadline",
       "status": "missing"
     },
@@ -2235,12 +2085,6 @@
     {
       "run": "R16",
       "runIndex": 2,
-      "decision": "content_provider",
-      "status": "confirmed"
-    },
-    {
-      "run": "R16",
-      "runIndex": 2,
       "decision": "deadline",
       "status": "missing"
     },
@@ -2261,12 +2105,6 @@
       "runIndex": 3,
       "decision": "budget",
       "status": "missing"
-    },
-    {
-      "run": "R16",
-      "runIndex": 3,
-      "decision": "content_provider",
-      "status": "unclear"
     },
     {
       "run": "R16",
@@ -2781,12 +2619,6 @@
     {
       "run": "R20",
       "runIndex": 1,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R20",
-      "runIndex": 1,
       "decision": "deadline",
       "status": "unclear"
     },
@@ -2811,12 +2643,6 @@
     {
       "run": "R20",
       "runIndex": 2,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R20",
-      "runIndex": 2,
       "decision": "deadline",
       "status": "unclear"
     },
@@ -2836,12 +2662,6 @@
       "run": "R20",
       "runIndex": 3,
       "decision": "budget",
-      "status": "missing"
-    },
-    {
-      "run": "R20",
-      "runIndex": 3,
-      "decision": "content_provider",
       "status": "missing"
     },
     {
@@ -3845,37 +3665,13 @@
     {
       "run": "R07",
       "runIndex": 1,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 1,
       "decision": "deadline",
       "status": "missing"
     },
     {
       "run": "R07",
       "runIndex": 1,
-      "decision": "features",
-      "status": "unclear"
-    },
-    {
-      "run": "R07",
-      "runIndex": 1,
-      "decision": "hosting_domain",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 1,
       "decision": "maintenance",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 1,
-      "decision": "pages",
       "status": "missing"
     },
     {
@@ -3899,37 +3695,13 @@
     {
       "run": "R07",
       "runIndex": 2,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 2,
       "decision": "deadline",
       "status": "missing"
     },
     {
       "run": "R07",
       "runIndex": 2,
-      "decision": "features",
-      "status": "unclear"
-    },
-    {
-      "run": "R07",
-      "runIndex": 2,
-      "decision": "hosting_domain",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 2,
       "decision": "maintenance",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 2,
-      "decision": "pages",
       "status": "missing"
     },
     {
@@ -3953,37 +3725,13 @@
     {
       "run": "R07",
       "runIndex": 3,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 3,
       "decision": "deadline",
       "status": "missing"
     },
     {
       "run": "R07",
       "runIndex": 3,
-      "decision": "features",
-      "status": "unclear"
-    },
-    {
-      "run": "R07",
-      "runIndex": 3,
-      "decision": "hosting_domain",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 3,
       "decision": "maintenance",
-      "status": "missing"
-    },
-    {
-      "run": "R07",
-      "runIndex": 3,
-      "decision": "pages",
       "status": "missing"
     },
     {
@@ -4655,12 +4403,6 @@
     {
       "run": "R12",
       "runIndex": 1,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R12",
-      "runIndex": 1,
       "decision": "deadline",
       "status": "missing"
     },
@@ -4686,12 +4428,6 @@
       "run": "R12",
       "runIndex": 2,
       "decision": "budget",
-      "status": "missing"
-    },
-    {
-      "run": "R12",
-      "runIndex": 2,
-      "decision": "content_provider",
       "status": "missing"
     },
     {
@@ -4727,12 +4463,6 @@
     {
       "run": "R12",
       "runIndex": 3,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R12",
-      "runIndex": 3,
       "decision": "deadline",
       "status": "missing"
     },
@@ -4758,12 +4488,6 @@
       "run": "R13",
       "runIndex": 1,
       "decision": "budget",
-      "status": "missing"
-    },
-    {
-      "run": "R13",
-      "runIndex": 1,
-      "decision": "content_provider",
       "status": "missing"
     },
     {
@@ -4799,12 +4523,6 @@
     {
       "run": "R13",
       "runIndex": 2,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R13",
-      "runIndex": 2,
       "decision": "deadline",
       "status": "missing"
     },
@@ -4830,12 +4548,6 @@
       "run": "R13",
       "runIndex": 3,
       "decision": "budget",
-      "status": "missing"
-    },
-    {
-      "run": "R13",
-      "runIndex": 3,
-      "decision": "content_provider",
       "status": "missing"
     },
     {
@@ -4871,12 +4583,6 @@
     {
       "run": "R14",
       "runIndex": 1,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R14",
-      "runIndex": 1,
       "decision": "deadline",
       "status": "confirmed"
     },
@@ -4907,12 +4613,6 @@
     {
       "run": "R14",
       "runIndex": 2,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R14",
-      "runIndex": 2,
       "decision": "deadline",
       "status": "confirmed"
     },
@@ -4939,12 +4639,6 @@
       "runIndex": 3,
       "decision": "budget",
       "status": "confirmed"
-    },
-    {
-      "run": "R14",
-      "runIndex": 3,
-      "decision": "content_provider",
-      "status": "missing"
     },
     {
       "run": "R14",
@@ -4974,12 +4668,6 @@
       "run": "R15",
       "runIndex": 1,
       "decision": "budget",
-      "status": "missing"
-    },
-    {
-      "run": "R15",
-      "runIndex": 1,
-      "decision": "content_provider",
       "status": "missing"
     },
     {
@@ -5009,12 +4697,6 @@
     {
       "run": "R15",
       "runIndex": 2,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R15",
-      "runIndex": 2,
       "decision": "deadline",
       "status": "missing"
     },
@@ -5034,12 +4716,6 @@
       "run": "R15",
       "runIndex": 3,
       "decision": "budget",
-      "status": "missing"
-    },
-    {
-      "run": "R15",
-      "runIndex": 3,
-      "decision": "content_provider",
       "status": "missing"
     },
     {
@@ -5069,12 +4745,6 @@
     {
       "run": "R16",
       "runIndex": 1,
-      "decision": "content_provider",
-      "status": "confirmed"
-    },
-    {
-      "run": "R16",
-      "runIndex": 1,
       "decision": "deadline",
       "status": "missing"
     },
@@ -5099,12 +4769,6 @@
     {
       "run": "R16",
       "runIndex": 2,
-      "decision": "content_provider",
-      "status": "confirmed"
-    },
-    {
-      "run": "R16",
-      "runIndex": 2,
       "decision": "deadline",
       "status": "missing"
     },
@@ -5125,12 +4789,6 @@
       "runIndex": 3,
       "decision": "budget",
       "status": "missing"
-    },
-    {
-      "run": "R16",
-      "runIndex": 3,
-      "decision": "content_provider",
-      "status": "confirmed"
     },
     {
       "run": "R16",
@@ -5645,12 +5303,6 @@
     {
       "run": "R20",
       "runIndex": 1,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R20",
-      "runIndex": 1,
       "decision": "deadline",
       "status": "missing"
     },
@@ -5675,12 +5327,6 @@
     {
       "run": "R20",
       "runIndex": 2,
-      "decision": "content_provider",
-      "status": "missing"
-    },
-    {
-      "run": "R20",
-      "runIndex": 2,
       "decision": "deadline",
       "status": "missing"
     },
@@ -5700,12 +5346,6 @@
       "run": "R20",
       "runIndex": 3,
       "decision": "budget",
-      "status": "missing"
-    },
-    {
-      "run": "R20",
-      "runIndex": 3,
-      "decision": "content_provider",
       "status": "missing"
     },
     {

@@ -444,7 +444,7 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
       projectKindOf(
         "We already have a website, now we need a logo and brand identity.",
       ),
-    ).toBe("branding");
+    ).toBe("design_branding");
     expect(
       projectKindOf("We already have a logo, now we need an Android app."),
     ).toBe("mobile_app");

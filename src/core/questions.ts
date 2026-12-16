@@ -1,242 +1,77 @@
 import { isWholeFeatureSetOpen, type ChecklistItem } from "./checklist";
 import type { ProjectKind } from "./projectKind";
+import { getProjectTemplate, PROJECT_TEMPLATES } from "./projectTemplates";
 import type { Decision, VerifiedPoint } from "./verifier";
 
 /**
- * Multiple-choice (and free-text for deadline) question catalogue keyed by decision.
- * Designed so clients can answer quickly with short codes like "1b 2a 3a".
+ * Multiple-choice (and free-text for deadline) website question catalogue keyed by decision.
+ * Sourced from `PROJECT_TEMPLATES.website` for backwards compatibility.
  */
 export const OPTIONS: Partial<
   Record<Decision, { question: string; options: string[] }>
-> = {
-  pages: {
-    question: "How many pages?",
-    options: ["1–2", "3–5", "6–8", "More"],
-  },
-  features: {
-    question: "How should people order or pay?",
-    options: [
-      "WhatsApp button",
-      "Order request form",
-      "Online payment",
-      "Other",
-    ],
-  },
-  content_provider: {
-    question: "Who will provide the text and photos?",
-    options: ["You'll send them", "I write them", "A mix"],
-  },
-  budget: {
-    question: "What budget range?",
-    options: ["under ₹10k", "₹10–20k", "₹20–40k", "above ₹40k"],
-  },
-  revisions: {
-    question: "How many rounds of changes?",
-    options: ["1", "2", "3 or more"],
-  },
-  payment_terms: {
-    question: "How would you like to pay?",
-    options: [
-      "50% advance, 50% on delivery",
-      "100% on delivery",
-      "Milestones",
-      "Other",
-    ],
-  },
-  hosting_domain: {
-    question: "Hosting and domain?",
-    options: ["I already have them", "Please set them up"],
-  },
-  maintenance: {
-    question: "Support after launch?",
-    options: ["Not needed", "1 month included", "Monthly plan"],
-  },
-  deadline: {
-    question: "What date do you need it by?",
-    options: [],
-  },
-};
-
-/**
- * How a client's answer reads in the brief, written from the freelancer's point of
- * view (no "you" or "I"). Keyed by decision, then by the option label the client picked.
- */
-const REPLY_BRIEF_WORDING: Partial<
-  Record<Decision, { label: string; values: Record<string, string> }>
-> = {
-  pages: {
-    label: "Pages",
-    values: {
-      "1–2": "1–2",
-      "3–5": "3–5",
-      "6–8": "6–8",
-      More: "more than 8",
-    },
-  },
-  features: {
-    label: "Ordering",
-    values: {
-      "WhatsApp button": "WhatsApp button",
-      "Order request form": "order request form",
-      "Online payment": "online payment",
-      Other: "other method, to be confirmed",
-    },
-  },
-  content_provider: {
-    label: "Content",
-    values: {
-      "You'll send them": "client provides text and photos",
-      "I write them": "written by the freelancer",
-      "A mix": "shared between client and freelancer",
-    },
-  },
-  budget: {
-    label: "Budget",
-    values: {
-      "under ₹10k": "under ₹10k",
-      "₹10–20k": "₹10–20k",
-      "₹20–40k": "₹20–40k",
-      "above ₹40k": "above ₹40k",
-    },
-  },
-  revisions: {
-    label: "Revisions",
-    values: { "1": "1 round", "2": "2 rounds", "3 or more": "3 or more rounds" },
-  },
-  hosting_domain: {
-    label: "Hosting and domain",
-    values: {
-      "I already have them": "client already has them",
-      "Please set them up": "freelancer sets them up",
-    },
-  },
-  payment_terms: {
-    label: "Payment terms",
-    values: {
-      "50% advance, 50% on delivery": "50% advance, 50% on delivery",
-      "100% on delivery": "100% on delivery",
-      Milestones: "by milestones",
-      Other: "other arrangement, to be confirmed",
-    },
-  },
-  maintenance: {
-    label: "Maintenance",
-    values: {
-      "Not needed": "not needed",
-      "1 month included": "1 month included",
-      "Monthly plan": "monthly plan",
-    },
-  },
-  scope: {
-    label: "Scope",
-    values: {
-      "Core screens only": "core screens only",
-      "Core screens plus web admin": "core screens plus web admin",
-      "The full list as described": "full list as described",
-      "Logo only": "logo only",
-      "Logo plus brand colours and fonts": "logo plus brand colours and fonts",
-      "Logo plus stationery or social media kit":
-        "logo plus stationery or social media kit",
-      "Core modules only": "core modules only",
-      "Core modules plus admin panel": "core modules plus admin panel",
-    },
-  },
-  platform: {
-    label: "Platforms or formats",
-    values: {
-      "Android only": "Android only",
-      "iOS only": "iOS only",
-      "Android and iOS": "Android and iOS",
-      "Vector and raster": "vector and raster",
-      "Raster only": "raster only",
-      "Print-ready PDF too": "print-ready PDF too",
-      "Desktop browser only": "desktop browser only",
-      "Mobile too": "mobile too",
-      "Desktop and mobile": "desktop and mobile",
-    },
-  },
-};
+> = Object.fromEntries(
+  Object.entries(PROJECT_TEMPLATES.website.questions).map(([decision, spec]) => [
+    decision,
+    { question: spec.question, options: [...spec.options] },
+  ]),
+) as Partial<Record<Decision, { question: string; options: string[] }>>;
 
 /**
  * The brief wording for a point that came from a client reply: its line label
  * and value. Returns `null` for other points, which keep their own text.
  */
-export function replyAnswerWording(point: {
-  decision: Decision;
-  value: string;
-  fromReply?: boolean;
-}): { label: string; value: string } | null {
+export function replyAnswerWording(
+  point: {
+    decision: Decision;
+    value: string;
+    fromReply?: boolean;
+  },
+  kind?: ProjectKind,
+): { label: string; value: string } | null {
   if (point.fromReply !== true) {
     return null;
   }
-  const wording = REPLY_BRIEF_WORDING[point.decision];
-  if (!wording) return null;
-  return { label: wording.label, value: wording.values[point.value] ?? point.value };
+  if (kind !== undefined) {
+    const spec = getProjectTemplate(kind).questions[point.decision];
+    if (spec?.briefLabel) {
+      return {
+        label: spec.briefLabel,
+        value: spec.briefValues[point.value] ?? point.value,
+      };
+    }
+  }
+  const templates = Object.values(PROJECT_TEMPLATES);
+  const exact = templates
+    .map((template) => template.questions[point.decision])
+    .find(
+      (spec) =>
+        Boolean(spec?.briefLabel) &&
+        Object.prototype.hasOwnProperty.call(spec?.briefValues ?? {}, point.value),
+    );
+  if (exact?.briefLabel) {
+    return {
+      label: exact.briefLabel,
+      value: exact.briefValues[point.value],
+    };
+  }
+  const fallback = templates
+    .map((template) => template.questions[point.decision])
+    .find((spec) => Boolean(spec?.briefLabel));
+  if (!fallback?.briefLabel) {
+    return null;
+  }
+  return {
+    label: fallback.briefLabel,
+    value: fallback.briefValues[point.value] ?? point.value,
+  };
 }
 
 /**
- * Order in which follow-up questions are asked so the most important
+ * Order in which website follow-up questions are asked so the most important
  * scope-sizing questions come first and the message stays short.
  */
 export const QUESTION_PRIORITY: Decision[] = [
-  "pages",
-  "features",
-  "content_provider",
-  "budget",
-  "revisions",
-  "payment_terms",
-  "hosting_domain",
-  "maintenance",
-  "deadline",
-];
-
-/**
- * Questions for a project that is not a website. They replace the website-only
- * ones (pages, ordering, hosting), which are not asked for these kinds.
- */
-const NON_WEBSITE_OPTIONS: Record<
-  Exclude<ProjectKind, "website">,
-  Partial<Record<Decision, { question: string; options: string[] }>>
-> = {
-  mobile_app: {
-    scope: {
-      question: "Which screens or features do you need?",
-      options: ["Core screens only", "Core screens plus web admin", "The full list as described"],
-    },
-    platform: {
-      question: "Which platforms do you need?",
-      options: ["Android only", "iOS only", "Android and iOS"],
-    },
-  },
-  branding: {
-    scope: {
-      question: "What exactly do you need?",
-      options: ["Logo only", "Logo plus brand colours and fonts", "Logo plus stationery or social media kit"],
-    },
-    platform: {
-      question: "Which file formats do you need?",
-      options: ["Vector and raster", "Raster only", "Print-ready PDF too"],
-    },
-  },
-  web_app: {
-    scope: {
-      question: "Which modules do you need?",
-      options: ["Core modules only", "Core modules plus admin panel", "The full list as described"],
-    },
-    platform: {
-      question: "Which platforms do you need?",
-      options: ["Desktop browser only", "Mobile too", "Desktop and mobile"],
-    },
-  },
-};
-
-const NON_WEBSITE_PRIORITY: Decision[] = [
-  "scope",
-  "platform",
-  "budget",
-  "revisions",
-  "payment_terms",
-  "deadline",
+  ...PROJECT_TEMPLATES.website.questionPriority,
 ];
 
 /**
@@ -258,10 +93,9 @@ const BRANDING_FILE_FORMATS_REGEX =
   /\b(?:vector|raster|svg|eps|psd|pdf|png|jpe?g)\b/i;
 
 /**
- * Follow-up questions in `QUESTION_PRIORITY` order for checklist items whose
- * status is `"missing"` or `"unclear"`. The first `CORE_QUESTION_COUNT` are the
- * main questions; the rest are optional. `"not_checked"` and `"confirmed"` items
- * are never asked.
+ * Follow-up questions in `template.questionPriority` order for checklist items
+ * whose status is `"missing"` or `"unclear"`. Items marked `notApplicable`,
+ * `"not_checked"`, and `"confirmed"` are never asked.
  */
 export function buildQuestions(
   checklist: ChecklistItem[],
@@ -270,9 +104,9 @@ export function buildQuestions(
   const byDecision = new Map<Decision, ChecklistItem>(
     checklist.map((item) => [item.decision, item]),
   );
-  const priority = kind === "website" ? QUESTION_PRIORITY : NON_WEBSITE_PRIORITY;
-  const hasBrandingFileFormats =
-    kind === "branding" &&
+  const template = getProjectTemplate(kind);
+  const hasDesignFileFormats =
+    kind === "design_branding" &&
     checklist.some((item) =>
       item.points.some(
         (point) =>
@@ -284,37 +118,36 @@ export function buildQuestions(
 
   const questions: Question[] = [];
 
-  for (const decision of priority) {
-    if (decision === "platform" && hasBrandingFileFormats) {
+  for (const decision of template.questionPriority) {
+    if (decision === "platform" && hasDesignFileFormats) {
       continue;
     }
     const item = byDecision.get(decision);
-    const answeredByReply = item?.points.some(
+    if (!item || item.notApplicable === true) {
+      continue;
+    }
+    const answeredByReply = item.points.some(
       (point) => point.fromReply === true && point.label === "confirmed",
     );
     const hasOpenListItem =
       decision === "features" &&
-      item?.points.some(
+      item.points.some(
         (point) =>
           point.label === "unclear" &&
           !(answeredByReply && point.subLabel === "hedged") &&
           !isWholeFeatureSetOpen(point),
       );
-    const hasConfirmedItem = item?.points.some(
+    const hasConfirmedItem = item.points.some(
       (point) => point.label === "confirmed" && point.subLabel !== "excluded",
     );
     if (
-      !item ||
       (hasConfirmedItem && !hasOpenListItem) ||
       (item.status !== "missing" && item.status !== "unclear" && !hasOpenListItem)
     ) {
       continue;
     }
 
-    const entry =
-      kind === "website"
-        ? OPTIONS[decision]
-        : (NON_WEBSITE_OPTIONS[kind]?.[decision] ?? OPTIONS[decision]);
+    const entry = template.questions[decision];
     if (!entry) {
       continue;
     }

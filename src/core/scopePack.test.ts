@@ -8,6 +8,7 @@ import {
   formatWhatsAppApprovalMessage,
   parseApprovalCommand,
 } from "./scopePack";
+import type { ProjectKind } from "./projectKind";
 import { PRESETS, estimateSpread } from "./spread";
 import type { Decision, Label, SubLabel, VerifiedPoint } from "./verifier";
 
@@ -245,7 +246,7 @@ describe("buildScopePack", () => {
     ];
 
     const mobileChecklist = buildChecklist(points, true, false, [], "mobile_app");
-    const mobileBrief = buildBrief(points, mobileChecklist);
+    const mobileBrief = buildBrief(points, mobileChecklist, "mobile_app");
     const mobilePack = buildScopePack({
       brief: mobileBrief,
       checklist: mobileChecklist,
@@ -257,12 +258,12 @@ describe("buildScopePack", () => {
     expect(
       mobilePack.checklist.some((line) => /hosting/i.test(line)),
     ).toBe(false);
-    expect(
-      mobilePack.assumptions.some((line) => /maintenance/i.test(line)),
-    ).toBe(true);
+    expect(mobilePack.assumptions).toEqual([
+      "App updates & support: To be confirmed",
+    ]);
 
-    const brandingChecklist = buildChecklist(points, true, false, [], "branding");
-    const brandingBrief = buildBrief(points, brandingChecklist);
+    const brandingChecklist = buildChecklist(points, true, false, [], "design_branding");
+    const brandingBrief = buildBrief(points, brandingChecklist, "design_branding");
     const brandingPack = buildScopePack({
       brief: brandingBrief,
       checklist: brandingChecklist,
@@ -272,11 +273,345 @@ describe("buildScopePack", () => {
       brandingPack.assumptions.some((line) => /hosting/i.test(line)),
     ).toBe(false);
     expect(
-      brandingPack.assumptions.some((line) => /maintenance/i.test(line)),
+      brandingPack.assumptions.some((line) => /maintenance|updates & support/i.test(line)),
     ).toBe(false);
-    expect(brandingPack.assumptions).toEqual([
+    expect(brandingPack.assumptions).toEqual([]);
+
+    const contentOnlyChecklist = brandingChecklist.map((item) =>
+      item.decision === "content_provider"
+        ? {
+            decision: item.decision,
+            title: item.title,
+            status: item.status,
+            points: item.points,
+          }
+        : item,
+    );
+    const contentOnlyBrief = buildBrief(points, contentOnlyChecklist, "design_branding");
+    const contentOnlyPack = buildScopePack({
+      brief: contentOnlyBrief,
+      checklist: contentOnlyChecklist,
+    });
+    expect(contentOnlyPack.assumptions).toEqual([
       "Who provides the content: To be confirmed",
     ]);
+  });
+
+  it("derives assumptions, revisions, payment milestones, and budget by decision across all four project kinds (with and without brief keys)", () => {
+    const cases: {
+      kind: ProjectKind;
+      points: (VerifiedPoint & { fromReply?: boolean })[];
+      expectedAssumptions: string[];
+      expectedRevisions: string[];
+      expectedPaymentMilestones: string[];
+      expectedBudget: string[];
+      expectedChecklistTitles: string[];
+      omittedChecklistTitles: string[];
+    }[] = [
+      {
+        kind: "website",
+        points: [
+          makePoint({
+            id: "p1",
+            decision: "deliverable",
+            value: "website for my bakery",
+            label: "confirmed",
+          }),
+          makePoint({
+            id: "p2",
+            decision: "content_provider",
+            value: "You'll send them",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p3",
+            decision: "hosting_domain",
+            value: "I already have them",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p4",
+            decision: "revisions",
+            value: "2",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p5",
+            decision: "payment_terms",
+            value: "50% advance, 50% on delivery",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p6",
+            decision: "budget",
+            value: "₹10–20k",
+            label: "confirmed",
+            fromReply: true,
+          }),
+        ],
+        expectedAssumptions: [
+          "Who provides the content: client provides text and photos",
+          "Hosting and domain: client already has them",
+          "Maintenance after launch: To be confirmed",
+        ],
+        expectedRevisions: ["Revisions: 2 rounds"],
+        expectedPaymentMilestones: [
+          "Payment terms: 50% advance, 50% on delivery",
+        ],
+        expectedBudget: ["Budget: ₹10–20k"],
+        expectedChecklistTitles: [
+          "Pages / size",
+          "Who provides the content",
+          "Hosting and domain",
+          "Maintenance after launch",
+        ],
+        omittedChecklistTitles: ["Modules & workflows"],
+      },
+      {
+        kind: "web_app",
+        points: [
+          makePoint({
+            id: "p1",
+            decision: "deliverable",
+            value: "CRM web app",
+            label: "confirmed",
+          }),
+          makePoint({
+            id: "p2",
+            decision: "scope",
+            value: "Core modules plus admin panel",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p3",
+            decision: "revisions",
+            value: "2",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p4",
+            decision: "payment_terms",
+            value: "50% advance, 50% on delivery",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p5",
+            decision: "budget",
+            value: "₹20–40k",
+            label: "confirmed",
+            fromReply: true,
+          }),
+        ],
+        expectedAssumptions: [
+          "Ongoing support & maintenance: To be confirmed",
+        ],
+        expectedRevisions: ["Revisions: 2 rounds"],
+        expectedPaymentMilestones: [
+          "Payment terms: 50% advance, 50% on delivery",
+        ],
+        expectedBudget: ["Budget: ₹20–40k"],
+        expectedChecklistTitles: [
+          "Modules & workflows",
+          "Browsers & devices",
+          "Ongoing support & maintenance",
+        ],
+        omittedChecklistTitles: [
+          "Pages / size",
+          "Who provides the content",
+          "Hosting and domain",
+        ],
+      },
+      {
+        kind: "mobile_app",
+        points: [
+          makePoint({
+            id: "p1",
+            decision: "deliverable",
+            value: "mobile app for retail orders",
+            label: "confirmed",
+          }),
+          makePoint({
+            id: "p2",
+            decision: "platform",
+            value: "Android and iOS",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p3",
+            decision: "revisions",
+            value: "3 or more",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p4",
+            decision: "payment_terms",
+            value: "Milestones",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p5",
+            decision: "budget",
+            value: "above ₹40k",
+            label: "confirmed",
+            fromReply: true,
+          }),
+        ],
+        expectedAssumptions: ["App updates & support: To be confirmed"],
+        expectedRevisions: ["Revisions: 3 or more rounds"],
+        expectedPaymentMilestones: ["Payment terms: by milestones"],
+        expectedBudget: ["Budget: above ₹40k"],
+        expectedChecklistTitles: [
+          "Target platforms (Android / iOS)",
+          "App screens & backend scope",
+          "App updates & support",
+        ],
+        omittedChecklistTitles: [
+          "Pages / size",
+          "Who provides the content",
+          "Hosting and domain",
+        ],
+      },
+      {
+        kind: "design_branding",
+        points: [
+          makePoint({
+            id: "p1",
+            decision: "deliverable",
+            value: "logo and brand identity",
+            label: "confirmed",
+          }),
+          makePoint({
+            id: "p2",
+            decision: "scope",
+            value: "Logo plus brand colours and fonts",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p3",
+            decision: "revisions",
+            value: "1",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p4",
+            decision: "payment_terms",
+            value: "100% on delivery",
+            label: "confirmed",
+            fromReply: true,
+          }),
+          makePoint({
+            id: "p5",
+            decision: "budget",
+            value: "under ₹10k",
+            label: "confirmed",
+            fromReply: true,
+          }),
+        ],
+        expectedAssumptions: [],
+        expectedRevisions: ["Revisions: 1 round"],
+        expectedPaymentMilestones: ["Payment terms: 100% on delivery"],
+        expectedBudget: ["Budget: under ₹10k"],
+        expectedChecklistTitles: [
+          "Design deliverables",
+          "File formats & sizes",
+          "Visual style & colours",
+        ],
+        omittedChecklistTitles: [
+          "Pages / size",
+          "Who provides the content",
+          "Hosting and domain",
+          "Maintenance after launch",
+          "App updates & support",
+          "Ongoing support & maintenance",
+        ],
+      },
+    ];
+
+    for (const testCase of cases) {
+      const checklist = buildChecklist(
+        testCase.points,
+        true,
+        false,
+        [],
+        testCase.kind,
+      );
+      const keyedBrief = buildBrief(testCase.points, checklist, testCase.kind);
+      const keylessBrief: Brief = {
+        sections: keyedBrief.sections.map(({ heading, lines }) => ({
+          heading,
+          lines,
+        })),
+      };
+
+      for (const briefVariant of [keyedBrief, keylessBrief]) {
+        const pack = buildScopePack({ brief: briefVariant, checklist });
+
+        expect(pack.assumptions).toEqual(testCase.expectedAssumptions);
+        expect(pack.revisions).toEqual(testCase.expectedRevisions);
+        expect(pack.paymentMilestones).toEqual(
+          testCase.expectedPaymentMilestones,
+        );
+        expect(pack.budget).toEqual(testCase.expectedBudget);
+
+        for (const title of testCase.expectedChecklistTitles) {
+          expect(
+            pack.checklist.some((line) => line.includes(`${title}:`)),
+          ).toBe(true);
+        }
+        for (const title of testCase.omittedChecklistTitles) {
+          expect(
+            pack.checklist.some((line) => line.includes(`${title}:`)),
+          ).toBe(false);
+        }
+
+        expect(findPerspectiveLeaks(formatWhatsAppApprovalMessage(pack))).toEqual(
+          [],
+        );
+      }
+
+      const minimalPoints = testCase.points.slice(0, 1);
+      const minimalChecklist = buildChecklist(
+        minimalPoints,
+        true,
+        false,
+        [],
+        testCase.kind,
+      );
+      const minimalBrief = buildBrief(
+        minimalPoints,
+        minimalChecklist,
+        testCase.kind,
+      );
+      const minimalPack = buildScopePack({
+        brief: minimalBrief,
+        checklist: minimalChecklist,
+      });
+
+      expect(minimalPack.revisions).toEqual([
+        "Rounds of revisions: To be confirmed",
+      ]);
+      expect(minimalPack.paymentMilestones).toEqual([
+        "Payment terms: To be confirmed",
+      ]);
+      expect(minimalPack.budget).toEqual([]);
+      expect(minimalPack.assumptions).toEqual(
+        testCase.expectedAssumptions.map((line) =>
+          line.replace(/: .+$/, ": To be confirmed"),
+        ),
+      );
+    }
   });
 
   it("computes deterministic BR-XXXX hash that changes on brief edit, reply update, and opt-in toggle, but not on approval", () => {
