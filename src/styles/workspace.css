@@ -4137,3 +4137,295 @@ body:has(.scope-pack-open) .toast-viewport {
     animation: none;
   }
 }
+
+/* --- phone results (<=767px): one-line request bar, single-line chip rows, tighter brief --- */
+.request-compact-more {
+  display: contents;
+}
+
+.request-compact-menu-btn {
+  display: none;
+}
+
+.request-compact-actions {
+  display: contents;
+}
+
+@media (max-width: 767px) {
+  .request-compact {
+    top: 0;
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+
+  .request-compact-row {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+  }
+
+  .request-compact-summary {
+    flex: 1 1 auto;
+    gap: var(--space-2);
+  }
+
+  .request-compact-label {
+    display: none;
+  }
+
+  .request-compact-text {
+    font-size: 13px;
+  }
+
+  .request-compact .request-compact-new {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+  }
+
+  .request-compact-new-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .request-compact-more {
+    display: block;
+    position: relative;
+    flex: 0 0 auto;
+  }
+
+  .request-compact-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .request-compact-menu-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .request-compact-actions {
+    display: none;
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    right: 0;
+    z-index: 60;
+    min-width: 200px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel, 10px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .request-compact-actions[data-open="true"] {
+    display: flex;
+  }
+
+  .request-compact-actions .btn {
+    justify-content: flex-start;
+    min-height: 44px;
+    width: 100%;
+  }
+
+  /* Summary: each row stays on one line and scrolls sideways instead of wrapping. */
+  .summary-strip {
+    margin-bottom: var(--space-3);
+  }
+
+  .summary-strip .summary-card {
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+
+  .summary-strip .summary-card-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .summary-strip .summary-heading-group,
+  .summary-strip .summary-badges,
+  .summary-strip .summary-project-kind-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    white-space: nowrap;
+    margin: 0;
+  }
+
+  .summary-strip .summary-heading-group::-webkit-scrollbar,
+  .summary-strip .summary-badges::-webkit-scrollbar,
+  .summary-strip .summary-project-kind-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .summary-strip .summary-heading-group > *,
+  .summary-strip .summary-badges > *,
+  .summary-strip .summary-project-kind-chips > * {
+    flex: 0 0 auto;
+  }
+
+  .summary-strip .summary-badges {
+    gap: var(--space-3);
+  }
+
+  .summary-strip .summary-badges .badge {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .summary-strip .summary-project-kind {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .summary-strip .summary-project-kind-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .summary-strip .summary-project-kind-chips {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    padding: 2px;
+  }
+
+  .summary-strip .summary-kind-chip {
+    min-height: 44px;
+    padding: 0 var(--space-3);
+  }
+
+  .summary-strip .summary-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .summary-strip .summary-actions > .btn,
+  .summary-strip .summary-split-main {
+    flex: 0 1 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .summary-strip .summary-actions > .btn svg {
+    display: none;
+  }
+
+  .summary-strip .summary-actions > .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .summary-strip .summary-split-btn {
+    flex: 0 0 auto;
+    display: flex;
+  }
+
+  .summary-strip .summary-split-main svg {
+    display: none;
+  }
+
+  .summary-strip .summary-split-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Results tabs sit right under the summary. */
+  .results-layout {
+    gap: var(--space-3);
+  }
+
+  /* Brief: same lines and touch targets, less air between them. */
+  .brief-sheet .brief-header {
+    margin-bottom: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
+  .brief-sheet .brief-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    width: 100%;
+    gap: var(--space-1);
+  }
+
+  .brief-sheet .brief-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .brief-sheet .brief-actions > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .brief-sheet .brief-edit-hint {
+    margin-bottom: var(--space-2);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .brief-sheet .brief-sections {
+    gap: var(--space-4);
+  }
+
+  .brief-sheet .brief-lines {
+    gap: 0;
+  }
+
+  .brief-sheet .brief-section h3 {
+    margin-bottom: var(--space-1);
+  }
+
+  /* v2: the changed line keeps its accent rule; the per-line "Updated" word is kept for screen readers only. */
+  .brief-sheet .brief-line-changed {
+    background: transparent;
+    box-shadow: inset 2px 0 0 var(--brand);
+    padding: 0 0 0 var(--space-2);
+  }
+
+  .brief-sheet .brief-updated-badge {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .app-shell .site-footer {
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+  }
+}

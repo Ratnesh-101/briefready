@@ -403,6 +403,6 @@ describe("SummaryStrip, BriefEditor, and unlocked ReplyBox Scope Pack wiring (UN
     expect(lockedTextarea?.[0]).toContain("disabled");
 
     expect(getMobileActionLabel("questions", "APPROVE BR-1A2B", 0, true)).toBe("Apply reply");
-    expect(getMobileActionLabel("brief", "", 0, false)).toBe("Paste client reply");
+    expect(getMobileActionLabel("brief", "", 0, false)).toBe("Paste reply");
   });
 });

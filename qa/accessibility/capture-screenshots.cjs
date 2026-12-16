@@ -210,7 +210,7 @@ const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
   await p.getByRole('tabpanel', { name: 'Questions' }).getByRole('button', { name: 'Apply reply' }).click();
   await p.waitForTimeout(500);
   const phoneAction = (await p.locator('.mobile-action-bar-btn').innerText()).trim();
-  check('phone reply switches to v2 brief action', phoneAction === 'View v2 brief', phoneAction);
+  check('phone reply switches to v2 brief action', phoneAction === 'Copy brief', phoneAction);
   check('phone reply selects Brief tab', await p.getByRole('tab', { name: /^Brief/ }).getAttribute('aria-selected') === 'true');
   await p.screenshot({ path: `${OUT}/11-reply-applied-v2-phone.png` });
   check('phone console errors', p.errors.length === 0, p.errors.join(' | '));

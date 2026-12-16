@@ -202,13 +202,19 @@ describe("mobile action label makes the reply step discoverable", () => {
   it("sends the user to the questions tab from other tabs", () => {
     expect(getMobileActionLabel("original", "")).toBe("Send questions");
     expect(getMobileActionLabel("brief", "1b")).toBe("Send questions");
+    expect(getMobileActionLabel("brief", "", 8)).toBe("Send 8 questions");
+    expect(getMobileActionLabel("original", "", 1)).toBe("Send 1 question");
   });
 
   it("names the reply action on the questions tab", () => {
-    expect(getMobileActionLabel("questions", "")).toBe("Paste client reply");
-    expect(getMobileActionLabel("questions", "   ")).toBe("Paste client reply");
+    // Until the questions are copied the step is still "send"; after the copy it is "paste".
+    expect(getMobileActionLabel("questions", "", 8)).toBe("Send 8 questions");
+    expect(getMobileActionLabel("questions", "", 8, false, true)).toBe("Paste reply");
+    expect(getMobileActionLabel("questions", "   ", 8, false, true)).toBe("Paste reply");
+    expect(getMobileActionLabel("brief", "", 8, false, true)).toBe("Paste reply");
+    expect(getMobileActionLabel("questions", "")).toBe("Send questions");
     expect(getMobileActionLabel("questions", "1b 2a")).toBe("Apply reply");
-    expect(getMobileActionLabel("questions", "", 0, true)).toBe("View v2 brief");
+    expect(getMobileActionLabel("questions", "", 0, true)).toBe("Copy brief");
   });
 });
 

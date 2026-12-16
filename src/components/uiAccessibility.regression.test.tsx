@@ -15,9 +15,10 @@ describe("assigned UI accessibility fixes", () => {
     expect(TOAST_AUTO_DISMISS_MS).toBe(4000);
   });
 
-  it("labels the answered phone action as View v2 brief", () => {
-    expect(getMobileActionLabel("questions", "", 0, true)).toBe("View v2 brief");
-    expect(getMobileActionLabel("questions", "", 2, true)).toBe("View v2 brief");
+  it("labels the answered phone action as Copy brief (the v2 brief is the deliverable)", () => {
+    expect(getMobileActionLabel("questions", "", 0, true)).toBe("Copy brief");
+    expect(getMobileActionLabel("questions", "", 2, true)).toBe("Copy brief");
+    expect(getMobileActionLabel("brief", "", 2, true, true)).toBe("Copy brief");
   });
 
   it("gives unused reply actions item-specific accessible names and one live announcement", () => {

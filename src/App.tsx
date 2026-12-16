@@ -137,6 +137,12 @@ export default function App() {
     },
   });
 
+  // In memory only: whether the questions were copied for this analysis (drives the phone action label).
+  // Keyed by the analysed text, so a new analysis starts back at "Send N questions".
+  const [questionsCopiedFor, setQuestionsCopiedFor] = useState<string | null>(null);
+  const questionsCopied = questionsCopiedFor !== null && questionsCopiedFor === brief.analysedText;
+  const copyQuestionsRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
     errorResetStageRef.current = 0;
   }, [brief.analysedText]);
@@ -548,7 +554,13 @@ export default function App() {
     setScopePackOpen(false);
     setCachedBakeryAi(null);
     window.requestAnimationFrame(() => {
-      document.querySelector<HTMLButtonElement>(".request-compact-tour, .demo-launch-btn")?.focus();
+      {
+        const tourBtn = document.querySelector<HTMLButtonElement>(".request-compact-tour, .demo-launch-btn");
+        tourBtn?.focus();
+        if (tourBtn && document.activeElement !== tourBtn) {
+          document.querySelector<HTMLButtonElement>(".request-compact-menu-btn")?.focus();
+        }
+      }
     });
   }
 
@@ -712,6 +724,17 @@ export default function App() {
     setStatusMessage(null);
   }
 
+  function focusAfterTabChange(getTarget: () => HTMLElement | null) {
+    window.requestAnimationFrame(() => {
+      const target = getTarget();
+      if (!target) return;
+      target.focus({ preventScroll: true });
+      if (typeof target.scrollIntoView === "function") {
+        target.scrollIntoView({ block: "center" });
+      }
+    });
+  }
+
   function handleMobileAction() {
     if (
       activeTab === "questions" &&
@@ -722,15 +745,22 @@ export default function App() {
       return;
     }
     if (brief.hasReplyV2) {
-      brief.setBriefVersion("v2");
-      setActiveTab("brief");
+      void handleCopyBrief("plain").then((ok) => {
+        if (ok) toast("Brief copied.", { kind: "success" });
+      });
       return;
     }
-    if (activeTab !== "questions") {
+    if (!questionsCopied && brief.openQuestionCount > 0) {
+      if (activeTab === "questions" && copyQuestionsRef.current) {
+        copyQuestionsRef.current.click();
+        return;
+      }
       setActiveTab("questions");
+      focusAfterTabChange(() => copyQuestionsRef.current);
       return;
     }
-    document.getElementById("reply-textarea")?.focus();
+    setActiveTab("questions");
+    focusAfterTabChange(() => document.getElementById("reply-textarea"));
   }
 
   return (
@@ -942,6 +972,8 @@ export default function App() {
                         rulesOnly={!displayedResult.aiAvailable}
                         openDecisionCount={openDecisionTitles.length}
                         openDecisionTitles={openDecisionTitles}
+                        copyButtonRef={copyQuestionsRef}
+                        onCopied={() => setQuestionsCopiedFor(brief.analysedText)}
                       />
                       <ReplyBox
                         questions={brief.activeQuestions}
@@ -993,7 +1025,7 @@ export default function App() {
 
       <MobileActionBar
         hidden={!resultsVisible}
-        label={getMobileActionLabel(activeTab, brief.replyText, brief.openQuestionCount, brief.hasReplyV2)}
+        label={getMobileActionLabel(activeTab, brief.replyText, brief.openQuestionCount, brief.hasReplyV2, questionsCopied)}
         disabled={activeTab === "questions" && brief.isParsingReply}
         onClick={handleMobileAction}
       />

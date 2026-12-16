@@ -13,6 +13,8 @@ type QuestionsViewProps = {
   /** Titles of those decisions, listed when none has a question yet. */
   openDecisionTitles?: string[];
   copyButtonRef?: RefObject<HTMLButtonElement | null>;
+  /** Called after the questions reach the clipboard (moves the phone action to "Paste reply"). */
+  onCopied?: () => void;
 };
 
 export function QuestionsView({
@@ -22,6 +24,7 @@ export function QuestionsView({
   openDecisionCount = 0,
   openDecisionTitles = [],
   copyButtonRef,
+  onCopied,
 }: QuestionsViewProps) {
   const [copyStatus, setCopyStatus] = useState<string>("");
   // Success is announced only (button label plus live region); failures stay visible.
@@ -74,6 +77,7 @@ export function QuestionsView({
       await navigator.clipboard.writeText(message);
       setShowFallback(false);
       setCopied(true);
+      onCopied?.();
       setCopyStatus("Copied follow-up questions to clipboard.");
       setCopyStatusVisible(false);
       if (timerRef.current !== null) {

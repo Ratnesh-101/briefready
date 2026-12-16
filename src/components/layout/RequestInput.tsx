@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useId } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { maskAllPersonalInfo } from "../../core/mask";
 import { MAX_REQUEST_CHARS } from "../../core/types";
 import type { SpreadMode } from "../SpreadPanel";
@@ -54,6 +54,75 @@ function getCompactPreview(text: string, maxChars = 96): string {
   return `${chars.slice(0, maxChars - 1).join("")}…`;
 }
 
+/**
+ * Request actions (Edit request, Guided tour). Inline on wider screens; below
+ * 768px a "More" button opens them as a small popover so the request bar stays
+ * one line. The buttons are always rendered (CSS hides the closed popover).
+ */
+function CompactRequestMenu({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const toggleRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="request-compact-more" ref={wrapRef}>
+      <button
+        ref={toggleRef}
+        type="button"
+        className="btn btn-ghost request-compact-menu-btn"
+        aria-label="More request actions"
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <MoreDots />
+      </button>
+      <div
+        id={menuId}
+        className="request-compact-actions"
+        data-open={open ? "true" : "false"}
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest("button")) setOpen(false);
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function MoreDots() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor">
+      <circle cx="5" cy="12" r="1.8" />
+      <circle cx="12" cy="12" r="1.8" />
+      <circle cx="19" cy="12" r="1.8" />
+    </svg>
+  );
+}
+
 /** Share of MAX_REQUEST_CHARS from which the counter turns amber. */
 const COUNTER_WARN_RATIO = 0.9;
 
@@ -107,15 +176,6 @@ export function RequestInput({
               {getCompactPreview(maskAllPersonalInfo(value))}
             </p>
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary request-compact-edit"
-            onClick={onEdit}
-            disabled={disabled || !onEdit}
-          >
-            <Edit size={15} />
-            <span>Edit request</span>
-          </button>
           {onNewRequest && (
             <button
               type="button"
@@ -124,21 +184,32 @@ export function RequestInput({
               disabled={disabled}
             >
               <Sparkles size={15} />
-              <span>New request</span>
+              <span className="request-compact-new-text">New request</span>
             </button>
           )}
-          {onStartDemo && (
+          <CompactRequestMenu>
             <button
               type="button"
-              className="btn btn-ghost request-compact-tour"
-              aria-label="Take a 60-second guided tour"
-              onClick={onStartDemo}
-              disabled={disabled}
+              className="btn btn-secondary request-compact-edit"
+              onClick={onEdit}
+              disabled={disabled || !onEdit}
             >
-              <Sparkles size={15} />
-              <span>Guided tour</span>
+              <Edit size={15} />
+              <span>Edit request</span>
             </button>
-          )}
+            {onStartDemo && (
+              <button
+                type="button"
+                className="btn btn-ghost request-compact-tour"
+                aria-label="Take a 60-second guided tour"
+                onClick={onStartDemo}
+                disabled={disabled}
+              >
+                <Sparkles size={15} />
+                <span>Guided tour</span>
+              </button>
+            )}
+          </CompactRequestMenu>
         </div>
         {children && <div className="prompt-card-slot">{children}</div>}
       </section>
