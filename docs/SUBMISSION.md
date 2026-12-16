@@ -388,3 +388,55 @@ The three improvements planned at the end of Round 2 are built, in the planned o
 ## (m) Contributions
 
 > **[PLACEHOLDER: owner to write.]** This section is for the owner's own account of what they did (decisions, direction, review and testing). It is intentionally left blank here and must be written by the owner, not by an AI agent.
+
+## Work prepared before the window
+
+**What this section is.** Round 3 opened on 16 Dec 2026 at 23:59 IST. Most of the Round 3 work was built **before** that moment, in an uncommitted working tree, and was committed afterwards. This follows the organiser's written ruling of 15 Dec 2026 (as given to the team leader): finalists may work on Round 3 before the window but must not commit until it opens. Nothing was committed, pushed, merged or deployed before the window opened. The commits below were created on 17 Dec 2026 between 00:06 and 00:12 IST. Their dates therefore show when they were committed, not when the work was written; each commit message says so, and the work log with the real timeline is [`r3/WORKLOG.md`](../r3/WORKLOG.md).
+
+**Between-rounds commits (before the window, after Round 2 judging, not hidden):** `97da52f` (frozen Round 3 test sets, 15 Dec 00:18 IST: 20 type labels, 40 replies, 12 fresh requests, with SHA-256 hashes in `eval/r3/README.md`) and `754b1eb` (six masking leaks that sent personal data to the server unmasked, 15 Dec 01:07 IST). Earlier commits of 13 and 14 Dec are in the history with their dates.
+
+**How the work was done (AI disclosure).** Under the owner's direction: **agy** (Google Antigravity coding agent) wrote most of the code in separate working copies, one unit at a time, and cannot run tests itself; **Claude Code** orchestrated it (wrote the task briefs, reviewed the changes, ran the tests, repaired mismatches, saved each unit as a patch, ran the commits); an **Opus** model was used for reviews, for diagnosing failures (for example the dropped-reply-text analysis), and for the phone layout and this documentation update. agy is credited as a co-author on one commit, `ddde3c6`. The product itself calls `gpt-6-luna` at run time. Earlier rounds also used other AI coding tools (see the AI-assistance note above). The owner reviewed and is responsible for the result.
+
+**How the commits were made.** The work was saved as 32 patches, each tested on its own on a clean copy. Two patches fail the test suite when applied alone (the first switches six bug tests back from "expected to fail" only in the second; the other leaves an old type name that the next patch renames), so they were committed as pairs: patches 01+02 and 09+10. That gives 31 commits plus a merge and a work-log commit.
+
+**Commits of this round (33, oldest first).**
+- `18d0796` test: r3 prep - bug table, expected-fail bug tests, task lists, review notes and fresh-set baseline (no product code)
+- `06d4e63` merge of the preparation branch r3-prep (bug table, expected-fail bug tests, task lists, fresh-set baseline; no product code)
+- `613aeae` fix: keep saved chats intact, first label fixes, re-enable fixed bug tests
+- `68f72cb` style: design tokens, type scale and motion tokens
+- `e4847cf` fix(verifier): harden refusals, negation, budgets, number words and project-kind rules
+- `b4ebd36` fix(replies): reply parsing fixes for hedges, dates, prose after codes and undo of ignored parts
+- `76f1df7` style: status labels as a dot plus text
+- `b2840de` feat(api): /api/parse-reply endpoint with strict schema, delimiter isolation and rate limiting
+- `c91b4bd` feat(scope-pack): pure scope pack builder, version code, approval parser and leak checker
+- `24c31b1` feat(templates): project-type registry, classifier and per-type checklist and questions
+- `cca349e` feat(templates): project type through the pipeline, rate-free spread for types without rates
+- `f109186` feat(scope-pack): scope pack screen and print layout
+- `05ce0be` feat(replies): code verifier for AI-proposed answers (quote grounding, negation, hedges, conflicts)
+- `f7ad184` feat(templates): saved project type, change-it chip and rate-free spread panel
+- `ddde3c6` feat(replies): async masked free-text reply flow with deterministic fallback
+- `77aba5f` feat(scope-pack): approval state, persistence and UI wiring
+- `328b4db` test(scope-pack): parity suite over 20 requests; third-person wording in the brief
+- `74c0122` test(eval): 40-reply scoring harness; no splitting inside numbers; Hinglish conditionals
+- `5ee2b9b` test(eval): word-level dropped-text metric
+- `53203c7` fix(replies): no silently dropped reply words
+- `08d04e2` fix: budget units, stalled response, masking length check, storage quota, custom rates, tour chat
+- `651f447` feat(ui): two-column results layout with collapsed evidence
+- `4852189` feat(ui): phone layout, one-line request bar, step-aware action bar
+- `1351994` docs: Round 3 README, submission and architecture update
+- `040cc80` feat(ui): calmer evidence rows
+- `2aca55b` feat(ui): brief reads as a document
+- `3a1989a` feat(ui): full WhatsApp preview and reply box together
+- `e8270f1` fix(a11y): summary strip labels and focusable scroll rows
+- `02973bf` test(qa): QA scripts for the new interface
+- `1a15d3a` test(qa): keyboard script waits for the reply card to exist
+- `69d0ad5` test(qa): screenshot script for the new evidence rows
+- `dc30d37` docs: regenerated screenshots
+- `63e3318` docs: add Round 3 work log and measurements
+
+**Honest limits (details and sources in [`r3/EVAL-NOTES.md`](../r3/EVAL-NOTES.md)).**
+- All test data in `eval/r3` is AI-drafted and **not human-reviewed**: the 40 replies, the 12 fresh requests, the type labels and the gold set. The owner has not reviewed these files.
+- "Held out": the 40 replies were kept away from the coding agent, but after the first live run they were used to diagnose failures. The first run (87.0% of answers correct, 0 wrong options, before any fix) is the cleaner figure; the later run (87.0%, 0 wrong, 0 ungrounded, 0 dropped words) is in-sample. The drop metric was redefined after the first run.
+- Project types: 20/20 on the Study D labels is partly tuned (the classifier author saw the labels); 10/12 on the 12 fresh synthetic requests is the honest figure.
+- Scope pack: the approval is a mark kept in the browser, not a signature; the version code is 4 hex digits, so collisions are possible; it was checked in a real browser at 390 px and 1440 px, not on a real iPhone or Safari.
+- The phone page is shorter than before this round's phone fix but only checked in Chromium (Edge); the brief's "To confirm" block still lists already-ticked checklist rows and repeats lines shown above it; per-answer Undo, a step bar and a "Brief ready" card were not built; four tests remain documented expected failures.
