@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { callOpenAIParseReply } from "../api/parse-reply";
 import { maskAllPersonalInfo } from "../src/core/mask";
-import { findAllExactInOriginal, findInOriginal } from "../src/core/normalise";
+import { findInOriginal } from "../src/core/normalise";
 import {
   normalizeProjectKind,
   type ProjectKind,
@@ -73,7 +73,9 @@ export interface CaseScore {
   freeTextApplied: number;
   withoutGroundedQuote: number;
   silentlyDropped: number;
+  wordsDropped: number;
   droppedSentences: string[];
+  droppedWords: string[];
   appliedPairs: { questionNumber: number; letter: string; optionLabel: string }[];
   expectedPairs: ExpectedPair[];
   unused: string[];
@@ -91,6 +93,7 @@ export interface CategoryStats {
   freeTextApplied: number;
   withoutGroundedQuote: number;
   silentlyDropped: number;
+  wordsDropped: number;
   liveErrors: number;
 }
 
@@ -150,6 +153,59 @@ const FILLER_WORDS = new Set([
 
 const BARE_HEDGE_WORDS =
   /^(?:maybe|probably|perhaps|possibly|might|unsure|not|sure|i|think|guess)$/i;
+
+const SHORT_STOPWORDS = new Set([
+  "a",
+  "am",
+  "an",
+  "and",
+  "any",
+  "are",
+  "as",
+  "at",
+  "be",
+  "but",
+  "by",
+  "can",
+  "did",
+  "do",
+  "for",
+  "had",
+  "has",
+  "he",
+  "her",
+  "his",
+  "how",
+  "i",
+  "if",
+  "in",
+  "is",
+  "it",
+  "its",
+  "me",
+  "my",
+  "no",
+  "nor",
+  "not",
+  "of",
+  "on",
+  "or",
+  "our",
+  "she",
+  "so",
+  "the",
+  "to",
+  "too",
+  "up",
+  "us",
+  "was",
+  "we",
+  "who",
+  "why",
+  "with",
+  "you",
+  "your",
+]);
 
 const SINGLE_PLACEHOLDER_REGEX = /^\[[a-z]+\]$/i;
 const ALL_PLACEHOLDERS_REGEX = /\[[a-z]+\]/gi;
@@ -321,55 +377,6 @@ function hasGroundedEvidence(
   );
 }
 
-function markSpan(accounted: boolean[], start: number, end: number): void {
-  const clampedStart = Math.max(0, start);
-  const clampedEnd = Math.min(accounted.length, end);
-  for (let i = clampedStart; i < clampedEnd; i += 1) {
-    accounted[i] = true;
-  }
-}
-
-function isSpanFullyAccounted(
-  accounted: boolean[],
-  start: number,
-  end: number,
-): boolean {
-  const clampedStart = Math.max(0, start);
-  const clampedEnd = Math.min(accounted.length, end);
-  if (clampedEnd <= clampedStart) {
-    return true;
-  }
-  for (let i = clampedStart; i < clampedEnd; i += 1) {
-    if (!accounted[i]) {
-      return false;
-    }
-  }
-  return true;
-}
-
-function isFillerRun(text: string): boolean {
-  const trimmed = text.replace(
-    /^[\s.,;:!?'"()\-–—]+|[\s.,;:!?'"()\-–—]+$/g,
-    "",
-  );
-  if (!/[a-zA-Z0-9]/.test(trimmed)) {
-    return true;
-  }
-  const words = trimmed
-    .split(/\s+/)
-    .map((w) =>
-      w.replace(/^[\s.,;:!?'"()\-–—]+|[\s.,;:!?'"()\-–—]+$/g, ""),
-    )
-    .filter((w) => w.length > 0);
-  if (words.length === 0) {
-    return true;
-  }
-  return words.every(
-    (word) =>
-      FILLER_WORDS.has(word.toLowerCase()) || BARE_HEDGE_WORDS.test(word),
-  );
-}
-
 function isAppliedQuestionMarker(
   segment: string,
   sentenceEndChar: string | undefined,
@@ -391,100 +398,79 @@ function isAppliedQuestionMarker(
   return false;
 }
 
-function normalizeForDropCheck(text: string): string {
-  return text
+function extractNormalizedWords(text: string): string[] {
+  const cleaned = text
     .toLowerCase()
     .replace(/(?<=\d),(?=\d)/g, "")
-    .replace(/[\u2018\u2019']/g, "")
-    .replace(/[^\p{L}\p{N}\s₹$€£]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/[\u2018\u2019']/g, "");
+  return cleaned.match(/[\p{L}\p{N}]+(?:\.\d+[\p{L}\p{N}]*)?/gu) ?? [];
 }
 
-function findSilentlyDroppedSentences(
+function isIgnorableReplyWord(word: string): boolean {
+  return (
+    SHORT_STOPWORDS.has(word) ||
+    FILLER_WORDS.has(word) ||
+    BARE_HEDGE_WORDS.test(word)
+  );
+}
+
+function stripAppliedQuestionMarkers(
+  segment: string,
+  appliedQuestionNumbers: ReadonlySet<number>,
+): string {
+  if (appliedQuestionNumbers.size === 0) {
+    return segment;
+  }
+  return segment.replace(
+    /(?<![a-zA-Z0-9./\-\u2013\u2014])(?:[qQ][ \t]*(\d+)(?:[ \t]*[).:\-\u2013\u2014])?|(\d+)[ \t]*[).:\-\u2013\u2014])(?![a-zA-Z0-9])/g,
+    (full, qNumStr: string | undefined, numStr: string | undefined) => {
+      const qNum = Number.parseInt(qNumStr ?? numStr ?? "", 10);
+      return appliedQuestionNumbers.has(qNum) ? " " : full;
+    },
+  );
+}
+
+function findSilentlyDropped(
   sourceText: string,
-  answers: readonly ParsedAnswer[],
-  unused: readonly string[],
-): string[] {
+  parseResult: ParseResult | VerifiedReplyResult,
+): { droppedSentences: string[]; droppedWords: string[] } {
   if (!sourceText.trim()) {
-    return [];
+    return { droppedSentences: [], droppedWords: [] };
   }
 
-  const accounted = new Array<boolean>(sourceText.length).fill(false);
-  const appliedQuestionNumbers = new Set(answers.map((a) => a.questionNumber));
-  const normalizedEvidence: string[] = [];
-  for (const answer of answers) {
-    if (answer.token) {
-      normalizedEvidence.push(normalizeForDropCheck(answer.token));
+  const appliedQuestionNumbers = new Set(
+    parseResult.answers.map((a) => a.questionNumber),
+  );
+  const coveredWords = new Set<string>();
+  const addCoveredText = (text: string | undefined): void => {
+    if (!text) {
+      return;
     }
-    if (answer.quote) {
-      normalizedEvidence.push(normalizeForDropCheck(answer.quote));
+    for (const word of extractNormalizedWords(text)) {
+      coveredWords.add(word);
     }
-  }
-  for (const item of unused) {
-    normalizedEvidence.push(normalizeForDropCheck(item));
-  }
+  };
 
+  for (const answer of parseResult.answers) {
+    addCoveredText(answer.token);
+    addCoveredText(answer.quote);
+  }
+  if ("accepted" in parseResult && Array.isArray(parseResult.accepted)) {
+    for (const entry of parseResult.accepted) {
+      addCoveredText(entry.groundedQuote);
+      addCoveredText(entry.proposal.quote);
+    }
+  }
   // Handle compact positional answers like "bac" where single letters have no word boundaries.
   if (
-    answers.length >= 2 &&
-    unused.length === 0 &&
-    answers.every((a) => !a.quote && /^[a-zA-Z]$/.test(a.token))
+    parseResult.answers.length >= 2 &&
+    parseResult.unused.length === 0 &&
+    parseResult.answers.every((a) => !a.quote && /^[a-zA-Z]$/.test(a.token))
   ) {
-    const compact = answers.map((a) => a.token).join("");
-    const compactRegex = new RegExp(`\\b${compact}\\b`, "i");
-    const compactMatch = compactRegex.exec(sourceText);
-    if (compactMatch) {
-      markSpan(
-        accounted,
-        compactMatch.index,
-        compactMatch.index + compactMatch[0].length,
-      );
-    }
+    addCoveredText(parseResult.answers.map((a) => a.token).join(""));
   }
-
-  for (const answer of answers) {
-    const evidence = (answer.quote ?? answer.token).trim();
-    if (!evidence) {
-      continue;
-    }
-    const exactSpans = findAllExactInOriginal(sourceText, evidence);
-    const unmarkedExact = exactSpans.find(
-      (s) => !isSpanFullyAccounted(accounted, s.start, s.end),
-    );
-    if (unmarkedExact) {
-      markSpan(accounted, unmarkedExact.start, unmarkedExact.end);
-      continue;
-    }
-    const found = findInOriginal(sourceText, evidence);
-    if (found) {
-      markSpan(accounted, found.span.start, found.span.end);
-    }
-  }
-
-  let unusedCursor = 0;
-  for (const piece of unused) {
-    if (!piece) {
-      continue;
-    }
-    const directIdx = sourceText.indexOf(piece, unusedCursor);
-    if (directIdx !== -1) {
-      markSpan(accounted, directIdx, directIdx + piece.length);
-      unusedCursor = directIdx + piece.length;
-      continue;
-    }
-    const sliceFound = findInOriginal(sourceText.slice(unusedCursor), piece);
-    if (sliceFound) {
-      const absStart = unusedCursor + sliceFound.span.start;
-      const absEnd = unusedCursor + sliceFound.span.end;
-      markSpan(accounted, absStart, absEnd);
-      unusedCursor = absEnd;
-      continue;
-    }
-    const fullFound = findInOriginal(sourceText, piece);
-    if (fullFound) {
-      markSpan(accounted, fullFound.span.start, fullFound.span.end);
-    }
+  for (const piece of parseResult.unused) {
+    addCoveredText(piece);
   }
 
   const sentenceSpans: { start: number; end: number }[] = [];
@@ -501,50 +487,40 @@ function findSilentlyDroppedSentences(
     sentenceSpans.push({ start: lastIndex, end: sourceText.length });
   }
 
-  const dropped: string[] = [];
+  const droppedSentences: string[] = [];
+  const droppedWords: string[] = [];
   for (const { start, end } of sentenceSpans) {
     const sentenceText = sourceText.slice(start, end).trim();
-    if (!sentenceText || isFillerRun(sentenceText)) {
+    if (
+      !sentenceText ||
+      isAppliedQuestionMarker(
+        sentenceText,
+        sourceText[end],
+        appliedQuestionNumbers,
+      )
+    ) {
       continue;
     }
 
-    let hasDroppedSegment = false;
-    let runStart = -1;
-    for (let i = start; i <= end; i += 1) {
-      const uncovered = i < end && !accounted[i];
-      if (uncovered && runStart === -1) {
-        runStart = i;
-      } else if (!uncovered && runStart !== -1) {
-        const segment = sourceText.slice(runStart, i);
-        if (
-          !isFillerRun(segment) &&
-          !isAppliedQuestionMarker(
-            segment,
-            sourceText[end],
-            appliedQuestionNumbers,
-          )
-        ) {
-          hasDroppedSegment = true;
-          break;
-        }
-        runStart = -1;
-      }
+    const cleanedSentence = stripAppliedQuestionMarkers(
+      sentenceText,
+      appliedQuestionNumbers,
+    );
+    const contentWords = extractNormalizedWords(cleanedSentence).filter(
+      (word) => !isIgnorableReplyWord(word),
+    );
+    if (contentWords.length === 0) {
+      continue;
     }
 
-    if (hasDroppedSegment) {
-      const normSentence = normalizeForDropCheck(sentenceText);
-      const coveredByNormalizedText =
-        normSentence.length === 0 ||
-        normalizedEvidence.some(
-          (evidence) => evidence.length > 0 && evidence.includes(normSentence),
-        );
-      if (!coveredByNormalizedText) {
-        dropped.push(sentenceText);
-      }
+    const uncovered = contentWords.filter((word) => !coveredWords.has(word));
+    if (uncovered.length > 0) {
+      droppedSentences.push(sentenceText);
+      droppedWords.push(...uncovered);
     }
   }
 
-  return dropped;
+  return { droppedSentences, droppedWords };
 }
 
 function scoreReplyCase(args: {
@@ -617,10 +593,9 @@ function scoreReplyCase(args: {
     }
   }
 
-  const droppedSentences = findSilentlyDroppedSentences(
+  const { droppedSentences, droppedWords } = findSilentlyDropped(
     sourceText,
-    parseResult.answers,
-    parseResult.unused,
+    parseResult,
   );
 
   return {
@@ -634,7 +609,9 @@ function scoreReplyCase(args: {
     freeTextApplied,
     withoutGroundedQuote,
     silentlyDropped: droppedSentences.length,
+    wordsDropped: droppedWords.length,
     droppedSentences,
+    droppedWords,
     appliedPairs: parseResult.answers.map((a) => ({
       questionNumber: a.questionNumber,
       letter: a.letter,
@@ -660,6 +637,7 @@ function summarizeCategoryStats(cases: readonly CaseScore[]): CategoryStats {
     0,
   );
   const silentlyDropped = cases.reduce((sum, c) => sum + c.silentlyDropped, 0);
+  const wordsDropped = cases.reduce((sum, c) => sum + c.wordsDropped, 0);
   const liveErrors = cases.reduce(
     (sum, c) => sum + (c.liveError ? 1 : 0),
     0,
@@ -677,6 +655,7 @@ function summarizeCategoryStats(cases: readonly CaseScore[]): CategoryStats {
     freeTextApplied,
     withoutGroundedQuote,
     silentlyDropped,
+    wordsDropped,
     liveErrors,
   };
 }
@@ -716,8 +695,8 @@ function printCompactTable(report: ModeReport): void {
   const lines: string[] = [
     "",
     `[r3-replies] Mode: ${report.mode} (${report.caseCount} cases${headerSuffix})`,
-    "Category       | Cases | Correct / Answerable | Accuracy | Wrong Opt | Not In Reply | FreeText | Ungrounded | Dropped",
-    "---------------+-------+----------------------+----------+-----------+--------------+----------+------------+--------",
+    "Category       | Cases | Correct / Answerable | Accuracy | Wrong Opt | Not In Reply | FreeText | Ungrounded | Sent Drop | Word Drop",
+    "---------------+-------+----------------------+----------+-----------+--------------+----------+------------+-----------+----------",
   ];
 
   const rows: [string, CategoryStats][] = [
@@ -734,9 +713,10 @@ function printCompactTable(report: ModeReport): void {
     const spuriousCol = String(stats.withoutBeingInReply).padStart(12);
     const freeTextCol = String(stats.freeTextApplied).padStart(8);
     const ungroundedCol = String(stats.withoutGroundedQuote).padStart(10);
-    const droppedCol = String(stats.silentlyDropped).padStart(7);
+    const sentDroppedCol = String(stats.silentlyDropped).padStart(9);
+    const wordDroppedCol = String(stats.wordsDropped).padStart(9);
     lines.push(
-      `${catCol} | ${casesCol} | ${ratioCol} | ${accCol} | ${wrongCol} | ${spuriousCol} | ${freeTextCol} | ${ungroundedCol} | ${droppedCol}`,
+      `${catCol} | ${casesCol} | ${ratioCol} | ${accCol} | ${wrongCol} | ${spuriousCol} | ${freeTextCol} | ${ungroundedCol} | ${sentDroppedCol} | ${wordDroppedCol}`,
     );
   }
 
@@ -878,6 +858,7 @@ describe.skipIf(!DATASET_EXISTS)(
         ).toBeLessThanOrEqual(1);
         expect(totals.withoutGroundedQuote).toBe(0);
         expect(totals.silentlyDropped).toBe(0);
+        expect(totals.wordsDropped).toBe(0);
       },
       180_000,
     );
@@ -992,7 +973,7 @@ describe("eval/r3-replies harness scoring rules", () => {
     expect(scored.withoutBeingInReply).toBe(1);
   });
 
-  it("counts silentlyDropped only when normalised sentence text is in neither answers nor unused", () => {
+  it("counts silentlyDropped and wordsDropped at word level across applied answers and unused fragments", () => {
     const { kind } = toQuestions(sampleEntry);
     const notDropped = scoreReplyCase({
       entry: sampleEntry,
@@ -1006,6 +987,44 @@ describe("eval/r3-replies harness scoring rules", () => {
       checkGrounding: false,
     });
     expect(notDropped.silentlyDropped).toBe(0);
+    expect(notDropped.wordsDropped).toBe(0);
+    expect(notDropped.droppedWords).toEqual([]);
+
+    const splitByApplied = scoreReplyCase({
+      entry: sampleEntry,
+      projectKind: kind,
+      sourceText: "Keep it under ₹15,000 if possible.",
+      parseResult: {
+        answers: [
+          {
+            questionNumber: 2,
+            letter: "",
+            token: "₹15,000",
+            optionLabel: "₹15,000",
+            decision: "budget",
+            quote: "₹15,000",
+          },
+        ],
+        unresolved: [],
+        unused: ["Keep it under", "if possible"],
+        rejected: [],
+        accepted: [
+          {
+            proposal: {
+              questionNumber: 2,
+              option: "",
+              value: "₹15,000",
+              quote: "₹15,000",
+            },
+            groundedQuote: "₹15,000",
+          },
+        ],
+      },
+      checkGrounding: false,
+    });
+    expect(splitByApplied.silentlyDropped).toBe(0);
+    expect(splitByApplied.wordsDropped).toBe(0);
+    expect(splitByApplied.droppedWords).toEqual([]);
 
     const dropped = scoreReplyCase({
       entry: sampleEntry,
@@ -1027,6 +1046,37 @@ describe("eval/r3-replies harness scoring rules", () => {
       checkGrounding: false,
     });
     expect(dropped.silentlyDropped).toBe(1);
+    expect(dropped.wordsDropped).toBe(2);
     expect(dropped.droppedSentences).toEqual(["Please send invoice"]);
+    expect(dropped.droppedWords).toEqual(["send", "invoice"]);
+  });
+
+  it("yields zero dropped words offline when applied token is 1b and the rest is in unused", () => {
+    const reply = "Budget is around ₹15,000. 1b. Please send your portfolio.";
+    const inlineEntry: FrozenReplyCase = {
+      ...sampleEntry,
+      id: "harness-unit-inline-1b",
+      reply,
+    };
+    const { kind, questions } = toQuestions(inlineEntry);
+    const parseResult = parseReply(reply, questions);
+
+    expect(parseResult.answers.map((a) => a.token)).toEqual(["1b"]);
+    expect(parseResult.unused).toEqual([
+      "Budget is around ₹15,000",
+      "Please send your portfolio",
+    ]);
+
+    const scored = scoreReplyCase({
+      entry: inlineEntry,
+      projectKind: kind,
+      sourceText: reply,
+      parseResult,
+      checkGrounding: false,
+    });
+    expect(scored.wordsDropped).toBe(0);
+    expect(scored.droppedWords).toEqual([]);
+    expect(scored.silentlyDropped).toBe(0);
+    expect(scored.droppedSentences).toEqual([]);
   });
 });
