@@ -49,6 +49,7 @@ function parseSavedReplyFeedback(raw: unknown): ReplyFeedback | null {
       token: item.token,
       reason: item.reason,
       ...(typeof item.hedge === "string" ? { hedge: item.hedge } : {}),
+      ...(typeof item.phrase === "string" ? { phrase: item.phrase } : {}),
     });
   }
   const unused = Array.isArray(raw.unused)

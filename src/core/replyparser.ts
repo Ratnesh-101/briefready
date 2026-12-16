@@ -32,7 +32,16 @@ export type ReplyCoveredSpan = {
  * out of range, or invalid. `hedge` is set when the answer was understood but
  * hedged (reason "hedged answer"), e.g. "maybe".
  */
-export type UnresolvedItem = { token: string; reason: string; hedge?: string };
+export type UnresolvedItem = {
+  token: string;
+  reason: string;
+  hedge?: string;
+  /**
+   * For a bare number that also covers the prose word after it ("2 branches"), that whole
+   * phrase, so the word is shown with the number instead of vanishing.
+   */
+  phrase?: string;
+};
 
 /**
  * Result of parsing a client's reply:
@@ -778,9 +787,109 @@ function isBareNumberItem(
   return "kind" in item && item.kind === "bare_number";
 }
 
+// Connectors are not the thing a number counts ("2 or 3"), so a bare number never covers them.
+const BARE_NUMBER_CONNECTOR_WORDS = new Set([
+  "or",
+  "and",
+  "to",
+  "of",
+  "in",
+  "on",
+  "at",
+  "by",
+  "ya",
+  "aur",
+  "se",
+  "ke",
+  "ki",
+  "ka",
+  "ko",
+]);
+
 /**
- * Parts of the reply that no question code or verified span accounts for. A bare number also covers
- * the prose word right after it ("2 rounds"), because the number is reported on its own.
+ * Where a bare number's coverage ends. A plain number ("2", not "2." or "Q2") also covers the
+ * prose word right after it ("2 rounds"); that word is then reported with the number as its
+ * `phrase`. Explicit markers never reach past their punctuation into the next sentence.
+ */
+function bareNumberCoverEnd(reply: string, item: BareNumberMatch): number {
+  if (!/^\d+$/.test(item.token)) {
+    return item.end;
+  }
+  const word = /^[ \t]+([a-zA-Z]{2,})/.exec(reply.slice(item.end));
+  if (!word || BARE_NUMBER_CONNECTOR_WORDS.has(word[1].toLowerCase())) {
+    return item.end;
+  }
+  return item.end + word[0].length;
+}
+
+function bareNumberPhrase(
+  reply: string,
+  item: BareNumberMatch,
+): string | undefined {
+  const end = bareNumberCoverEnd(reply, item);
+  return end > item.end ? reply.slice(item.start, end).trim() : undefined;
+}
+
+const QUESTION_REFERENCE_WORD_BEFORE_REGEX =
+  /\b(?:for|number|question|regarding|about|re)[ \t]*$/i;
+const CLAUSE_OR_CODE_BEFORE_REGEX =
+  /(?:^|[.,;:!?\r\n(–—]|\b\d+[ \t]*\)?[ \t]*[a-zA-Z])[ \t]*$/;
+const REFERENCE_FOLLOWER_REGEX =
+  /^[ \t]*(?:[,:)\-–—]|$|\d+[ \t]*\)?[ \t]*[a-zA-Z](?![a-zA-Z]))/;
+
+/**
+ * Whether a bare number names a question ("For 4, ...", "Q2", "1b 2 3c") rather than counting
+ * something ("2 branches", "maybe 2 or 3").
+ */
+function isBareNumberQuestionReference(
+  reply: string,
+  item: BareNumberMatch,
+): boolean {
+  if (bareNumberPhrase(reply, item) !== undefined) {
+    return false;
+  }
+  if (/^[qQ]/.test(item.token)) {
+    return true;
+  }
+  const before = reply.slice(0, item.start);
+  if (QUESTION_REFERENCE_WORD_BEFORE_REGEX.test(before)) {
+    return true;
+  }
+  if (!CLAUSE_OR_CODE_BEFORE_REGEX.test(before)) {
+    return false;
+  }
+  return (
+    /[).:\-–—]$/.test(item.token) ||
+    REFERENCE_FOLLOWER_REGEX.test(reply.slice(item.end))
+  );
+}
+
+/** A bare number reported as "number with no letter", in the order `parseReply` reports them. */
+export type BareNumberInfo = {
+  token: string;
+  /** True when the number names a question rather than counting something. */
+  isQuestionReference: boolean;
+};
+
+/** Describes each bare number `parseReply` reports as "number with no letter", in order. */
+export function describeBareNumbers(
+  reply: string,
+  questions: Question[],
+): BareNumberInfo[] {
+  if (!reply.trim()) {
+    return [];
+  }
+  return collectScannedItems(reply, questions)
+    .filter(isBareNumberItem)
+    .map((item) => ({
+      token: item.token,
+      isQuestionReference: isBareNumberQuestionReference(reply, item),
+    }));
+}
+
+/**
+ * Parts of the reply that no question code or verified span accounts for. A plain bare number
+ * also covers the prose word right after it ("2 rounds"), which is reported with the number.
  * The rest is split at sentence breaks, with filler-only pieces dropped.
  */
 export function findUnusedParts(
@@ -789,13 +898,9 @@ export function findUnusedParts(
 ): string[] {
   const covered = new Array<boolean>(reply.length).fill(false);
   for (const item of items) {
-    let end = item.end;
-    if (isBareNumberItem(item)) {
-      const word = /^[ \t]+[a-zA-Z]{2,}/.exec(reply.slice(end));
-      if (word) {
-        end += word[0].length;
-      }
-    }
+    const end = isBareNumberItem(item)
+      ? bareNumberCoverEnd(reply, item)
+      : item.end;
     const clampedStart = Math.max(0, item.start);
     const clampedEnd = Math.min(reply.length, end);
     for (let k = clampedStart; k < clampedEnd; k += 1) {
@@ -1011,16 +1116,10 @@ export function findDeterministicCoveredSpans(
     }
     return [];
   }
-  return items.map((item) => {
-    let end = item.end;
-    if (item.kind === "bare_number") {
-      const word = /^[ \t]+[a-zA-Z]{2,}/.exec(reply.slice(end));
-      if (word) {
-        end += word[0].length;
-      }
-    }
-    return { start: item.start, end };
-  });
+  return items.map((item) => ({
+    start: item.start,
+    end: isBareNumberItem(item) ? bareNumberCoverEnd(reply, item) : item.end,
+  }));
 }
 
 /**
@@ -1072,7 +1171,12 @@ export function parseReply(reply: string, questions: Question[]): ParseResult {
     }
 
     if (item.kind === "bare_number") {
-      unresolved.push({ token: item.token, reason: "number with no letter" });
+      const phrase = bareNumberPhrase(reply, item);
+      unresolved.push({
+        token: item.token,
+        reason: "number with no letter",
+        ...(phrase !== undefined ? { phrase } : {}),
+      });
       continue;
     }
 

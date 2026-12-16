@@ -1,6 +1,7 @@
 import { findAllExactInOriginal, findInOriginal, normalise } from "./normalise";
 import type { Question } from "./questions";
 import {
+  describeBareNumbers,
   findDeterministicCoveredSpans,
   findUnusedParts,
   isConcreteFreeTextAnswer,
@@ -579,6 +580,10 @@ export function verifyReplyProposals(
   );
   const answers = [...keptDetAnswers, ...acceptedAiAnswers];
 
+  // A bare number is dropped only when it names a question the AI answered ("For 4, milestones").
+  // A number that counts something ("2 branches", "maybe 2 or 3") stays shown as still open.
+  const bareNumbers = describeBareNumbers(maskedReply, activeQuestions);
+  let bareIndex = 0;
   const baseUnresolved = deterministicResult.unresolved.filter((item) => {
     if (
       item.reason === "no answer found" &&
@@ -587,8 +592,15 @@ export function verifyReplyProposals(
       return false;
     }
     if (item.reason === "number with no letter") {
+      const info = bareNumbers[bareIndex];
+      bareIndex += 1;
       const qNum = extractLeadingQuestionNumber(item.token);
-      if (qNum !== null && answeredByAcceptedAi.has(qNum)) {
+      if (
+        qNum !== null &&
+        answeredByAcceptedAi.has(qNum) &&
+        info?.token === item.token &&
+        info.isQuestionReference
+      ) {
         return false;
       }
     }

@@ -246,7 +246,11 @@ export function ReplyBox({
                 className="unresolved-item"
               >
                 <span className="unresolved-token">
-                  {item.token ? `"${item.token}"` : "(empty reply)"}
+                  {item.phrase
+                    ? `"${item.phrase}"`
+                    : item.token
+                      ? `"${item.token}"`
+                      : "(empty reply)"}
                 </span>
                 <span className="unresolved-reason">{item.reason}</span>
               </li>

@@ -421,13 +421,32 @@ function stripAppliedQuestionMarkers(
   if (appliedQuestionNumbers.size === 0) {
     return segment;
   }
-  return segment.replace(
-    /(?<![a-zA-Z0-9./\-\u2013\u2014])(?:[qQ][ \t]*(\d+)(?:[ \t]*[).:\-\u2013\u2014])?|(\d+)[ \t]*[).:\-\u2013\u2014])(?![a-zA-Z0-9])/g,
-    (full, qNumStr: string | undefined, numStr: string | undefined) => {
-      const qNum = Number.parseInt(qNumStr ?? numStr ?? "", 10);
-      return appliedQuestionNumbers.has(qNum) ? " " : full;
-    },
-  );
+  return segment
+    .replace(
+      /(?<![a-zA-Z0-9./\-\u2013\u2014])(?:[qQ][ \t]*(\d+)(?:[ \t]*[).:\-\u2013\u2014])?|(\d+)[ \t]*[).:\-\u2013\u2014])(?![a-zA-Z0-9])/g,
+      (full, qNumStr: string | undefined, numStr: string | undefined) => {
+        const qNum = Number.parseInt(qNumStr ?? numStr ?? "", 10);
+        return appliedQuestionNumbers.has(qNum) ? " " : full;
+      },
+    )
+    // "For 4, ..." / "for number 3," names an applied question; it is not content.
+    .replace(
+      /\b((?:for|number|question)[ \t]+)(\d+)(?=[ \t]*(?:[,:]|$))/gi,
+      (full, lead: string, numStr: string) =>
+        appliedQuestionNumbers.has(Number.parseInt(numStr, 10)) ? lead : full,
+    );
+}
+
+/**
+ * A coded answer ("1a") for a question that has an applied answer: that answer replaced
+ * it (e.g. "ignore 1a ... make it 1c"), and the applied answer is what the user sees.
+ */
+function isSupersededCodedToken(
+  word: string,
+  appliedQuestionNumbers: ReadonlySet<number>,
+): boolean {
+  const match = /^(\d+)[a-z]$/.exec(word);
+  return match !== null && appliedQuestionNumbers.has(Number.parseInt(match[1], 10));
 }
 
 function findSilentlyDropped(
@@ -472,6 +491,14 @@ function findSilentlyDropped(
   for (const piece of parseResult.unused) {
     addCoveredText(piece);
   }
+  // "Still open, not guessed" is shown to the user too (ReplyBox hides only the
+  // whole-reply "no answer found" item when the reply is listed as unused instead).
+  for (const item of parseResult.unresolved) {
+    if (item.reason === "no answer found" && parseResult.unused.length > 0) {
+      continue;
+    }
+    addCoveredText(item.phrase ?? item.token);
+  }
 
   const sentenceSpans: { start: number; end: number }[] = [];
   const sentenceBreakRegex = /(?:(?<!\d)\.(?!\d)|[;!?\r\n])+/g;
@@ -513,7 +540,11 @@ function findSilentlyDropped(
       continue;
     }
 
-    const uncovered = contentWords.filter((word) => !coveredWords.has(word));
+    const uncovered = contentWords.filter(
+      (word) =>
+        !coveredWords.has(word) &&
+        !isSupersededCodedToken(word, appliedQuestionNumbers),
+    );
     if (uncovered.length > 0) {
       droppedSentences.push(sentenceText);
       droppedWords.push(...uncovered);
@@ -1049,6 +1080,74 @@ describe("eval/r3-replies harness scoring rules", () => {
     expect(dropped.wordsDropped).toBe(2);
     expect(dropped.droppedSentences).toEqual(["Please send invoice"]);
     expect(dropped.droppedWords).toEqual(["send", "invoice"]);
+  });
+
+  it("counts unresolved items as shown, superseded codes and applied question references as covered, but still flags hidden words", () => {
+    const { kind } = toQuestions(sampleEntry);
+    const answer1b = {
+      questionNumber: 1,
+      letter: "b",
+      token: "1b",
+      optionLabel: "3-5",
+      decision: "pages" as const,
+    };
+
+    const shownAsOpen = scoreReplyCase({
+      entry: sampleEntry,
+      projectKind: kind,
+      sourceText: "1b. Not 2a. We have 3 shops.",
+      parseResult: {
+        answers: [answer1b],
+        unresolved: [
+          { token: "2a", reason: "negated answer" },
+          { token: "3", reason: "number with no letter", phrase: "3 shops" },
+        ],
+        unused: ["We have"],
+      },
+      checkGrounding: false,
+    });
+    expect(shownAsOpen.droppedWords).toEqual([]);
+
+    const superseded = scoreReplyCase({
+      entry: sampleEntry,
+      projectKind: kind,
+      sourceText: "1a, sorry, ignore 1a, make it 1b. For 1, more pages.",
+      parseResult: {
+        answers: [answer1b],
+        unresolved: [],
+        unused: ["sorry, ignore", "make it", "more pages"],
+      },
+      checkGrounding: false,
+    });
+    expect(superseded.droppedWords).toEqual([]);
+
+    const hidden = scoreReplyCase({
+      entry: sampleEntry,
+      projectKind: kind,
+      sourceText: "1b. We have 2 shops. For 2, soon.",
+      parseResult: {
+        answers: [answer1b],
+        unresolved: [{ token: "2", reason: "number with no letter" }],
+        unused: ["We have", "soon"],
+      },
+      checkGrounding: false,
+    });
+    // "shops" is shown nowhere, and question 2 has no applied answer.
+    expect(hidden.droppedWords).toEqual(["shops"]);
+
+    const noAnswerFound = scoreReplyCase({
+      entry: sampleEntry,
+      projectKind: kind,
+      sourceText: "Need a blog. Send invoice.",
+      parseResult: {
+        answers: [],
+        unresolved: [{ token: "Need a blog. Send invoice.", reason: "no answer found" }],
+        unused: ["Need a blog"],
+      },
+      checkGrounding: false,
+    });
+    // ReplyBox hides the whole-reply "no answer found" item when parts are listed instead.
+    expect(noAnswerFound.droppedWords).toEqual(["send", "invoice"]);
   });
 
   it("yields zero dropped words offline when applied token is 1b and the rest is in unused", () => {
