@@ -225,6 +225,7 @@ describe("saved-chat regression suite", () => {
     const legacyChat: SavedChat = {
       id: "legacy-chat-1",
       title: request,
+      summary: request,
       updatedAt: 1700000000000,
       snapshot: {
         persisted: legacyState,
