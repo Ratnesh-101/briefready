@@ -63,8 +63,9 @@ function useMediaQuery(query: string): boolean {
 
 /**
  * Responsive results workspace keeping all four panels mounted in a single DOM:
- * 3 columns at >= 1280px (source | main | ask), 2 columns (main + ask) with
- * collapsible source above at 768-1279px, and segmented tabs below 768px.
+ * 2 columns at >= 1024px (brief left ~60% + sticky questions/reply right ~40%)
+ * with collapsible Evidence (Message + Review) below, 1 column at 768-1023px,
+ * and segmented tabs below 768px.
  */
 export function ResultsLayout({
   original,
@@ -77,13 +78,18 @@ export function ResultsLayout({
   const tabRefs = useRef<Partial<Record<ResultsTab, HTMLButtonElement | null>>>(
     {},
   );
-  const [sourceOpen, setSourceOpen] = useState(true);
+  const [sourceOpen, setSourceOpen] = useState(false);
   const isMobileTabs = useMediaQuery("(max-width: 767px)");
-  const isTablet = useMediaQuery("(min-width: 768px) and (max-width: 1279px)");
-  const effectiveSourceOpen = isTablet ? sourceOpen : true;
+  const effectiveSourceOpen = isMobileTabs ? true : sourceOpen;
+
+  useEffect(() => {
+    if (activeTab === "original" || activeTab === "points") {
+      setSourceOpen(true);
+    }
+  }, [activeTab]);
 
   function selectTab(tab: ResultsTab) {
-    if (tab === "original") {
+    if (tab === "original" || tab === "points") {
       setSourceOpen(true);
     }
     onChangeTab(tab);
@@ -138,49 +144,14 @@ export function ResultsLayout({
       </div>
 
       <div className="results-layout-grid">
-        <details
-          open={effectiveSourceOpen}
-          onToggle={(e) => {
-            if (isTablet) {
-              setSourceOpen(e.currentTarget.open);
-            }
-          }}
-          className="results-source-details"
+        {/* The brief comes first (~60% left); questions + reply sit in the sticky right column (~40%). */}
+        <div
+          id="panel-brief"
+          {...panelA11yProps("brief")}
+          data-panel-hidden={activeTab !== "brief" ? "true" : "false"}
+          className="results-panel results-panel-brief"
         >
-          <summary className="results-source-summary">
-            <span>Client message</span>
-            <ChevronDown size={16} className="results-source-chevron" />
-          </summary>
-
-          <div
-            id="panel-original"
-            {...panelA11yProps("original")}
-            data-panel-hidden={activeTab !== "original" ? "true" : "false"}
-            className="results-panel results-panel-original"
-          >
-            {original}
-          </div>
-        </details>
-
-        <div className="results-sheet-col">
-          {/* The brief comes first, directly under the summary bar; Evidence follows it. */}
-          <div
-            id="panel-brief"
-            {...panelA11yProps("brief")}
-            data-panel-hidden={activeTab !== "brief" ? "true" : "false"}
-            className="results-panel results-panel-brief"
-          >
-            {brief}
-          </div>
-
-          <div
-            id="panel-points"
-            {...panelA11yProps("points")}
-            data-panel-hidden={activeTab !== "points" ? "true" : "false"}
-            className="results-panel results-panel-points"
-          >
-            {points}
-          </div>
+          {brief}
         </div>
 
         <div
@@ -191,6 +162,41 @@ export function ResultsLayout({
         >
           {questions}
         </div>
+
+        <details
+          open={effectiveSourceOpen}
+          onToggle={(e) => {
+            if (!isMobileTabs) {
+              setSourceOpen(e.currentTarget.open);
+            }
+          }}
+          className="results-source-details"
+        >
+          <summary className="results-source-summary">
+            <span>Evidence &amp; client message</span>
+            <ChevronDown size={16} className="results-source-chevron" />
+          </summary>
+
+          <div className="results-evidence-panels">
+            <div
+              id="panel-original"
+              {...panelA11yProps("original")}
+              data-panel-hidden={activeTab !== "original" ? "true" : "false"}
+              className="results-panel results-panel-original"
+            >
+              {original}
+            </div>
+
+            <div
+              id="panel-points"
+              {...panelA11yProps("points")}
+              data-panel-hidden={activeTab !== "points" ? "true" : "false"}
+              className="results-panel results-panel-points"
+            >
+              {points}
+            </div>
+          </div>
+        </details>
       </div>
     </div>
   );

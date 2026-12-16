@@ -206,7 +206,10 @@ describe("Frontend audit regression checks", () => {
       }),
     );
     expect(resultsHtml).not.toContain('role="tabpanel"');
-    expect(resultsHtml).toContain('<details open="" class="results-source-details"');
+    // Evidence (message + review) is one collapsed area by default; both panels stay in the markup.
+    expect(resultsHtml).toContain('<details class="results-source-details"');
+    expect(resultsHtml).toContain('id="panel-original"');
+    expect(resultsHtml).toContain('id="panel-points"');
   });
 
   it("keeps DemoTour dialog focusable when busy disables Next/Back and recovers ErrorBoundary via onReset", () => {
