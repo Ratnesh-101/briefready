@@ -1506,7 +1506,7 @@ section[aria-labelledby="brief-heading"]::before {
 /* --- parts/panes.css --- */
 /* Workspace canvas */
 body:has(.results-layout) {
-  background: var(--bg-subtle);
+  background: var(--bg);
 }
 
 .app-shell.has-mobile-action-bar,
@@ -1521,7 +1521,7 @@ body:has(.results-layout) {
   width: 100%;
   max-width: var(--container-wide);
   margin-inline: auto;
-  background: var(--bg-subtle);
+  background: var(--bg);
 }
 
 .pane-title {
