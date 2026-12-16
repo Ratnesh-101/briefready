@@ -1,6 +1,6 @@
 import { buildSampleReply, type Question } from "../core/questions";
 import { positionalReplyExpectedCount, type UnresolvedItem } from "../core/replyparser";
-import { AlertCircle } from "./icons";
+import { AlertCircle, Spinner } from "./icons";
 import { useEffect, useRef, useState } from "react";
 import type { Decision } from "../core/verifier";
 import { formatReplySummary } from "../core/replySummary";
@@ -10,6 +10,8 @@ export type ReplyFeedback = {
   unresolved: UnresolvedItem[];
   /** Parts of the reply no question code accounts for; optional for older feedback. */
   unused?: string[];
+  /** Short notice shown when AI reply parsing falls back to deterministic matching. */
+  fallbackNotice?: string;
 };
 
 type ReplyBoxProps = {
@@ -19,7 +21,8 @@ type ReplyBoxProps = {
   feedback: ReplyFeedback | null;
   openQuestionCount?: number;
   replySummary?: string | null;
-  onApplyReply: (replyText: string) => void;
+  isParsing?: boolean;
+  onApplyReply: (replyText: string) => void | Promise<void>;
   onAddUnusedToBrief?: (index: number, decision: Decision) => void;
   onIgnoreUnused?: (index: number) => void;
 };
@@ -31,12 +34,15 @@ export function ReplyBox({
   feedback,
   openQuestionCount = questions.length,
   replySummary,
+  isParsing = false,
   onApplyReply,
   onAddUnusedToBrief,
   onIgnoreUnused,
 }: ReplyBoxProps) {
   const [fileUnder, setFileUnder] = useState<Record<string, Decision>>({});
   const noOpenQuestions = openQuestionCount === 0;
+  const controlsDisabled = noOpenQuestions || isParsing;
+  const fallbackNotice = feedback?.fallbackNotice?.trim() ?? "";
   const unused = feedback?.unused ?? [];
   const hedged = feedback
     ? feedback.unresolved.filter((item) => item.hedge !== undefined)
@@ -76,16 +82,27 @@ export function ReplyBox({
 
   return (
     <section
-      className={`card reply-box-card${feedback ? " reply-has-feedback" : ""}`}
+      className={`card reply-box-card${feedback ? " reply-has-feedback" : ""}${isParsing ? " reply-is-parsing" : ""}`}
       data-reply-applied={feedback ? String(feedback.appliedCount) : undefined}
       data-tour="reply-box"
       aria-labelledby="reply-heading"
+      aria-busy={isParsing || undefined}
     >
       <div className="pane-header">
         <h2 id="reply-heading" className="pane-title">
           Client reply
         </h2>
       </div>
+
+      {!isParsing && fallbackNotice.length > 0 && (
+        <div
+          className="callout callout-warning reply-amber-callout reply-fallback-callout"
+          role="status"
+        >
+          <AlertCircle size={16} className="reply-callout-icon" />
+          <span>{fallbackNotice}</span>
+        </div>
+      )}
 
       {notUnderstood.length > 0 && (
         <div
@@ -115,17 +132,17 @@ export function ReplyBox({
           className="input reply-input"
           value={replyText}
           placeholder="1b 2a 3c"
-          disabled={noOpenQuestions}
+          disabled={controlsDisabled}
           onChange={(e) => onChangeReplyText(e.target.value)}
           onKeyDown={(e) => {
             if (
               e.key === "Enter" &&
               !e.shiftKey &&
-              !noOpenQuestions &&
+              !controlsDisabled &&
               replyText.trim().length > 0
             ) {
               e.preventDefault();
-              onApplyReply(replyText);
+              void onApplyReply(replyText);
             }
           }}
         />
@@ -140,20 +157,39 @@ export function ReplyBox({
         <button
           type="button"
           className="btn btn-primary"
-          disabled={noOpenQuestions || replyText.trim().length === 0}
-          onClick={() => onApplyReply(replyText)}
+          disabled={controlsDisabled || replyText.trim().length === 0}
+          aria-busy={isParsing || undefined}
+          onClick={() => void onApplyReply(replyText)}
         >
-          Apply reply
+          {isParsing ? (
+            <>
+              <Spinner size={16} />
+              <span>Applying reply…</span>
+            </>
+          ) : (
+            "Apply reply"
+          )}
         </button>
         <button
           type="button"
           className="reply-sample-link"
-          disabled={noOpenQuestions}
+          disabled={controlsDisabled}
           onClick={() => onChangeReplyText(buildSampleReply(questions))}
         >
           Try a sample reply
         </button>
       </div>
+
+      {isParsing && (
+        <p
+          className="muted-note reply-parsing-note"
+          role="status"
+          aria-live="polite"
+        >
+          <Spinner size={14} />
+          <span>Reading client reply…</span>
+        </p>
+      )}
 
       {noOpenQuestions && (
         <p className="muted-note reply-done-note">
@@ -194,7 +230,7 @@ export function ReplyBox({
           role="region"
           aria-labelledby="unused-heading"
         >
-          <h3 id="unused-heading">From the client, not matched to a question</h3>
+          <h3 id="unused-heading">New from client</h3>
           <ul className="unresolved-list">
             {unused.map((text, idx) => (
               <li key={`${idx}-${text}`} className="unresolved-item">

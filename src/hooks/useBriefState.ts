@@ -23,7 +23,13 @@ import {
   recoverQuestionList,
   type Question,
 } from "../core/questions";
-import { parseReply } from "../core/replyparser";
+import { maskAllPersonalInfo } from "../core/mask";
+import {
+  parseReply,
+  type ParseResult,
+  type UnresolvedItem,
+} from "../core/replyparser";
+import type { ReplyProposal } from "../core/replyVerifier";
 import { filterIgnoredReplyParts } from "../core/replyUnused";
 import { formatReplySummary } from "../core/replySummary";
 import { countSummaryTiles } from "../core/summaryCounts";
@@ -40,6 +46,7 @@ import {
   deriveSpreadInput,
   addReplyNote,
   mergeReplyAnswers,
+  mergeVerifiedReplyProposals,
   displayQuestionList,
   parseBudgetMaxRupees,
   recomputeFromPoints,
@@ -48,6 +55,7 @@ import {
   type LabelOverride,
   type PipelinePoint,
 } from "../pipeline";
+import { parseRetryAfterSeconds } from "./useAnalysis";
 import {
   clearPersistedState,
   clonePreset,
@@ -86,7 +94,515 @@ export function restoreRawPersistedStorage(rawStorage: string | null): void {
 
 export type UseBriefStateOptions = {
   pausePersistence?: boolean;
+  fetchImpl?: typeof fetch;
 };
+
+export const PARSE_REPLY_TIMEOUT_MS = 20_000;
+export const DEFAULT_REPLY_COOLDOWN_SECONDS = 30;
+
+const SERVER_FALLBACK_NOTICE =
+  "AI reply check unavailable — applied basic matching only.";
+const TIMEOUT_FALLBACK_NOTICE =
+  "AI reply check timed out — applied basic matching only.";
+const OFFLINE_FALLBACK_NOTICE =
+  "Offline — applied basic reply matching only.";
+
+function formatRateLimitFallbackNotice(retryAfterSeconds: number | null): string {
+  if (retryAfterSeconds !== null && retryAfterSeconds > 0) {
+    return `AI reply check is rate-limited (try again in ${retryAfterSeconds}s). Applied basic matching only.`;
+  }
+  return "AI reply check is rate-limited. Applied basic matching only.";
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export type FetchParseReplyOptions = {
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+  nowMs?: number;
+};
+
+export type FetchParseReplyOutcome =
+  | { ok: true; proposals: ReplyProposal[] }
+  | {
+      ok: false;
+      reason:
+        | "rate_limit"
+        | "server_error"
+        | "timeout"
+        | "abort"
+        | "offline"
+        | "network";
+      abortedByCaller: boolean;
+      retryAfterSeconds: number | null;
+      fallbackNotice: string;
+    };
+
+export async function fetchParseReplyProposals(
+  maskedReply: string,
+  questions: ReadonlyArray<{
+    decision: string;
+    text: string;
+    options: { letter: string; label: string }[];
+  }>,
+  options: FetchParseReplyOptions = {},
+): Promise<FetchParseReplyOutcome> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? PARSE_REPLY_TIMEOUT_MS;
+  const externalSignal = options.signal;
+
+  if (externalSignal?.aborted) {
+    return {
+      ok: false,
+      reason: "abort",
+      abortedByCaller: true,
+      retryAfterSeconds: null,
+      fallbackNotice: SERVER_FALLBACK_NOTICE,
+    };
+  }
+
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return {
+      ok: false,
+      reason: "offline",
+      abortedByCaller: false,
+      retryAfterSeconds: null,
+      fallbackNotice: OFFLINE_FALLBACK_NOTICE,
+    };
+  }
+
+  const controller = new AbortController();
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
+  let abortedByCaller = false;
+  let onExternalAbort: (() => void) | undefined;
+
+  const callerAbortPromise = externalSignal
+    ? new Promise<never>((_, reject) => {
+        onExternalAbort = () => {
+          abortedByCaller = true;
+          controller.abort();
+          reject(new Error("Reply parse cancelled."));
+        };
+        externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+      })
+    : null;
+  callerAbortPromise?.catch(() => {});
+
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+      reject(new Error("Reply parse timed out."));
+    }, timeoutMs);
+  });
+  timeoutPromise.catch(() => {});
+
+  try {
+    const fetchPromise = fetchImpl("/api/parse-reply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reply: maskedReply, questions }),
+      signal: controller.signal,
+    });
+    fetchPromise.catch(() => {});
+
+    const response = await Promise.race(
+      callerAbortPromise
+        ? [fetchPromise, timeoutPromise, callerAbortPromise]
+        : [fetchPromise, timeoutPromise],
+    );
+
+    const jsonPromise = response.json().catch(() => null) as Promise<unknown>;
+    jsonPromise.catch(() => {});
+    const payload = await Promise.race(
+      callerAbortPromise
+        ? [jsonPromise, timeoutPromise, callerAbortPromise]
+        : [jsonPromise, timeoutPromise],
+    );
+
+    if (abortedByCaller || externalSignal?.aborted) {
+      return {
+        ok: false,
+        reason: "abort",
+        abortedByCaller: true,
+        retryAfterSeconds: null,
+        fallbackNotice: SERVER_FALLBACK_NOTICE,
+      };
+    }
+
+    if (!response.ok) {
+      if (response.status === 429) {
+        const retryAfterSeconds = parseRetryAfterSeconds(
+          response.headers?.get?.("Retry-After"),
+          options.nowMs ?? Date.now(),
+        );
+        return {
+          ok: false,
+          reason: "rate_limit",
+          abortedByCaller: false,
+          retryAfterSeconds,
+          fallbackNotice: formatRateLimitFallbackNotice(retryAfterSeconds),
+        };
+      }
+      return {
+        ok: false,
+        reason: "server_error",
+        abortedByCaller: false,
+        retryAfterSeconds: null,
+        fallbackNotice: SERVER_FALLBACK_NOTICE,
+      };
+    }
+
+    if (
+      !isPlainRecord(payload) ||
+      payload.ok !== true ||
+      !Array.isArray(payload.proposals)
+    ) {
+      return {
+        ok: false,
+        reason: "server_error",
+        abortedByCaller: false,
+        retryAfterSeconds: null,
+        fallbackNotice: SERVER_FALLBACK_NOTICE,
+      };
+    }
+
+    const proposals: ReplyProposal[] = [];
+    for (const item of payload.proposals) {
+      if (!isPlainRecord(item)) {
+        continue;
+      }
+      if (
+        typeof item.questionNumber !== "number" ||
+        !Number.isInteger(item.questionNumber) ||
+        typeof item.option !== "string" ||
+        typeof item.value !== "string" ||
+        typeof item.quote !== "string"
+      ) {
+        continue;
+      }
+      proposals.push({
+        questionNumber: item.questionNumber,
+        option: item.option,
+        value: item.value,
+        quote: item.quote,
+      });
+    }
+
+    return { ok: true, proposals };
+  } catch (error: unknown) {
+    const isCallerAbort = abortedByCaller || Boolean(externalSignal?.aborted);
+    if (isCallerAbort) {
+      return {
+        ok: false,
+        reason: "abort",
+        abortedByCaller: true,
+        retryAfterSeconds: null,
+        fallbackNotice: SERVER_FALLBACK_NOTICE,
+      };
+    }
+    if (timedOut) {
+      return {
+        ok: false,
+        reason: "timeout",
+        abortedByCaller: false,
+        retryAfterSeconds: null,
+        fallbackNotice: TIMEOUT_FALLBACK_NOTICE,
+      };
+    }
+    if (
+      controller.signal.aborted ||
+      (error instanceof Error && error.name === "AbortError")
+    ) {
+      return {
+        ok: false,
+        reason: "abort",
+        abortedByCaller: false,
+        retryAfterSeconds: null,
+        fallbackNotice: SERVER_FALLBACK_NOTICE,
+      };
+    }
+    return {
+      ok: false,
+      reason: "network",
+      abortedByCaller: false,
+      retryAfterSeconds: null,
+      fallbackNotice: OFFLINE_FALLBACK_NOTICE,
+    };
+  } finally {
+    if (onExternalAbort) {
+      externalSignal?.removeEventListener("abort", onExternalAbort);
+    }
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
+  }
+}
+
+export type ResolveClientReplyArgs = {
+  rawReply: string;
+  activeQuestions: Question[];
+  answeredDecisions?: ReadonlySet<Decision>;
+  existingReplyPoints: PipelinePoint[];
+  ignoredReplyParts?: string[];
+  cooldownUntil?: number | null;
+  nowMs?: number;
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+};
+
+export type ResolveClientReplyResult = {
+  maskedReply: string;
+  parseResult: ParseResult;
+  replyPoints: PipelinePoint[];
+  filteredUnused: string[];
+  unresolved: UnresolvedItem[];
+  fallbackNotice?: string;
+  usedAi: boolean;
+  calledApi: boolean;
+  abortedByCaller: boolean;
+  nextCooldownUntil: number | null;
+};
+
+export type PreparedClientReply =
+  | { done: true; result: ResolveClientReplyResult }
+  | {
+      done: false;
+      maskedReply: string;
+      activeQuestions: Question[];
+      deterministicResult: ParseResult;
+      existingReplyPoints: PipelinePoint[];
+      ignoredParts: string[];
+      apiQuestions: {
+        decision: string;
+        text: string;
+        options: { letter: string; label: string }[];
+      }[];
+      cooldownUntil: number | null;
+      nowMs?: number;
+    };
+
+function buildDeterministicReplyResult(args: {
+  maskedReply: string;
+  deterministicResult: ParseResult;
+  filteredUnused: string[];
+  existingReplyPoints: PipelinePoint[];
+  fallbackNotice?: string;
+  calledApi: boolean;
+  abortedByCaller: boolean;
+  nextCooldownUntil: number | null;
+}): ResolveClientReplyResult {
+  const unresolved =
+    args.deterministicResult.unused.length > 0 &&
+    args.filteredUnused.length === 0
+      ? args.deterministicResult.unresolved.filter(
+          (item) => item.reason !== "no answer found",
+        )
+      : args.deterministicResult.unresolved;
+  const replyPoints =
+    args.deterministicResult.answers.length > 0
+      ? mergeReplyAnswers(
+          args.existingReplyPoints,
+          args.deterministicResult.answers,
+          args.maskedReply,
+        )
+      : args.existingReplyPoints;
+
+  return {
+    maskedReply: args.maskedReply,
+    parseResult: args.deterministicResult,
+    replyPoints,
+    filteredUnused: args.filteredUnused,
+    unresolved,
+    ...(args.fallbackNotice !== undefined
+      ? { fallbackNotice: args.fallbackNotice }
+      : {}),
+    usedAi: false,
+    calledApi: args.calledApi,
+    abortedByCaller: args.abortedByCaller,
+    nextCooldownUntil: args.nextCooldownUntil,
+  };
+}
+
+/**
+ * Masks personal data in `rawReply` first, runs deterministic `parseReply`,
+ * and decides synchronously whether `/api/parse-reply` is needed.
+ */
+export function prepareClientReply(
+  args: ResolveClientReplyArgs,
+): PreparedClientReply {
+  const now = args.nowMs ?? Date.now();
+  const maskedReply = maskAllPersonalInfo(args.rawReply);
+  const deterministicResult = parseReply(maskedReply, args.activeQuestions);
+  const ignoredParts = args.ignoredReplyParts ?? [];
+  const filteredDetUnused = filterIgnoredReplyParts(
+    deterministicResult.unused,
+    ignoredParts,
+  );
+  const answered = args.answeredDecisions ?? new Set<Decision>();
+  const detAnswered = new Set(
+    deterministicResult.answers.map((a) => a.decision),
+  );
+  const remainingOpenCount = args.activeQuestions.filter(
+    (q) => !answered.has(q.decision) && !detAnswered.has(q.decision),
+  ).length;
+  const shouldCallApi =
+    maskedReply.trim().length > 0 &&
+    remainingOpenCount > 0 &&
+    (deterministicResult.answers.length === 0 || filteredDetUnused.length > 0);
+
+  const cooldownUntil = args.cooldownUntil ?? null;
+  if (!shouldCallApi) {
+    return {
+      done: true,
+      result: buildDeterministicReplyResult({
+        maskedReply,
+        deterministicResult,
+        filteredUnused: filteredDetUnused,
+        existingReplyPoints: args.existingReplyPoints,
+        calledApi: false,
+        abortedByCaller: false,
+        nextCooldownUntil: cooldownUntil,
+      }),
+    };
+  }
+
+  if (cooldownUntil !== null && now < cooldownUntil) {
+    const remainingSeconds = Math.max(
+      1,
+      Math.ceil((cooldownUntil - now) / 1000),
+    );
+    return {
+      done: true,
+      result: buildDeterministicReplyResult({
+        maskedReply,
+        deterministicResult,
+        filteredUnused: filteredDetUnused,
+        existingReplyPoints: args.existingReplyPoints,
+        fallbackNotice: formatRateLimitFallbackNotice(remainingSeconds),
+        calledApi: false,
+        abortedByCaller: false,
+        nextCooldownUntil: cooldownUntil,
+      }),
+    };
+  }
+
+  const apiQuestions = args.activeQuestions.map((q) => ({
+    decision: q.decision,
+    text: q.text,
+    options: q.options.map((opt) => ({
+      letter: opt.letter,
+      label: opt.label,
+    })),
+  }));
+
+  return {
+    done: false,
+    maskedReply,
+    activeQuestions: args.activeQuestions,
+    deterministicResult,
+    existingReplyPoints: args.existingReplyPoints,
+    ignoredParts,
+    apiQuestions,
+    cooldownUntil,
+    nowMs: args.nowMs,
+  };
+}
+
+export async function completeClientReply(
+  prep: Extract<PreparedClientReply, { done: false }>,
+  options: FetchParseReplyOptions = {},
+): Promise<ResolveClientReplyResult> {
+  const outcome = await fetchParseReplyProposals(
+    prep.maskedReply,
+    prep.apiQuestions,
+    {
+      ...options,
+      nowMs: options.nowMs ?? prep.nowMs,
+    },
+  );
+
+  if (!outcome.ok) {
+    const filteredDetUnused = filterIgnoredReplyParts(
+      prep.deterministicResult.unused,
+      prep.ignoredParts,
+    );
+    const now = options.nowMs ?? prep.nowMs ?? Date.now();
+    const nextCooldownUntil =
+      outcome.reason === "rate_limit"
+        ? now +
+          (outcome.retryAfterSeconds ?? DEFAULT_REPLY_COOLDOWN_SECONDS) * 1000
+        : prep.cooldownUntil !== null && now < prep.cooldownUntil
+          ? prep.cooldownUntil
+          : null;
+
+    return buildDeterministicReplyResult({
+      maskedReply: prep.maskedReply,
+      deterministicResult: prep.deterministicResult,
+      filteredUnused: filteredDetUnused,
+      existingReplyPoints: prep.existingReplyPoints,
+      fallbackNotice: outcome.fallbackNotice,
+      calledApi: true,
+      abortedByCaller: outcome.abortedByCaller,
+      nextCooldownUntil,
+    });
+  }
+
+  const merged = mergeVerifiedReplyProposals({
+    maskedReply: prep.maskedReply,
+    questions: prep.activeQuestions,
+    existingReplyPoints: prep.existingReplyPoints,
+    proposals: outcome.proposals,
+    deterministicResult: prep.deterministicResult,
+  });
+  const filteredUnused = filterIgnoredReplyParts(
+    merged.parseResult.unused,
+    prep.ignoredParts,
+  );
+  const unresolved =
+    merged.parseResult.unused.length > 0 && filteredUnused.length === 0
+      ? merged.parseResult.unresolved.filter(
+          (item) => item.reason !== "no answer found",
+        )
+      : merged.parseResult.unresolved;
+
+  return {
+    maskedReply: prep.maskedReply,
+    parseResult: merged.parseResult,
+    replyPoints: merged.replyPoints,
+    filteredUnused,
+    unresolved,
+    usedAi: true,
+    calledApi: true,
+    abortedByCaller: false,
+    nextCooldownUntil: null,
+  };
+}
+
+/**
+ * Masks PII, runs deterministic `parseReply`, and calls `/api/parse-reply` when
+ * needed, verifying every proposal via `mergeVerifiedReplyProposals` and falling
+ * back immediately to deterministic results on errors/cooldowns.
+ */
+export async function resolveClientReply(
+  args: ResolveClientReplyArgs,
+): Promise<ResolveClientReplyResult> {
+  const prep = prepareClientReply(args);
+  if (prep.done) {
+    return prep.result;
+  }
+  return completeClientReply(prep, {
+    fetchImpl: args.fetchImpl,
+    timeoutMs: args.timeoutMs,
+    signal: args.signal,
+    nowMs: args.nowMs,
+  });
+}
 
 type UndoSnapshot = {
   labelOverrides: Record<string, LabelOverride>;
@@ -138,7 +654,7 @@ export function buildRestoredBriefState(snapshot: BriefStateSnapshot) {
 }
 
 export function useBriefState(options: UseBriefStateOptions = {}) {
-  const { pausePersistence = false } = options;
+  const { pausePersistence = false, fetchImpl } = options;
   const initial = useMemo(() => loadPersistedState(), []);
 
   const [requestText, setRequestText] = useState<string>(initial.requestText);
@@ -164,6 +680,14 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     initial.ignoredReplyParts ?? [],
   );
   const [replyEventId, setReplyEventId] = useState(0);
+  const [isParsingReply, setIsParsingReply] = useState(false);
+  const [replyCooldownUntil, setReplyCooldownUntil] = useState<number | null>(
+    null,
+  );
+  const replyCooldownUntilRef = useRef<number | null>(null);
+  const replyRequestIdRef = useRef(0);
+  const replyAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
   const [briefVersion, setBriefVersion] = useState<"v1" | "v2">("v2");
   const [spreadMode, setSpreadMode] = useState<SpreadMode>(initial.spreadMode);
   const [spreadRates, setSpreadRates] = useState<RatePreset>(
@@ -176,6 +700,44 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   const [projectKindOverride, setProjectKindOverrideState] =
     useState<ProjectKind | null>(normalizeProjectKind(initial.projectKind));
   const skipPersistJsonRef = useRef<string | null>(null);
+
+  function cancelActiveReplyParse(updateState = true): number {
+    replyRequestIdRef.current += 1;
+    if (replyAbortRef.current) {
+      replyAbortRef.current.abort();
+      replyAbortRef.current = null;
+    }
+    if (updateState && mountedRef.current) {
+      setIsParsingReply(false);
+    }
+    return replyRequestIdRef.current;
+  }
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      replyRequestIdRef.current += 1;
+      if (replyAbortRef.current) {
+        replyAbortRef.current.abort();
+        replyAbortRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (replyCooldownUntil === null) {
+      return;
+    }
+    const remainingMs = Math.max(0, replyCooldownUntil - Date.now());
+    const timer = setTimeout(() => {
+      if (mountedRef.current) {
+        replyCooldownUntilRef.current = null;
+        setReplyCooldownUntil(null);
+      }
+    }, remainingMs);
+    return () => clearTimeout(timer);
+  }, [replyCooldownUntil]);
 
   // Persist request text, edits, and spread preset/rates safely in localStorage.
   useEffect(() => {
@@ -639,35 +1201,71 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setEditRemoval(null);
   }
 
-  function handleApplyReply(rawReply: string) {
+  async function handleApplyReply(rawReply: string): Promise<void> {
     if (!computedResult) {
       return;
     }
-    const parsed = parseReply(rawReply, activeQuestions);
-    const filteredUnused = filterIgnoredReplyParts(
-      parsed.unused,
+
+    const requestId = cancelActiveReplyParse();
+    const prep = prepareClientReply({
+      rawReply,
+      activeQuestions,
+      answeredDecisions,
+      existingReplyPoints: replyPoints,
       ignoredReplyParts,
-    );
-    const unresolved =
-      parsed.unused.length > 0 && filteredUnused.length === 0
-        ? parsed.unresolved.filter((item) => item.reason !== "no answer found")
-        : parsed.unresolved;
-    setReplyEventId((current) => current + 1);
-    setReplyFeedback({
-      appliedCount: parsed.answers.length,
-      unresolved,
-      unused: filteredUnused,
+      cooldownUntil: replyCooldownUntilRef.current,
     });
 
-    if (parsed.answers.length > 0) {
-      pendingUndoRef.current = snapshotForUndo(rawReply);
-      setEditRemoval(null);
-      setReplyPoints((prev) =>
-        mergeReplyAnswers(prev, parsed.answers, rawReply),
-      );
-      setBriefVersion("v2");
-      setReplyText("");
+    const commitResult = (result: ResolveClientReplyResult) => {
+      if (result.nextCooldownUntil !== replyCooldownUntilRef.current) {
+        replyCooldownUntilRef.current = result.nextCooldownUntil;
+        setReplyCooldownUntil(result.nextCooldownUntil);
+      }
+      setReplyEventId((current) => current + 1);
+      setReplyFeedback({
+        appliedCount: result.parseResult.answers.length,
+        unresolved: result.unresolved,
+        unused: result.filteredUnused,
+        ...(result.fallbackNotice !== undefined
+          ? { fallbackNotice: result.fallbackNotice }
+          : {}),
+      });
+
+      if (result.parseResult.answers.length > 0) {
+        pendingUndoRef.current = snapshotForUndo(rawReply);
+        setEditRemoval(null);
+        setReplyPoints((prev) =>
+          mergeReplyAnswers(prev, result.parseResult.answers, result.maskedReply),
+        );
+        setBriefVersion("v2");
+        setReplyText("");
+      }
+    };
+
+    if (prep.done) {
+      commitResult(prep.result);
+      return;
     }
+
+    const controller = new AbortController();
+    replyAbortRef.current = controller;
+    setIsParsingReply(true);
+
+    const result = await completeClientReply(prep, {
+      fetchImpl,
+      signal: controller.signal,
+    });
+
+    if (replyAbortRef.current === controller) {
+      replyAbortRef.current = null;
+    }
+
+    if (!mountedRef.current || requestId !== replyRequestIdRef.current) {
+      return;
+    }
+
+    setIsParsingReply(false);
+    commitResult(result);
   }
 
   /**
@@ -751,6 +1349,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
 
   function applyAnalysisResult(nextAnalysedText: string, nextAi: AiInput) {
     // IMPORTANT: run the pipeline against the MASKED preview text that was sent.
+    cancelActiveReplyParse();
+    replyCooldownUntilRef.current = null;
+    setReplyCooldownUntil(null);
     pendingUndoRef.current = null;
     setAnalysedText(nextAnalysedText);
     setIgnoredReplyParts([]);
@@ -769,6 +1370,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   }
 
   function resetBriefState() {
+    cancelActiveReplyParse();
+    replyCooldownUntilRef.current = null;
+    setReplyCooldownUntil(null);
     skipPersistJsonRef.current = null;
     clearPersistedState();
     pendingUndoRef.current = null;
@@ -816,6 +1420,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     snapshot: BriefStateSnapshot,
     rawStorage: string | null,
   ) {
+    cancelActiveReplyParse();
+    replyCooldownUntilRef.current = null;
+    setReplyCooldownUntil(null);
     const next = buildRestoredBriefState(snapshot);
     skipPersistJsonRef.current = JSON.stringify(snapshot.persisted);
     restoreRawPersistedStorage(rawStorage);
@@ -839,6 +1446,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   }
 
   function loadDemoRequest(text: string) {
+    cancelActiveReplyParse();
+    replyCooldownUntilRef.current = null;
+    setReplyCooldownUntil(null);
     setRequestText(text);
     setAnalysedText(null);
     setAiInput(null);
@@ -855,6 +1465,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   }
 
   function clearAnalysisForDemo() {
+    cancelActiveReplyParse();
+    replyCooldownUntilRef.current = null;
+    setReplyCooldownUntil(null);
     setAnalysedText(null);
     setAiInput(null);
     setFrozenQuestions(null);
@@ -870,6 +1483,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   }
 
   function clearReplyForDemo() {
+    cancelActiveReplyParse();
     setReplyPoints([]);
     setReplyText("");
     setReplyFeedback(null);
@@ -879,6 +1493,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   }
 
   function clearOverridesAndReplies() {
+    cancelActiveReplyParse();
     setProjectKindOverrideState(null);
     setLabelOverrides({});
     setEditRemoval(null);
@@ -891,6 +1506,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   }
 
   function clearResultsKeepRequest() {
+    cancelActiveReplyParse();
+    replyCooldownUntilRef.current = null;
+    setReplyCooldownUntil(null);
     setAnalysedText(null);
     setAiInput(null);
     setFrozenQuestions(null);
@@ -939,6 +1557,8 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     summaryCounts,
     replySummary,
     replyEventId,
+    isParsingReply,
+    replyCooldownUntil,
     spreadInput,
     spread,
     clientBudgetMax,

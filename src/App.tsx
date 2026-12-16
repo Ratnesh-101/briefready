@@ -429,7 +429,7 @@ export default function App() {
       // Kept in a ref: once applied, the questions are answered and the live value would be empty.
       demoSampleReplyRef.current = demoSampleReply;
       brief.setReplyText(demoSampleReply);
-      brief.handleApplyReply(demoSampleReply);
+      void brief.handleApplyReply(demoSampleReply);
       setDemoStepIndex(6);
       return;
     }
@@ -688,8 +688,8 @@ export default function App() {
       setActiveTab("questions");
       return;
     }
-    if (brief.replyText.trim().length > 0) {
-      brief.handleApplyReply(brief.replyText);
+    if (brief.replyText.trim().length > 0 && !brief.isParsingReply) {
+      void brief.handleApplyReply(brief.replyText);
       return;
     }
     document.getElementById("reply-textarea")?.focus();
@@ -898,6 +898,7 @@ export default function App() {
                         replyText={brief.replyText}
                         onChangeReplyText={brief.setReplyText}
                         feedback={brief.replyFeedback}
+                        isParsing={brief.isParsingReply}
                         onApplyReply={brief.handleApplyReply}
                         onAddUnusedToBrief={brief.handleAddUnusedToBrief}
                         onIgnoreUnused={brief.handleIgnoreUnused}
@@ -929,7 +930,10 @@ export default function App() {
       <MobileActionBar
         hidden={!resultsVisible}
         label={getMobileActionLabel(activeTab, brief.replyText, brief.openQuestionCount, brief.hasReplyV2)}
-        disabled={activeTab === "questions" && brief.openQuestionCount === 0 && !brief.hasReplyV2}
+        disabled={
+          (activeTab === "questions" && brief.openQuestionCount === 0 && !brief.hasReplyV2) ||
+          (activeTab === "questions" && brief.isParsingReply)
+        }
         onClick={handleMobileAction}
       />
 

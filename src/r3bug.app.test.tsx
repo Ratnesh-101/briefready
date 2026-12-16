@@ -584,6 +584,10 @@ class MockElement extends MockNode {
     return this._attrs.has(name.toLowerCase());
   }
 
+  getAttributeNames(): string[] {
+    return Array.from(this._attrs.keys());
+  }
+
   matches(selector: string): boolean {
     return matchesSelector(this, selector);
   }
@@ -1054,7 +1058,7 @@ afterEach(async () => {
 });
 
 async function flushMicrotasks(): Promise<void> {
-  for (let i = 0; i < 8; i += 1) {
+  for (let i = 0; i < 24; i += 1) {
     await Promise.resolve();
   }
 }
@@ -1346,8 +1350,12 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
         .find((btn) => btn.textContent.trim() === "Ignore") ?? null;
     await clickEl(ignoreBtn);
 
-    expect(container.querySelector(".reply-amber-callout")).toBeNull();
+    expect(
+      container.querySelector(".reply-amber-callout:not(.reply-fallback-callout)"),
+    ).toBeNull();
     expect(container.querySelector(".unresolved-box")).toBeNull();
+    expect(container.textContent).not.toContain("Not understood");
+    expect(container.textContent).not.toContain("Still open, not guessed");
   });
 
   it("R3-BUG-reply-5: switching to Show v1 preserves frozen question numbering when a decision was confirmed via Change label", async () => {

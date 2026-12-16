@@ -36,7 +36,8 @@ describe("A4: reply UI shows every unused part", () => {
       unresolved: [{ token: "5", reason: "number with no letter" }],
       unused: ["Also need payment 50% advance"],
     });
-    expect(html).toContain("From the client, not matched to a question");
+    expect(html).toContain("New from client");
+    expect(html).toContain('id="unused-heading"');
     expect(html).toContain("Also need payment 50% advance");
     expect(html).toContain("Add to brief");
     expect(html).toContain("File under");
