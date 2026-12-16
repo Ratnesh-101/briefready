@@ -825,7 +825,10 @@ export default function App() {
             <div className="saved-chat-list">
               {savedChats.map((chat) => (
                 <button key={chat.id} type="button" className="saved-chat-item" onClick={() => handleSelectSavedChat(chat)}>
-                  <span className="saved-chat-title">{chat.title}</span>
+                  <span className="saved-chat-copy">
+                    <span className="saved-chat-title">{chat.title}</span>
+                    <span className="saved-chat-summary">{chat.summary}</span>
+                  </span>
                   <time dateTime={new Date(chat.updatedAt).toISOString()}>{new Date(chat.updatedAt).toLocaleDateString()}</time>
                 </button>
               ))}

@@ -49,7 +49,8 @@ describe("saved chat history", () => {
     saveChat("one", snapshot("Bakery website with prices"));
 
     expect(loadSavedChats().map((chat) => chat.id)).toEqual(["one", "two"]);
-    expect(loadSavedChats()[0].title).toBe("Bakery website with prices");
+    expect(loadSavedChats()[0].title).toBe("Bakery Website With Prices");
+    expect(loadSavedChats()[0].summary).toContain("Bakery website with prices");
   });
 
   it("masks personal information before saving a chat snapshot", () => {
@@ -213,5 +214,30 @@ describe("saved chat history", () => {
       approvedAt: 1700000000500,
       source: "reply",
     });
+  });
+
+  it("builds a concise title and gist from extracted project details", () => {
+    const base = snapshot("Hi! I need a website for my bakery, something modern and simple.");
+    base.persisted.projectKind = "website";
+    base.persisted.aiInput = { ok: true, points: [
+      { decision: "deliverable", value: "website", suggested_label: "confirmed", quotes: ["website"], note: "" },
+      { decision: "design_style", value: "modern and simple", suggested_label: "confirmed", quotes: ["modern and simple"], note: "" },
+      { decision: "features", value: "online ordering", suggested_label: "confirmed", quotes: ["online ordering"], note: "" },
+    ] };
+    saveChat("bakery", base);
+    const saved = loadSavedChats()[0];
+    expect(saved.title).toBe("Bakery Website");
+    expect(saved.summary).toContain("Design: modern and simple");
+    expect(saved.summary).toContain("Features: online ordering");
+  });
+
+  it("generates metadata for legacy saved chats while preserving their snapshots", () => {
+    const legacy = snapshot("Need a portfolio website for my photography business.");
+    store.set(KEY, JSON.stringify([{ id: "legacy", title: legacy.persisted.requestText,
+      updatedAt: 1700000000000, snapshot: legacy }]));
+    const loaded = loadSavedChats();
+    expect(loaded[0].title).toBe("Photography Business Website");
+    expect(loaded[0].summary).toContain("portfolio website");
+    expect(loaded[0].snapshot.persisted.requestText).toBe(legacy.persisted.requestText);
   });
 });
