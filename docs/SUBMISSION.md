@@ -6,7 +6,7 @@
 - **Visible-row precision/recall (14 Dec code):** stored run 100.0% (69/69) / 95.8% (69/72); latest live run 100.0% (72/72) / 100.0% (72/72), in-sample (the fixes were chosen on these 20 requests) against an AI-drafted, not human-reviewed gold set; recorded in `eval/precision.md` at commit `2216d73` (14 Dec), before the Round 3 code. See [`eval/precision.md`](../eval/precision.md).
 - Secondary, self-consistency check only: **0 invented Confirmed points** in all 60 runs (the verifier's own grounding functions; not a test of accuracy).
 - **Known weak spots:** live stability is 57.0% across 3 runs (explained in section (e)); maintenance and payment terms were not asked in the earlier 0/60 measurement (they are asked in the live run, see the Study D section); the INR estimate exists only for websites (other project types get a days-only estimate); the full list is in section (l) "What does not work yet".
-- **Screenshots:** 11 captures in `docs/screenshots/` (10 original views plus the post-reply phone v2 view), retaken on 2026-12-17 from the deployed site at build `3ff4986` with `npm run qa:screenshots` (Playwright, Chromium emulation). They show the Round 3 interface.
+- **Screenshots:** 11 captures in `docs/screenshots/` (10 original views plus the post-reply phone v2 view), retaken on 2026-12-17 from the deployed site at build `26c598e` with `npm run qa:screenshots` (Playwright, Chromium emulation). They show the Round 3 interface.
 - **Round 3:** the three planned improvements are built: project-type templates, verified free-text and Hinglish replies, and a client scope pack with an approval code (section (i): plan, what was built, evidence, gaps). Headline numbers, each with its caveat: project type correct on **10/12** fresh synthetic requests (AI-written and AI-labelled); free-text replies **114/131 (87.0%)** answers correct with **0** wrong options on the first, held-out run (AI-drafted replies, not human-reviewed); scope pack matches the on-screen brief on **20/20** Study D requests (`qa/scopePack.test.ts`).
 - **When the work was done:** see the section "Work prepared before the window" in this document.
 
@@ -348,7 +348,7 @@ The three improvements planned at the end of Round 2 are built, in the planned o
 
 ## (j) Screenshots
 
-> **Capture note:** All 11 captures in `docs/screenshots/` were retaken on 2026-12-17 against the deployed site at build `3ff4986` (the footer stamp matched `git rev-parse --short HEAD`) with `qa/accessibility/capture-screenshots.cjs` (Playwright, Chromium emulation, not a real device). The bakery results are replayed from the checked-in recorded example (live API calls blocked), so they do not show a fresh model run. Captions below that say three columns describe the Round 2 layout; the Round 3 desktop results screen has two columns.
+> **Capture note:** All 11 captures in `docs/screenshots/` were retaken on 2026-12-17 against the deployed site at build `26c598e` (the footer stamp matched `git rev-parse --short HEAD`) with `qa/accessibility/capture-screenshots.cjs` (Playwright, Chromium emulation, not a real device). The bakery results are replayed from the checked-in recorded example (live API calls blocked), so they do not show a fresh model run. Captions below that say three columns describe the Round 2 layout; the Round 3 desktop results screen has two columns.
 
 
 - `docs/screenshots/01-landing-light-desktop.png` — Light-theme desktop landing page showing the `"AI proposes · code verifies"` badge, prompt card, example chips, four **How it works** cards, and trust row.
@@ -390,6 +390,7 @@ The three improvements planned at the end of Round 2 are built, in the planned o
 - **"To confirm" block** lists each open item once (no ticked rows, no lines already shown as open questions).
 - **Second project-type holdout** `eval/holdout-types-2.json` (16 AI-drafted requests, labels AI-assigned, not human-reviewed): **first run 14/16 (87.5%)**, before any change. Misses: G06 (podcast cover art called a website), G07 (Hinglish "mobile app chahiye" with a side website called a website).
 - **Classifier change** (rule: the first deliverable named is the main one; Hinglish app phrases; cover art, templates, signage as design): holdout 1 now 11/14, holdout 2 16/16. Both holdouts were used to find these misses, so **both numbers are in-sample**; the only clean figures are the first runs (7/14 and 14/16). Still wrong on holdout 1: H09 and H10 (app with a logo mentioned, called design) and H13 (app screens in Figma, called mobile app).
+- **Live check of the deployed build `26c598e`** (Playwright emulation, `qa/proof/journey.mjs`, a real analysis, so scope pack codes differ between runs): results page height 2117 px at 390x844 and 1958 px at 1280x800; axe 0 serious / 0 critical at both; reply box reachable at 390; scope pack approved at both (BR-FBAC, BR-C3D1); the 3 phone tab buttons are still not reached by Tab (arrow keys). Not a real device.
 
 ## (l) What does not work yet
 
