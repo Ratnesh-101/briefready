@@ -3492,3 +3492,421 @@ section[aria-labelledby="brief-heading"]::before,
 .error-boundary-icon {
   flex: 0 0 auto;
 }
+
+/* 6. ScopePackModal (390px-safe sheet + client preview) */
+body:has(.scope-pack-open) .toast-viewport {
+  display: none;
+}
+
+.scope-pack-backdrop[hidden] {
+  display: none;
+}
+
+.scope-pack-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: var(--space-4);
+}
+
+.scope-pack-modal-scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--text) 28%, transparent);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+[data-theme="dark"] .scope-pack-modal-scrim {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .scope-pack-modal-scrim {
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+  }
+}
+
+.scope-pack-panel {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: min(760px, 100vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.scope-pack-panel:focus {
+  outline: none;
+}
+
+.scope-pack-panel .btn {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+.scope-pack-panel .btn-copy-sizer::after,
+.scope-pack-panel .btn-copy-sizer .btn-copy-text {
+  white-space: normal;
+}
+
+.scope-pack-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.scope-pack-modal-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.scope-pack-modal-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.scope-pack-header-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.scope-pack-code-badge {
+  font-family: var(--font-mono);
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.scope-pack-approval-badge {
+  gap: 6px;
+}
+
+.scope-pack-approval-approved {
+  background: var(--confirmed-bg);
+  border-color: var(--confirmed-border);
+  color: var(--confirmed-text);
+}
+
+.scope-pack-approval-stale {
+  background: var(--unclear-bg);
+  border-color: var(--unclear-border);
+  color: var(--unclear-text);
+}
+
+.scope-pack-approval-pending {
+  background: var(--bg-subtle);
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+
+.scope-pack-close-btn {
+  flex: 0 0 auto;
+}
+
+.scope-pack-modal-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.scope-pack-approval-log {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.scope-pack-approval-log-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.scope-pack-approval-log-pill {
+  align-self: flex-start;
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.scope-pack-approval-meta {
+  margin: 0;
+}
+
+.scope-pack-modal-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.scope-pack-estimate-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-3);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.scope-pack-estimate-checkbox {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
+.scope-pack-estimate-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.scope-pack-estimate-toggle-label {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.scope-pack-estimate-toggle-hint {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.scope-pack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.scope-pack-whatsapp-fallback {
+  margin-bottom: 0;
+}
+
+.scope-pack-whatsapp-textarea {
+  width: 100%;
+  max-width: 100%;
+  min-height: 120px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.scope-pack-print-root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.scope-pack-doc-header {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.scope-pack-doc-title {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.scope-pack-doc-meta {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.scope-pack-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.scope-pack-section {
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.scope-pack-section-heading {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.scope-pack-section-list {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scope-pack-section-item,
+.scope-pack-empty-line {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.scope-pack-empty-line {
+  color: var(--text-muted);
+}
+
+.scope-pack-doc-footer {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.scope-pack-doc-approval-prompt {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.scope-pack-doc-code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.scope-pack-modal-footer {
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+
+.scope-pack-footer-note {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.scope-pack-lock-icon {
+  flex: 0 0 auto;
+  color: var(--text-subtle);
+}
+
+@media (max-width: 719px) {
+  .scope-pack-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .scope-pack-panel {
+    width: 100%;
+    max-width: 100vw;
+    max-height: 92vh;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    animation: brief-drawer-slide-in-up var(--dur) var(--ease) both;
+  }
+
+  .scope-pack-modal-header,
+  .scope-pack-modal-body {
+    padding: var(--space-4);
+  }
+
+  .scope-pack-modal-footer {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .scope-pack-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .scope-pack-actions .btn,
+  .scope-pack-approve-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scope-pack-panel {
+    animation: none;
+  }
+}
