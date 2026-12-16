@@ -3,6 +3,7 @@ import {
   briefToMarkdown,
   briefToPlainText,
   type Brief,
+  type BriefSection,
 } from "../core/brief";
 import {
   applyBriefEdits,
@@ -14,7 +15,7 @@ import { getChangedBriefLineKeys } from "../pipeline";
 import { isTightDeadline } from "../core/riskFlags";
 import type { ApprovalStatus } from "../core/scopePack";
 import { ScopePackStatusPill } from "./ScopePackModal";
-import { Check, ChevronDown, Copy, Edit } from "./icons";
+import { ChevronDown, Edit } from "./icons";
 import { StatusDot } from "./marks";
 
 type BriefEditorProps = {
@@ -38,9 +39,27 @@ type BriefEditorProps = {
   onOpenScopePack?: () => void;
   packApprovalStatus?: ApprovalStatus;
   packApprovalCode?: string | null;
+  questionNumbers?: Record<string, number>;
+  onAskQuestion?: (questionNumber: number) => void;
 };
 
 type LineKind = "missing" | "unclear" | "hedged" | "excluded";
+
+const TO_CONFIRM_HEADINGS = new Set([
+  "Deliverables checklist",
+  "Open questions",
+]);
+
+function decisionFromBriefKey(key: string): string | null {
+  if (key.startsWith("checklist:")) {
+    return key.slice("checklist:".length);
+  }
+  const colonIndex = key.indexOf(":");
+  if (colonIndex > 0 && !key.includes("#")) {
+    return key.slice(0, colonIndex);
+  }
+  return null;
+}
 
 function getLineKind(heading: string, line: string): LineKind | null {
   if (/to be confirmed/i.test(line) || line.startsWith("[ ]")) {
@@ -83,26 +102,16 @@ export function BriefEditor({
   onOpenScopePack,
   packApprovalStatus,
   packApprovalCode = null,
+  questionNumbers,
+  onAskQuestion,
 }: BriefEditorProps) {
   const [copyStatus, setCopyStatus] = useState<string>("");
-  // Copy success is announced only (button label plus live region); other messages stay visible.
+  // Messages stay visible in the live status line (e.g. clipboard fallback or reset).
   const [copyStatusVisible, setCopyStatusVisible] = useState<boolean>(false);
-  const [copiedFormat, setCopiedFormat] = useState<"plain" | "markdown" | null>(
-    null,
-  );
   const [fallbackFormat, setFallbackFormat] = useState<"plain" | "markdown" | null>(
     null,
   );
-  const copyTimerRef = useRef<number | null>(null);
   const lastExternalFallbackSeqRef = useRef<number>(0);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
 
   const hasV2 = v1Brief !== null;
   const showingV1 = hasV2 && briefVersion === "v1";
@@ -127,7 +136,6 @@ export function BriefEditor({
       lastExternalFallbackSeqRef.current = externalFallback.seq;
       const label =
         externalFallback.format === "plain" ? "plain text" : "Markdown";
-      setCopiedFormat(null);
       setFallbackFormat(externalFallback.format);
       setCopyStatus(
         `Clipboard unavailable — copy the ${label} manually from the box below.`,
@@ -154,40 +162,115 @@ export function BriefEditor({
     }
   }
 
-  async function handleCopy(format: "plain" | "markdown") {
-    const content =
-      format === "plain"
-        ? briefToPlainText(displayedBrief)
-        : briefToMarkdown(displayedBrief);
-    const label = format === "plain" ? "plain text" : "Markdown";
-
-    try {
-      if (!navigator.clipboard?.writeText) {
-        throw new Error("Clipboard API unavailable");
-      }
-      await navigator.clipboard.writeText(content);
-      setFallbackFormat(null);
-      setCopiedFormat(format);
-      setCopyStatus(`Copied brief as ${label}.`);
-      setCopyStatusVisible(false);
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopiedFormat(null);
-        copyTimerRef.current = null;
-      }, 1500);
-    } catch {
-      setCopiedFormat(null);
-      setFallbackFormat(format);
-      setCopyStatus(
-        `Clipboard unavailable — copy the ${label} manually from the box below.`,
-      );
-      setCopyStatusVisible(true);
-    }
-  }
-
   const hasEdits = Object.keys(edits).length > 0;
+  const toConfirmSections = displayedBrief.sections.filter((section) =>
+    TO_CONFIRM_HEADINGS.has(section.heading),
+  );
+  let renderedToConfirm = false;
+
+  function renderBriefLine(
+    section: BriefSection,
+    line: string,
+    lineIndex: number,
+    isToConfirm: boolean,
+  ) {
+    const key = briefLineKey(section, lineIndex);
+    const isChanged = changedKeys.has(key);
+    const lineKind = getLineKind(section.heading, line);
+    const isToBeConfirmed = /to be confirmed/i.test(line);
+    const rawLine =
+      brief.sections.find((item) => item.heading === section.heading)?.lines[
+        lineIndex
+      ] ?? line;
+    const isAnsweredPages =
+      key.toLowerCase().includes("pages") && /^\[x\]/i.test(rawLine);
+    const isMissing = lineKind === "missing" && !isAnsweredPages;
+    const isUnclear = lineKind === "unclear";
+    const isHedged = lineKind === "hedged";
+    const isExcluded = lineKind === "excluded";
+    const isConfirmedFromReply = !isToConfirm && key.includes(":reply-");
+    const decision = isToConfirm ? decisionFromBriefKey(key) : null;
+    const isConfirmedChecklistRow =
+      section.heading === "Deliverables checklist" && /^\[x\]/i.test(rawLine);
+    const isHedgedQuestionRow =
+      section.heading === "Open questions" && /hedged/i.test(rawLine);
+    const questionNumber =
+      isToConfirm &&
+      decision !== null &&
+      !isConfirmedChecklistRow &&
+      !isHedgedQuestionRow
+        ? questionNumbers?.[decision]
+        : undefined;
+
+    return (
+      <li
+        key={key}
+        data-tour={key === firstChangedKey ? "v2-changes" : undefined}
+        className={`brief-line-row${isChanged ? " brief-line-changed" : ""}${isMissing ? " brief-line-missing" : ""}${isToBeConfirmed ? " brief-line-tbc" : ""}`}
+      >
+        {isToConfirm ? (
+          <StatusDot
+            kind={isMissing ? "missing" : "not_checked"}
+            className="brief-line-dot brief-confirm-dot"
+          />
+        ) : (
+          isMissing && <StatusDot kind="missing" className="brief-line-dot" />
+        )}
+        <div className="brief-line-control">
+          <span className="brief-line-mirror" aria-hidden="true">
+            {line.length > 0 ? `${line}\u200b` : "\u00a0"}
+          </span>
+          <textarea
+            rows={1}
+            readOnly={showingV1}
+            className={`brief-line-input${isChanged ? " brief-line-input-changed" : ""}${isMissing ? " brief-line-input-missing" : ""}${isUnclear ? " brief-line-input-unclear" : ""}${isHedged ? " brief-line-input-hedged" : ""}${isExcluded ? " brief-line-input-excluded" : ""}`}
+            value={line}
+            data-brief-line-key={key}
+            aria-label={`${section.heading} line ${lineIndex + 1}${isMissing ? " (missing)" : ""}${isChanged ? " (updated)" : ""}`}
+            onChange={(e) => {
+              if (!showingV1) {
+                onEditLine(key, e.target.value);
+              }
+            }}
+          />
+        </div>
+        {!showingV1 && (
+          <span className="brief-edit-icon" aria-hidden="true">
+            <Edit size={13} />
+          </span>
+        )}
+        {questionNumber !== undefined && (
+          <a
+            href={`#question-${questionNumber}`}
+            className="ask-question-link"
+            onClick={(e) => {
+              if (onAskQuestion) {
+                e.preventDefault();
+                onAskQuestion(questionNumber);
+              }
+            }}
+          >
+            {`Ask → Q${questionNumber}`}
+          </a>
+        )}
+        {isSameDayDeadline(section.heading, line) && (
+          <span className="badge status-label badge-unclear brief-deadline-chip">
+            <StatusDot kind="unclear" />
+            <span>very tight deadline: confirm</span>
+          </span>
+        )}
+        {!showingV1 && isConfirmedFromReply && (
+          <span className="badge status-label badge-confirmed brief-reply-badge">
+            <StatusDot kind="confirmed" />
+            <span>Confirmed · from reply</span>
+          </span>
+        )}
+        {isChanged && (
+          <span className="sr-only brief-updated-badge">Updated</span>
+        )}
+      </li>
+    );
+  }
 
   return (
     <section
@@ -244,34 +327,6 @@ export function BriefEditor({
               </button>
             </div>
           )}
-          <button
-            type="button"
-            className={`btn btn-ghost btn-copy${copiedFormat === "plain" ? " is-copied" : ""}`}
-            onClick={() => void handleCopy("plain")}
-          >
-            {copiedFormat === "plain" ? <Check size={15} /> : <Copy size={15} />}
-            <span className="btn-copy-sizer" data-copy-label="Copy as plain text">
-              <span className="btn-copy-text">
-                {copiedFormat === "plain" ? "Copied" : "Copy as plain text"}
-              </span>
-            </span>
-          </button>
-          <button
-            type="button"
-            className={`btn btn-ghost btn-copy${copiedFormat === "markdown" ? " is-copied" : ""}`}
-            onClick={() => void handleCopy("markdown")}
-          >
-            {copiedFormat === "markdown" ? (
-              <Check size={15} />
-            ) : (
-              <Copy size={15} />
-            )}
-            <span className="btn-copy-sizer" data-copy-label="Copy as Markdown">
-              <span className="btn-copy-text">
-                {copiedFormat === "markdown" ? "Copied" : "Copy as Markdown"}
-              </span>
-            </span>
-          </button>
           {!showingV1 && hasEdits && (
             <button
               type="button"
@@ -299,11 +354,9 @@ export function BriefEditor({
         {copyStatus}
       </p>
 
-      {!showingV1 && !hasEdits && (
-        <p className="muted-note brief-edit-hint">
-          Tip: every line is editable. Click a line, or hover it to see the pencil.
-        </p>
-      )}
+      <p className="muted-note brief-edit-hint" hidden={showingV1 || hasEdits}>
+        Tip: every line is editable. Click a line, or hover it to see the pencil.
+      </p>
 
       {fallbackText !== null && (
         <div className="fallback-box">
@@ -367,68 +420,41 @@ export function BriefEditor({
           </p>
         )}
         {displayedBrief.sections.map((section) => {
+          if (TO_CONFIRM_HEADINGS.has(section.heading)) {
+            if (renderedToConfirm) {
+              return null;
+            }
+            renderedToConfirm = true;
+            const hasToConfirmLines = toConfirmSections.some(
+              (item) => item.lines.length > 0,
+            );
+            return (
+              <div key="to-confirm" className="brief-section brief-to-confirm">
+                <h3>To confirm</h3>
+                {!hasToConfirmLines ? (
+                  <p className="muted-note">None</p>
+                ) : (
+                  <ul className="brief-lines brief-to-confirm-lines">
+                    {toConfirmSections.flatMap((confirmSection) =>
+                      confirmSection.lines.map((line, lineIndex) =>
+                        renderBriefLine(confirmSection, line, lineIndex, true),
+                      ),
+                    )}
+                  </ul>
+                )}
+              </div>
+            );
+          }
+
           const isTermsSection = section.heading === "Your terms";
           const sectionBody =
             section.lines.length === 0 ? (
               <p className="muted-note">None</p>
             ) : (
               <ul className="brief-lines">
-                {section.lines.map((line, lineIndex) => {
-                  const key = briefLineKey(section, lineIndex);
-                  const isChanged = changedKeys.has(key);
-                  const lineKind = getLineKind(section.heading, line);
-                  const isToBeConfirmed = /to be confirmed/i.test(line);
-                  const rawLine = brief.sections.find((item) => item.heading === section.heading)?.lines[lineIndex] ?? line;
-                  const isAnsweredPages = key.toLowerCase().includes("pages") && /^\[x\]/i.test(rawLine);
-                  const isMissing = lineKind === "missing" && !isAnsweredPages;
-                  const isUnclear = lineKind === "unclear";
-                  const isHedged = lineKind === "hedged";
-                  const isExcluded = lineKind === "excluded";
-
-                  return (
-                    <li
-                      key={key}
-                      data-tour={key === firstChangedKey ? "v2-changes" : undefined}
-                      className={`brief-line-row${isChanged ? " brief-line-changed" : ""}${isMissing ? " brief-line-missing" : ""}${isToBeConfirmed ? " brief-line-tbc" : ""}`}
-                    >
-                      {isMissing && <StatusDot kind="missing" className="brief-line-dot" />}
-                      <div className="brief-line-control">
-                        <span className="brief-line-mirror" aria-hidden="true">
-                          {line.length > 0 ? `${line}\u200b` : "\u00a0"}
-                        </span>
-                        <textarea
-                          rows={1}
-                          readOnly={showingV1}
-                          className={`brief-line-input${isChanged ? " brief-line-input-changed" : ""}${isMissing ? " brief-line-input-missing" : ""}${isUnclear ? " brief-line-input-unclear" : ""}${isHedged ? " brief-line-input-hedged" : ""}${isExcluded ? " brief-line-input-excluded" : ""}`}
-                          value={line}
-                          data-brief-line-key={key}
-                          aria-label={`${section.heading} line ${lineIndex + 1}${isMissing ? " (missing)" : ""}${isChanged ? " (updated)" : ""}`}
-                          onChange={(e) => {
-                            if (!showingV1) {
-                              onEditLine(key, e.target.value);
-                            }
-                          }}
-                        />
-                      </div>
-                      {!showingV1 && (
-                        <span className="brief-edit-icon" aria-hidden="true">
-                          <Edit size={13} />
-                        </span>
-                      )}
-                      {isSameDayDeadline(section.heading, line) && (
-                        <span className="badge status-label badge-unclear brief-deadline-chip">
-                          <StatusDot kind="unclear" />
-                          <span>very tight deadline: confirm</span>
-                        </span>
-                      )}
-                      {isChanged && (
-                        <span className="badge brief-updated-badge">
-                          Updated
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
+                {section.lines.map((line, lineIndex) =>
+                  renderBriefLine(section, line, lineIndex, false),
+                )}
               </ul>
             );
 

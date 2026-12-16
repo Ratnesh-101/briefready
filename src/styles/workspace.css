@@ -2875,6 +2875,11 @@ section[aria-labelledby="brief-heading"]::before,
   margin-bottom: var(--space-4);
 }
 
+.brief-sheet .pane-title {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+}
+
 .brief-title-group {
   display: flex;
   flex-wrap: wrap;
@@ -2899,11 +2904,14 @@ section[aria-labelledby="brief-heading"]::before,
 .brief-actions .btn-ghost {
   min-height: 30px;
   padding: var(--space-1) var(--space-2);
-  font-size: 13px;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
 }
 
 .brief-v1-note {
   margin-bottom: var(--space-3);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
 }
 
 .brief-sections {
@@ -2916,10 +2924,55 @@ section[aria-labelledby="brief-heading"]::before,
 .brief-section h3 {
   margin: 0 0 var(--space-2);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: var(--fs-h);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--lh-h);
   color: var(--text);
+}
+
+.brief-to-confirm {
+  padding: var(--space-4);
+  background: var(--bg-subtle);
+  border: 0;
+  border-radius: var(--radius-panel);
+}
+
+.brief-to-confirm h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-muted);
+}
+
+.brief-confirm-dot,
+.brief-to-confirm .brief-confirm-dot {
+  width: 6px;
+  height: 6px;
+  margin-top: 13px;
+  background: var(--dot-excluded);
+}
+
+.brief-sheet .brief-to-confirm .brief-line-input,
+.brief-sheet .brief-to-confirm .brief-line-input-missing,
+.brief-sheet .brief-to-confirm .brief-line-input-unclear,
+.brief-sheet .brief-to-confirm .brief-line-input-hedged {
+  color: var(--text-muted);
+}
+
+.brief-sheet .brief-to-confirm .brief-line-input:hover:not(:read-only) {
+  background: var(--surface);
+}
+
+.brief-sheet .brief-to-confirm .brief-line-input:focus,
+.brief-sheet .brief-to-confirm .brief-line-input:focus-visible {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.brief-sheet .brief-stale-edits {
+  border: 0;
+  border-radius: var(--radius-panel);
+  margin-bottom: var(--space-4);
 }
 
 .brief-section-terms {
@@ -2978,10 +3031,10 @@ section[aria-labelledby="brief-heading"]::before,
 
 @keyframes brief-updated-pulse {
   0% {
-    background-color: var(--unclear-bg);
+    background-color: var(--accent-soft);
   }
   100% {
-    background-color: var(--brand-soft);
+    background-color: transparent;
   }
 }
 
@@ -3006,8 +3059,8 @@ section[aria-labelledby="brief-heading"]::before,
   min-width: 0;
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   padding: var(--space-1) var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -3063,9 +3116,9 @@ section[aria-labelledby="brief-heading"]::before,
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 400;
-  line-height: 1.6;
+  line-height: var(--lh-body);
 }
 
 .brief-line-tbc .brief-line-mirror {
@@ -3103,11 +3156,12 @@ section[aria-labelledby="brief-heading"]::before,
   color: var(--text-muted);
 }
 
-.brief-line-changed {
-  background: var(--brand-soft);
-  box-shadow: inset 3px 0 0 var(--brand);
+.brief-line-changed,
+.brief-sheet .brief-line-changed {
+  background: transparent;
+  box-shadow: inset 2px 0 0 var(--accent, var(--brand));
   border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) 0 var(--space-1) var(--space-3);
 }
 
 .brief-line-changed .brief-line-mirror,
@@ -3116,14 +3170,24 @@ section[aria-labelledby="brief-heading"]::before,
   font-weight: 600;
 }
 
-.brief-updated-badge {
+.brief-reply-badge {
   flex: 0 0 auto;
   align-self: center;
-  background: var(--brand-soft);
-  /* brand-hover is the lighter indigo in dark mode, so the badge text keeps contrast there */
-  color: var(--brand-hover);
-  border-color: color-mix(in srgb, var(--brand) 30%, transparent);
-  font-weight: 600;
+  white-space: nowrap;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+}
+
+.brief-updated-badge {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Pencil shown on hover or keyboard focus so editable lines are discoverable */
@@ -3142,7 +3206,14 @@ section[aria-labelledby="brief-heading"]::before,
 }
 
 .brief-edit-hint {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-4);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--text-subtle);
+}
+
+.brief-edit-hint[hidden] {
+  display: none;
 }
 
 .brief-deadline-chip {
@@ -3815,8 +3886,9 @@ section[aria-labelledby="brief-heading"]::before,
 
 /* Motion & Responsive Rules */
 @media (prefers-reduced-motion: no-preference) {
-  .brief-line-changed {
-    animation: brief-updated-pulse 600ms var(--ease) 1 both;
+  .brief-line-changed,
+  .brief-sheet .brief-line-changed {
+    animation: brief-updated-pulse var(--dur-flash, 600ms) var(--ease) 1 both;
   }
 }
 
@@ -3885,6 +3957,7 @@ section[aria-labelledby="brief-heading"]::before,
 
 @media (prefers-reduced-motion: reduce) {
   .brief-line-changed,
+  .brief-sheet .brief-line-changed,
   .brief-terms-chevron,
   .point-summary-chevron,
   .points-history-chevron,
@@ -4611,7 +4684,7 @@ body:has(.scope-pack-open) .toast-viewport {
   /* v2: the changed line keeps its accent rule; the per-line "Updated" word is kept for screen readers only. */
   .brief-sheet .brief-line-changed {
     background: transparent;
-    box-shadow: inset 2px 0 0 var(--brand);
+    box-shadow: inset 2px 0 0 var(--accent, var(--brand));
     padding: 0 0 0 var(--space-2);
   }
 
