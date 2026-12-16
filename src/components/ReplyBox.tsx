@@ -5,6 +5,7 @@ import { AlertCircle, CheckCircle, Info, Spinner } from "./icons";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Decision } from "../core/verifier";
 import { formatReplySummary } from "../core/replySummary";
+import type { PipelinePoint } from "../pipeline";
 
 export type ReplyFeedback = {
   appliedCount: number;
@@ -28,6 +29,10 @@ type ReplyBoxProps = {
   onApplyReply: (replyText: string) => void | Promise<void>;
   onAddUnusedToBrief?: (index: number, decision: Decision) => void;
   onIgnoreUnused?: (index: number) => void;
+  /** Applied coded answers (reply points excluding `reply-note-*` notes). */
+  replyPoints?: PipelinePoint[];
+  /** Undoes one applied answer: removes it, reopens its question, keeps the rest. */
+  onUndoAnswer?: (decision: Decision) => void;
 };
 
 export function ReplyBox({
@@ -43,6 +48,8 @@ export function ReplyBox({
   onApplyReply,
   onAddUnusedToBrief,
   onIgnoreUnused,
+  replyPoints = [],
+  onUndoAnswer,
 }: ReplyBoxProps) {
   const [fileUnder, setFileUnder] = useState<Record<string, Decision>>({});
   const noOpenQuestions = openQuestionCount === 0;
@@ -88,6 +95,11 @@ export function ReplyBox({
   const pointerDownRef = useRef(false);
   const openedByHoverRef = useRef(false);
   const expectedPositionalCount = positionalReplyExpectedCount(questions);
+  // Applied coded answers from the client reply; independent `reply-note-*`
+  // notes are excluded and are never undoable as answers.
+  const appliedAnswers = replyPoints.filter(
+    (point) => !point.id.startsWith("reply-note-"),
+  );
 
   useEffect(() => {
     if (!pendingFocusRef.current) return;
@@ -306,6 +318,37 @@ export function ReplyBox({
           Try a sample reply
         </button>
       </div>
+
+      {appliedAnswers.length > 0 && (
+        <div
+          className="applied-answers"
+          role="region"
+          aria-labelledby="applied-answers-heading"
+        >
+          <h3 id="applied-answers-heading">Applied answers</h3>
+          <ul className="applied-answers-list">
+            {appliedAnswers.map((answer) => {
+              const questionNumber =
+                questions.findIndex((q) => q.decision === answer.decision) + 1;
+              return (
+                <li key={answer.id} className="applied-answer-item">
+                  <span className="applied-answer-value">{answer.value}</span>
+                  {onUndoAnswer && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost reply-undo-btn"
+                      aria-label={`Undo answer to question ${questionNumber}`}
+                      onClick={() => onUndoAnswer(answer.decision)}
+                    >
+                      Undo
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {isParsing && (
         <p

@@ -4866,3 +4866,11 @@ body:has(.scope-pack-open) .toast-viewport {
     padding-top: var(--space-4);
   }
 }
+
+/* Applied answers with per-answer Undo */
+.applied-answers { margin-top: var(--space-3, 12px); }
+.applied-answers-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.applied-answer-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.875rem; }
+.applied-answer-value { overflow-wrap: anywhere; min-width: 0; }
+.reply-undo-btn { flex: none; min-height: 32px; padding: 0 10px; background: transparent; border: 1px solid var(--border, #d0d0d0); border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
+.reply-undo-btn:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }

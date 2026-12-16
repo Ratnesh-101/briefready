@@ -991,6 +991,8 @@ export default function App() {
                         onApplyReply={brief.handleApplyReply}
                         onAddUnusedToBrief={brief.handleAddUnusedToBrief}
                         onIgnoreUnused={brief.handleIgnoreUnused}
+                        replyPoints={brief.replyPoints}
+                        onUndoAnswer={brief.handleUndoReplyAnswer}
                       />
                     </div>
                   }

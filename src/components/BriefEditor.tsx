@@ -166,6 +166,37 @@ export function BriefEditor({
   const toConfirmSections = displayedBrief.sections.filter((section) =>
     TO_CONFIRM_HEADINGS.has(section.heading),
   );
+  // Open-question lines already shown in the brief: a checklist row repeating
+  // one of them is skipped so each open item is listed once in "To confirm".
+  const openQuestionTexts = new Set(
+    displayedBrief.sections
+      .filter((section) => section.heading === "Open questions")
+      .flatMap((section) => section.lines)
+      .map((line) => line.trim()),
+  );
+  const seenToConfirmTexts = new Set<string>();
+  const toConfirmEntries = toConfirmSections.flatMap((confirmSection) => {
+    const isChecklist = confirmSection.heading === "Deliverables checklist";
+    return confirmSection.lines
+      .map((line, lineIndex) => ({ section: confirmSection, line, lineIndex }))
+      .filter(({ line }) => {
+        const text = line.trim();
+        // Ticked checklist rows are already confirmed, not open items.
+        if (isChecklist && /^\[x\]/i.test(text)) {
+          return false;
+        }
+        // Rows already asked as an open question are not repeated here.
+        if (isChecklist && openQuestionTexts.has(text)) {
+          return false;
+        }
+        // Never list the same line twice in the "To confirm" block.
+        if (seenToConfirmTexts.has(text)) {
+          return false;
+        }
+        seenToConfirmTexts.add(text);
+        return true;
+      });
+  });
   let renderedToConfirm = false;
 
   function renderBriefLine(
@@ -425,19 +456,19 @@ export function BriefEditor({
               return null;
             }
             renderedToConfirm = true;
-            const hasToConfirmLines = toConfirmSections.some(
-              (item) => item.lines.length > 0,
-            );
             return (
               <div key="to-confirm" className="brief-section brief-to-confirm">
                 <h3>To confirm</h3>
-                {!hasToConfirmLines ? (
+                {toConfirmEntries.length === 0 ? (
                   <p className="muted-note">None</p>
                 ) : (
                   <ul className="brief-lines brief-to-confirm-lines">
-                    {toConfirmSections.flatMap((confirmSection) =>
-                      confirmSection.lines.map((line, lineIndex) =>
-                        renderBriefLine(confirmSection, line, lineIndex, true),
+                    {toConfirmEntries.map((entry) =>
+                      renderBriefLine(
+                        entry.section,
+                        entry.line,
+                        entry.lineIndex,
+                        true,
                       ),
                     )}
                   </ul>

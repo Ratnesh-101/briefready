@@ -1484,7 +1484,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
     expect(mockFetchImpl).toHaveBeenCalled();
   });
 
-  it.fails("R3-BUG-open-3: ReplyBox provides a per-answer Undo control after applying a reply", async () => {
+  it("R3-BUG-open-3: ReplyBox provides a per-answer Undo control after applying a reply", async () => {
     seedChat("chat-a", "Need a bakery website.");
     await mountApp();
 

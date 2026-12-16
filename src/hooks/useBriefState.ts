@@ -628,6 +628,20 @@ export type EditRemoval = {
   undo: UndoSnapshot | null;
 };
 
+/**
+ * Removes only the coded reply answer for `decision` (the `reply-<decision>`
+ * point) from the stored reply points. Every other coded answer and each
+ * independent `reply-note-*` note is left untouched, and the array is returned
+ * unchanged when there is no coded answer for the decision.
+ */
+export function removeReplyAnswer(
+  replyPoints: PipelinePoint[],
+  decision: Decision,
+): PipelinePoint[] {
+  const answerId = `reply-${decision}`;
+  return replyPoints.filter((point) => point.id !== answerId);
+}
+
 export type ApprovalReplyAttempt =
   | { handled: false }
   | {
@@ -1319,6 +1333,32 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setEditRemoval(null);
   }
 
+  /**
+   * Per-answer undo for applied client reply answers: removes only the coded
+   * reply answer for `decision`, keeping every other coded answer and any
+   * `reply-note-*` note. The v2 brief is recomputed from `v1Result` and the
+   * remaining reply points on the next render; when no reply points remain,
+   * the brief falls back to v1.
+   */
+  function handleUndoReplyAnswer(decision: Decision) {
+    const nextReplyPoints = removeReplyAnswer(replyPoints, decision);
+    if (nextReplyPoints.length === replyPoints.length) {
+      return;
+    }
+    pendingUndoRef.current = snapshotForUndo(replyText);
+    setReplyPoints(nextReplyPoints);
+    if (nextReplyPoints.length === 0) {
+      setBriefVersion("v1");
+    }
+    setEditRemoval(null);
+    setReplyFeedback((prev) => {
+      if (!prev) {
+        return prev;
+      }
+      return { ...prev, appliedCount: Math.max(0, prev.appliedCount - 1) };
+    });
+  }
+
   async function handleApplyReply(rawReply: string): Promise<void> {
     if (!computedResult) {
       return;
@@ -1761,6 +1801,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     canUndoEditRemoval: editRemoval?.undo != null,
     handleUndoEditRemoval,
     handleApplyReply,
+    handleUndoReplyAnswer,
     handleAddUnusedToBrief,
     handleKeepStaleEdit,
     handleUseReplyForStaleEdit,
