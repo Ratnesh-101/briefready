@@ -738,6 +738,8 @@ class MockDocument extends MockNode {
   activeElement: MockElement | null;
   readyState = "complete";
   compatMode = "CSS1Compat";
+  oninput: ((ev: Event) => unknown) | null = null;
+  onchange: ((ev: Event) => unknown) | null = null;
 
   constructor() {
     super(9, "#document", null);
@@ -1295,7 +1297,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
     expect(storageMap.has(STORAGE_KEY)).toBe(true);
   });
 
-  it.fails("R3-BUG-state-10: switching saved chats clears the previous chat's removed-edit Undo state", async () => {
+  it("R3-BUG-state-10: switching saved chats clears the previous chat's removed-edit Undo state", async () => {
     seedChat("chat-a", "Build a modern website quickly");
     seedChat("chat-b", "Need a simple portfolio website.");
     await mountApp();
@@ -1327,7 +1329,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
     expect(container.querySelector(".brief-removed-edits")).toBeNull();
   });
 
-  it.fails("R3-BUG-reply-1: clicking Ignore on an unmatched reply does not promote it into a Not understood warning", async () => {
+  it("R3-BUG-reply-1: clicking Ignore on an unmatched reply does not promote it into a Not understood warning", async () => {
     seedChat("chat-a", "Need a bakery website with menu.");
     await mountApp();
 
@@ -1348,7 +1350,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
     expect(container.querySelector(".unresolved-box")).toBeNull();
   });
 
-  it.fails("R3-BUG-reply-5: switching to Show v1 preserves frozen question numbering when a decision was confirmed via Change label", async () => {
+  it("R3-BUG-reply-5: switching to Show v1 preserves frozen question numbering when a decision was confirmed via Change label", async () => {
     seedChat(
       "chat-a",
       "Need a 5 page website with budget around 20k and 2 revisions.",
@@ -1387,7 +1389,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
     );
   });
 
-  it.fails("R3-BUG-reply-6: clicking Add to brief preserves Undo when a brief edit is removed", async () => {
+  it("R3-BUG-reply-6: clicking Add to brief preserves Undo when a brief edit is removed", async () => {
     seedChat("chat-a", "Build a modern website quickly");
     await mountApp();
 
@@ -1417,7 +1419,7 @@ describe("R3 App, state, reply UI, and intake bug reproductions", () => {
     expect(undoBtn).not.toBeNull();
   });
 
-  it.fails("R3-BUG-reply-10: Undo after Ignore does not leave the fragment permanently ignored in ignoredReplyParts", async () => {
+  it("R3-BUG-reply-10: Undo after Ignore does not leave the fragment permanently ignored in ignoredReplyParts", async () => {
     seedChat("chat-a", "Build a modern website quickly");
     await mountApp();
 

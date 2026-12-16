@@ -191,7 +191,7 @@ const ARTICLE_A_FOLLOWERS = new Set([
 const CHRONO_REF_DATE = new Date(2024, 0, 1);
 
 const FREE_TEXT_DURATION_REGEX =
-  /\b\d+(?:\.\d+)?\s*(?:day|days|week|weeks|month|months|year|years|din|hafta|hafte|mahina|mahine)\b/i;
+  /\b\d+(?:\.\d+)?(?:\s*[-\u2013\u2014]\s*\d+(?:\.\d+)?)?\s*(?:day|days|week|weeks|month|months|year|years|din|hafta|hafte|mahina|mahine)\b/i;
 
 const FREE_TEXT_RELATIVE_PERIOD_REGEX =
   /\b(?:end\s+of\s+(?:the\s+)?(?:week|month|year)|(?:week|month|year)[- ]end)\b/i;
@@ -284,7 +284,70 @@ function isConcreteFreeTextAnswer(
   return answerText.trim().length > 0;
 }
 
-function findFreeTextSegmentEnd(reply: string, start: number): number {
+function startsNextQuestionMarker(
+  afterSeparator: string,
+  questionsCount: number,
+): boolean {
+  if (
+    /^[ \t]*[qQ][ \t]*\d+(?:[ \t]*[).:\-\u2013\u2014]|[ \t]*[a-zA-Z](?![a-zA-Z0-9]))/.test(
+      afterSeparator,
+    )
+  ) {
+    return true;
+  }
+
+  const numLetter = /^[ \t]*(\d+)[ \t]*([a-zA-Z])(?![a-zA-Z0-9])/.exec(
+    afterSeparator,
+  );
+  if (numLetter) {
+    const afterLetter = afterSeparator.slice(numLetter[0].length);
+    if (numLetter[2].toLowerCase() === "a") {
+      const nextWord = /^[ \t]+([a-zA-Z]{2,})/.exec(afterLetter);
+      if (nextWord && ARTICLE_A_FOLLOWERS.has(nextWord[1].toLowerCase())) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  const numPunct = /^[ \t]*(\d+)[ \t]*([).:\-\u2013\u2014])([\s\S]*)/.exec(
+    afterSeparator,
+  );
+  if (!numPunct) {
+    return false;
+  }
+  const num = Number.parseInt(numPunct[1], 10);
+  const sep = numPunct[2];
+  const rest = numPunct[3];
+
+  // Never split inside ISO dates ("2025-01-15"), ranges ("2-3"), decimals ("1.5"),
+  // times ("10:30"), or trailing sentence punctuation ("2025.").
+  if (/^\d/.test(rest) || !/^[ \t]*\S/.test(rest)) {
+    return false;
+  }
+
+  if (/^[ \t]*[a-zA-Z](?![a-zA-Z0-9])/.test(rest)) {
+    return true;
+  }
+
+  if (num >= 1 && num <= questionsCount && /^[ \t]+/.test(rest)) {
+    if (
+      (sep === "-" || sep === "\u2013" || sep === "\u2014" || sep === ":") &&
+      /^[ \t]*\d/.test(rest)
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  return false;
+}
+
+function findFreeTextSegmentEnd(
+  reply: string,
+  start: number,
+  questionsCount: number,
+): number {
   let cursor = start;
   while (cursor < reply.length) {
     const ch = reply[cursor];
@@ -293,17 +356,13 @@ function findFreeTextSegmentEnd(reply: string, start: number): number {
     }
     if (
       ch === "," &&
-      /^[ \t]*(?:[qQ][ \t]*)?\d+(?:[ \t]*[).:\-\u2013\u2014]|[ \t]*[a-zA-Z](?![a-zA-Z0-9]))/.test(
-        reply.slice(cursor + 1),
-      )
+      startsNextQuestionMarker(reply.slice(cursor + 1), questionsCount)
     ) {
       break;
     }
     if (
       (ch === " " || ch === "\t") &&
-      /^[ \t]+(?:[qQ][ \t]*\d+(?:[ \t]*[).:\-\u2013\u2014]|[ \t]*[a-zA-Z](?![a-zA-Z0-9]))|\d+[ \t]*[).:\-\u2013\u2014]|\d+[ \t]*[a-zA-Z](?![a-zA-Z0-9]))/.test(
-        reply.slice(cursor),
-      )
+      startsNextQuestionMarker(reply.slice(cursor), questionsCount)
     ) {
       break;
     }
@@ -343,7 +402,7 @@ function scanFreeTextAnswers(
       continue;
     }
 
-    const segmentEnd = findFreeTextSegmentEnd(reply, markerEnd);
+    const segmentEnd = findFreeTextSegmentEnd(reply, markerEnd, questions.length);
     const rawSegment = reply.slice(markerEnd, segmentEnd);
     const trimmedRaw = rawSegment.trimEnd();
     const cleanEnd = markerEnd + trimmedRaw.length;
@@ -454,7 +513,8 @@ function scanNumberedTokens(
       const extraRawLetter = chained[1];
       const extraLetterIndex = end + chained[0].length - 1;
       if (
-        isPronounIBeforeWords(reply, extraLetterIndex, extraRawLetter, question)
+        isPronounIBeforeWords(reply, extraLetterIndex, extraRawLetter, question) ||
+        isArticleABeforeProse(reply, extraLetterIndex, extraRawLetter)
       ) {
         break;
       }
@@ -568,6 +628,9 @@ function scanBareNumbers(
   return bare;
 }
 
+const REPLY_CLAUSE_BOUNDARY_REGEX =
+  /[.,;!?\r\n]|\b(?:but|lekin|magar|par)\b/gi;
+
 function getEnclosingClause(
   reply: string,
   item: ScannedItem,
@@ -577,22 +640,17 @@ function getEnclosingClause(
   endsWithQuestion: boolean;
 } {
   let clauseStart = 0;
-  for (let k = item.start - 1; k >= 0; k -= 1) {
-    if (/[.,;!?\r\n]/.test(reply[k])) {
-      clauseStart = k + 1;
-      break;
-    }
+  const before = reply.slice(0, item.start);
+  REPLY_CLAUSE_BOUNDARY_REGEX.lastIndex = 0;
+  let beforeMatch: RegExpExecArray | null;
+  while ((beforeMatch = REPLY_CLAUSE_BOUNDARY_REGEX.exec(before)) !== null) {
+    clauseStart = beforeMatch.index + beforeMatch[0].length;
   }
 
-  let clauseEnd = reply.length;
-  let endsWithQuestion = false;
-  for (let k = item.end; k < reply.length; k += 1) {
-    if (/[.,;!?\r\n]/.test(reply[k])) {
-      clauseEnd = k;
-      endsWithQuestion = reply[k] === "?";
-      break;
-    }
-  }
+  REPLY_CLAUSE_BOUNDARY_REGEX.lastIndex = 0;
+  const afterMatch = REPLY_CLAUSE_BOUNDARY_REGEX.exec(reply.slice(item.end));
+  const clauseEnd = afterMatch ? item.end + afterMatch.index : reply.length;
+  const endsWithQuestion = afterMatch ? afterMatch[0] === "?" : false;
 
   return {
     clauseStart,
@@ -645,24 +703,32 @@ function findHedgeCue(
   const leftHedge = hedgeWordIn(leftGap);
   const rightHedge = hedgeWordIn(rightGap);
   // In an unpunctuated "1b maybe 2c", attach the hedge to the nearest
-  // following answer. Punctuation keeps the existing clause-level behavior.
+  // following answer. Punctuation or contrastive conjunctions keep clause-level behavior.
   const leftHedgeOffset = leftGap.search(HEDGE_WORD_REGEX);
-  if (leftHedge === "maybe" && leftHedgeOffset >= 0 && !/[,;.!?]/.test(leftGap.slice(leftHedgeOffset + leftHedge.length))) {
+  if (
+    leftHedge === "maybe" &&
+    leftHedgeOffset >= 0 &&
+    !/[,;.!?]|\b(?:but|lekin|magar|par)\b/i.test(
+      leftGap.slice(leftHedgeOffset + leftHedge.length),
+    )
+  ) {
     return leftHedge;
   }
+  if (/^[ \t]*\?/.test(rightGap)) return "?";
   const rightHedgeOffset = rightGap.search(HEDGE_WORD_REGEX);
   if (
     rightHedge === "maybe" &&
     index + 1 < items.length &&
     rightHedgeOffset >= 0 &&
-    !/[,;.!?]/.test(rightGap.slice(rightHedgeOffset + rightHedge.length))
+    !/[,;.!?]|\b(?:but|lekin|magar|par)\b/i.test(
+      rightGap.slice(rightHedgeOffset + rightHedge.length),
+    )
   ) {
     return null;
   }
 
   const { clauseText } = getEnclosingClause(reply, current);
   if (hasAnyHedge(clauseText)) return hedgeWordIn(clauseText) ?? "hedged";
-  if (/^[ \t]*\?/.test(rightGap)) return "?";
   return null;
 }
 

@@ -99,8 +99,9 @@ export function findStaleBriefEdits(
       line,
     })),
   );
+  const afterKeys = new Set(afterRows.map((row) => row.key));
   return Object.entries(edits).flatMap(([oldKey, mine]) => {
-    if (!beforeKeys.has(oldKey) || briefLineKeys(after).includes(oldKey)) {
+    if (!beforeKeys.has(oldKey) || afterKeys.has(oldKey)) {
       return [];
     }
     const decision = /^([^:]+):/.exec(oldKey)?.[1];
@@ -114,11 +115,15 @@ export function findStaleBriefEdits(
     const oldLabel = usesPositionalKey
       ? oldLine?.split(":", 1)[0]?.trim()
       : undefined;
-    const replacement = afterRows.find((row) =>
-      usesPositionalKey
-        ? oldLabel !== undefined && row.line.split(":", 1)[0]?.trim() === oldLabel
-        : row.key.startsWith(`${decision}:`),
-    );
+    const replacement = usesPositionalKey
+      ? afterRows.find(
+          (row) =>
+            oldLabel !== undefined && row.line.split(":", 1)[0]?.trim() === oldLabel,
+        )
+      : (afterRows.find((row) => row.key === `${decision}:reply-${decision}`) ??
+        afterRows.find(
+          (row) => row.key.startsWith(`${decision}:`) && !beforeKeys.has(row.key),
+        ));
     return replacement
       ? [{ oldKey, newKey: replacement.key, mine, reply: replacement.line }]
       : [];

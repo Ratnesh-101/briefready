@@ -251,7 +251,7 @@ function applyOverrideReasonsToBrief(
     sections: brief.sections.map((section) => {
       if (section.heading === "Project" && projectPoints.length > 0) {
         return {
-          heading: section.heading,
+          ...section,
           lines: section.lines.map((line, idx) => {
             const reason = projectPoints[idx]?.overrideReason?.trim();
             return reason ? `${line} (overridden by you: ${reason})` : line;
@@ -261,7 +261,7 @@ function applyOverrideReasonsToBrief(
 
       if (section.heading === "Budget and revisions") {
         return {
-          heading: section.heading,
+          ...section,
           lines: section.lines.map((line, idx) => {
             const reason = budgetLinePoints[idx]?.overrideReason?.trim();
             return reason ? `${line} (overridden by you: ${reason})` : line;
@@ -272,7 +272,7 @@ function applyOverrideReasonsToBrief(
       if (section.heading === "Timeline" && deadlinePoint) {
         const reason = deadlinePoint.overrideReason?.trim();
         return {
-          heading: section.heading,
+          ...section,
           lines: section.lines.map((line, idx) =>
             idx === 0 && reason
               ? `${line} (overridden by you: ${reason})`
@@ -286,7 +286,7 @@ function applyOverrideReasonsToBrief(
         requirementPoints.length > 0
       ) {
         return {
-          heading: section.heading,
+          ...section,
           lines: section.lines.map((line, idx) => {
             const reason = requirementPoints[idx]?.overrideReason?.trim();
             return reason ? `${line} (overridden by you: ${reason})` : line;
@@ -296,7 +296,7 @@ function applyOverrideReasonsToBrief(
 
       if (section.heading === "Open questions" && unclearPoints.length > 0) {
         return {
-          heading: section.heading,
+          ...section,
           lines: section.lines.map((line, idx) => {
             const point = unclearPoints[idx];
             const reason = point?.overrideReason?.trim();
@@ -312,6 +312,44 @@ function applyOverrideReasonsToBrief(
       }
 
       return section;
+    }),
+  };
+}
+
+/**
+ * Appends any confirmed `deadline` reply notes (`reply-note-*`) beyond the
+ * primary Timeline line so filing a note under Timeline renders even when a
+ * deadline already exists.
+ */
+function appendTimelineReplyNotesToBrief(
+  brief: Brief,
+  points: PipelinePoint[],
+): Brief {
+  const confirmedDeadlines = points.filter(
+    (p) =>
+      p.decision === "deadline" &&
+      p.label === "confirmed" &&
+      p.subLabel !== "excluded",
+  );
+  const primary = confirmedDeadlines[0];
+  const extraNotes = confirmedDeadlines.filter(
+    (p) => p !== primary && p.id.startsWith("reply-note-"),
+  );
+  if (extraNotes.length === 0) {
+    return brief;
+  }
+  return {
+    sections: brief.sections.map((section) => {
+      if (section.heading !== "Timeline") {
+        return section;
+      }
+      const baseKeys =
+        section.keys ?? section.lines.map((_, idx) => briefLineKey(section, idx));
+      return {
+        ...section,
+        lines: [...section.lines, ...extraNotes.map((n) => n.value)],
+        keys: [...baseKeys, ...extraNotes.map((n) => `deadline:${n.id}`)],
+      };
     }),
   };
 }
@@ -340,8 +378,8 @@ export function recomputeFromPoints(
     foundDates,
     kind,
   );
-  const brief = applyOverrideReasonsToBrief(
-    buildBrief(points, checklist),
+  const brief = appendTimelineReplyNotesToBrief(
+    applyOverrideReasonsToBrief(buildBrief(points, checklist), points),
     points,
   );
   // The standard questions are asked in rules-only mode too (see askableChecklist).
@@ -643,11 +681,12 @@ export function addReplyNote(
  * Re-derives the full point list from v1 points plus all confirmed reply points
  * so far. Existing `unclear` points linked to an answered question (see
  * `linkedQuestionId`) are marked `superseded: true` and excluded from
- * `activePoints` (hidden from the checklist and brief). Hedged points and
- * points with no question stay open, as do `confirmed` points.
+ * `activePoints` (hidden from the checklist and brief). Hedged points,
+ * user-overridden points, and points with no question stay open, as do
+ * `confirmed` points.
  */
 export function applyReplyPoints(
-  v1Points: VerifiedPoint[],
+  v1Points: PipelinePoint[],
   replyPoints: PipelinePoint[],
 ): {
   points: PipelinePoint[];
@@ -661,7 +700,9 @@ export function applyReplyPoints(
 
   const annotatedV1: PipelinePoint[] = v1Points.map((point) => {
     const questionId = linkedQuestionId(point);
-    return questionId !== null && answeredQuestionIds.has(questionId)
+    return !point.overridden &&
+      questionId !== null &&
+      answeredQuestionIds.has(questionId)
       ? { ...point, superseded: true }
       : point;
   });
@@ -679,7 +720,7 @@ export function applyReplyPoints(
  */
 export function applyClientReply(args: {
   request: string;
-  v1Points: VerifiedPoint[];
+  v1Points: PipelinePoint[];
   existingReplyPoints: PipelinePoint[];
   questions: Question[];
   replyText: string;

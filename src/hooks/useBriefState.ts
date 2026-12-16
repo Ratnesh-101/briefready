@@ -89,6 +89,7 @@ type UndoSnapshot = {
   replyFeedback: ReplyFeedback | null;
   replyText: string;
   briefVersion: "v1" | "v2";
+  ignoredReplyParts: string[];
 };
 
 export type EditRemoval = {
@@ -452,29 +453,48 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   }, [frozenQuestions, questionSource]);
 
   const activeQuestions = useMemo(() => {
+    if (frozenQuestions && frozenQuestions.length > 0) {
+      return frozenQuestions;
+    }
     if (hasReplyV2 && effectiveBriefVersion === "v1" && v1Result) {
-      const v1Decisions = new Set(v1Result.questions.map((q) => q.decision));
-      const frozenV1 = frozenQuestions?.filter((q) => v1Decisions.has(q.decision));
-      return frozenV1?.length
-        ? frozenV1
-        : recoverQuestionList(frozenQuestions, recoveryQuestions ?? v1Result.questions, liveQuestions);
+      return recoverQuestionList(
+        frozenQuestions,
+        recoveryQuestions ?? v1Result.questions,
+        liveQuestions,
+      );
     }
     return activeQuestionList(frozenQuestions, questionSource);
-  }, [frozenQuestions, questionSource, liveQuestions, hasReplyV2, effectiveBriefVersion, v1Result, recoveryQuestions]);
+  }, [
+    frozenQuestions,
+    questionSource,
+    liveQuestions,
+    hasReplyV2,
+    effectiveBriefVersion,
+    v1Result,
+    recoveryQuestions,
+  ]);
 
   // Frozen questions that are no longer open (answered by a reply or confirmed by
   // a label change). They stay numbered for parsing but are left out of the message.
   const answeredDecisions = useMemo(() => {
-    if (hasReplyV2 && effectiveBriefVersion === "v1") {
-      return new Set<Decision>();
-    }
-    const open = new Set(liveQuestions.map((question) => question.decision));
+    const openList =
+      hasReplyV2 && effectiveBriefVersion === "v1" && v1Result
+        ? (recoveryQuestions ?? v1Result.questions)
+        : liveQuestions;
+    const open = new Set(openList.map((question) => question.decision));
     return new Set(
       activeQuestions
         .map((question) => question.decision)
         .filter((decision) => !open.has(decision)),
     );
-  }, [activeQuestions, liveQuestions, effectiveBriefVersion, hasReplyV2]);
+  }, [
+    activeQuestions,
+    liveQuestions,
+    effectiveBriefVersion,
+    hasReplyV2,
+    v1Result,
+    recoveryQuestions,
+  ]);
   const openQuestionCount = activeQuestions.length - answeredDecisions.size;
 
   const replySummary = useMemo<string | null>(() => {
@@ -526,6 +546,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       replyFeedback,
       replyText: replyTextValue,
       briefVersion,
+      ignoredReplyParts,
     };
   }
 
@@ -566,6 +587,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       setReplyFeedback(undo.replyFeedback);
       setReplyText(undo.replyText);
       setBriefVersion(undo.briefVersion);
+      setIgnoredReplyParts(undo.ignoredReplyParts);
     }
     setBriefEdits((prev) => ({ ...prev, ...edits }));
     setEditRemoval(null);
@@ -576,11 +598,19 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       return;
     }
     const parsed = parseReply(rawReply, activeQuestions);
+    const filteredUnused = filterIgnoredReplyParts(
+      parsed.unused,
+      ignoredReplyParts,
+    );
+    const unresolved =
+      parsed.unused.length > 0 && filteredUnused.length === 0
+        ? parsed.unresolved.filter((item) => item.reason !== "no answer found")
+        : parsed.unresolved;
     setReplyEventId((current) => current + 1);
     setReplyFeedback({
       appliedCount: parsed.answers.length,
-      unresolved: parsed.unresolved,
-      unused: filterIgnoredReplyParts(parsed.unused, ignoredReplyParts),
+      unresolved,
+      unused: filteredUnused,
     });
 
     if (parsed.answers.length > 0) {
@@ -603,6 +633,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     if (text === undefined) {
       return;
     }
+    pendingUndoRef.current = snapshotForUndo(replyText);
     setReplyPoints((prev) => addReplyNote(prev, text, decision));
     setBriefVersion("v2");
     handleIgnoreUnused(index);
@@ -635,9 +666,14 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       if (!prev?.unused || index < 0 || index >= prev.unused.length) {
         return prev;
       }
+      const nextUnused = prev.unused.filter((_, i) => i !== index);
       return {
         ...prev,
-        unused: prev.unused.filter((_, i) => i !== index),
+        unused: nextUnused,
+        unresolved:
+          nextUnused.length === 0
+            ? prev.unresolved.filter((item) => item.reason !== "no answer found")
+            : prev.unresolved,
       };
     });
   }

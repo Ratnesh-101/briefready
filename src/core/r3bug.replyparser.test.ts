@@ -30,7 +30,7 @@ const SIX_WITH_DEADLINE: Question[] = [
 });
 
 describe("R3 reply parser, brief edits, and brief deadline bug reproductions", () => {
-  it.fails("R3-BUG-reply-2: stale-edit detection matches the new reply line instead of an earlier features point", () => {
+  it("R3-BUG-reply-2: stale-edit detection matches the new reply line instead of an earlier features point", () => {
     const request = "Need a bakery website with our menu and order cakes.";
     const v1 = runPipeline(request, {
       ok: true,
@@ -66,7 +66,7 @@ describe("R3 reply parser, brief edits, and brief deadline bug reproductions", (
     expect(stale[0]?.reply).toBe("Ordering: WhatsApp button");
   });
 
-  it.fails('R3-BUG-reply-3: free-text deadline does not split "6) by 2025-01-15", duration ranges, or trailing years with periods', () => {
+  it('R3-BUG-reply-3: free-text deadline does not split "6) by 2025-01-15", duration ranges, or trailing years with periods', () => {
     const isoDate = parseReply("6) by 2025-01-15", SIX_WITH_DEADLINE);
     expect(isoDate.answers).toHaveLength(1);
     expect(isoDate.answers[0]?.decision).toBe("deadline");
@@ -90,7 +90,7 @@ describe("R3 reply parser, brief edits, and brief deadline bug reproductions", (
     expect(trailingYearDot.unresolved).toEqual([]);
   });
 
-  it.fails('R3-BUG-reply-4: "1b? maybe 2c" leaves 1b open as hedged instead of confirming it', () => {
+  it('R3-BUG-reply-4: "1b? maybe 2c" leaves 1b open as hedged instead of confirming it', () => {
     const result = parseReply("1b? maybe 2c", SIX_WITH_DEADLINE);
     expect(result.answers).toEqual([]);
     expect(result.unresolved).toEqual([
@@ -99,7 +99,7 @@ describe("R3 reply parser, brief edits, and brief deadline bug reproductions", (
     ]);
   });
 
-  it.fails("R3-BUG-reply-7: filing a reply note under Timeline renders in the brief even when a deadline already exists", () => {
+  it("R3-BUG-reply-7: filing a reply note under Timeline renders in the brief even when a deadline already exists", () => {
     const request = "Need a bakery website by 15 Jan.";
     const v1 = runPipeline(request, {
       ok: true,
@@ -123,13 +123,13 @@ describe("R3 reply parser, brief edits, and brief deadline bug reproductions", (
     expect(allLines).toContain("soft launch on 10 Jan");
   });
 
-  it.fails('R3-BUG-reply-8: "1b and a call tomorrow" accepts 1b instead of chaining "a" as a second option', () => {
+  it('R3-BUG-reply-8: "1b and a call tomorrow" accepts 1b instead of chaining "a" as a second option', () => {
     const result = parseReply("1b and a call tomorrow", SIX_WITH_DEADLINE);
     expect(result.answers.map((a) => a.token)).toEqual(["1b"]);
     expect(result.unresolved).toEqual([]);
   });
 
-  it.fails('R3-BUG-reply-9: contrastive conjunctions ("lekin", "but") isolate negation and hedging from the preceding answer', () => {
+  it('R3-BUG-reply-9: contrastive conjunctions ("lekin", "but") isolate negation and hedging from the preceding answer', () => {
     const lekinNeg = parseReply("1b lekin 2a nahi", SIX_WITH_DEADLINE);
     expect(lekinNeg.answers.map((a) => a.token)).toEqual(["1b"]);
     expect(lekinNeg.unresolved.map((u) => u.token)).toEqual(["2a"]);
