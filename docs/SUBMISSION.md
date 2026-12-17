@@ -17,7 +17,7 @@
 
 ## Final verification record
 
-Verification point: code at Git commit `c6b54fb`, 18 Dec 2026 (later commits change documentation only). These are the recorded results.
+Verification point: code at Git commit `017ada6`, 18 Dec 2026 (later commits change documentation only). These are the recorded results.
 
 | Check | Result exactly as recorded |
 |---|---|
@@ -29,7 +29,7 @@ Verification point: code at Git commit `c6b54fb`, 18 Dec 2026 (later commits cha
 
 The two expected-fail tests are documented individually under [Known limitations](#known-limitations). The lint and build results should not be described as warning-free.
 
-The [live site](https://briefready-flame.vercel.app) uses a short git hash as its footer build stamp. The 11 PNG files in `docs/screenshots` are from deployed build `7316494`; they are not evidence that the screenshots were captured at the verified code commit `c6b54fb`.
+The [live site](https://briefready-flame.vercel.app) uses a short git hash as its footer build stamp. The 11 PNG files in `docs/screenshots` are from deployed build `7316494`; they are not evidence that the screenshots were captured at the verified code commit `017ada6`.
 
 ## How to verify the headline numbers
 
