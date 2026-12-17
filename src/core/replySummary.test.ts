@@ -22,4 +22,12 @@ describe("reply summary counts", () => {
       "Applied 6 answers; 1 question still open",
     );
   });
+
+  it("counts open To confirm items so 0 questions still open never appears next to an open item", () => {
+    const openCount = countOpenStatusDecisions(0, 0, 1);
+    expect(openCount).toBe(1);
+    expect(formatReplySummary(6, [], openCount)).toBe(
+      "Applied 6 answers; 1 question still open",
+    );
+  });
 });

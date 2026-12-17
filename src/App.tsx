@@ -200,6 +200,9 @@ export default function App() {
       return;
     }
     toastedApprovalEventRef.current = brief.approvalEventId;
+    if (brief.packApproval.source === "reply") {
+      return;
+    }
     toast(
       `Scope pack ${brief.packApproval.code} marked approved in this browser only.`,
       {
@@ -886,6 +889,7 @@ export default function App() {
                   title="Brief"
                   counts={brief.summaryCounts}
                   questionCount={brief.openQuestionCount}
+                  openStatusCount={brief.openStatusCount}
                   briefVersion={brief.effectiveBriefVersion}
                   aiAvailable={displayedResult.aiAvailable}
                   aiError={
@@ -998,6 +1002,8 @@ export default function App() {
                         rulesOnly={!displayedResult.aiAvailable}
                         openDecisionCount={openDecisionTitles.length}
                         openDecisionTitles={openDecisionTitles}
+                        openToConfirmCount={brief.openStatusCount}
+                        statusResetKey={`${brief.replyEventId}:${brief.approvalEventId}:${brief.effectiveProjectKind}:${brief.analysedText ?? ""}`}
                         copyButtonRef={copyQuestionsRef}
                         onCopied={() => setQuestionsCopiedFor(brief.analysedText)}
                       />

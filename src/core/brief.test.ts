@@ -471,4 +471,33 @@ describe("briefToMarkdown and briefToPlainText", () => {
     ]);
     expect(openQuestions?.keys).toEqual(["budget:p-budget"]);
   });
+
+  it("drops an empty Budget line when a valued Budget point exists", () => {
+    const emptyBudget = makePoint({
+      id: "p-budget-empty",
+      decision: "budget",
+      value: "   ",
+      label: "confirmed",
+    });
+    const valuedBudget: VerifiedPoint & { fromReply?: boolean } = {
+      ...makePoint({
+        id: "reply-budget",
+        decision: "budget",
+        value: "₹10–20k",
+        label: "confirmed",
+      }),
+      fromReply: true,
+    };
+    const points = [emptyBudget, valuedBudget];
+    const checklist = buildChecklist(points, true, false);
+    const brief = buildBrief(points, checklist);
+
+    const budgetLines =
+      brief.sections.find((s) => s.heading === "Budget and revisions")?.lines ?? [];
+    expect(budgetLines).toEqual(["Budget: ₹10–20k"]);
+    expect(budgetLines).not.toContain("Budget:");
+    const checklistLines =
+      brief.sections.find((s) => s.heading === "Deliverables checklist")?.lines ?? [];
+    expect(checklistLines).toContain("[x] Budget: ₹10–20k");
+  });
 });

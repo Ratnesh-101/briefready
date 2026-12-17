@@ -14,6 +14,10 @@ type QuestionsViewProps = {
   openDecisionCount?: number;
   /** Titles of those decisions, listed when none has a question yet. */
   openDecisionTitles?: string[];
+  /** Total unresolved items (including To confirm items in the brief). */
+  openToConfirmCount?: number;
+  /** Changing this key clears any stale copy live-region message on the next action. */
+  statusResetKey?: string | number;
   copyButtonRef?: RefObject<HTMLButtonElement | null>;
   /** Called after the questions reach the clipboard (moves the phone action to "Paste reply"). */
   onCopied?: () => void;
@@ -25,6 +29,8 @@ export function QuestionsView({
   rulesOnly = false,
   openDecisionCount = 0,
   openDecisionTitles = [],
+  openToConfirmCount = 0,
+  statusResetKey,
   copyButtonRef,
   onCopied,
 }: QuestionsViewProps) {
@@ -55,7 +61,9 @@ export function QuestionsView({
 
   useEffect(() => {
     setExpanded(false);
-  }, [message]);
+    setCopyStatus("");
+    setCopyStatusVisible(false);
+  }, [message, statusResetKey]);
 
   useEffect(() => {
     const bubble = bubbleRef.current;
@@ -94,6 +102,7 @@ export function QuestionsView({
       }
       timerRef.current = window.setTimeout(() => {
         setCopied(false);
+        setCopyStatus("");
         timerRef.current = null;
       }, 1500);
     } catch {
@@ -148,7 +157,9 @@ export function QuestionsView({
               ? "No open questions left."
               : openDecisionCount > 0
                 ? `${openDecisionCount} ${openDecisionCount === 1 ? "decision" : "decisions"} still open with no question yet${openDecisionTitles.length > 0 ? `: ${openDecisionTitles.join(", ")}` : ""}. Ask the client about ${openDecisionCount === 1 ? "it" : "them"} directly.`
-                : "No follow-up questions needed: every priority item is confirmed or not checked."}
+                : openToConfirmCount > 0
+                  ? `No follow-up questions to send; ${openToConfirmCount} ${openToConfirmCount === 1 ? "item" : "items"} still to confirm in the brief.`
+                  : "No follow-up questions needed: every priority item is confirmed or not checked."}
           </p>
         </div>
       ) : (

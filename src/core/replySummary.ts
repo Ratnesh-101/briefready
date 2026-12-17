@@ -3,8 +3,9 @@ import type { UnresolvedItem } from "./replyparser";
 export function countOpenStatusDecisions(
   openQuestionCount: number,
   missingDecisionCount: number,
+  openToConfirmCount = 0,
 ): number {
-  return Math.max(openQuestionCount, missingDecisionCount);
+  return Math.max(openQuestionCount, missingDecisionCount, openToConfirmCount);
 }
 
 export function formatReplySummary(

@@ -4912,10 +4912,19 @@ body:has(.scope-pack-open) .toast-viewport {
 
 @media (max-width: 767px) {
   .summary-strip .summary-heading-group,
-  .summary-strip .summary-badges {
+  .summary-strip .summary-badges,
+  .summary-strip .summary-project-kind-chips {
     flex-wrap: wrap;
     overflow-x: visible;
     white-space: normal;
+  }
+
+  .summary-strip .summary-project-kind-chips {
+    gap: var(--space-1);
+  }
+
+  .summary-strip .summary-project-kind-chips > * {
+    flex: 0 1 auto;
   }
 
   .mobile-action-bar {

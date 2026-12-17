@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { SummaryCounts } from "../components/layout/SummaryStrip";
 import type { ReplyFeedback } from "../components/ReplyBox";
 import type { SpreadMode } from "../components/SpreadPanel";
-import type { Brief } from "../core/brief";
+import { normalizeDedupeText, type Brief } from "../core/brief";
 import {
   nextBriefVersion,
   selectDisplayedResult,
@@ -1292,9 +1292,13 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     recoveryQuestions,
   ]);
   const openQuestionCount = activeQuestions.length - answeredDecisions.size;
+  const openToConfirmCount =
+    displayedBrief?.sections.find((s) => s.heading === "Open questions")?.lines
+      .length ?? 0;
   const openStatusCount = countOpenStatusDecisions(
     openQuestionCount,
     summaryCounts.missing,
+    openToConfirmCount,
   );
 
   const replySummary = useMemo<string | null>(() => {
@@ -1545,7 +1549,12 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   function handleIgnoreUnused(index: number) {
     const ignored = replyFeedback?.unused?.[index];
     if (ignored !== undefined) {
-      setIgnoredReplyParts((previous) => previous.includes(ignored) ? previous : [...previous, ignored]);
+      const normIgnored = normalizeDedupeText(ignored);
+      setIgnoredReplyParts((previous) =>
+        previous.some((item) => normalizeDedupeText(item) === normIgnored)
+          ? previous
+          : [...previous, ignored],
+      );
     }
     setReplyFeedback((prev) => {
       if (!prev?.unused || index < 0 || index >= prev.unused.length) {
@@ -1868,6 +1877,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     activeQuestions,
     answeredDecisions,
     openQuestionCount,
+    openStatusCount,
     questionsReordered,
     handleToggleOverride,
     handleChangeOverrideReason,

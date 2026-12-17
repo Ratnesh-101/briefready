@@ -248,6 +248,26 @@ function getDecisionTitle(decision: Decision): string {
   return DECISION_TITLES.get(decision) ?? decision;
 }
 
+/**
+ * Drops points whose value is empty/whitespace when another point for the same
+ * decision has a non-empty value (so a bare "Budget:" never sits next to "Budget: ₹10–20k").
+ */
+function selectConfirmedDecisionPoints(
+  points: VerifiedPoint[],
+  kind: ProjectKind,
+): VerifiedPoint[] {
+  const hasValue = (p: VerifiedPoint): boolean =>
+    pointValue(p, kind).trim().length > 0;
+  const valuedDecisions = new Set<Decision>(
+    points.filter(hasValue).map((p) => p.decision),
+  );
+  const nonEmptyFiltered = points.filter(
+    (p) => hasValue(p) || !valuedDecisions.has(p.decision),
+  );
+
+  return nonEmptyFiltered;
+}
+
 function formatChecklistLine(
   decision: Decision,
   title: string,
@@ -261,21 +281,26 @@ function formatChecklistLine(
     return `[ ] ${title}: Not checked`;
   }
 
-  const sourcePoints =
+  const rawSourcePoints =
     item && item.points.length > 0
       ? item.points
       : allPoints.filter((p) => p.decision === decision);
+  const confirmedSourcePoints = selectConfirmedDecisionPoints(
+    rawSourcePoints.filter(
+      (point) =>
+        isConfirmedAndIncluded(point) &&
+        !isFreelancerRequestPoint(point) &&
+        !isGreetingOrFillerPoint(point),
+    ),
+    kind,
+  );
   const confirmedValues: string[] = [];
   const seenValues = new Set<string>();
-  for (const point of sourcePoints) {
-    if (
-      !isConfirmedAndIncluded(point) ||
-      isFreelancerRequestPoint(point) ||
-      isGreetingOrFillerPoint(point)
-    ) {
+  for (const point of confirmedSourcePoints) {
+    const val = pointValue(point, kind);
+    if (val.trim().length === 0) {
       continue;
     }
-    const val = pointValue(point, kind);
     const normVal = normalizeDedupeText(val);
     if (!seenValues.has(normVal)) {
       seenValues.add(normVal);
@@ -340,7 +365,10 @@ export function buildBrief(
   const briefPoints = points.filter(
     (p) => !isFreelancerRequestPoint(p) && !isGreetingOrFillerPoint(p),
   );
-  const confirmedIncluded = briefPoints.filter(isConfirmedAndIncluded);
+  const confirmedIncluded = selectConfirmedDecisionPoints(
+    briefPoints.filter(isConfirmedAndIncluded),
+    kind,
+  );
   const templateTitles = new Map<Decision, string>(
     getProjectTemplate(kind).checklistDecisions.map((d) => [d.decision, d.title]),
   );
@@ -399,14 +427,19 @@ export function buildBrief(
   const budgetEntries: KeyedLine[] = dedupeEntries(
     confirmedIncluded
       .filter(isBudgetPoint)
-      .map((p) => {
+      .flatMap((p) => {
         const answer = replyAnswerWording(p, kind);
         const label = answer?.label ?? BUDGET_LINE_LABELS[p.decision];
         const value = answer?.value ?? normalizeDerivedPointText(p, p.value);
-        return {
-          text: `${label}: ${value}`,
-          key: `${p.decision}:${p.id}`,
-        };
+        if (value.trim().length === 0) {
+          return [];
+        }
+        return [
+          {
+            text: `${label}: ${value}`,
+            key: `${p.decision}:${p.id}`,
+          },
+        ];
       }),
   );
 

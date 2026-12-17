@@ -1,4 +1,4 @@
-import { buildBrief, type Brief } from "./core/brief";
+import { buildBrief, normalizeDedupeText, type Brief } from "./core/brief";
 import { briefLineKey } from "./core/briefEdits";
 import { projectKindOf, type ProjectKind } from "./core/projectKind";
 import { getProjectTemplate } from "./core/projectTemplates";
@@ -634,6 +634,15 @@ export function addReplyNote(
   text: string,
   decision: Decision = "other",
 ): PipelinePoint[] {
+  const normText = normalizeDedupeText(text);
+  const alreadyExists = replyPoints.some(
+    (point) =>
+      point.id.startsWith("reply-note-") &&
+      normalizeDedupeText(point.value) === normText,
+  );
+  if (alreadyExists) {
+    return replyPoints;
+  }
   const noteNumbers = replyPoints.flatMap((point) => {
     const match = /^reply-note-(\d+)$/.exec(point.id);
     return match ? [Number(match[1])] : [];

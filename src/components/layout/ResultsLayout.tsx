@@ -162,42 +162,42 @@ export function ResultsLayout({
         >
           {questions}
         </div>
-
-        <details
-          open={effectiveSourceOpen}
-          onToggle={(e) => {
-            if (!isMobileTabs) {
-              setSourceOpen(e.currentTarget.open);
-            }
-          }}
-          className="results-source-details"
-        >
-          <summary className="results-source-summary">
-            <span>Evidence &amp; client message</span>
-            <ChevronDown size={16} className="results-source-chevron" />
-          </summary>
-
-          <div className="results-evidence-panels">
-            <div
-              id="panel-original"
-              {...panelA11yProps("original")}
-              data-panel-hidden={activeTab !== "original" ? "true" : "false"}
-              className="results-panel results-panel-original"
-            >
-              {original}
-            </div>
-
-            <div
-              id="panel-points"
-              {...panelA11yProps("points")}
-              data-panel-hidden={activeTab !== "points" ? "true" : "false"}
-              className="results-panel results-panel-points"
-            >
-              {points}
-            </div>
-          </div>
-        </details>
       </div>
+
+      <details
+        open={effectiveSourceOpen}
+        onToggle={(e) => {
+          if (!isMobileTabs) {
+            setSourceOpen(e.currentTarget.open);
+          }
+        }}
+        className="results-source-details"
+      >
+        <summary className="results-source-summary">
+          <span>Evidence &amp; client message</span>
+          <ChevronDown size={16} className="results-source-chevron" />
+        </summary>
+
+        <div className="results-evidence-panels">
+          <div
+            id="panel-original"
+            {...panelA11yProps("original")}
+            data-panel-hidden={activeTab !== "original" ? "true" : "false"}
+            className="results-panel results-panel-original"
+          >
+            {original}
+          </div>
+
+          <div
+            id="panel-points"
+            {...panelA11yProps("points")}
+            data-panel-hidden={activeTab !== "points" ? "true" : "false"}
+            className="results-panel results-panel-points"
+          >
+            {points}
+          </div>
+        </div>
+      </details>
     </div>
   );
 }

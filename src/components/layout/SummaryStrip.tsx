@@ -33,6 +33,7 @@ export type CopyActionResult = void | boolean | Promise<void | boolean>;
 export type SummaryStripProps = {
   counts: SummaryCounts;
   questionCount: number;
+  openStatusCount?: number;
   briefVersion: BriefVersion;
   aiAvailable: boolean;
   aiError?: string | null;
@@ -87,6 +88,7 @@ export async function executeCopyWithFeedback(
 export function SummaryStrip({
   counts,
   questionCount,
+  openStatusCount,
   briefVersion,
   aiAvailable,
   aiError = null,
@@ -271,7 +273,8 @@ export function SummaryStrip({
 
   const questionLabel =
     questionCount === 1 ? "question ready" : "questions ready";
-  const openDecisionsLabel = `${counts.missing} ${counts.missing === 1 ? "decision" : "decisions"} still open`;
+  const resolvedOpenCount = openStatusCount ?? counts.missing;
+  const openDecisionsLabel = `${resolvedOpenCount} ${resolvedOpenCount === 1 ? "decision" : "decisions"} still open`;
   const statusText = `${briefVersion} · ${aiAvailable ? "AI verified" : "Rules-only"}`;
   const trimmedAiError = aiError?.trim() ?? "";
   const isRateLimitBanner =
@@ -372,7 +375,7 @@ export function SummaryStrip({
               />
             )}
             <span className="summary-questions-count">
-              {questionCount === 0 && counts.missing > 0
+              {questionCount === 0 && resolvedOpenCount > 0
                 ? openDecisionsLabel
                 : `${questionCount} ${questionLabel}`}
             </span>
