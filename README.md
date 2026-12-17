@@ -6,7 +6,7 @@ BriefReady takes a messy client message (from WhatsApp, email, or call notes), m
 
 **Product PDF:** [`docs/BriefReady-Round3-Product.pdf`](docs/BriefReady-Round3-Product.pdf), generated from `docs/SUBMISSION.md` with `python qa/pdf/build-product-pdf.py` (needs `pip install markdown`); regenerate it after any change to the submission document.
 
-**Screenshots:** 11 desktop and phone captures in [`docs/screenshots/`](docs/screenshots/) (`01-landing-light-desktop.png` through `11-reply-applied-v2-phone.png`), retaken on 2026-12-17 from the deployed site at build `26c598e` with Playwright (Chromium emulation, not a real device). The bakery results replay the recorded example; see [`docs/SUBMISSION.md`](docs/SUBMISSION.md#j-screenshots).
+**Screenshots:** 11 desktop and phone captures in [`docs/screenshots/`](docs/screenshots/) (`01-landing-light-desktop.png` through `11-reply-applied-v2-phone.png`), retaken on 2026-12-17 from the deployed site at build `951ac66` with Playwright (Chromium emulation, not a real device). The bakery results replay the recorded example; see [`docs/SUBMISSION.md`](docs/SUBMISSION.md#j-screenshots).
 
 **Round 3:** project-type templates, verified free-text and Hinglish replies, and a client scope pack with an approval code are built. See [Round 3 improvements (delivered)](#round-3-improvements-delivered) below and [`docs/SUBMISSION.md`](docs/SUBMISSION.md), section (i). For when this work was done, see [`docs/SUBMISSION.md`](docs/SUBMISSION.md) section "Work prepared before the window".
 
@@ -307,7 +307,7 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 - `npm test` runs all unit, integration and `qa/*.test.ts` suites (17 Dec 2026, after the submission pass: 111 files; 1165 passed, 2 expected fail, 4 skipped). Expected-fail tests (`it.fails`) reproduce known bugs.
 - Free-text reply scoring: `eval/r3-replies.test.ts`. Offline (code-only) mode runs without a key; `LIVE=1` with `OPENAI_API_KEY` and `OPENAI_MODEL` also runs the model through the app's verifier, e.g. `LIVE=1 npx vitest run eval/r3-replies.test.ts`. It skips if `eval/r3/replies-freetext.json` is absent.
 - `npm run eval` and `npm run eval:study-d` (live parts need `LIVE=1` and credentials). A pre-Round 3 baseline on the 12 fresh requests is in [`eval/r3/baseline.md`](eval/r3/baseline.md) (one live run on unchanged code: Confirmed precision 85.7% (24/28), recall 80.0% (24/30)); not re-measured on the Round 3 code.
-- Browser QA scripts: `npm run qa:accessibility`, `npm run qa:keyboard`, `npm run qa:screenshots -- <site-url> <output-directory>` (screenshot and journey scripts last run 17 Dec on the deployed build `26c598e`).
+- Browser QA scripts: `npm run qa:accessibility`, `npm run qa:keyboard`, `npm run qa:screenshots -- <site-url> <output-directory>` (screenshot and journey scripts last run 17 Dec on the deployed build `951ac66`).
 
 ## What does not work yet
 
