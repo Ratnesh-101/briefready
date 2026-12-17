@@ -74,6 +74,8 @@ describe("R3 open findings reproductions", () => {
     expect(html).toContain('aria-label="Undo answer to question 2"');
     expect(html).not.toContain('aria-label="Undo answer to question 3"');
     expect(html).toContain("50% upfront, 50% on launch");
+    // Each applied answer says which question it answers.
+    expect(html).toContain("1. How should payments be split?");
 
     // Undo only the payment-terms answer: the deadline answer and the
     // independent reply-note-* note survive untouched.

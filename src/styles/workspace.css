@@ -2474,7 +2474,9 @@ body:has(.results-layout) {
   grid-column: 1 / -1;
   grid-row: 2;
   min-width: 0;
-  position: static;
+  /* Above the sticky questions column, so it slides under this section instead of covering it. */
+  position: relative;
+  z-index: 3;
   max-height: none;
   overflow: visible;
   background: var(--surface);
@@ -4932,3 +4934,6 @@ body:has(.scope-pack-open) .toast-viewport {
     white-space: nowrap;
   }
 }
+
+.applied-answer-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.applied-answer-q { font-size: 0.75rem; color: var(--text-muted, #6b6b73); overflow-wrap: anywhere; }

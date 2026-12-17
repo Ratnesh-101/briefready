@@ -335,7 +335,13 @@ export function ReplyBox({
                 questions.findIndex((q) => q.decision === answer.decision) + 1;
               return (
                 <li key={answer.id} className="applied-answer-item">
-                  <span className="applied-answer-value">{answer.value}</span>
+                  <span className="applied-answer-text">
+                    <span className="applied-answer-q">
+                      {questionNumber > 0 ? `${questionNumber}. ` : ""}
+                      {questions[questionNumber - 1]?.text ?? "Answer"}
+                    </span>
+                    <span className="applied-answer-value">{answer.value}</span>
+                  </span>
                   {onUndoAnswer && (
                     <button
                       type="button"
