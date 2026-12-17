@@ -157,7 +157,7 @@ The three improvements planned in Round 2 are built. Full plan text, evidence an
 | 2. Verified free-text and Hinglish replies | AI proposes (question, answer, quote); code accepts only if the quote is in the reply; unmatched sentences shown as **New from client**, none dropped. Targets on 40 frozen replies: ≥ 80% correct, 0 applied without a quote, 0 sentences dropped. | `api/parse-reply.ts`, `src/core/replyVerifier.ts`, async flow in `useBriefState` / `ReplyBox`: quote must exist in the masked reply; negated, hedged or conflicting answers rejected; code-only fallback on any failure; coded replies never call the AI. | First run (held out from the coding agent): code only **25.2%** (33/131); with AI + verifier **87.0%** (114/131), **0** wrong options; 4 unexpected answers; harness reported 118 "ungrounded" and 33 "dropped". Final run (**in-sample**, metric redefined): 87.0%, 0 wrong, 0 ungrounded, 0 dropped. Harness: `eval/r3-replies.test.ts`. | Replies AI-drafted, not human-reviewed; one model, one run each; drop metric changed after run 1; no per-answer Undo. |
 | 3. Client scope pack | 1–2 page print / PDF of the brief with scope, out of scope, assumptions, revisions, payment milestones; estimate only on opt-in; version code `BR-XXXX` and WhatsApp `APPROVE` message; approval in `localStorage`. Targets: 20/20 export = screen, 0 person words, 0 estimate figures when off, 20/20 at 390px. | `src/core/scopePack.ts` (pack from the displayed brief; `BR-` + 4 hex digits from a 32-bit FNV-1a hash; `APPROVE BR-xxxx` parsed before any other parsing), `ScopePackModal.tsx`, `src/styles/print.css`. | `qa/scopePack.test.ts`: all 20 Study D requests match the brief, no first/second-person words outside quotes, no estimate unless opted in, stable code, 2-page line budget; it found person-word leaks on 12 of 20 requests, fixed in `brief.ts`. Edge check (bakery only, 1440 and 390px): no horizontal scroll, 2 A4 pages; wrong code rejected, right code approves, edit makes it stale. | Approval is a browser-side mark, not a signature (a **Mark approved locally** button also exists). 4 hex digits can collide. 390px checked on 1 request, not 20; no manual review of all 20 packs recorded. An edit marks approval stale rather than clearing it. No real iPhone/Safari test. |
 
-Also in Round 3: bug fixes for the bugs in [`r3/bug-table.md`](r3/bug-table.md), each first reproduced as a failing test (3 still expected-fail), and a two-column results layout: page height at 1440px went from 3585px to 1965px (v1), at 1024px from 3866px to 1972px (`r3/WORKLOG.md`, unit 22). This is not a phone improvement (see below).
+Also in Round 3: bug fixes for the bugs in [`r3/bug-table.md`](r3/bug-table.md), each first reproduced as a failing test (2 still expected-fail), and a two-column results layout: page height at 1440px went from 3585px to 1965px (v1), at 1024px from 3866px to 1972px (`r3/WORKLOG.md`, unit 22). This is not a phone improvement (see below).
 
 ## Running Locally
 
@@ -208,7 +208,7 @@ npx vercel dev
 npm test
 ```
 
-Runs `vitest run` across the test suite. At the latest run (17 Dec 2026, after the submission pass): `107` test files passed; `1139` tests passed, `3` expected fail, `4` skipped (`1146` total). The 5 expected-fail tests are listed under [What does not work yet](#what-does-not-work-yet). This update makes `R3-BUG-open-5` (stale docs) pass, so its `it.fails` marker has to be removed; after that, 4 remain expected-fail.
+Runs `vitest run` across the test suite. At the latest run (17 Dec 2026, after the submission pass): `107` test files passed; `1149` tests passed, `2` expected fail, `4` skipped (`1155` total). The 5 expected-fail tests are listed under [What does not work yet](#what-does-not-work-yet). This update makes `R3-BUG-open-5` (stale docs) pass, so its `it.fails` marker has to be removed; after that, 4 remain expected-fail.
 
 ### Evaluation harness
 
@@ -302,7 +302,7 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 - Round 3 items are built; see [Round 3 improvements (delivered)](#round-3-improvements-delivered) and [What does not work yet](#what-does-not-work-yet).
 ## Testing notes
 
-- `npm test` runs all unit, integration and `qa/*.test.ts` suites (17 Dec 2026, after the submission pass: 107 files; 1139 passed, 3 expected fail, 4 skipped). Expected-fail tests (`it.fails`) reproduce known bugs.
+- `npm test` runs all unit, integration and `qa/*.test.ts` suites (17 Dec 2026, after the submission pass: 107 files; 1149 passed, 2 expected fail, 4 skipped). Expected-fail tests (`it.fails`) reproduce known bugs.
 - Free-text reply scoring: `eval/r3-replies.test.ts`. Offline (code-only) mode runs without a key; `LIVE=1` with `OPENAI_API_KEY` and `OPENAI_MODEL` also runs the model through the app's verifier, e.g. `LIVE=1 npx vitest run eval/r3-replies.test.ts`. It skips if `eval/r3/replies-freetext.json` is absent.
 - `npm run eval` and `npm run eval:study-d` (live parts need `LIVE=1` and credentials). A pre-Round 3 baseline on the 12 fresh requests is in [`eval/r3/baseline.md`](eval/r3/baseline.md) (one live run on unchanged code: Confirmed precision 85.7% (24/28), recall 80.0% (24/30)); not re-measured on the Round 3 code.
 - Browser QA scripts: `npm run qa:accessibility`, `npm run qa:keyboard`, `npm run qa:screenshots -- <site-url> <output-directory>` (last run 14 Dec on build `2216d73`, before Round 3).
@@ -314,7 +314,7 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 - **No real iPhone or Safari test** (Edge at 390px and earlier WebKit emulation only).
 - **Phone layout:** the two-column layout helps wide screens only; at 390px the results page got taller (2363px to 2705px, measured before the phone pass, `r3/WORKLOG.md` unit 22). It is being fixed separately.
 - **Hinglish limits:** negation and hedge handling uses fixed cue lists; the 40 test replies are AI-drafted and not human-reviewed; real client replies are not measured.
-- **3 documented expected-fail tests:** `R3-BUG-verifier-1` (vague words stripped rather than marked Unclear; a deliberate trade-off against the gold set), `R3-BUG-verifier-9` (non-website question coverage; conflicts with an existing question test), `R3-BUG-open-6` (old "9/9 covered" metric in Study D result files).
+- **2 documented expected-fail tests:** `R3-BUG-verifier-1` (vague words stripped rather than marked Unclear; a deliberate trade-off against the gold set), `R3-BUG-verifier-9` (non-website question coverage; conflicts with an existing question test)
 - **The project-type classifier is not perfect.** Clean first-run figures: 10/12 on the fresh set, 7/14 and 14/16 on the two holdouts (the misses were then fixed, so those sets are in-sample now). Still wrong: H09, H10, H13 in `eval/holdout-types.md`. The chip lets the user correct a wrong guess in one click.
 
 

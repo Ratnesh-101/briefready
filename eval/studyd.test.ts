@@ -164,7 +164,6 @@ export interface StudyDRunRecord {
   error: string | null;
   inventedConfirmed: number;
   inventedDetails: string[];
-  decisionsCovered: number;
   decisionsTotal: number;
   decisionsConfirmed: number;
   decisionsUnclear: number;
@@ -196,8 +195,6 @@ export interface StudyDPerRunTotal {
   requestCount: number;
   failedRequests: number;
   inventedConfirmed: number;
-  decisionsCovered: number;
-  decisionsCoveredMean: number;
   decisionsExtracted: number;
   decisionsConfirmed: number;
   decisionsUnclear: number;
@@ -220,13 +217,11 @@ export interface StudyDPerRequestSummary {
   runCount: number;
   failedRuns: number;
   inventedConfirmed: NumericStats;
-  decisionsCovered: NumericStats;
   decisionsExtracted: NumericStats;
   questionsCount: NumericStats;
   downgradedCount: NumericStats;
   droppedCount: NumericStats;
   downgradedOrDroppedCount: NumericStats;
-  perRunCovered: number[];
   perRunQuestions: number[];
   perRunDowngraded: number[];
   perRunDropped: number[];
@@ -244,7 +239,6 @@ export interface StudyDAcrossRunsSummary {
   runTotalStats: {
     failedRequests: NumericStats;
     inventedConfirmed: NumericStats;
-    decisionsCovered: NumericStats;
     questionsCount: NumericStats;
     downgradedCount: NumericStats;
     droppedCount: NumericStats;
@@ -252,7 +246,6 @@ export interface StudyDAcrossRunsSummary {
   };
   perRequestMeanAcrossRuns: {
     inventedConfirmed: { mean: number; minRunMean: number; maxRunMean: number };
-    decisionsCovered: { mean: number; minRunMean: number; maxRunMean: number };
     questionsCount: { mean: number; minRunMean: number; maxRunMean: number };
     downgradedCount: { mean: number; minRunMean: number; maxRunMean: number };
     droppedCount: { mean: number; minRunMean: number; maxRunMean: number };
@@ -264,7 +257,6 @@ export interface StudyDAcrossRunsSummary {
   };
   perRequestRunRange: {
     inventedConfirmed: { min: number; max: number };
-    decisionsCovered: { min: number; max: number };
     questionsCount: { min: number; max: number };
     downgradedCount: { min: number; max: number };
     droppedCount: { min: number; max: number };
@@ -442,7 +434,6 @@ export function evaluateStudyDChecklistCoverage(
   checklist: readonly ChecklistItem[],
 ): {
   coverage: StudyDDecisionCoverage[];
-  covered: number;
   confirmed: number;
   unclear: number;
   missing: number;
@@ -453,7 +444,6 @@ export function evaluateStudyDChecklistCoverage(
     checklist.map((item) => [item.decision, item]),
   );
 
-  let covered = 0;
   let confirmed = 0;
   let unclear = 0;
   let missing = 0;
@@ -466,9 +456,6 @@ export function evaluateStudyDChecklistCoverage(
       const isCovered =
         status === "confirmed" || status === "unclear" || status === "missing";
 
-      if (isCovered) {
-        covered += 1;
-      }
       if (status === "confirmed") {
         confirmed += 1;
       } else if (status === "unclear") {
@@ -491,7 +478,6 @@ export function evaluateStudyDChecklistCoverage(
 
   return {
     coverage,
-    covered,
     confirmed,
     unclear,
     missing,
@@ -607,7 +593,6 @@ export function summariseStudyDRun(
     error: aiInput.ok ? null : aiInput.error,
     inventedConfirmed: invented.count,
     inventedDetails: invented.details,
-    decisionsCovered: checklistStats.covered,
     decisionsTotal: STUDY_D_DECISION_MAP.length,
     decisionsConfirmed: checklistStats.confirmed,
     decisionsUnclear: checklistStats.unclear,
@@ -662,10 +647,6 @@ export function aggregateStudyDResults(args: {
       (sum, r) => sum + r.inventedConfirmed,
       0,
     );
-    const decisionsCovered = runSlice.reduce(
-      (sum, r) => sum + r.decisionsCovered,
-      0,
-    );
     const decisionsExtracted = runSlice.reduce(
       (sum, r) => sum + r.decisionsExtracted,
       0,
@@ -703,8 +684,6 @@ export function aggregateStudyDResults(args: {
       requestCount,
       failedRequests,
       inventedConfirmed,
-      decisionsCovered,
-      decisionsCoveredMean: decisionsCovered / denom,
       decisionsExtracted,
       decisionsConfirmed,
       decisionsUnclear,
@@ -735,9 +714,6 @@ export function aggregateStudyDResults(args: {
       inventedConfirmed: computeNumericStats(
         reqRuns.map((r) => r.inventedConfirmed),
       ),
-      decisionsCovered: computeNumericStats(
-        reqRuns.map((r) => r.decisionsCovered),
-      ),
       decisionsExtracted: computeNumericStats(
         reqRuns.map((r) => r.decisionsExtracted),
       ),
@@ -751,7 +727,6 @@ export function aggregateStudyDResults(args: {
       downgradedOrDroppedCount: computeNumericStats(
         reqRuns.map((r) => r.downgradedOrDroppedCount),
       ),
-      perRunCovered: reqRuns.map((r) => r.decisionsCovered),
       perRunQuestions: reqRuns.map((r) => r.questionsCount),
       perRunDowngraded: reqRuns.map((r) => r.downgradedCount),
       perRunDropped: reqRuns.map((r) => r.droppedCount),
@@ -783,9 +758,6 @@ export function aggregateStudyDResults(args: {
       inventedConfirmed: computeNumericStats(
         perRunTotals.map((t) => t.inventedConfirmed),
       ),
-      decisionsCovered: computeNumericStats(
-        perRunTotals.map((t) => t.decisionsCovered),
-      ),
       questionsCount: computeNumericStats(
         perRunTotals.map((t) => t.questionsCount),
       ),
@@ -805,9 +777,6 @@ export function aggregateStudyDResults(args: {
           t.requestCount > 0 ? t.inventedConfirmed / t.requestCount : 0,
         ),
       ),
-      decisionsCovered: meanRange(
-        perRunTotals.map((t) => t.decisionsCoveredMean),
-      ),
       questionsCount: meanRange(perRunTotals.map((t) => t.questionsMean)),
       downgradedCount: meanRange(perRunTotals.map((t) => t.downgradedMean)),
       droppedCount: meanRange(perRunTotals.map((t) => t.droppedMean)),
@@ -817,7 +786,6 @@ export function aggregateStudyDResults(args: {
     },
     perRequestRunRange: {
       inventedConfirmed: itemRange(runs.map((r) => r.inventedConfirmed)),
-      decisionsCovered: itemRange(runs.map((r) => r.decisionsCovered)),
       questionsCount: itemRange(runs.map((r) => r.questionsCount)),
       downgradedCount: itemRange(runs.map((r) => r.downgradedCount)),
       droppedCount: itemRange(runs.map((r) => r.droppedCount)),
@@ -951,7 +919,7 @@ export function renderStudyDMarkdown(report: StudyDEvalReport): string {
     "## Per-Run Totals",
     "",
     "| Run | Requests | Failed | Invented Confirmed | Breakdown (C / U / M / NC) | Questions | Downgraded | Dropped | Downgraded+Dropped |",
-    "| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |",
+    "| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |",
     ...report.perRunTotals.map(
       (t) =>
         `| Run #${t.runIndex} | ${t.requestCount} | ${t.failedRequests} | ${t.inventedConfirmed} | ${t.decisionsConfirmed} / ${t.decisionsUnclear} / ${t.decisionsMissing} / ${t.decisionsNotChecked} | ${t.questionsCount} (mean ${t.questionsMean.toFixed(2)}) | ${t.downgradedCount} | ${t.droppedCount} | ${t.downgradedOrDroppedCount} |`,
@@ -962,7 +930,7 @@ export function renderStudyDMarkdown(report: StudyDEvalReport): string {
     "## Per-Request Results (Mean, Range, and Per-Run Values)",
     "",
     "| ID | Source | Type | Failed | Invented Confirmed (Mean, Range) | Extracted C+U /9 (Mean, Range) | Questions (Mean, Range; Runs) | Downgraded (Mean, Range; Runs) | Dropped (Mean, Range; Runs) |",
-    "| --- | --- | --- | ---: | --- | --- | --- | --- | --- | --- |",
+    "| --- | --- | --- | ---: | --- | --- | --- | --- | --- |",
     ...report.perRequestSummaries.map((row) => {
       const questionRuns = row.perRunQuestions.join(", ");
       const downgradedRuns = row.perRunDowngraded.join(", ");
@@ -1221,9 +1189,6 @@ describe("Study D evaluation harness", () => {
     const s01Summary = report.perRequestSummaries.find((s) => s.id === "S01");
     expect(s01Summary).toBeDefined();
     expect(s01Summary!.failedRuns).toBe(1);
-    // Run 1 & 3 cover all 9 (confirmed/unclear/missing); Run 2 failed, so only the
-    // facts the rules find (dates, amounts, page counts) are covered: 2/9, and the rest are not_checked.
-    expect(s01Summary!.perRunCovered).toEqual([9, 2, 9]);
     expect(s01Summary!.perRunDowngraded).toEqual([1, 0, 1]);
     expect(s01Summary!.perRunDropped).toEqual([1, 0, 1]);
     // Rules-only runs still ask the standard questions, so the failed run is no longer 0.
@@ -1233,7 +1198,6 @@ describe("Study D evaluation harness", () => {
     const s02Summary = report.perRequestSummaries.find((s) => s.id === "S02");
     expect(s02Summary).toBeDefined();
     expect(s02Summary!.failedRuns).toBe(0);
-    expect(s02Summary!.perRunCovered).toEqual([9, 9, 9]);
     expect(s02Summary!.decisionsExtracted.mean).toBe(4);
 
     // Direct check that independent invented-Confirmed detector catches an unverified Confirmed point

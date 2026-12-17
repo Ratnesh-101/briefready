@@ -70,8 +70,6 @@
       "requestCount": 20,
       "failedRequests": 0,
       "inventedConfirmed": 0,
-      "decisionsCovered": 180,
-      "decisionsCoveredMean": 9,
       "decisionsExtracted": 47,
       "decisionsConfirmed": 31,
       "decisionsUnclear": 16,
@@ -91,8 +89,6 @@
       "requestCount": 20,
       "failedRequests": 0,
       "inventedConfirmed": 0,
-      "decisionsCovered": 180,
-      "decisionsCoveredMean": 9,
       "decisionsExtracted": 51,
       "decisionsConfirmed": 32,
       "decisionsUnclear": 19,
@@ -112,8 +108,6 @@
       "requestCount": 20,
       "failedRequests": 0,
       "inventedConfirmed": 0,
-      "decisionsCovered": 180,
-      "decisionsCoveredMean": 9,
       "decisionsExtracted": 47,
       "decisionsConfirmed": 31,
       "decisionsUnclear": 16,
@@ -142,12 +136,6 @@
         "mean": 0,
         "min": 0,
         "max": 0
-      },
-      "decisionsCovered": {
-        "total": 540,
-        "mean": 180,
-        "min": 180,
-        "max": 180
       },
       "questionsCount": {
         "total": 314,
@@ -180,11 +168,6 @@
         "minRunMean": 0,
         "maxRunMean": 0
       },
-      "decisionsCovered": {
-        "mean": 9,
-        "minRunMean": 9,
-        "maxRunMean": 9
-      },
       "questionsCount": {
         "mean": 5.233333333333333,
         "minRunMean": 5.2,
@@ -210,10 +193,6 @@
       "inventedConfirmed": {
         "min": 0,
         "max": 0
-      },
-      "decisionsCovered": {
-        "min": 9,
-        "max": 9
       },
       "questionsCount": {
         "min": 3,
@@ -246,12 +225,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 10,
         "mean": 3.3333333333333335,
@@ -282,11 +255,6 @@
         "min": 2,
         "max": 2
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         5,
         5,
@@ -331,12 +299,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 10,
         "mean": 3.3333333333333335,
@@ -367,11 +329,6 @@
         "min": 0,
         "max": 1
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         5,
         5,
@@ -416,12 +373,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 11,
         "mean": 3.6666666666666665,
@@ -452,11 +403,6 @@
         "min": 1,
         "max": 1
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         5,
         6,
@@ -501,12 +447,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 12,
         "mean": 4,
@@ -537,11 +477,6 @@
         "min": 1,
         "max": 9
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         3,
         4,
@@ -586,12 +521,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 9,
         "mean": 3,
@@ -622,11 +551,6 @@
         "min": 0,
         "max": 0
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         4,
         4,
@@ -671,12 +595,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 3,
         "mean": 1,
@@ -707,11 +625,6 @@
         "min": 0,
         "max": 0
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         6,
         6,
@@ -756,12 +669,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 6,
         "mean": 2,
@@ -792,11 +699,6 @@
         "min": 0,
         "max": 0
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         6,
         6,
@@ -841,12 +743,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 11,
         "mean": 3.6666666666666665,
@@ -877,11 +773,6 @@
         "min": 0,
         "max": 1
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         4,
         4,
@@ -926,12 +817,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 9,
         "mean": 3,
@@ -962,11 +847,6 @@
         "min": 1,
         "max": 1
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         6,
         5,
@@ -1011,12 +891,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 4,
         "mean": 1.3333333333333333,
@@ -1047,11 +921,6 @@
         "min": 0,
         "max": 0
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         6,
         6,
@@ -1096,12 +965,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 4,
         "mean": 1.3333333333333333,
@@ -1132,11 +995,6 @@
         "min": 0,
         "max": 0
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         6,
         6,
@@ -1181,12 +1039,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 3,
         "mean": 1,
@@ -1217,11 +1069,6 @@
         "min": 0,
         "max": 0
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         6,
         6,
@@ -1266,12 +1113,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 4,
         "mean": 1.3333333333333333,
@@ -1302,11 +1143,6 @@
         "min": 0,
         "max": 1
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         6,
         6,
@@ -1351,12 +1187,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 12,
         "mean": 4,
@@ -1387,11 +1217,6 @@
         "min": 1,
         "max": 1
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         5,
         4,
@@ -1436,12 +1261,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 11,
         "mean": 3.6666666666666665,
@@ -1472,11 +1291,6 @@
         "min": 2,
         "max": 2
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         5,
         4,
@@ -1521,12 +1335,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 3,
         "mean": 1,
@@ -1557,11 +1365,6 @@
         "min": 0,
         "max": 1
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         6,
         6,
@@ -1606,12 +1409,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 3,
         "mean": 1,
@@ -1642,11 +1439,6 @@
         "min": 0,
         "max": 0
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         6,
         6,
@@ -1691,12 +1483,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 6,
         "mean": 2,
@@ -1727,11 +1513,6 @@
         "min": 0,
         "max": 0
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         6,
         5,
@@ -1776,12 +1557,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 10,
         "mean": 3.3333333333333335,
@@ -1812,11 +1587,6 @@
         "min": 0,
         "max": 0
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         4,
         4,
@@ -1861,12 +1631,6 @@
         "min": 0,
         "max": 0
       },
-      "decisionsCovered": {
-        "total": 27,
-        "mean": 9,
-        "min": 9,
-        "max": 9
-      },
       "decisionsExtracted": {
         "total": 4,
         "mean": 1.3333333333333333,
@@ -1897,11 +1661,6 @@
         "min": 0,
         "max": 0
       },
-      "perRunCovered": [
-        9,
-        9,
-        9
-      ],
       "perRunQuestions": [
         6,
         6,
@@ -1946,7 +1705,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 1,
@@ -2399,7 +2157,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 2,
@@ -2954,7 +2711,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 1,
@@ -3407,7 +3163,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 1,
@@ -3976,7 +3731,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 2,
@@ -4584,7 +4338,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 1,
@@ -5228,7 +4981,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 2,
@@ -5803,7 +5555,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 2,
@@ -6342,7 +6093,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 2,
@@ -6918,7 +6668,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 4,
       "decisionsUnclear": 0,
@@ -7397,7 +7146,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 3,
       "decisionsUnclear": 1,
@@ -8090,7 +7838,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 4,
       "decisionsUnclear": 0,
@@ -8544,7 +8291,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 3,
       "decisionsUnclear": 0,
@@ -8883,7 +8629,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 3,
       "decisionsUnclear": 0,
@@ -9222,7 +8967,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 3,
       "decisionsUnclear": 0,
@@ -9536,7 +9280,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 0,
@@ -9982,7 +9725,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 0,
@@ -10428,7 +10170,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 0,
@@ -10874,7 +10615,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 2,
@@ -11466,7 +11206,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 2,
@@ -12133,7 +11872,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 2,
@@ -12700,7 +12438,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 3,
       "decisionsUnclear": 0,
@@ -13208,7 +12945,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 3,
       "decisionsUnclear": 1,
@@ -13742,7 +13478,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 3,
       "decisionsUnclear": 1,
@@ -14287,7 +14022,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 2,
@@ -14750,7 +14484,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 1,
@@ -15163,7 +14896,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 1,
@@ -15628,7 +15360,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 0,
@@ -16199,7 +15930,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 1,
@@ -16751,7 +16481,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 0,
@@ -17322,7 +17051,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 0,
@@ -17872,7 +17600,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 1,
@@ -18335,7 +18062,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 1,
@@ -18960,7 +18686,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 1,
@@ -19498,7 +19223,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 1,
@@ -20061,7 +19785,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 1,
@@ -20624,7 +20347,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 2,
@@ -21151,7 +20873,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 1,
@@ -21691,7 +21412,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 0,
@@ -22039,7 +21759,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 2,
@@ -22746,7 +22465,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 3,
       "decisionsUnclear": 1,
@@ -23229,7 +22947,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 2,
@@ -23761,7 +23478,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 1,
@@ -24338,7 +24054,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 3,
       "decisionsUnclear": 1,
@@ -24922,7 +24637,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 3,
       "decisionsUnclear": 1,
@@ -25455,7 +25169,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 0,
@@ -25880,7 +25593,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 0,
@@ -26280,7 +25992,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 1,
@@ -26706,7 +26417,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 0,
@@ -27202,7 +26912,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 0,
@@ -27648,7 +27357,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 0,
@@ -28119,7 +27827,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 1,
@@ -28545,7 +28252,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 2,
       "decisionsUnclear": 1,
@@ -28949,7 +28655,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 1,
@@ -29369,7 +29074,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 4,
       "decisionsUnclear": 0,
@@ -29846,7 +29550,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 3,
       "decisionsUnclear": 0,
@@ -30324,7 +30027,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 3,
       "decisionsUnclear": 0,
@@ -30801,7 +30503,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 1,
@@ -31291,7 +30992,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 1,
       "decisionsUnclear": 1,
@@ -31814,7 +31514,6 @@
       "error": null,
       "inventedConfirmed": 0,
       "inventedDetails": [],
-      "decisionsCovered": 9,
       "decisionsTotal": 9,
       "decisionsConfirmed": 0,
       "decisionsUnclear": 1,

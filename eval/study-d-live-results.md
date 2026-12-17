@@ -25,7 +25,7 @@ Generated on 2026-12-14 (2026-12-14T15:17:28.069Z).
 ## Per-Run Totals
 
 | Run | Requests | Failed | Invented Confirmed | Breakdown (C / U / M / NC) | Questions | Downgraded | Dropped | Downgraded+Dropped |
-| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
 | Run #1 | 20 | 0 | 0 | 28 / 9 / 143 / 0 | 139 (mean 6.95) | 36 | 12 | 48 |
 | Run #2 | 20 | 0 | 0 | 29 / 7 / 144 / 0 | 139 (mean 6.95) | 42 | 4 | 46 |
 | Run #3 | 20 | 0 | 0 | 28 / 9 / 143 / 0 | 138 (mean 6.90) | 42 | 6 | 48 |
@@ -35,7 +35,7 @@ Generated on 2026-12-14 (2026-12-14T15:17:28.069Z).
 ## Per-Request Results (Mean, Range, and Per-Run Values)
 
 | ID | Source | Type | Failed | Invented Confirmed (Mean, Range) | Extracted C+U /9 (Mean, Range) | Questions (Mean, Range; Runs) | Downgraded (Mean, Range; Runs) | Dropped (Mean, Range; Runs) |
-| --- | --- | --- | ---: | --- | --- | --- | --- | --- | --- |
+| --- | --- | --- | ---: | --- | --- | --- | --- | --- |
 | R01 | J01 | website | 0/3 | 0.00 (0; total 0) | 2.00 (2) | 8.00 (8; [8, 8, 8]) | 2.00 (2; [2, 2, 2]) | 0.00 (0; [0, 0, 0]) |
 | R02 | J02 | website | 0/3 | 0.00 (0; total 0) | 3.00 (3) | 7.00 (7; [7, 7, 7]) | 0.00 (0; [0, 0, 0]) | 0.33 (0–1; [0, 1, 0]) |
 | R03 | J03 | website | 0/3 | 0.00 (0; total 0) | 3.00 (3) | 8.00 (8; [8, 8, 8]) | 3.00 (1–4; [1, 4, 4]) | 0.00 (0; [0, 0, 0]) |

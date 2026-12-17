@@ -131,7 +131,7 @@ describe("R3 open findings reproductions", () => {
     expect(architecture).not.toContain("max=6");
   });
 
-  it.fails("R3-BUG-open-6: Study D raw JSON and results markdown do not emit the always-true 9/9 covered metric", () => {
+  it("R3-BUG-open-6: Study D raw JSON and results markdown do not emit the always-true 9/9 covered metric", () => {
     const rawJson = JSON.parse(
       readFileSync(
         new URL("../eval/study-d-live-raw.json", import.meta.url),
