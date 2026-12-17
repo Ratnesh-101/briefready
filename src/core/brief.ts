@@ -41,6 +41,52 @@ const DECISION_TITLES = new Map<Decision, string>([
   ...(Object.entries(EXTRA_DECISION_TITLES) as [Decision, string][]),
 ]);
 
+const MULTI_ITEM_DECISIONS: ReadonlySet<Decision> = new Set<Decision>([
+  "features",
+  "other",
+]);
+
+const GREETING_FILLER_TOKEN_REGEX =
+  /^(?:bhai(?:ya)?|hi+|hello+|hey+|namaste|namaskar|sir|ji|bro|madam|ma'?am|boss|dear|greetings|salaa?m)$/i;
+
+/**
+ * True when a point's value consists solely of greeting or filler words
+ * (e.g. "Bhai", "Hi", "Hello", "Hey", "Namaste", "Sir", "Ji").
+ */
+export function isGreetingOrFillerPoint(point: VerifiedPoint): boolean {
+  if (isReplyNotePoint(point)) {
+    return false;
+  }
+  const tokens = point.value
+    .split(/[\s.,!?:;\-\u2013\u2014'"()[\]]+/)
+    .filter((token) => token.length > 0);
+  return (
+    tokens.length > 0 &&
+    tokens.every((token) => GREETING_FILLER_TOKEN_REGEX.test(token))
+  );
+}
+
+function normalizeDedupeText(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\s+/g, " ");
+}
+
+function dedupeEntries(entries: KeyedLine[]): KeyedLine[] {
+  const seen = new Set<string>();
+  return entries.filter((entry) => {
+    const key = normalizeDedupeText(entry.text);
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+}
+
 function isConfirmedAndIncluded(point: VerifiedPoint): boolean {
   return point.label === "confirmed" && point.subLabel !== "excluded";
 }
@@ -211,9 +257,23 @@ function formatChecklistLine(
     item && item.points.length > 0
       ? item.points
       : allPoints.filter((p) => p.decision === decision);
-  const confirmedValues = sourcePoints
-    .filter((point) => isConfirmedAndIncluded(point) && !isFreelancerRequestPoint(point))
-    .map((point) => pointValue(point, kind));
+  const confirmedValues: string[] = [];
+  const seenValues = new Set<string>();
+  for (const point of sourcePoints) {
+    if (
+      !isConfirmedAndIncluded(point) ||
+      isFreelancerRequestPoint(point) ||
+      isGreetingOrFillerPoint(point)
+    ) {
+      continue;
+    }
+    const val = pointValue(point, kind);
+    const normVal = normalizeDedupeText(val);
+    if (!seenValues.has(normVal)) {
+      seenValues.add(normVal);
+      confirmedValues.push(val);
+    }
+  }
 
   if (status === "confirmed") {
     const valueText =
@@ -269,7 +329,9 @@ export function buildBrief(
   checklist: ChecklistItem[],
   kind: ProjectKind = "website",
 ): Brief {
-  const briefPoints = points.filter((p) => !isFreelancerRequestPoint(p));
+  const briefPoints = points.filter(
+    (p) => !isFreelancerRequestPoint(p) && !isGreetingOrFillerPoint(p),
+  );
   const confirmedIncluded = briefPoints.filter(isConfirmedAndIncluded);
   const templateTitles = new Map<Decision, string>(
     getProjectTemplate(kind).checklistDecisions.map((d) => [d.decision, d.title]),
@@ -284,13 +346,15 @@ export function buildBrief(
   );
   const projectEntries: KeyedLine[] =
     projectPoints.length > 0
-      ? projectPoints.map((p) => ({
-          text: (isReplyNotePoint(p) ? p.value : projectWording(p.value)).replace(
-            /^Project:\s*/i,
-            "",
-          ),
-          key: `deliverable:${p.id}`,
-        }))
+      ? dedupeEntries(
+          projectPoints.map((p) => ({
+            text: (isReplyNotePoint(p) ? p.value : projectWording(p.value)).replace(
+              /^Project:\s*/i,
+              "",
+            ),
+            key: `deliverable:${p.id}`,
+          })),
+        )
       : [{ text: "Project: To be confirmed", key: "deliverable:none" }];
 
   // 2. Timeline (the deadline is shown here, not as a checklist item)
@@ -315,24 +379,28 @@ export function buildBrief(
   );
   const requirementEntries: KeyedLine[] =
     requirementPoints.length > 0
-      ? requirementPoints.map((p) => ({
-          text: requirementText(p, kind),
-          key: `${p.decision}:${p.id}`,
-        }))
+      ? dedupeEntries(
+          requirementPoints.map((p) => ({
+            text: requirementText(p, kind),
+            key: `${p.decision}:${p.id}`,
+          })),
+        )
       : [{ text: "To be confirmed", key: "requirements:none" }];
 
   // 3b. Budget and revisions (omitted when none is confirmed)
-  const budgetEntries: KeyedLine[] = confirmedIncluded
-    .filter(isBudgetPoint)
-    .map((p) => {
-      const answer = replyAnswerWording(p, kind);
-      const label = answer?.label ?? BUDGET_LINE_LABELS[p.decision];
-      const value = answer?.value ?? normalizeDerivedPointText(p, p.value);
-      return {
-        text: `${label}: ${value}`,
-        key: `${p.decision}:${p.id}`,
-      };
-    });
+  const budgetEntries: KeyedLine[] = dedupeEntries(
+    confirmedIncluded
+      .filter(isBudgetPoint)
+      .map((p) => {
+        const answer = replyAnswerWording(p, kind);
+        const label = answer?.label ?? BUDGET_LINE_LABELS[p.decision];
+        const value = answer?.value ?? normalizeDerivedPointText(p, p.value);
+        return {
+          text: `${label}: ${value}`,
+          key: `${p.decision}:${p.id}`,
+        };
+      }),
+  );
 
   // 4. Out of scope (omitted when there are no excluded points)
   // One line per excluded thing: the AI can report the same exclusion under two
@@ -373,12 +441,45 @@ export function buildBrief(
       key: `checklist:${item.decision}`,
     }));
 
-  // 6. Open questions (all unclear points, excluding requests addressed to the freelancer)
-  const unclearPoints = briefPoints.filter((p) => p.label === "unclear");
-  const openQuestionEntries: KeyedLine[] = unclearPoints.map((p) => ({
-    text: formatOpenQuestionLine(p, titleForDecision),
-    key: `${p.decision}:${p.id}`,
-  }));
+  // 6. Open questions (unclear points for unanswered decisions, excluding requests addressed to the freelancer)
+  const confirmedDecisions = new Set<Decision>(
+    confirmedIncluded.map((p) => p.decision),
+  );
+  const isDecisionAnswered = (decision: Decision): boolean =>
+    !MULTI_ITEM_DECISIONS.has(decision) &&
+    (confirmedDecisions.has(decision) ||
+      checklistByDecision.get(decision)?.status === "confirmed");
+
+  const unclearPoints = briefPoints.filter(
+    (p) => p.label === "unclear" && !isDecisionAnswered(p.decision),
+  );
+  const seenOpenTexts = new Set<string>();
+  const seenOpenQuotes = new Set<string>();
+  const seenHedgedQuotes = new Set<string>();
+  const openQuestionEntries: KeyedLine[] = [];
+  for (const p of unclearPoints) {
+    const text = formatOpenQuestionLine(p, titleForDecision);
+    const normText = normalizeDedupeText(text);
+    const normQuote = normalizeDedupeText(p.quotes[0] ?? p.value);
+    if (seenOpenTexts.has(normText)) {
+      continue;
+    }
+    if (
+      seenHedgedQuotes.has(normQuote) ||
+      (p.subLabel === "hedged" && seenOpenQuotes.has(normQuote))
+    ) {
+      continue;
+    }
+    seenOpenTexts.add(normText);
+    seenOpenQuotes.add(normQuote);
+    if (p.subLabel === "hedged") {
+      seenHedgedQuotes.add(normQuote);
+    }
+    openQuestionEntries.push({
+      text,
+      key: `${p.decision}:${p.id}`,
+    });
+  }
 
   // 7. Your terms (fixed freelancer reminders)
   const termsEntries: KeyedLine[] = [];
