@@ -142,13 +142,10 @@ describe("buildScopePack", () => {
     expect(pack.scope).toContain("Pages: 3–5");
     expect(pack.outOfScope).toEqual(["Not included: mobile app"]);
     expect(pack.revisions).toEqual(["Revisions: 2 rounds"]);
-    expect(pack.paymentMilestones).toEqual([
-      "Payment terms: 50% advance, 50% on delivery",
-    ]);
+    expect(pack.paymentMilestones).toEqual([]);
     expect(pack.budget).toEqual(["Budget: ₹10–20k"]);
     expect(pack.assumptions).toEqual([
       "Who provides the content: client provides text and photos",
-      "Hosting and domain: client already has them",
       "Maintenance after launch: To be confirmed",
     ]);
     expect(pack.openQuestions).toEqual([
@@ -355,7 +352,6 @@ describe("buildScopePack", () => {
         ],
         expectedAssumptions: [
           "Who provides the content: client provides text and photos",
-          "Hosting and domain: client already has them",
           "Maintenance after launch: To be confirmed",
         ],
         expectedRevisions: ["Revisions: 2 rounds"],
@@ -560,8 +556,11 @@ describe("buildScopePack", () => {
 
         expect(pack.assumptions).toEqual(testCase.expectedAssumptions);
         expect(pack.revisions).toEqual(testCase.expectedRevisions);
+        // A payment line that is already shown in Scope is not repeated under Payment milestones.
         expect(pack.paymentMilestones).toEqual(
-          testCase.expectedPaymentMilestones,
+          testCase.expectedPaymentMilestones.filter(
+            (line) => !pack.scope.includes(line),
+          ),
         );
         expect(pack.budget).toEqual(testCase.expectedBudget);
 
@@ -606,10 +605,14 @@ describe("buildScopePack", () => {
         "Payment terms: To be confirmed",
       ]);
       expect(minimalPack.budget).toEqual([]);
+      // With nothing confirmed, hosting is still an open assumption (it was only left out above because Scope already shows it).
+      const minimalExpected = testCase.expectedAssumptions.flatMap((line) =>
+        line.startsWith("Who provides the content")
+          ? [line, "Hosting and domain: client already has them"]
+          : [line],
+      );
       expect(minimalPack.assumptions).toEqual(
-        testCase.expectedAssumptions.map((line) =>
-          line.replace(/: .+$/, ": To be confirmed"),
-        ),
+        minimalExpected.map((line) => line.replace(/: .+$/, ": To be confirmed")),
       );
     }
   });
@@ -843,5 +846,48 @@ describe("findPerspectiveLeaks", () => {
     );
     expect(findPerspectiveLeaks(pack.assumptions.join("\n"))).toEqual([]);
     expect(pack.scope).toContain("I will review form submissions myself");
+  });
+
+  it("does not repeat Scope lines in Assumptions or Payment milestones while keeping checklist ticks", () => {
+    const points = [
+      makePoint({
+        id: "p1",
+        decision: "deliverable",
+        value: "bakery website",
+        label: "confirmed",
+      }),
+      makePoint({
+        id: "p2",
+        decision: "hosting_domain",
+        value: "freelancer sets them up",
+        label: "confirmed",
+        fromReply: true,
+      }),
+      makePoint({
+        id: "p3",
+        decision: "payment_terms",
+        value: "50% advance, 50% on delivery",
+        label: "confirmed",
+        fromReply: true,
+      }),
+      makePoint({
+        id: "p4",
+        decision: "content_provider",
+        value: "client provides text and photos",
+        label: "confirmed",
+        fromReply: true,
+      }),
+    ];
+    const checklist = buildChecklist(points, true, false, [], "website");
+    const brief = buildBrief(points, checklist);
+    const pack = buildScopePack({ brief, checklist });
+
+    // No line is shown both in Scope and in Assumptions or Payment milestones.
+    const scopeSet = new Set(pack.scope);
+    for (const line of [...pack.assumptions, ...pack.paymentMilestones]) {
+      expect(scopeSet.has(line)).toBe(false);
+    }
+    expect(pack.checklist).toContain("[x] Hosting and domain: freelancer sets them up");
+    expect(pack.checklist).toContain("[x] Payment terms: 50% advance, 50% on delivery");
   });
 });

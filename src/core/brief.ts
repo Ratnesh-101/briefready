@@ -47,7 +47,21 @@ const MULTI_ITEM_DECISIONS: ReadonlySet<Decision> = new Set<Decision>([
 ]);
 
 const GREETING_FILLER_TOKEN_REGEX =
-  /^(?:bhai(?:ya)?|hi+|hello+|hey+|namaste|namaskar|sir|ji|bro|madam|ma'?am|boss|dear|greetings|salaa?m)$/i;
+  /^(?:bhai(?:ya)?|hi+|hello+|hey+|namaste|namaskar|sir|ji|bro|madam|ma'?am|boss|dear|greetings|salaa?m|ok(?:ay)?|thanks?|thank|you|thankyou|ty|thx|please|pls|plz|sure|yes|yeah|yep|alright|great|cool)$/i;
+
+/**
+ * True when text consists solely of greeting, thanks, or filler words
+ * (e.g. "Bhai", "Hi bhai, thanks", "ok thanks sir").
+ */
+export function isGreetingOrFillerText(text: string): boolean {
+  const tokens = text
+    .split(/[\s.,!?:;\-\u2013\u2014'"()[\]]+/)
+    .filter((token) => token.length > 0);
+  return (
+    tokens.length > 0 &&
+    tokens.every((token) => GREETING_FILLER_TOKEN_REGEX.test(token))
+  );
+}
 
 /**
  * True when a point's value consists solely of greeting or filler words
@@ -57,16 +71,10 @@ export function isGreetingOrFillerPoint(point: VerifiedPoint): boolean {
   if (isReplyNotePoint(point)) {
     return false;
   }
-  const tokens = point.value
-    .split(/[\s.,!?:;\-\u2013\u2014'"()[\]]+/)
-    .filter((token) => token.length > 0);
-  return (
-    tokens.length > 0 &&
-    tokens.every((token) => GREETING_FILLER_TOKEN_REGEX.test(token))
-  );
+  return isGreetingOrFillerText(point.value);
 }
 
-function normalizeDedupeText(text: string): string {
+export function normalizeDedupeText(text: string): string {
   return text
     .trim()
     .toLowerCase()

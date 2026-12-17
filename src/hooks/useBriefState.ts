@@ -3,7 +3,11 @@ import type { SummaryCounts } from "../components/layout/SummaryStrip";
 import type { ReplyFeedback } from "../components/ReplyBox";
 import type { SpreadMode } from "../components/SpreadPanel";
 import type { Brief } from "../core/brief";
-import { selectDisplayedResult } from "../core/briefVersion";
+import {
+  nextBriefVersion,
+  selectDisplayedResult,
+  type BriefVersion,
+} from "../core/briefVersion";
 import {
   normalizeProjectKind,
   projectKindOf,
@@ -31,7 +35,10 @@ import {
 } from "../core/replyparser";
 import type { ReplyProposal } from "../core/replyVerifier";
 import { filterIgnoredReplyParts } from "../core/replyUnused";
-import { formatReplySummary } from "../core/replySummary";
+import {
+  countOpenStatusDecisions,
+  formatReplySummary,
+} from "../core/replySummary";
 import { countSummaryTiles } from "../core/summaryCounts";
 import {
   buildScopePack,
@@ -77,7 +84,7 @@ export type BriefStateSnapshot = {
   persisted: PersistedState;
   replyText: string;
   replyFeedback: ReplyFeedback | null;
-  briefVersion: "v1" | "v2";
+  briefVersion: BriefVersion;
   selectedPointId: string | null;
 };
 export function readRawPersistedStorage(): string | null {
@@ -618,7 +625,7 @@ type UndoSnapshot = {
   replyPoints: PipelinePoint[];
   replyFeedback: ReplyFeedback | null;
   replyText: string;
-  briefVersion: "v1" | "v2";
+  briefVersion: BriefVersion;
   ignoredReplyParts: string[];
 };
 
@@ -641,6 +648,15 @@ export function removeReplyAnswer(
 ): PipelinePoint[] {
   const answerId = `reply-${decision}`;
   return replyPoints.filter((point) => point.id !== answerId);
+}
+
+export function nextReplyFeedbackAfterAction(
+  current: ReplyFeedback | null,
+  action: "approve" | "new_analyse" | "undo",
+): ReplyFeedback | null {
+  void current;
+  void action;
+  return null;
 }
 
 export type ApprovalReplyAttempt =
@@ -784,8 +800,13 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   const replyRequestIdRef = useRef(0);
   const replyAbortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
-  const [briefVersion, setBriefVersion] = useState<"v1" | "v2">(
+  const [briefVersion, setBriefVersion] = useState<BriefVersion>(
     restoredInitial ? restoredInitial.briefVersion : "v2",
+  );
+  const [latestBriefVersion, setLatestBriefVersion] = useState<BriefVersion>(
+    restoredInitial && restoredInitial.briefVersion !== "v1"
+      ? restoredInitial.briefVersion
+      : "v2",
   );
   const [spreadMode, setSpreadMode] = useState<SpreadMode>(
     restoredInitial ? restoredInitial.spreadMode : initial!.spreadMode,
@@ -978,7 +999,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   const v1Result = v1State.value;
 
   const hasReplyV2 = replyPoints.length > 0;
-  const effectiveBriefVersion: "v1" | "v2" = hasReplyV2 ? briefVersion : "v1";
+  const effectiveBriefVersion: BriefVersion = hasReplyV2 ? briefVersion : "v1";
 
   const computedState = useMemo(() => {
     if (!v1Result || analysedText === null) {
@@ -1271,15 +1292,19 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     recoveryQuestions,
   ]);
   const openQuestionCount = activeQuestions.length - answeredDecisions.size;
+  const openStatusCount = countOpenStatusDecisions(
+    openQuestionCount,
+    summaryCounts.missing,
+  );
 
   const replySummary = useMemo<string | null>(() => {
     if (!replyFeedback) return null;
     return formatReplySummary(
       replyFeedback.appliedCount,
       replyFeedback.unresolved,
-      openQuestionCount,
+      openStatusCount,
     );
-  }, [replyFeedback, openQuestionCount]);
+  }, [replyFeedback, openStatusCount]);
 
   // "Suggested order by effort" is claimed only when the numbered list really
   // differs from the default order (a preset chosen before the list froze).
@@ -1364,6 +1389,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       setReplyFeedback(undo.replyFeedback);
       setReplyText(undo.replyText);
       setBriefVersion(undo.briefVersion);
+      setLatestBriefVersion(
+        undo.briefVersion !== "v1" ? undo.briefVersion : "v2",
+      );
       setIgnoredReplyParts(undo.ignoredReplyParts);
     }
     setBriefEdits((prev) => ({ ...prev, ...edits }));
@@ -1385,15 +1413,11 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     pendingUndoRef.current = snapshotForUndo(replyText);
     setReplyPoints(nextReplyPoints);
     if (nextReplyPoints.length === 0) {
+      setLatestBriefVersion("v2");
       setBriefVersion("v1");
     }
     setEditRemoval(null);
-    setReplyFeedback((prev) => {
-      if (!prev) {
-        return prev;
-      }
-      return { ...prev, appliedCount: Math.max(0, prev.appliedCount - 1) };
-    });
+    setReplyFeedback((prev) => nextReplyFeedbackAfterAction(prev, "undo"));
   }
 
   async function handleApplyReply(rawReply: string): Promise<void> {
@@ -1412,6 +1436,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       if (approvalAttempt.approvedNow && approvalAttempt.nextApproval) {
         setPackApproval(approvalAttempt.nextApproval);
         setApprovalEventId((current) => current + 1);
+        setReplyFeedback((prev) => nextReplyFeedbackAfterAction(prev, "approve"));
         setReplyText("");
       }
       return;
@@ -1444,12 +1469,14 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
       });
 
       if (result.parseResult.answers.length > 0) {
+        const nextVersion = nextBriefVersion(latestBriefVersion, hasReplyV2);
         pendingUndoRef.current = snapshotForUndo(rawReply);
         setEditRemoval(null);
         setReplyPoints((prev) =>
           mergeReplyAnswers(prev, result.parseResult.answers, result.maskedReply),
         );
-        setBriefVersion("v2");
+        setLatestBriefVersion(nextVersion);
+        setBriefVersion(nextVersion);
         setReplyText("");
       }
     };
@@ -1489,9 +1516,11 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     if (text === undefined) {
       return;
     }
+    const nextVersion = nextBriefVersion(latestBriefVersion, hasReplyV2);
     pendingUndoRef.current = snapshotForUndo(replyText);
     setReplyPoints((prev) => addReplyNote(prev, text, decision));
-    setBriefVersion("v2");
+    setLatestBriefVersion(nextVersion);
+    setBriefVersion(nextVersion);
     handleIgnoreUnused(index);
   }
 
@@ -1567,6 +1596,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     };
     setPackApproval(nextApproval);
     setApprovalFeedback(null);
+    setReplyFeedback((prev) => nextReplyFeedbackAfterAction(prev, "approve"));
     setApprovalEventId((current) => current + 1);
     return nextApproval;
   }
@@ -1606,8 +1636,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setBriefEdits({});
     setReplyPoints([]);
     setReplyText("");
-    setReplyFeedback(null);
+    setReplyFeedback((prev) => nextReplyFeedbackAfterAction(prev, "new_analyse"));
     setIgnoredReplyParts([]);
+    setLatestBriefVersion("v2");
     setBriefVersion("v2");
     setSelectedPointId(null);
   }
@@ -1630,8 +1661,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setBriefEdits({});
     setReplyPoints([]);
     setReplyText("");
-    setReplyFeedback(null);
+    setReplyFeedback((prev) => nextReplyFeedbackAfterAction(prev, "new_analyse"));
     setIgnoredReplyParts([]);
+    setLatestBriefVersion("v2");
     setBriefVersion("v2");
     setSelectedPointId(null);
   }
@@ -1690,6 +1722,9 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setIgnoredReplyParts(next.ignoredReplyParts);
     setReplyText(next.replyText);
     setReplyFeedback(next.replyFeedback);
+    setLatestBriefVersion(
+      next.briefVersion !== "v1" ? next.briefVersion : "v2",
+    );
     setBriefVersion(next.briefVersion);
     setSelectedPointId(next.selectedPointId);
   }
@@ -1710,6 +1745,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setReplyPoints([]);
     setReplyText("");
     setReplyFeedback(null);
+    setLatestBriefVersion("v2");
     setBriefVersion("v2");
     setSelectedPointId(null);
   }
@@ -1729,6 +1765,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setReplyPoints([]);
     setReplyText("");
     setReplyFeedback(null);
+    setLatestBriefVersion("v2");
     setBriefVersion("v2");
     setSelectedPointId(null);
   }
@@ -1755,6 +1792,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setReplyPoints([]);
     setReplyText("");
     setReplyFeedback(null);
+    setLatestBriefVersion("v2");
     setBriefVersion("v2");
     setSelectedPointId(null);
   }
@@ -1774,6 +1812,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setReplyPoints([]);
     setReplyText("");
     setReplyFeedback(null);
+    setLatestBriefVersion("v2");
     setBriefVersion("v2");
     setSelectedPointId(null);
   }
@@ -1795,6 +1834,7 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
     setReplyText,
     replyFeedback,
     briefVersion,
+    latestBriefVersion,
     setBriefVersion,
     spreadMode,
     spreadRates,

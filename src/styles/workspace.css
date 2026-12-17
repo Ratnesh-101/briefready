@@ -4874,3 +4874,28 @@ body:has(.scope-pack-open) .toast-viewport {
 .applied-answer-value { overflow-wrap: anywhere; min-width: 0; }
 .reply-undo-btn { flex: none; min-height: 32px; padding: 0 10px; background: transparent; border: 1px solid var(--border, #d0d0d0); border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
 .reply-undo-btn:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
+
+@media (max-width: 767px) {
+  .summary-strip .summary-heading-group,
+  .summary-strip .summary-badges {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    white-space: normal;
+  }
+
+  .mobile-action-bar {
+    gap: var(--space-2);
+  }
+
+  .mobile-action-bar-btn {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  .mobile-action-bar-reply-btn {
+    flex: 0 0 auto;
+    min-height: 44px;
+    min-width: 44px;
+    white-space: nowrap;
+  }
+}

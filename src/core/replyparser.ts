@@ -1,4 +1,5 @@
 import * as chrono from "chrono-node";
+import { isGreetingOrFillerText } from "./brief";
 import { normalise } from "./normalise";
 import { CORE_QUESTION_COUNT, type Question } from "./questions";
 import {
@@ -914,7 +915,10 @@ export function findUnusedParts(
     if (!/[a-zA-Z0-9]/.test(text)) {
       return;
     }
-    // Filler and bare hedge words ("maybe" in "1b maybe 2c") are not requests of their own.
+    // Filler and bare hedge words ("maybe" in "1b maybe 2c", "Hi bhai, thanks") are not requests of their own.
+    if (isGreetingOrFillerText(text)) {
+      return;
+    }
     const words = text.split(/\s+/);
     if (
       words.every(

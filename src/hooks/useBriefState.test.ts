@@ -9,6 +9,7 @@ import type { Decision } from "../core/verifier";
 import {
   buildRestoredBriefState,
   evaluatePackApprovalReply,
+  nextReplyFeedbackAfterAction,
   PARSE_REPLY_TIMEOUT_MS,
   resolveClientReply,
 } from "./useBriefState";
@@ -577,5 +578,16 @@ describe("evaluatePackApprovalReply and Scope Pack staleness (UNIT S-02)", () =>
     });
     expect(restoredBad.includeEstimateInPack).toBe(false);
     expect(restoredBad.packApproval).toBeNull();
+  });
+
+  it("clears stale reply feedback on approve, new analyse, and undo", () => {
+    const staleFeedback = {
+      appliedCount: 2,
+      unresolved: [],
+      unused: [],
+    };
+    expect(nextReplyFeedbackAfterAction(staleFeedback, "approve")).toBeNull();
+    expect(nextReplyFeedbackAfterAction(staleFeedback, "new_analyse")).toBeNull();
+    expect(nextReplyFeedbackAfterAction(staleFeedback, "undo")).toBeNull();
   });
 });

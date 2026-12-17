@@ -7,7 +7,10 @@ import { ErrorBoundary } from "./components/layout/ErrorBoundary";
 import { HowItWorks } from "./components/layout/HowItWorks";
 import { LoadingProgress } from "./components/layout/LoadingProgress";
 import { MOBILE_ACTION_BAR_WRAPPER_CLASS, MobileActionBar } from "./components/layout/MobileActionBar";
-import { getMobileActionLabel } from "./components/layout/mobileActionLabel";
+import {
+  getMobileActionLabel,
+  shouldShowMobileReplyButton,
+} from "./components/layout/mobileActionLabel";
 import { PreviewBox } from "./components/layout/PreviewBox";
 import { RequestInput } from "./components/layout/RequestInput";
 import { RESULTS_DEFAULT_TAB, ResultsLayout, type ResultsTab } from "./components/layout/ResultsLayout";
@@ -182,10 +185,10 @@ export default function App() {
       typeof window !== "undefined" &&
       window.matchMedia("(max-width: 767px)").matches
     ) {
-      brief.setBriefVersion("v2");
+      brief.setBriefVersion(brief.latestBriefVersion);
       setActiveTab("brief");
     }
-  }, [brief.replyEventId, brief.replyFeedback, brief.replySummary, brief.hasReplyV2, brief.setBriefVersion, toast]);
+  }, [brief.replyEventId, brief.replyFeedback, brief.replySummary, brief.hasReplyV2, brief.latestBriefVersion, brief.setBriefVersion, toast]);
 
   const toastedApprovalEventRef = useRef(0);
   useEffect(() => {
@@ -481,7 +484,7 @@ export default function App() {
 
     if (nextIndex === 7) {
       setActiveTab("brief");
-      brief.setBriefVersion("v2");
+      brief.setBriefVersion(brief.latestBriefVersion);
       setDemoStepIndex(7);
     }
   }
@@ -694,7 +697,7 @@ export default function App() {
       brief.selectedPointId !== null ||
       activeTab !== RESULTS_DEFAULT_TAB ||
       drawerOpen ||
-      brief.effectiveBriefVersion !== "v2" ||
+      brief.effectiveBriefVersion !== brief.latestBriefVersion ||
       briefFallback !== null;
     const hasOverridesOrReplies =
       Object.keys(brief.labelOverrides).length > 0 || brief.hasReplyV2;
@@ -707,7 +710,7 @@ export default function App() {
       errorResetStageRef.current = 1;
       brief.handleResetBriefEdits();
       brief.setSelectedPointId(null);
-      brief.setBriefVersion("v2");
+      brief.setBriefVersion(brief.latestBriefVersion);
       setActiveTab(RESULTS_DEFAULT_TAB);
       setDrawerOpen(false);
       setScopePackOpen(false);
@@ -747,6 +750,11 @@ export default function App() {
         target.scrollIntoView({ block: "center" });
       }
     });
+  }
+
+  function handleMobileReply() {
+    setActiveTab("questions");
+    focusAfterTabChange(() => document.getElementById("reply-textarea"));
   }
 
   function handleMobileAction() {
@@ -954,6 +962,7 @@ export default function App() {
                       brief={displayedResult.brief}
                       v1Brief={brief.hasReplyV2 && brief.v1Result ? brief.v1Result.brief : null}
                       briefVersion={brief.effectiveBriefVersion}
+                      latestVersion={brief.latestBriefVersion}
                       onChangeBriefVersion={brief.setBriefVersion}
                       edits={brief.briefEdits}
                       onEditLine={brief.handleEditBriefLine}
@@ -1047,6 +1056,7 @@ export default function App() {
         label={getMobileActionLabel(activeTab, brief.replyText, brief.openQuestionCount, brief.hasReplyV2, questionsCopied)}
         disabled={activeTab === "questions" && brief.isParsingReply}
         onClick={handleMobileAction}
+        onReplyClick={shouldShowMobileReplyButton(activeTab) ? handleMobileReply : undefined}
       />
 
       <DemoTour

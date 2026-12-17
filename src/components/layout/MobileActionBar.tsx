@@ -3,6 +3,7 @@ export const MOBILE_ACTION_BAR_WRAPPER_CLASS = "has-mobile-action-bar";
 export type MobileActionBarProps = {
   label: string;
   onClick: () => void;
+  onReplyClick?: () => void;
   hidden?: boolean;
   disabled?: boolean;
 };
@@ -14,6 +15,7 @@ export type MobileActionBarProps = {
 export function MobileActionBar({
   label,
   onClick,
+  onReplyClick,
   hidden = false,
   disabled = false,
 }: MobileActionBarProps) {
@@ -31,6 +33,15 @@ export function MobileActionBar({
       >
         {label}
       </button>
+      {onReplyClick && (
+        <button
+          type="button"
+          className="btn btn-secondary mobile-action-bar-reply-btn"
+          onClick={onReplyClick}
+        >
+          Reply
+        </button>
+      )}
     </div>
   );
 }

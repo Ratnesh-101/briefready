@@ -1,5 +1,12 @@
 import type { UnresolvedItem } from "./replyparser";
 
+export function countOpenStatusDecisions(
+  openQuestionCount: number,
+  missingDecisionCount: number,
+): number {
+  return Math.max(openQuestionCount, missingDecisionCount);
+}
+
 export function formatReplySummary(
   appliedCount: number,
   unresolved: readonly UnresolvedItem[],

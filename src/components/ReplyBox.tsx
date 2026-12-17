@@ -1,3 +1,4 @@
+import { isGreetingOrFillerText } from "../core/brief";
 import { buildSampleReply, type Question } from "../core/questions";
 import { positionalReplyExpectedCount, type UnresolvedItem } from "../core/replyparser";
 import type { ApprovalParseResult } from "../core/scopePack";
@@ -57,7 +58,9 @@ export function ReplyBox({
   const hasSampleOptions = buildSampleReply(questions).length > 0;
   const sampleDisabled = noOpenQuestions || isParsing || !hasSampleOptions;
   const fallbackNotice = feedback?.fallbackNotice?.trim() ?? "";
-  const unused = feedback?.unused ?? [];
+  const unused = (feedback?.unused ?? []).filter(
+    (text) => !isGreetingOrFillerText(text),
+  );
   const hedged = feedback
     ? feedback.unresolved.filter((item) => item.hedge !== undefined)
     : [];

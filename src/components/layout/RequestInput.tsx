@@ -126,6 +126,13 @@ function MoreDots() {
 /** Share of MAX_REQUEST_CHARS from which the counter turns amber. */
 const COUNTER_WARN_RATIO = 0.9;
 
+export function getRequestLimitError(text: string): string | null {
+  if (text.length > MAX_REQUEST_CHARS) {
+    return `Message is too long (${text.length} / ${MAX_REQUEST_CHARS} characters). Please shorten it before sending.`;
+  }
+  return null;
+}
+
 /**
  * Hero intake section with prompt card, privacy hint, keyboard shortcut,
  * optional embedded preview slot, example chips, and compact collapsed state.
@@ -151,12 +158,15 @@ export function RequestInput({
   const helperId = useId();
   const errorId = useId();
 
-  const describedBy = error ? `${helperId} ${errorId}` : helperId;
+  const limitError = getRequestLimitError(value);
+  const isOverLimit = limitError !== null;
+  const displayedError = limitError ?? error;
+  const describedBy = displayedError ? `${helperId} ${errorId}` : helperId;
   const isEmpty = value.trim().length === 0;
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-      if (!disabled && !isEmpty) {
+      if (!disabled && !isEmpty && !isOverLimit) {
         event.preventDefault();
         onCheck();
       }
@@ -254,7 +264,7 @@ export function RequestInput({
                 onChange={(e) => onChange(e.target.value)}
                 onKeyDown={handleKeyDown}
                 disabled={disabled || Boolean(children)}
-                aria-invalid={error ? true : undefined}
+                aria-invalid={displayedError ? true : undefined}
                 aria-describedby={describedBy}
               />
               {onClear && value.length > 0 && (
@@ -270,9 +280,9 @@ export function RequestInput({
                 </button>
               )}
             </div>
-            {error && (
+            {displayedError && (
               <p id={errorId} className="field-error" role="alert">
-                {error}
+                {displayedError}
               </p>
             )}
           </div>
@@ -302,7 +312,7 @@ export function RequestInput({
                 <button
                   type="button"
                   className="btn btn-primary"
-                  disabled={disabled}
+                  disabled={disabled || isOverLimit}
                   onClick={onCheck}
                 >
                   Analyse message

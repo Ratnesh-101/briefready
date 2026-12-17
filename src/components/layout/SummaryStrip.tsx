@@ -1,4 +1,5 @@
 import type { AiNotice } from "../../pipeline";
+import type { BriefVersion } from "../../core/briefVersion";
 import { PROJECT_KIND_LABELS, type ProjectKind } from "../../core/projectKind";
 import type { ApprovalStatus } from "../../core/scopePack";
 import { ScopePackStatusPill } from "../ScopePackModal";
@@ -32,7 +33,7 @@ export type CopyActionResult = void | boolean | Promise<void | boolean>;
 export type SummaryStripProps = {
   counts: SummaryCounts;
   questionCount: number;
-  briefVersion: "v1" | "v2";
+  briefVersion: BriefVersion;
   aiAvailable: boolean;
   aiError?: string | null;
   /** Partial analysis or an empty result for a long message; shown with a Retry button. */

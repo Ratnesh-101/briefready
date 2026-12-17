@@ -893,7 +893,6 @@ export function useAnalysis({
     const validationError = validateRequestInput(
       targetText,
       "Please paste a client request or choose an example first.",
-      { skipMaxLength: true },
     );
     if (validationError !== null) {
       setErrorMsg(validationError);

@@ -21,3 +21,8 @@ export function getMobileActionLabel(
   if (openQuestionCount === undefined) return "Send questions";
   return `Send ${openQuestionCount} ${openQuestionCount === 1 ? "question" : "questions"}`;
 }
+
+/** True when the sticky bottom bar should offer a quick Reply button to jump to Questions & reply. */
+export function shouldShowMobileReplyButton(activeTab: ResultsTab): boolean {
+  return activeTab !== "questions";
+}

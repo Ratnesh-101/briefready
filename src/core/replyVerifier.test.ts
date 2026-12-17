@@ -417,4 +417,19 @@ describe("verifyReplyProposals — conflicts and New from client coverage", () =
     ]);
     expect(result.unused).toEqual(["around ₹15,000 and 2.5 weeks delivery"]);
   });
+
+  it("filters greeting and filler segments like Bhai, Hi bhai thanks, and ok thanks sir while keeping content segments", () => {
+    const reply =
+      "Bhai. Hi bhai, thanks. ok thanks sir. 3-5 pages chahiye. add a gallery. Hi bhai, add a gallery.";
+    const proposal: ReplyProposal = {
+      questionNumber: 1,
+      option: "b",
+      value: "3–5",
+      quote: "3-5 pages chahiye",
+    };
+    const result = verifyWithParse(reply, [proposal]);
+
+    expect(result.answers).toHaveLength(1);
+    expect(result.unused).toEqual(["add a gallery", "Hi bhai, add a gallery"]);
+  });
 });

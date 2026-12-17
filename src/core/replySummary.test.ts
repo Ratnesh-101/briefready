@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatReplySummary } from "./replySummary";
+import { countOpenStatusDecisions, formatReplySummary } from "./replySummary";
 
 describe("reply summary counts", () => {
   it("counts open questions separately from unparsed tokens", () => {
@@ -13,5 +13,13 @@ describe("reply summary counts", () => {
     expect(formatReplySummary(0, [
       { token: "1b", reason: "hedged answer", hedge: "maybe" },
     ], 6)).toBe("Understood but hedged: 1b; 6 questions still open");
+  });
+
+  it("includes open Unclear/Missing decisions when all numbered questions are answered", () => {
+    const openCount = countOpenStatusDecisions(0, 1);
+    expect(openCount).toBe(1);
+    expect(formatReplySummary(6, [], openCount)).toBe(
+      "Applied 6 answers; 1 question still open",
+    );
   });
 });

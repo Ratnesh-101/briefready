@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LoadingProgress } from "../components/layout/LoadingProgress";
+import { RequestInput } from "../components/layout/RequestInput";
 import { MAX_REQUEST_CHARS } from "../core/types";
 import {
   ANALYSE_TIMEOUT_MS,
@@ -63,6 +64,24 @@ describe("validateRequestInput", () => {
     expect(error).not.toBeNull();
     expect(error).toContain(String(MAX_REQUEST_CHARS + 1));
     expect(error).toContain(String(MAX_REQUEST_CHARS));
+  });
+
+  it("shows the limit message and disables Analyse message immediately when input exceeds MAX_REQUEST_CHARS", () => {
+    const tooLong = "a".repeat(MAX_REQUEST_CHARS + 1);
+    const html = renderToStaticMarkup(
+      createElement(RequestInput, {
+        value: tooLong,
+        onChange: () => {},
+        examples: [],
+        onSelectExample: () => {},
+        onCheck: () => {},
+        disabled: false,
+      }),
+    );
+    expect(html).toContain(
+      `Message is too long (${MAX_REQUEST_CHARS + 1} / ${MAX_REQUEST_CHARS} characters). Please shorten it before sending.`,
+    );
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Analyse message<\/button>/);
   });
 });
 

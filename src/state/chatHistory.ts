@@ -1,4 +1,5 @@
 import type { ReplyFeedback } from "../components/ReplyBox";
+import { isBriefVersion } from "../core/briefVersion";
 import type { UnresolvedItem } from "../core/replyparser";
 import type { BriefStateSnapshot } from "../hooks/useBriefState";
 import { maskAllPersonalInfo } from "../core/mask";
@@ -83,7 +84,7 @@ function parseSavedChat(item: unknown): SavedChat | null {
     typeof snap.persisted.analysedText !== "string" ||
     !isPlainObject(snap.persisted.aiInput) ||
     typeof snap.replyText !== "string" ||
-    (snap.briefVersion !== "v1" && snap.briefVersion !== "v2") ||
+    !isBriefVersion(snap.briefVersion) ||
     (snap.selectedPointId !== null && typeof snap.selectedPointId !== "string")
   ) {
     return null;

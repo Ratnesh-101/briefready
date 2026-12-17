@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { Brief, BriefSection } from "../src/core/brief";
+import { normalizeDedupeText, type Brief, type BriefSection } from "../src/core/brief";
 import { applyBriefEdits, briefLineKey } from "../src/core/briefEdits";
 import type { ChecklistItem } from "../src/core/checklist";
 import { projectKindOf } from "../src/core/projectKind";
@@ -355,6 +355,8 @@ describe("QA Scope Pack across all 20 Study D stimuli (first run)", () => {
               ? [revisionsFallback]
               : [];
 
+        const expectedScopeNormalized = new Set(expectedScope.map(normalizeDedupeText));
+
         const paymentFromConfirmed = getDecisionLinesFromSection(
           getBriefSection(displayedBrief, "Confirmed requirements"),
           "payment_terms",
@@ -364,16 +366,20 @@ describe("QA Scope Pack across all 20 Study D stimuli (first run)", () => {
           pipeline.checklist,
           "payment_terms",
         );
-        const expectedPaymentMilestones =
+        const expectedPaymentMilestones = (
           paymentFromConfirmed.length > 0
             ? paymentFromConfirmed
             : paymentFallback !== null
               ? [paymentFallback]
-              : [];
+              : []
+        ).filter((line) => !expectedScopeNormalized.has(normalizeDedupeText(line)));
 
         const expectedAssumptions = ASSUMPTION_DECISIONS.map((decision) =>
           getChecklistLineForDecision(displayedBrief, pipeline.checklist, decision),
-        ).filter((line): line is string => line !== null);
+        ).filter(
+          (line): line is string =>
+            line !== null && !expectedScopeNormalized.has(normalizeDedupeText(line)),
+        );
 
         expect(packDefault.project).toEqual(expectedProject);
         expect(packDefault.timeline).toEqual(expectedTimeline);

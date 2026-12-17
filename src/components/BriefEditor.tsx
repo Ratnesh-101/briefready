@@ -11,6 +11,7 @@ import {
   removedEditsMessage,
   type StaleBriefEdit,
 } from "../core/briefEdits";
+import type { BriefVersion } from "../core/briefVersion";
 import { getChangedBriefLineKeys } from "../pipeline";
 import { isTightDeadline } from "../core/riskFlags";
 import type { ApprovalStatus } from "../core/scopePack";
@@ -21,8 +22,9 @@ import { StatusDot } from "./marks";
 type BriefEditorProps = {
   brief: Brief;
   v1Brief: Brief | null;
-  briefVersion: "v1" | "v2";
-  onChangeBriefVersion: (version: "v1" | "v2") => void;
+  briefVersion: BriefVersion;
+  latestVersion?: BriefVersion;
+  onChangeBriefVersion: (version: BriefVersion) => void;
   edits: Record<string, string>;
   onEditLine: (key: string, value: string) => void;
   onResetEdits: () => void;
@@ -86,6 +88,7 @@ export function BriefEditor({
   brief,
   v1Brief,
   briefVersion,
+  latestVersion,
   onChangeBriefVersion,
   edits,
   onEditLine,
@@ -114,6 +117,8 @@ export function BriefEditor({
   const lastExternalFallbackSeqRef = useRef<number>(0);
 
   const hasV2 = v1Brief !== null;
+  const resolvedLatestVersion: BriefVersion =
+    latestVersion ?? (briefVersion !== "v1" ? briefVersion : "v2");
   const showingV1 = hasV2 && briefVersion === "v1";
 
   const effectiveV2Brief = applyBriefEdits(brief, edits);
@@ -338,7 +343,7 @@ export function BriefEditor({
             <div
               className="segmented brief-version-toggle"
               role="group"
-              aria-label="Show v1 / v2"
+              aria-label={`Show v1 / ${resolvedLatestVersion}`}
             >
               <button
                 type="button"
@@ -351,10 +356,10 @@ export function BriefEditor({
               <button
                 type="button"
                 className="segmented-item"
-                aria-pressed={briefVersion === "v2"}
-                onClick={() => onChangeBriefVersion("v2")}
+                aria-pressed={briefVersion === resolvedLatestVersion}
+                onClick={() => onChangeBriefVersion(resolvedLatestVersion)}
               >
-                Show v2
+                {`Show ${resolvedLatestVersion}`}
               </button>
             </div>
           )}
@@ -377,7 +382,7 @@ export function BriefEditor({
 
       {showingV1 && (
         <p className="muted-note brief-v1-note">
-          Showing v1 (before client reply). Switch to v2 to see updates and edit.
+          {`Showing v1 (before client reply). Switch to ${resolvedLatestVersion} to see updates and edit.`}
         </p>
       )}
 

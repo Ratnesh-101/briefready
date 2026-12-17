@@ -1,3 +1,4 @@
+import { isGreetingOrFillerText } from "./brief";
 import { findAllExactInOriginal, findInOriginal, normalise } from "./normalise";
 import type { Question } from "./questions";
 import {
@@ -303,7 +304,9 @@ export function verifyReplyProposals(
     return {
       answers: [...deterministicResult.answers],
       unresolved: [...deterministicResult.unresolved],
-      unused: [...deterministicResult.unused],
+      unused: deterministicResult.unused.filter(
+        (part) => !isGreetingOrFillerText(part),
+      ),
       rejected: [],
       accepted: [],
     };
@@ -624,7 +627,7 @@ export function verifyReplyProposals(
     }
   }
 
-  const unused =
+  const rawUnused =
     acceptedSpans.length === 0
       ? [...deterministicResult.unused]
       : findUnusedParts(maskedReply, [
@@ -632,6 +635,7 @@ export function verifyReplyProposals(
           ...extraDetSpans,
           ...acceptedSpans,
         ]);
+  const unused = rawUnused.filter((part) => !isGreetingOrFillerText(part));
 
   return {
     answers,

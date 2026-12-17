@@ -1,10 +1,12 @@
 import {
   isFreelancerRequestPoint,
   isReplyNotePoint,
+  normalizeDedupeText,
   toThirdPersonWording,
   type Brief,
   type BriefSection,
 } from "./brief";
+import type { BriefVersion } from "./briefVersion";
 import type { ChecklistItem } from "./checklist";
 import { replyAnswerWording } from "./questions";
 import type { Spread } from "./spread";
@@ -30,7 +32,7 @@ export type ScopePackEstimate = {
 
 export type ScopePack = {
   code: string;
-  briefVersion: "v1" | "v2";
+  briefVersion: BriefVersion;
   includeEstimate: boolean;
   approvalStatus: ApprovalStatus;
   approval: PackApproval | null;
@@ -51,7 +53,7 @@ export type ScopePack = {
 export type BuildScopePackInput = {
   brief: Brief;
   checklist: ChecklistItem[];
-  briefVersion?: "v1" | "v2";
+  briefVersion?: BriefVersion;
   includeEstimate?: boolean;
   spread?: Spread | null;
   approval?: PackApproval | null;
@@ -410,6 +412,7 @@ export function buildScopePack(input: BuildScopePackInput): ScopePack {
   ).map((entry) => entry.text);
 
   const scope = confirmedRequirements.map((entry) => entry.text);
+  const scopeNormalized = new Set(scope.map(normalizeDedupeText));
 
   const checklistLines = rawChecklistEntries
     .filter((entry) => !isNotApplicableLine(entry, checklistByDecision))
@@ -422,7 +425,7 @@ export function buildScopePack(input: BuildScopePackInput): ScopePack {
       checklistByDecision,
       decision,
     );
-    if (line !== null) {
+    if (line !== null && !scopeNormalized.has(normalizeDedupeText(line))) {
       assumptions.push(line);
     }
   }
@@ -452,12 +455,13 @@ export function buildScopePack(input: BuildScopePackInput): ScopePack {
     checklistByDecision,
     "payment_terms",
   );
-  const paymentMilestones =
+  const paymentMilestones = (
     paymentFromConfirmed.length > 0
       ? paymentFromConfirmed
       : paymentFallback !== null
         ? [paymentFallback]
-        : [];
+        : []
+  ).filter((line) => !scopeNormalized.has(normalizeDedupeText(line)));
 
   const budget = budgetAndRevisions
     .filter((entry) => matchesDecisionEntry(entry, "budget", /^Budget:/i))
