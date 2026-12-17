@@ -34,3 +34,18 @@ describe("emails written in words", () => {
     expect(maskAllPersonalInfo(t)).toBe(t);
   });
 });
+
+describe("masking found by the ASI1 read-only review (Round 3)", () => {
+  it("masks an account number after 'account,'", () => {
+    expect(maskAllPersonalInfo("please update my account, 123456789012")).not.toContain("123456789012");
+  });
+  it("masks the whole of 'john (at) gmail.com'", () => {
+    expect(maskAllPersonalInfo("reach me at john (at) gmail.com")).not.toContain("john");
+  });
+  it("keeps the full stop after a handle", () => {
+    expect(maskAllPersonalInfo("thanks @john.")).toBe("thanks [link].");
+  });
+  it("still leaves ordinary sentences with an @ untouched in meaning", () => {
+    expect(maskAllPersonalInfo("meet at 5, then call.")).toBe("meet at 5, then call.");
+  });
+});

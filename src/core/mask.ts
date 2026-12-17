@@ -39,8 +39,8 @@ const SPELLED_DIGITS_REGEX =
 const WORDED_EMAIL_REGEX =
   /\b[a-z0-9_%+-]+(?:\s+dot\s+[a-z0-9_%+-]+)*\s+at\s+[a-z0-9-]+(?:\s+dot\s+[a-z0-9-]+)*\s+dot\s+(?:com|in|org|net|co|edu|io|info|gov)\b/gi;
 const OBFUSCATED_EMAIL_REGEX =
-  /(?<![\p{L}\p{M}\p{N}])[\p{L}\p{M}\p{N}_%+-][\p{L}\p{M}\p{N}._%+-]*\s*[\[(]\s*at\s*[\])]\s*[\p{L}\p{M}\p{N}-]+(?:\s*[\[(]\s*dot\s*[\])]\s*[\p{L}\p{M}\p{N}-]+)+/giu;
-const SOCIAL_HANDLE_REGEX = /(^|[\s(])(@[A-Za-z0-9_][A-Za-z0-9_.]{2,29})(?![A-Za-z0-9_.]*@)/g;
+  /(?<![\p{L}\p{M}\p{N}])[\p{L}\p{M}\p{N}_%+-][\p{L}\p{M}\p{N}._%+-]*\s*[\[(]\s*at\s*[\])]\s*[\p{L}\p{M}\p{N}-]+(?:(?:\s*[\[(]\s*dot\s*[\])]\s*|\.)[\p{L}\p{M}\p{N}-]+)+/giu;
+const SOCIAL_HANDLE_REGEX = /(^|[\s(])(@[A-Za-z0-9_][A-Za-z0-9_.]{1,28}[A-Za-z0-9_])(?![A-Za-z0-9_.]*@)/g;
 const EMAIL_REGEX =
   /(?<![\p{L}\p{M}\p{N}])[\p{L}\p{M}\p{N}_%+-][\p{L}\p{M}\p{N}._%+-]*@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)*\.[\p{L}\p{M}]+(?![\p{L}\p{M}\p{N}])/gu;
 
@@ -71,7 +71,7 @@ const ACCOUNT_NUMBER_REGEX = new RegExp(
 const ACCOUNT_TRIGGER_REGEX =
   /(?<![a-zA-Z0-9])(?:account|a\/c|acct\.?)(?![a-zA-Z0-9])/i;
 const ACCOUNT_LABELED_TRIGGER_REGEX =
-  /(?<![a-zA-Z0-9])(?:account\s+(?:holder|name|no\.?|number)|(?:account|a\/c|acct\.?)\s*(?:holder|name|no\.?|number)?\s*[:=-])/i;
+  /(?<![a-zA-Z0-9])(?:account\s+(?:holder|name|no\.?|number)|(?:account|a\/c|acct\.?)\s*(?:holder|name|no\.?|number)?\s*[:=,-])/i;
 const NON_ACCOUNT_LEADING_REGEX =
   /(?:order|invoice|ticket|ref|code|id|sku|serial|batch|pin(?:code)?|budget|price|cost|amount|total|balance|limit|phone|mobile|mob\.?|whatsapp|tel|call)\s*(?:no\.?|number|#|:|=|-)?\s*$/i;
 
