@@ -35,3 +35,13 @@ describe("already-live, already-made and someday mentions are not the request", 
     expect(projectKindOf(text)).toBe(kind);
   });
 });
+
+describe("hedged mentions do not decide the project type (devil's-advocate review)", () => {
+  it.each([
+    ["I need a basic website, maybe a login, nothing fancy.", "website"],
+    ["Simple site for my shop. Possibly a members area later if budget allows.", "website"],
+    ["I need a customer portal where users log in and see their invoices.", "web_app"],
+  ])("%s -> %s", (text, kind) => {
+    expect(projectKindOf(text)).toBe(kind);
+  });
+});

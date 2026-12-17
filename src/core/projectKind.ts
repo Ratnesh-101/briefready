@@ -99,6 +99,9 @@ const FALLBACK_KIND_WORDS: [ProjectKind, RegExp][] = [
 const ALREADY_OWNED_BEFORE_REGEX =
   /(?:\balready\s+(?:have|has|had|got|own)\s+(?:(?:a|an|the|my|our|one)\s+)?|\bpehle\s+se\s+(?:ek\s+)?|\bexisting\s+|\b(?:designer|someone|agency|developer)\s+(?:already\s+)?(?:made|designed|did|created|built)\s+(?:(?:our|my|the|a)\s+)?)(?:(?!(?:and|or|need|want|build|create|make|redesign|update)\b)[a-z0-9'-]+\s+){0,2}$/i;
 
+const HEDGED_BEFORE_REGEX =
+  /\b(?:maybe|perhaps|possibly|might|optionally|if\s+(?:possible|budget\s+allows|time\s+permits))\b[^.;!?]{0,25}$/i;
+
 const ALREADY_OWNED_AFTER_REGEX =
   /^\s+(?:already\b|(?:is|are|was)\s+already\b|exists?\b|pehle\s+se\b|(?:has|have)\s+been\s+(?:live|up|running)\b|(?:is|are)\s+(?:almost\s+|nearly\s+)?(?:live|done|ready|finished)\b|(?:someday|some\s+day|eventually|later)\b)/i;
 
@@ -128,6 +131,10 @@ function isInactiveKindMention(
       hasTrailingNegation(clause, end, start) ||
       hasHindiNegation(clause, { start, end }))
   ) {
+    return true;
+  }
+  // A hedged mention ("maybe a login", "possibly a members area later") is not the request.
+  if (HEDGED_BEFORE_REGEX.test(clause.slice(0, start))) {
     return true;
   }
   if (isWebsiteMatch && REDESIGN_REQUEST_REGEX.test(fullText)) {
