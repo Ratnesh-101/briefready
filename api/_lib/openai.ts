@@ -131,7 +131,7 @@ function isDuplicatePoint(
   );
 }
 
-function mergePassPoints(passResults: CallOpenAIResult[]): AnalysePoint[] {
+export function mergePassPoints(passResults: CallOpenAIResult[]): AnalysePoint[] {
   const kept: NormalisedPointEntry[] = [];
 
   for (const result of passResults) {
@@ -143,9 +143,21 @@ function mergePassPoints(passResults: CallOpenAIResult[]): AnalysePoint[] {
         point,
         normValue: normaliseText(point.value),
       };
-      if (kept.some((existing) => isDuplicatePoint(entry, existing))) {
+      const existing = kept.find((item) => isDuplicatePoint(entry, item));
+
+      if (existing) {
+        if (existing.point.suggested_label !== entry.point.suggested_label) {
+          existing.point = {
+            ...existing.point,
+            suggested_label: "unclear",
+            quotes: Array.from(
+              new Set([...existing.point.quotes, ...entry.point.quotes]),
+            ),
+          };
+        }
         continue;
       }
+
       kept.push(entry);
       if (kept.length >= MAX_MERGED_POINTS) {
         return kept.map((item) => item.point);
