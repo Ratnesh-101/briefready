@@ -252,6 +252,15 @@ describe("buildChecklist", () => {
       expect(byDecision.get("platform")?.notApplicable).toBeUndefined();
 
       if (kind === "design_branding") {
+        expect(
+          checklist.filter((item) => item.notApplicable !== true),
+        ).toHaveLength(9);
+        expect(byDecision.get("deliverable")?.title).toBe(
+          "Number of initial concepts",
+        );
+        expect(byDecision.get("other")?.title).toBe(
+          "Usage rights & source files",
+        );
         expect(byDecision.get("maintenance")?.notApplicable).toBe(true);
       } else {
         expect(byDecision.get("maintenance")?.notApplicable).toBeUndefined();

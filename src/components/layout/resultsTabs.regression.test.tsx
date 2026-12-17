@@ -38,7 +38,7 @@ describe("results open on the brief", () => {
     expect(briefTag).toContain('aria-selected="true"');
     expect(briefTag).toContain('tabindex="0"');
     expect(messageTag).toContain('aria-selected="false"');
-    expect(messageTag).toContain('tabindex="-1"');
+    expect(messageTag).toContain('tabindex="0"');
   });
 
   it("keeps arrow-key and Home/End navigation working in the new order", () => {

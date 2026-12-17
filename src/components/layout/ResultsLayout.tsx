@@ -119,7 +119,7 @@ export function ResultsLayout({
               type="button"
               role="tab"
               id={`tab-${tab.id}`}
-              tabIndex={isActive ? 0 : -1}
+              tabIndex={0}
               aria-selected={isActive}
               aria-controls={`panel-${tab.id}`}
               className={`segmented-item results-tab-btn${isActive ? " results-tab-btn-active" : ""}`}

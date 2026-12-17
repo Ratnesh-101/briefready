@@ -188,7 +188,7 @@ Every measurement in these docs used the model `gpt-6-luna`; other models are un
 ### Quick check that it works
 
 - `npm install`
-- `npm test` — expect 114 test files passed, 1192 tests passed, 2 expected fail, 4 skipped
+- `npm test` — expect 114 test files passed, 1193 tests passed, 2 expected fail, 4 skipped
 - `npm run build`
 - `npm run dev`
 
@@ -241,7 +241,7 @@ npx vercel dev
 npm test
 ```
 
-Runs `vitest run` across the test suite. At the latest run (17 Dec 2026, after the submission pass): `114` test files passed; `1192` tests passed, `2` expected fail, `4` skipped (`1198` total). The 2 expected-fail tests (`R3-BUG-verifier-1`, `R3-BUG-verifier-9`) are listed under [What does not work yet](#what-does-not-work-yet).
+Runs `vitest run` across the test suite. At the latest run (17 Dec 2026, after the submission pass): `114` test files passed; `1193` tests passed, `2` expected fail, `4` skipped (`1199` total). The 2 expected-fail tests (`R3-BUG-verifier-1`, `R3-BUG-verifier-9`) are listed under [What does not work yet](#what-does-not-work-yet).
 
 ### Evaluation harness
 
@@ -335,7 +335,7 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 - Round 3 items are built; see [Round 3 improvements (delivered)](#round-3-improvements-delivered) and [What does not work yet](#what-does-not-work-yet).
 ## Testing notes
 
-- `npm test` runs all unit, integration and `qa/*.test.ts` suites (17 Dec 2026, after the submission pass: 114 files; 1192 passed, 2 expected fail, 4 skipped). Expected-fail tests (`it.fails`) reproduce known bugs.
+- `npm test` runs all unit, integration and `qa/*.test.ts` suites (17 Dec 2026, after the submission pass: 114 files; 1193 passed, 2 expected fail, 4 skipped). Expected-fail tests (`it.fails`) reproduce known bugs.
 - Free-text reply scoring: `eval/r3-replies.test.ts`. Offline (code-only) mode runs without a key; `LIVE=1` with `OPENAI_API_KEY` and `OPENAI_MODEL` also runs the model through the app's verifier, e.g. `LIVE=1 npx vitest run eval/r3-replies.test.ts`. It skips if `eval/r3/replies-freetext.json` is absent.
 - `npm run eval` and `npm run eval:study-d` (live parts need `LIVE=1` and credentials). A pre-Round 3 baseline on the 12 fresh requests is in [`eval/r3/baseline.md`](eval/r3/baseline.md) (one live run on unchanged code: Confirmed precision 85.7% (24/28), recall 80.0% (24/30)); not re-measured on the Round 3 code.
 - Browser QA scripts: `npm run qa:accessibility`, `npm run qa:keyboard`, `npm run qa:screenshots -- <site-url> <output-directory>` (screenshot and journey scripts last run 17 Dec on the deployed build `7316494`).

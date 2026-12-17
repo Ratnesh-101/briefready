@@ -41,7 +41,7 @@ describe("ResultsLayout markup and two-column CSS contract", () => {
     expect(html).toContain(">Questions &amp; reply</button>");
 
     expect(html).toMatch(/id="tab-brief"[^>]*tabindex="0"[^>]*aria-selected="true"/);
-    expect(html).toMatch(/id="tab-original"[^>]*tabindex="-1"[^>]*aria-selected="false"/);
+    expect(html).toMatch(/id="tab-original"[^>]*tabindex="0"[^>]*aria-selected="false"/);
     expect(html).not.toContain('role="tabpanel"');
 
     const briefIdx = html.indexOf('id="panel-brief"');

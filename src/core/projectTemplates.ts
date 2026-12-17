@@ -330,6 +330,8 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
       { decision: "revisions", title: "Rounds of revisions" },
       { decision: "payment_terms", title: "Payment terms" },
       { decision: "design_style", title: "Visual style & colours" },
+      { decision: "deliverable", title: "Number of initial concepts" },
+      { decision: "other", title: "Usage rights & source files" },
     ],
     questionPriority: [
       "scope",
