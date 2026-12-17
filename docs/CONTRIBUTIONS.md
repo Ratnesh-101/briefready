@@ -1,4 +1,4 @@
-*The owner's account, supplied by the owner (Ratnesh Singh) on 17 Dec 2026. The wording is the owner's. Two statements were adjusted to match the repository record: the WebKit claim (WebKit was emulation in Round 2 only) and the AI tools' roles (ASI1 also drafted code, tests and documentation text; Opus also acted as an independent judge).*
+*The owner's account, supplied by the owner (Ratnesh Singh) on 17 Dec 2026, and revised the same day after an independent check of each claim against the repository record: statements the record does not support (that the owner reviewed every diff and the eval data; the "testing" example) were removed, and concrete evidence (commits and files) was added.*
 
 ### 1. What was the original idea, and what made you pick this problem?
 
@@ -25,55 +25,56 @@ The underlying philosophy was that AI could propose information, but determinist
 
 ### 3. What directions did you give the AI tools that changed the outcome?
 
-**First:** I wanted the system to follow an "AI proposes, code verifies" architecture. AI-generated requirements shouldn't automatically become confirmed. Each extracted point needs evidence from the original client message, and the verification layer should check that evidence.
+The product rule came from my Round 1 plan: the AI proposes a point, and code confirms it only if its quote and value are found in the client's message; anything that cannot be mapped stays open, "never guessed" (`docs/round1-plan-excerpt.pdf`, `src/core/verifier.ts`). I also asked for Hindi-English (Hinglish) client messages to be handled, because many Indian freelancers receive them.
 
-**Second:** I wanted the application to preserve uncertainty rather than force an answer. If a client mentions something but leaves the decision open, it should be marked Unclear and turned into a follow-up question.
+For Round 3 I gave the agents working rules, and they changed what we can claim:
 
-I also pushed for the system to handle Hindi-English mixed communication because many Indian freelancers receive client messages in Hinglish.
+- **No keys, no held-out data.** Coding agents worked in copies without `.env.local` and without the 40 test replies or the 12 fresh requests (`eval/r3/README.md`, `r3/WORKLOG.md`). That is why 10/12 on the fresh set and the first reply run (87.0%, 0 wrong options) are figures the agents did not tune on.
+- **Never round in our favour.** Every number in the docs must point to a file that measures it, first runs are reported before fixes, and in-sample results are labelled (holdouts 7/14 and 14/16 first, SUBMISSION (k)).
+- **No "human-reviewed" unless it was reviewed by a person.** The docs say exactly what was and was not reviewed (SUBMISSION (l)).
+- **Round 3 work built before the window is committed only after it opens, and the dates are disclosed** (SUBMISSION "Work prepared before the window"; `r3/WORKLOG.md`).
+- **No force-push or history rewrite**, even though two old commit messages (`c425539`, `77551d5`) still name Claude.
+- **Who does what:** agy writes code, ASI1 drafts, Claude Code reviews diffs, runs tests and commits, and an Opus agent is called in when something is stuck (WORKLOG units 04, 18, 20).
 
 ### 4. What did you review before it was merged?
 
-- Code changes and implementation diffs.
-- Test results and regression coverage.
-- Evaluation results and changes to expected labels.
-- README and submission documentation.
-- Browser walkthroughs and screenshots.
+I did not read every diff before it was committed, and I won't claim that. For Round 3, Claude Code reviewed each agy change and ran typecheck, lint, the full test suite and the build after every one of the 32 patches. A patch that failed on its own was committed only together with the patch that fixed it (01+02 and 09+10; SUBMISSION "How the commits were made"). The commits were then made in one sequence after the window opened.
 
-I also paid attention to whether a change introduced regressions in existing functionality. For example, the project records fixes for mobile navigation, reply application, saved-chat restoration, privacy masking and the scope-pack workflow.
+My own review was of the running product:
 
-I wouldn't claim that every change received a complete manual review unless I could identify the corresponding review evidence.
+- I used the app and sent back three problems that the tests had not caught. They are fixed in `9e65b17` (see answer 5).
+- I had three AI judges score the project against the Round 3 rubric, twice (71/70/70, then 78/72/81). Every finding we acted on was fixed with a test that fails without the fix (SUBMISSION (k); commits `5185cfc`, `7d88378`, `f8d3dd1`, `47ea0e0`).
+
+What I did not review line by line: the code diffs and the AI-drafted evaluation data in `eval/`. The docs say so.
 
 ### 5. Name one thing an AI tool proposed that you rejected or sent back, and why.
 
-One important correction involved the classification of the word "testing." An isolated work stage such as testing shouldn't automatically be treated as a client-facing feature. The verifier's existing expectation was changed from Confirmed to Unclear, because mentioning a work activity doesn't necessarily mean the client requested it as a deliverable.
+The agents had built and tested the questions screen, the WhatsApp copy and the phone action rows, and all tests passed. When I used the app I sent three things back:
 
-This reflects an important principle in BriefReady: the system must distinguish between something mentioned in a conversation and something the client has actually agreed to receive.
+1. **Design style stayed "open" after every question was answered.** No question existed that could ever close it, so a freelancer would have chased a decision the client was never asked about. The fix adds a design-style question.
+2. **Copy for WhatsApp put the question indented and the options flush left.** In WhatsApp that reads upside down. It now sends the question flush left in bold, with the options indented.
+3. **The Scope pack and Your estimate buttons ran off the screen** at narrow widths. The rows now wrap.
+
+All three are in commit `9e65b17`, with tests in `src/core/questions.test.ts` and `src/components/QuestionsView.test.ts`.
 
 ### 6. Which tool did what?
 
-- **Antigravity (`agy`):** Coding agent used during Round 3 implementation.
-- **Claude Code:** Orchestration and code-diff review.
-- **Opus:** Verifier review, assistance with test fixes, and independent judging of the finished project.
+- **Antigravity (`agy`):** Coding agent for Round 3 implementation. It is credited as co-author on one commit (`ddde3c6`) at my request.
+- **Claude Code:** Orchestration, diff review, running the tests, repairing failing tests and making the commits.
+- **Opus:** Verifier review, test fixes, the Round 3 phone layout (`4852189`) and Round 3 docs update (`1351994`), and independent judging of the finished project.
 - **ASI1:** Drafting code, tests, documentation text and evaluation and test data.
-- **OpenAI Codex:** Assistance during earlier development rounds and repository-level engineering work.
+- **Claude:** Drafted the Study D gold labels in Round 2 (`c425539`, "not human-reviewed").
+- **OpenAI Codex:** Assistance in earlier rounds (co-author trailers from 14 Dec) and a saved-chat titles change merged on 17 Dec.
 
-The tools weren't treated as interchangeable. Different tools were used for implementation, reviewing, evaluation and testing. The final decisions about product behaviour and what should be accepted still needed human oversight.
+`r3/WORKLOG.md` records which tool did each unit of Round 3 work.
 
 ### 7. What did you test by hand, on which device, and what did you find?
 
-The project documentation records browser-based walkthroughs using Playwright with Chromium emulation (and WebKit emulation in Round 2). The recorded checks cover:
+By hand I used the running app and found the three problems in answer 5 (fixed in `9e65b17`).
 
-- Desktop and phone layouts.
-- Light and dark themes.
-- Saved-chat restoration.
-- Applying client replies.
-- Keyboard navigation.
-- Accessibility scans.
-- Scope Pack generation.
+Everything else in the test record is automated, not by hand: Playwright with Chromium emulation at 390 and 1280/1440 px, light and dark, saved chats, reply apply, keyboard-only use and the Scope pack approval (`qa/proof/journey.mjs`, SUBMISSION (k)), and axe with 0 violations in 8 states (`docs/audit/accessibility-live-2026-12-14.md`). Round 2 also used WebKit emulation.
 
-The accessibility documentation records zero automated axe violations across eight tested states.
-
-An important distinction is that Chromium and WebKit emulation are not the same as testing on a physical iPhone. I would not claim a physical-device test without being able to identify the actual device and walkthrough.
+Emulation is not a physical iPhone. No real-device result is recorded in this repository yet.
 
 ### 8. What went wrong during the project, and what did you do about it?
 
@@ -91,31 +92,25 @@ We also encountered browser-layout and mobile-interaction issues, which resulted
 
 ### 9. Which gold labels or evaluation corrections did you specify yourself?
 
-The project records that the Study D gold labels were corrected based on specifications from the project owner. The corrections were intended to improve how the evaluation distinguishes between:
+`eval/gold.json` ("method" field), `CHANGES.md` and `eval/precision.md` record five Study D adjudications made on the owner's instruction on 14 Dec (diff in commit `9b3de8f`):
 
-- Explicitly confirmed requirements.
-- Unclear or conditional statements.
-- Missing information.
-- Statements that shouldn't be interpreted as deliverables.
+- R07 features: Confirmed → Unclear ("A contact channel is the minimum" sets a floor, not a feature list).
+- R08 pages: Confirmed → Unclear.
+- R02 and R03 hosting: marked borderline, because owning a domain says nothing about hosting.
+- R13: "Not sure yet about bringing in existing data" is not a content supplier, so it became Missing.
 
-One important correction was that an isolated activity such as testing should not automatically be treated as a client-facing feature.
+Two honest limits:
 
-However, there is an important qualification: the evaluation dataset was AI-drafted and was not independently human-reviewed. The owner-specified corrections should not be presented as evidence that the entire dataset was manually validated.
+- The R08 change moved the label to what the system already output: it says Unclear in all 6 recorded runs (`eval/status-snapshot.json`). That cell is therefore not independent evidence of accuracy.
+- These were adjudications of a few cells, not a review. The rest of the gold set was drafted by Claude and reviewed by AI only (`c425539`).
 
 ### 10. What did you write or edit by hand, if anything?
 
-My contribution was primarily around product direction, requirements, acceptance criteria, reviewing changes and deciding how the system should behave. I worked on defining the expected behaviour of features such as:
+I did not hand-write the product code; AI agents wrote it (answer 6). What I wrote myself:
 
-- Privacy masking.
-- Rules-only fallback.
-- Requirement verification.
-- WhatsApp question generation.
-- Client reply handling.
-- Scope Pack and approval workflow.
-
-I also reviewed AI-assisted implementation and identified changes that needed correction.
-
-I used AI tools extensively for implementation, so I wouldn't describe the entire codebase as hand-written by me.
+- **The Round 1 plan text** for the three named improvements (`docs/round1-plan-excerpt.pdf`). It fixed the core rules: value-level verification, "never guessed", and the estimate "never put into client messages".
+- **This contributions account** (commit `3282daa`; two statements were corrected to match the record, as noted at the top).
+- **The working rules for the agents** (answer 3) and **the bug reports in answer 5**.
 
 ### 11. What would you not claim?
 
@@ -123,10 +118,10 @@ I used AI tools extensively for implementation, so I wouldn't describe the entir
 - I wouldn't claim that the evaluation dataset was entirely human-reviewed.
 - I wouldn't claim that zero invented Confirmed points proves 100% accuracy.
 - I wouldn't claim that automated browser emulation is equivalent to physical-device testing.
-- I wouldn't claim that every AI-generated change was accepted without review.
+- I wouldn't claim I read every diff before it was committed.
 - I wouldn't claim that BriefReady eliminates all scope misunderstandings.
 
-I would rather explain exactly what was implemented, what was measured and what limitations remain. For example, the Study D results distinguish extracted requirements from checklist coverage. Tracking all nine decisions doesn't mean all nine requirements were successfully extracted.
+I would rather explain exactly what was implemented, what was measured and what limitations remain. I would not present the Study D precision as accuracy: it is in-sample, the gold set is AI-drafted, and one of the owner-adjudicated cells (R08) matches what the system already said. We also removed the "Decisions Covered 9/9" metric because it was always 9/9 (`bc8590c`).
 
 ### 12. If you had one more week, what would you do first, and why?
 
