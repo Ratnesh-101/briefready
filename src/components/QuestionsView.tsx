@@ -174,7 +174,7 @@ export function QuestionsView({
               {blocks.map((block, blockIdx) => {
                 // Anchors use the question's own number, so the "More questions"
                 // header or a left-out answered question never shifts them.
-                const number = /^(\d+)\. /.exec(block)?.[1];
+                const number = /^\*(\d+)\. /.exec(block)?.[1];
                 const isGreeting = number === undefined;
                 return (
                   <p
@@ -182,14 +182,23 @@ export function QuestionsView({
                     id={isGreeting ? undefined : `question-${number}`}
                     className={`wa-bubble-block${isGreeting ? " wa-bubble-greeting" : " wa-bubble-question"}`}
                   >
-                    {block.split("\n").map((line, lineIdx) => (
-                      <span
-                        key={lineIdx}
-                        className={`wa-bubble-line${!isGreeting && lineIdx === 0 ? " wa-bubble-q-title" : ""}`}
-                      >
-                        {line}
-                      </span>
-                    ))}
+                    {block.split("\n").map((line, lineIdx) => {
+                      // Preview only: the WhatsApp bold asterisks on the title
+                      // and the four-space option indent become CSS styling.
+                      const isTitle = !isGreeting && lineIdx === 0;
+                      const isOption = !isGreeting && !isTitle;
+                      const text = isTitle
+                        ? line.replace(/^\*(.+)\*$/, "$1")
+                        : line.replace(/^ {4}/, "");
+                      return (
+                        <span
+                          key={lineIdx}
+                          className={`wa-bubble-line${isTitle ? " wa-bubble-q-title" : ""}${isOption ? " wa-bubble-option" : ""}`}
+                        >
+                          {text}
+                        </span>
+                      );
+                    })}
                   </p>
                 );
               })}

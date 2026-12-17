@@ -148,6 +148,7 @@ describe("bakeryRecorded demo fallback data", () => {
       "payment_terms",
       "hosting_domain",
       "maintenance",
+      "design_style",
     ]);
 
     const v2 = applyClientReply({

@@ -86,6 +86,11 @@ describe("QuestionsView static markup and neutral preview CSS (UNIT B)", () => {
     expect(html).toContain("Show all 7");
     expect(html).toMatch(/id="question-1"[^>]*><span[^>]*>1\. How many pages\?/);
     expect(html).toMatch(/id="question-7"[^>]*><span[^>]*>7\. Hosting and domain\?/);
+    // Preview shows WhatsApp bold without asterisks and indents options via
+    // the wa-bubble-option class instead of literal leading spaces.
+    expect(html).toMatch(/wa-bubble-q-title">1\. How many pages\?</);
+    expect(html).toMatch(/wa-bubble-option">a\) /);
+    expect(html).not.toContain(">    a)");
   });
 
   it("preserves empty-state open decision messaging", () => {
@@ -112,6 +117,9 @@ describe("QuestionsView static markup and neutral preview CSS (UNIT B)", () => {
     );
     expect(unitBCss).toMatch(
       /\.wa-bubble-outgoing:not\(\.is-expanded\)\s*\{[^}]*max-height:\s*320px;/,
+    );
+    expect(unitBCss).toMatch(
+      /\.wa-bubble-option\s*\{[^}]*padding-left:\s*[^;]+;/,
     );
     expect(unitBCss).toContain(".questions-message-wrap.is-collapsed::after");
     expect(unitBCss).toContain(".reply-help-btn:focus-visible");

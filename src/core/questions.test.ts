@@ -27,6 +27,7 @@ describe("OPTIONS and QUESTION_PRIORITY", () => {
       "hosting_domain",
       "maintenance",
       "deadline",
+      "design_style",
     ]);
 
     for (const decision of QUESTION_PRIORITY) {
@@ -47,7 +48,7 @@ describe("buildQuestions", () => {
     const checklist = buildChecklist([], true, false);
     const questions = buildQuestions(checklist);
 
-    expect(questions).toHaveLength(9);
+    expect(questions).toHaveLength(10);
     expect(questions.slice(0, CORE_QUESTION_COUNT).map((q) => q.decision)).toEqual([
       "pages",
       "features",
@@ -66,6 +67,16 @@ describe("buildQuestions", () => {
       decision: "deadline",
       text: "What date do you need it by?",
       options: [],
+    });
+    expect(questions[9]).toEqual({
+      decision: "design_style",
+      text: "What look and feel do you want?",
+      options: [
+        { letter: "a", label: "Modern and minimal" },
+        { letter: "b", label: "Warm and classic" },
+        { letter: "c", label: "Bold and colourful" },
+        { letter: "d", label: "I will share examples" },
+      ],
     });
   });
 
@@ -118,7 +129,7 @@ describe("buildQuestions", () => {
 });
 
 describe("formatQuestionsMessage", () => {
-  it("formats numbered plain-text questions with lettered options and free-text questions", () => {
+  it("formats numbered WhatsApp-bold questions with four-space indented options and free-text questions", () => {
     const checklist = buildChecklist([], true, false);
     const questions = buildQuestions(checklist).filter(
       (q) => q.decision === "pages" || q.decision === "deadline",
@@ -129,16 +140,20 @@ describe("formatQuestionsMessage", () => {
       [
         'Hi! A few quick questions so I can give you a firm quote. Reply with the letters, e.g. "1b 2a 3a". Anything else, just write it and I\'ll update the brief 🙂',
         "",
-        "1. How many pages?",
-        "a) 1–2",
-        "b) 3–5",
-        "c) 6–8",
-        "d) More",
+        "*1. How many pages?*",
+        "    a) 1–2",
+        "    b) 3–5",
+        "    c) 6–8",
+        "    d) More",
         "",
-        "2. What date do you need it by?",
+        "*2. What date do you need it by?*",
       ].join("\n"),
     );
-    expect(message).not.toMatch(/[*#`_]/);
+    // Question lines are WhatsApp bold at character 0; options are indented
+    // with four literal spaces. No other Markdown syntax is used.
+    expect(message).toMatch(/^\*\d+\. .+\*$/m);
+    expect(message).toMatch(/^ {4}[a-z]\) /m);
+    expect(message).not.toMatch(/[#`_]/);
   });
 
   it("returns empty string when there are no questions", () => {
@@ -149,8 +164,8 @@ describe("formatQuestionsMessage", () => {
     const questions = buildQuestions(buildChecklist([], true, false));
     const main = new Set(questions.slice(0, 6).map((question) => question.decision));
     const message = formatQuestionsMessage(questions, main);
-    expect(message).toContain("7. Hosting and domain?");
-    expect(message).toContain("8. Support after launch?");
+    expect(message).toContain("*7. Hosting and domain?*");
+    expect(message).toContain("*8. Support after launch?*");
     expect(message).not.toContain("More questions (optional):");
   });
 });
@@ -178,10 +193,10 @@ describe("payment terms and maintenance questions", () => {
 
     const message = formatQuestionsMessage(questions);
     const optionalAt = message.indexOf("More questions (optional):");
-    expect(optionalAt).toBeGreaterThan(message.indexOf("6. How would you like to pay?"));
-    expect(message.indexOf("7. Hosting and domain?")).toBeGreaterThan(optionalAt);
-    expect(message.indexOf("8. Support after launch?")).toBeGreaterThan(optionalAt);
-    expect(message.indexOf("5. How many rounds of changes?")).toBeLessThan(optionalAt);
+    expect(optionalAt).toBeGreaterThan(message.indexOf("*6. How would you like to pay?*"));
+    expect(message.indexOf("*7. Hosting and domain?*")).toBeGreaterThan(optionalAt);
+    expect(message.indexOf("*8. Support after launch?*")).toBeGreaterThan(optionalAt);
+    expect(message.indexOf("*5. How many rounds of changes?*")).toBeLessThan(optionalAt);
   });
 
   it("parses answers to the payment and maintenance questions by their numbers", () => {
@@ -233,6 +248,7 @@ describe("non-website projects", () => {
       "revisions",
       "payment_terms",
       "deadline",
+      "design_style",
     ]);
     expect(questions[0].text).toBe("What exactly do you need?");
     expect(questions[1].text).toBe("Which file formats do you need?");

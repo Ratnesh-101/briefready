@@ -247,8 +247,11 @@ export function recoverQuestionList(
 }
 
 /**
- * Formats follow-up questions into a plain-text WhatsApp/chat message
- * with no Markdown syntax. Returns `""` when there are no questions.
+ * Formats follow-up questions into a WhatsApp plain-text message. Question
+ * lines start at character 0 wrapped in WhatsApp bold (`*1. ...*`), which
+ * also stops WhatsApp's automatic numbered-list indent, and option lines
+ * are indented with four literal spaces. Returns `""` when there are no
+ * questions.
  */
 export function formatQuestionsMessage(
   questions: Question[],
@@ -260,12 +263,12 @@ export function formatQuestionsMessage(
     if (answered.has(question.decision)) {
       return null;
     }
-    const header = `${index + 1}. ${question.text}`;
+    const header = `*${index + 1}. ${question.text}*`;
     if (question.options.length === 0) {
       return header;
     }
     const optionLines = question.options.map(
-      (opt) => `${opt.letter}) ${opt.label}`,
+      (opt) => `    ${opt.letter}) ${opt.label}`,
     );
     return [header, ...optionLines].join("\n");
   });

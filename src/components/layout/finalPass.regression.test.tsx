@@ -106,7 +106,7 @@ describe("final browser pass fixes", () => {
       (d, i) => q(d as Question["decision"], `Question ${i + 1}?`),
     );
     const message = formatQuestionsMessage(list, new Set(["pages", "hosting_domain"]));
-    expect(message).toMatch(/6\. Question 6\?[\s\S]*More questions \(optional\):\n\n8\. Question 8\?/);
+    expect(message).toMatch(/\*6\. Question 6\?\*[\s\S]*More questions \(optional\):\n\n\*8\. Question 8\?\*/);
     expect(message).not.toContain("7. Question 7?");
   });
 

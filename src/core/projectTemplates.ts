@@ -34,6 +34,23 @@ export type ProjectTemplate = {
   estimateModel: EstimateModel;
 };
 
+const DESIGN_STYLE_QUESTION: TemplateQuestionSpec = {
+  question: "What look and feel do you want?",
+  options: [
+    "Modern and minimal",
+    "Warm and classic",
+    "Bold and colourful",
+    "I will share examples",
+  ],
+  briefLabel: "Design style",
+  briefValues: {
+    "Modern and minimal": "modern and minimal",
+    "Warm and classic": "warm and classic",
+    "Bold and colourful": "bold and colourful",
+    "I will share examples": "client will share examples",
+  },
+};
+
 const SHARED_QUESTIONS: Record<
   "budget" | "revisions" | "payment_terms" | "deadline",
   TemplateQuestionSpec
@@ -109,6 +126,7 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
       "hosting_domain",
       "maintenance",
       "deadline",
+      "design_style",
     ],
     questions: {
       pages: {
@@ -168,6 +186,7 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
         },
       },
       ...SHARED_QUESTIONS,
+      design_style: DESIGN_STYLE_QUESTION,
     },
     estimateModel: {
       hasRates: true,
@@ -200,6 +219,7 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
       "deadline",
       "revisions",
       "payment_terms",
+      "design_style",
     ],
     questions: {
       scope: {
@@ -227,6 +247,7 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
         },
       },
       ...SHARED_QUESTIONS,
+      design_style: DESIGN_STYLE_QUESTION,
     },
     estimateModel: {
       hasRates: false,
@@ -258,6 +279,7 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
       "revisions",
       "deadline",
       "payment_terms",
+      "design_style",
     ],
     questions: {
       scope: {
@@ -285,6 +307,7 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
         },
       },
       ...SHARED_QUESTIONS,
+      design_style: DESIGN_STYLE_QUESTION,
     },
     estimateModel: {
       hasRates: false,
@@ -315,6 +338,7 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
       "revisions",
       "payment_terms",
       "deadline",
+      "design_style",
     ],
     questions: {
       scope: {
@@ -343,6 +367,7 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
         },
       },
       ...SHARED_QUESTIONS,
+      design_style: DESIGN_STYLE_QUESTION,
     },
     estimateModel: {
       hasRates: false,

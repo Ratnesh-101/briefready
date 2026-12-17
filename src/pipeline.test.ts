@@ -309,6 +309,7 @@ describe("applyClientReply and reply merging / diffing", () => {
       "payment_terms",
       "hosting_domain",
       "maintenance",
+      "design_style",
     ]);
 
     const v2 = applyClientReply({
@@ -343,10 +344,11 @@ describe("applyClientReply and reply merging / diffing", () => {
     ] as const) {
       expect(statusByDecision.get(decision)).toBe("confirmed");
     }
-    // Hosting and maintenance were not answered, so they stay as optional questions.
+    // Hosting, maintenance and design_style were not answered, so they stay as optional questions.
     expect(v2.questions.map((q) => q.decision)).toEqual([
       "hosting_domain",
       "maintenance",
+      "design_style",
     ]);
 
     // Existing unclear points linked to answered questions are marked superseded and hidden from activePoints/brief.
@@ -470,14 +472,14 @@ describe("applyClientReply and reply merging / diffing", () => {
       v1Points: v1.verified.points,
       existingReplyPoints: [],
       questions: v1.questions,
-      replyText: "1b, maybe 2b, 4 a or b, 9a",
+      replyText: "1b, maybe 2b, 4 a or b, 10a",
       aiAvailable: v1.aiAvailable,
     });
 
-    // Only 1b is unambiguous; 2b (hedged), 4 a or b (multiple), 9a (out of range) remain open.
+    // Only 1b is unambiguous; 2b (hedged), 4 a or b (multiple), 10a (out of range) remain open.
     expect(v2.parseResult.answers.map((a) => a.decision)).toEqual(["pages"]);
     expect(v2.parseResult.unresolved.map((u) => u.token)).toEqual([
-      "9a",
+      "10a",
       "2b",
       "4 a or b",
     ]);
@@ -515,6 +517,7 @@ describe("applyClientReply and reply merging / diffing", () => {
       "payment_terms",
       "hosting_domain",
       "maintenance",
+      "design_style",
     ]);
 
     // Second apply uses new question numbers (1a -> content_provider, 2c -> budget).
@@ -538,6 +541,7 @@ describe("applyClientReply and reply merging / diffing", () => {
       "payment_terms",
       "hosting_domain",
       "maintenance",
+      "design_style",
     ]);
 
     // Direct merge test: a later answer for the same decision replaces the earlier one.
@@ -675,7 +679,7 @@ describe("deriveSpreadInput, budget parsing, question ranking, and client output
       v1Input,
       PRESETS.student,
     );
-    // The first six are the core questions; payment terms and maintenance follow as optional.
+    // The first six are the core questions; payment terms, maintenance and design_style follow as optional.
     const studentDecisions = studentRanked.map((q) => q.decision);
     expect(studentDecisions).toEqual([
       "pages",
@@ -686,6 +690,7 @@ describe("deriveSpreadInput, budget parsing, question ranking, and client output
       "revisions",
       "payment_terms",
       "maintenance",
+      "design_style",
     ]);
     expect(studentDecisions).toContain("budget");
     expect(studentDecisions).toContain("revisions");
@@ -1300,6 +1305,7 @@ describe("non-website projects in the pipeline (C2)", () => {
       "platform",
       "revisions",
       "payment_terms",
+      "design_style",
     ]);
     expect(
       webAppV1.checklist.find((c) => c.decision === "pages")?.notApplicable,
@@ -1328,6 +1334,7 @@ describe("non-website projects in the pipeline (C2)", () => {
       "platform",
       "revisions",
       "payment_terms",
+      "design_style",
     ]);
     expect(displayed.some((q) => websiteOnlyDecisions.has(q.decision))).toBe(
       false,
@@ -1396,7 +1403,10 @@ describe("non-website projects in the pipeline (C2)", () => {
       aiAvailable: true,
       kindOverride: "web_app",
     });
-    expect(v2.questions.map((q) => q.decision)).toEqual(["payment_terms"]);
+    expect(v2.questions.map((q) => q.decision)).toEqual([
+      "payment_terms",
+      "design_style",
+    ]);
     expect(v2.checklist.find((c) => c.decision === "pages")?.notApplicable).toBe(
       true,
     );
