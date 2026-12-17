@@ -14,7 +14,7 @@ cover = f"""<section class="cover"><h1>BriefReady</h1>
 <p class="tag">AI proposes, code verifies. Vague client requests become quote-grounded briefs.</p>
 <p><b>TryHackingMe Round 3, Team Creed</b></p>
 <p>Live: https://briefready-flame.vercel.app<br>Source: https://github.com/Ratnesh-101/briefready (MIT)</p>
-<p>This PDF is generated from <code>docs/PRODUCT-SUMMARY.md</code> (2 pages) followed by the full <code>docs/SUBMISSION.md</code> at commit <code>{head}</code> on {datetime.date.today().isoformat()}.
+<p>This PDF is generated from <code>docs/PRODUCT-SUMMARY.md</code> (2 pages) followed by the full <code>docs/SUBMISSION.md</code> on {datetime.date.today().isoformat()} (it is committed together with, or just after, the docs it was built from; check <code>git log</code> for the exact commit).
 Screenshots are Playwright emulation, not a real device. All evaluation data is AI-drafted and not human-reviewed.</p></section>"""
 css = """body{font:10.5px/1.45 -apple-system,Segoe UI,Arial,sans-serif;color:#111;margin:0}
 h1{font-size:22px}h2{font-size:16px;border-bottom:1px solid #999;margin-top:22px;page-break-after:avoid}h3{font-size:13px;page-break-after:avoid}
