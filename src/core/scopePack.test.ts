@@ -144,10 +144,8 @@ describe("buildScopePack", () => {
     expect(pack.revisions).toEqual(["Revisions: 2 rounds"]);
     expect(pack.paymentMilestones).toEqual([]);
     expect(pack.budget).toEqual(["Budget: ₹10–20k"]);
-    expect(pack.assumptions).toEqual([
-      "Who provides the content: client provides text and photos",
-      "Maintenance after launch: To be confirmed",
-    ]);
+    // The confirmed content line is shown once, under Scope; Assumptions keeps only what is not confirmed.
+    expect(pack.assumptions).toEqual(["Maintenance after launch: To be confirmed"]);
     expect(pack.openQuestions).toEqual([
       'Design style: "we want something modern and simple" (vague style words)',
     ]);
@@ -299,6 +297,8 @@ describe("buildScopePack", () => {
       kind: ProjectKind;
       points: (VerifiedPoint & { fromReply?: boolean })[];
       expectedAssumptions: string[];
+      expectedMinimalAssumptions?: string[];
+      expectedKeylessAssumptions?: string[];
       expectedRevisions: string[];
       expectedPaymentMilestones: string[];
       expectedBudget: string[];
@@ -351,7 +351,16 @@ describe("buildScopePack", () => {
           }),
         ],
         expectedAssumptions: [
+          "Maintenance after launch: To be confirmed",
+        ],
+        // Without line keys the pack cannot tell which decision a Scope line belongs to, so it falls back to comparing text.
+        expectedKeylessAssumptions: [
           "Who provides the content: client provides text and photos",
+          "Maintenance after launch: To be confirmed",
+        ],
+        expectedMinimalAssumptions: [
+          "Who provides the content: To be confirmed",
+          "Hosting and domain: To be confirmed",
           "Maintenance after launch: To be confirmed",
         ],
         expectedRevisions: ["Revisions: 2 rounds"],
@@ -554,7 +563,11 @@ describe("buildScopePack", () => {
       for (const briefVariant of [keyedBrief, keylessBrief]) {
         const pack = buildScopePack({ brief: briefVariant, checklist });
 
-        expect(pack.assumptions).toEqual(testCase.expectedAssumptions);
+        expect(pack.assumptions).toEqual(
+          briefVariant === keylessBrief
+            ? (testCase.expectedKeylessAssumptions ?? testCase.expectedAssumptions)
+            : testCase.expectedAssumptions,
+        );
         expect(pack.revisions).toEqual(testCase.expectedRevisions);
         // A payment line that is already shown in Scope is not repeated under Payment milestones.
         expect(pack.paymentMilestones).toEqual(
@@ -605,14 +618,11 @@ describe("buildScopePack", () => {
         "Payment terms: To be confirmed",
       ]);
       expect(minimalPack.budget).toEqual([]);
-      // With nothing confirmed, hosting is still an open assumption (it was only left out above because Scope already shows it).
-      const minimalExpected = testCase.expectedAssumptions.flatMap((line) =>
-        line.startsWith("Who provides the content")
-          ? [line, "Hosting and domain: client already has them"]
-          : [line],
-      );
       expect(minimalPack.assumptions).toEqual(
-        minimalExpected.map((line) => line.replace(/: .+$/, ": To be confirmed")),
+        testCase.expectedMinimalAssumptions ??
+          testCase.expectedAssumptions.map((line) =>
+            line.replace(/: .+$/, ": To be confirmed"),
+          ),
       );
     }
   });
@@ -841,9 +851,10 @@ describe("findPerspectiveLeaks", () => {
       checklist,
     });
 
-    expect(pack.assumptions).toContain(
-      "Hosting and domain: deployed to the client's hosting",
-    );
+    // Hosting is confirmed, so it is shown once under Scope (not repeated under Assumptions) and is already in third person.
+    expect(pack.assumptions.some((line) => line.startsWith("Hosting and domain"))).toBe(false);
+    expect(pack.scope).toContain("deployed to the client's hosting");
+    expect(findPerspectiveLeaks(pack.scope.filter((line) => !line.includes("I will review")).join("\n"))).toEqual([]);
     expect(findPerspectiveLeaks(pack.assumptions.join("\n"))).toEqual([]);
     expect(pack.scope).toContain("I will review form submissions myself");
   });

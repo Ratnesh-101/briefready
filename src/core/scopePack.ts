@@ -413,6 +413,12 @@ export function buildScopePack(input: BuildScopePackInput): ScopePack {
 
   const scope = confirmedRequirements.map((entry) => entry.text);
   const scopeNormalized = new Set(scope.map(normalizeDedupeText));
+  // A decision already confirmed as a Scope line is not repeated under Assumptions, even when its label differs.
+  const confirmedDecisions = new Set(
+    confirmedRequirements.flatMap((entry) =>
+      entry.key !== undefined ? [entry.key.split(":")[0]] : [],
+    ),
+  );
 
   const checklistLines = rawChecklistEntries
     .filter((entry) => !isNotApplicableLine(entry, checklistByDecision))
@@ -425,7 +431,11 @@ export function buildScopePack(input: BuildScopePackInput): ScopePack {
       checklistByDecision,
       decision,
     );
-    if (line !== null && !scopeNormalized.has(normalizeDedupeText(line))) {
+    if (
+      line !== null &&
+      !confirmedDecisions.has(decision) &&
+      !scopeNormalized.has(normalizeDedupeText(line))
+    ) {
       assumptions.push(line);
     }
   }

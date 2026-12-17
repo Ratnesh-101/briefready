@@ -374,7 +374,15 @@ describe("QA Scope Pack across all 20 Study D stimuli (first run)", () => {
               : []
         ).filter((line) => !expectedScopeNormalized.has(normalizeDedupeText(line)));
 
-        const expectedAssumptions = ASSUMPTION_DECISIONS.map((decision) =>
+        // A decision already confirmed as a Scope line is not repeated under Assumptions.
+        const confirmedDecisions = new Set(
+          (getBriefSection(displayedBrief, "Confirmed requirements")?.keys ?? [])
+            .filter((key): key is string => typeof key === "string")
+            .map((key) => key.split(":")[0]),
+        );
+        const expectedAssumptions = ASSUMPTION_DECISIONS.filter(
+          (decision) => !confirmedDecisions.has(decision),
+        ).map((decision) =>
           getChecklistLineForDecision(displayedBrief, pipeline.checklist, decision),
         ).filter(
           (line): line is string =>
