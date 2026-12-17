@@ -245,6 +245,19 @@ export function snapshotsMatch(
 }
 
 /**
+ * Finds the saved chat referenced by `ACTIVE_CHAT_ID_KEY` on initial load,
+ * returning `null` if no active id is stored, storage is unavailable, or the
+ * chat no longer exists in `chats`.
+ */
+export function findInitialActiveSavedChat(chats: SavedChat[]): SavedChat | null {
+  const storedId = loadActiveChatId();
+  if (storedId === null) {
+    return null;
+  }
+  return chats.find((chat) => chat.id === storedId) ?? null;
+}
+
+/**
  * Restores the persisted active chat id on mount, or matches the restored draft
  * against `savedChats` when no active chat id was stored (e.g. legacy storage).
  */

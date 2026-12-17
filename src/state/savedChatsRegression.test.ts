@@ -270,8 +270,13 @@ describe("saved-chat regression suite", () => {
 
     // App mounts cleanly with legacy data without throwing.
     const html = renderToStaticMarkup(createElement(App));
-    expect(html).toContain("Your saved chats");
-    expect(html).toContain("Need A 5 Page Dental Clinic Site With Booking Form");
+    // Since the refresh fix the active saved chat opens straight away instead of the start page.
+    expect(html.toLowerCase()).toContain("dental clinic");
+    // Without an active chat id the start page still lists the saved chats.
+    store.delete("briefready:active-chat:v1");
+    const landing = renderToStaticMarkup(createElement(App));
+    expect(landing).toContain("Your saved chats");
+    expect(landing).toContain("Need A 5 Page Dental Clinic Site With Booking Form");
   });
 
   it("3. starting the tour from the home screen shows results during steps 3-8 and Skip restores the previous view", () => {

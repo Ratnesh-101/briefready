@@ -24,6 +24,7 @@ import { SpreadDrawer } from "./components/SpreadDrawer";
 import { SpreadPanel } from "./components/SpreadPanel";
 import { useToast } from "./components/Toast";
 import {
+  findInitialActiveSavedChat,
   loadSavedChats,
   resolveInitialActiveChatId,
   saveActiveChatId,
@@ -85,9 +86,14 @@ export default function App() {
   const [demoResultActive, setDemoResultActive] = useState(false);
   const [demoStepIndex, setDemoStepIndex] = useState(0);
   const [demoUsedFallback, setDemoUsedFallback] = useState(false);
-  const [showSavedAnalysis, setShowSavedAnalysis] = useState(false);
-  const [editedRequestFromHome, setEditedRequestFromHome] = useState(false);
   const [savedChats, setSavedChats] = useState<SavedChat[]>(() => loadSavedChats());
+  const [initialActiveChat] = useState<SavedChat | null>(() =>
+    findInitialActiveSavedChat(savedChats),
+  );
+  const [showSavedAnalysis, setShowSavedAnalysis] = useState(
+    () => initialActiveChat !== null,
+  );
+  const [editedRequestFromHome, setEditedRequestFromHome] = useState(false);
   const [cachedBakeryAi, setCachedBakeryAi] = useState<{
     aiInput: AiInput;
     usedFallback: boolean;
@@ -99,9 +105,14 @@ export default function App() {
   // Set when an analysis succeeds or the demo ends; consumed once the results heading is mounted.
   const landOnResultsPendingRef = useRef<boolean>(false);
 
-  const brief = useBriefState({ pausePersistence: demoOpen || demoResultActive });
-  const [initialActiveChatId] = useState<string | null>(() =>
-    resolveInitialActiveChatId(savedChats, brief.getSnapshot().persisted),
+  const brief = useBriefState({
+    pausePersistence: demoOpen || demoResultActive,
+    initialSnapshot: initialActiveChat?.snapshot ?? null,
+  });
+  const [initialActiveChatId] = useState<string | null>(
+    () =>
+      initialActiveChat?.id ??
+      resolveInitialActiveChatId(savedChats, brief.getSnapshot().persisted),
   );
   const activeChatIdRef = useRef<string | null>(initialActiveChatId);
   const { toast } = useToast();
@@ -186,9 +197,12 @@ export default function App() {
       return;
     }
     toastedApprovalEventRef.current = brief.approvalEventId;
-    toast(`Scope pack ${brief.packApproval.code} marked approved.`, {
-      kind: "success",
-    });
+    toast(
+      `Scope pack ${brief.packApproval.code} marked approved in this browser only.`,
+      {
+        kind: "success",
+      },
+    );
   }, [brief.approvalEventId, brief.packApproval, toast]);
 
   const { computedResult, analysedText } = brief;

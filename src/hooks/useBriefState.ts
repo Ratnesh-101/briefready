@@ -103,6 +103,7 @@ export function restoreRawPersistedStorage(rawStorage: string | null): void {
 export type UseBriefStateOptions = {
   pausePersistence?: boolean;
   fetchImpl?: typeof fetch;
+  initialSnapshot?: BriefStateSnapshot | null;
 };
 
 export const PARSE_REPLY_TIMEOUT_MS = 20_000;
@@ -729,30 +730,50 @@ export function buildRestoredBriefState(snapshot: BriefStateSnapshot) {
 }
 
 export function useBriefState(options: UseBriefStateOptions = {}) {
-  const { pausePersistence = false, fetchImpl } = options;
-  const initial = useMemo(() => loadPersistedState(), []);
-
-  const [requestText, setRequestText] = useState<string>(initial.requestText);
-  const [analysedText, setAnalysedText] = useState<string | null>(
-    initial.analysedText,
+  const { pausePersistence = false, fetchImpl, initialSnapshot = null } = options;
+  const restoredInitial = useMemo(
+    () => (initialSnapshot ? buildRestoredBriefState(initialSnapshot) : null),
+    // Initial snapshot is only consumed on mount, matching loadPersistedState().
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
   );
-  const [aiInput, setAiInput] = useState<AiInput | null>(initial.aiInput);
+  const initial = useMemo(
+    () => (restoredInitial ? null : loadPersistedState()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const [requestText, setRequestText] = useState<string>(
+    restoredInitial ? restoredInitial.requestText : initial!.requestText,
+  );
+  const [analysedText, setAnalysedText] = useState<string | null>(
+    restoredInitial ? restoredInitial.analysedText : initial!.analysedText,
+  );
+  const [aiInput, setAiInput] = useState<AiInput | null>(
+    restoredInitial ? restoredInitial.aiInput : initial!.aiInput,
+  );
   const [labelOverrides, setLabelOverrides] = useState<
     Record<string, LabelOverride>
-  >(initial.labelOverrides);
-  const [briefEdits, setBriefEdits] = useState<BriefEdits>(initial.briefEdits);
+  >(restoredInitial ? restoredInitial.labelOverrides : initial!.labelOverrides);
+  const [briefEdits, setBriefEdits] = useState<BriefEdits>(
+    restoredInitial ? restoredInitial.briefEdits : initial!.briefEdits,
+  );
   const [editRemoval, setEditRemoval] = useState<EditRemoval | null>(null);
   // State before the last label change or reply, so "Undo" can bring back a removed edit's line.
   const pendingUndoRef = useRef<UndoSnapshot | null>(null);
   const [replyPoints, setReplyPoints] = useState<PipelinePoint[]>(
-    initial.replyPoints,
+    restoredInitial ? restoredInitial.replyPoints : initial!.replyPoints,
   );
-  const [replyText, setReplyText] = useState<string>("");
+  const [replyText, setReplyText] = useState<string>(
+    restoredInitial ? restoredInitial.replyText : "",
+  );
   const [replyFeedback, setReplyFeedback] = useState<ReplyFeedback | null>(
-    null,
+    restoredInitial ? restoredInitial.replyFeedback : null,
   );
   const [ignoredReplyParts, setIgnoredReplyParts] = useState<string[]>(
-    initial.ignoredReplyParts ?? [],
+    restoredInitial
+      ? restoredInitial.ignoredReplyParts
+      : (initial!.ignoredReplyParts ?? []),
   );
   const [replyEventId, setReplyEventId] = useState(0);
   const [isParsingReply, setIsParsingReply] = useState(false);
@@ -763,22 +784,38 @@ export function useBriefState(options: UseBriefStateOptions = {}) {
   const replyRequestIdRef = useRef(0);
   const replyAbortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
-  const [briefVersion, setBriefVersion] = useState<"v1" | "v2">("v2");
-  const [spreadMode, setSpreadMode] = useState<SpreadMode>(initial.spreadMode);
-  const [spreadRates, setSpreadRates] = useState<RatePreset>(
-    initial.spreadRates,
+  const [briefVersion, setBriefVersion] = useState<"v1" | "v2">(
+    restoredInitial ? restoredInitial.briefVersion : "v2",
   );
-  const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
+  const [spreadMode, setSpreadMode] = useState<SpreadMode>(
+    restoredInitial ? restoredInitial.spreadMode : initial!.spreadMode,
+  );
+  const [spreadRates, setSpreadRates] = useState<RatePreset>(
+    restoredInitial ? restoredInitial.spreadRates : initial!.spreadRates,
+  );
+  const [selectedPointId, setSelectedPointId] = useState<string | null>(
+    restoredInitial ? restoredInitial.selectedPointId : null,
+  );
   const [frozenQuestions, setFrozenQuestions] = useState<Question[] | null>(
-    initial.frozenQuestions ?? null,
+    restoredInitial
+      ? restoredInitial.frozenQuestions
+      : (initial!.frozenQuestions ?? null),
   );
   const [projectKindOverride, setProjectKindOverrideState] =
-    useState<ProjectKind | null>(normalizeProjectKind(initial.projectKind));
+    useState<ProjectKind | null>(
+      restoredInitial
+        ? restoredInitial.projectKindOverride
+        : normalizeProjectKind(initial!.projectKind),
+    );
   const [includeEstimateInPack, setIncludeEstimateInPack] = useState<boolean>(
-    initial.includeEstimateInPack === true,
+    restoredInitial
+      ? restoredInitial.includeEstimateInPack
+      : initial!.includeEstimateInPack === true,
   );
   const [packApproval, setPackApproval] = useState<PackApproval | null>(
-    initial.packApproval ?? null,
+    restoredInitial
+      ? restoredInitial.packApproval
+      : (initial!.packApproval ?? null),
   );
   const [approvalFeedback, setApprovalFeedback] =
     useState<ApprovalParseResult | null>(null);

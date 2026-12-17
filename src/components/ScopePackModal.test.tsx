@@ -244,10 +244,11 @@ describe("ScopePackModal static markup", () => {
       }),
     );
 
-    expect(approvedHtml).toContain(`Approved ${basePack.code}`);
+    expect(approvedHtml).toContain(`Approved in this browser only (${basePack.code})`);
     expect(approvedHtml).toContain("via client reply");
     expect(approvedHtml).toContain("2023-11-14 22:13 UTC");
-    expect(approvedHtml).not.toContain("Mark approved locally");
+    expect(approvedHtml).toContain("Status marked in this browser only");
+    expect(approvedHtml).not.toContain("Mark approved in this browser only");
 
     const stalePack = buildBakeryPackFixture({
       approval: {
@@ -267,7 +268,7 @@ describe("ScopePackModal static markup", () => {
 
     expect(staleHtml).toContain("Approval stale");
     expect(staleHtml).toContain("BR-0001");
-    expect(staleHtml).toContain("Mark approved locally");
+    expect(staleHtml).toContain("Mark approved in this browser only");
   });
 });
 
@@ -286,7 +287,7 @@ describe("SummaryStrip, BriefEditor, and unlocked ReplyBox Scope Pack wiring (UN
 
     const statuses = [
       { status: "pending" as const, code: "BR-1A2B", expected: "Pending approval" },
-      { status: "approved" as const, code: "BR-1A2B", expected: "Approved BR-1A2B" },
+      { status: "approved" as const, code: "BR-1A2B", expected: "Approved in this browser only (BR-1A2B)" },
       { status: "stale" as const, code: "BR-1A2B", expected: "Approval stale" },
     ];
 

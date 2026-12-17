@@ -20,7 +20,7 @@ const RESULTS_TABS: readonly { id: ResultsTab; label: string }[] = [
   { id: "brief", label: "Brief" },
   { id: "original", label: "Message" },
   { id: "points", label: "Review" },
-  { id: "questions", label: "Questions" },
+  { id: "questions", label: "Questions & reply" },
 ];
 
 const RESULTS_TAB_IDS: readonly ResultsTab[] = RESULTS_TABS.map(

@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BriefStateSnapshot } from "../hooks/useBriefState";
-import { loadSavedChats, persistedStatesMatch, saveChat, syncActiveSavedChat } from "./chatHistory";
+import {
+  findInitialActiveSavedChat,
+  loadSavedChats,
+  persistedStatesMatch,
+  saveActiveChatId,
+  saveChat,
+  syncActiveSavedChat,
+} from "./chatHistory";
 
 const KEY = "briefready:chats:v1";
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -241,5 +248,28 @@ describe("saved chat history", () => {
     expect(loaded[0].title).toBe("Photography Business Website");
     expect(loaded[0].summary).toContain("portfolio website");
     expect(loaded[0].snapshot.persisted.requestText).toBe(legacy.persisted.requestText);
+  });
+
+  it("restores the active saved chat on load when its id still exists, and returns null when missing or cleared", () => {
+    saveChat("one", snapshot("Bakery website"));
+    saveChat("two", snapshot("Mobile app"));
+    const chats = loadSavedChats();
+
+    saveActiveChatId("one");
+    expect(findInitialActiveSavedChat(chats)?.id).toBe("one");
+
+    saveActiveChatId("deleted-chat");
+    expect(findInitialActiveSavedChat(chats)).toBeNull();
+
+    saveActiveChatId(null);
+    expect(findInitialActiveSavedChat(chats)).toBeNull();
+
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      get() {
+        throw new Error("storage unavailable");
+      },
+    });
+    expect(findInitialActiveSavedChat(chats)).toBeNull();
   });
 });

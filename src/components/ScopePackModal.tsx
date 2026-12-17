@@ -97,7 +97,9 @@ export function getScopePackApprovalMeta(
   if (status === "approved") {
     return {
       dotKind: "confirmed",
-      badgeText: code ? `Approved ${code}` : "Approved",
+      badgeText: code
+        ? `Approved in this browser only (${code})`
+        : "Approved in this browser only",
       badgeClass: "scope-pack-approval-approved",
     };
   }
@@ -354,10 +356,10 @@ export function ScopePackModal({
                 <StatusDot kind={approvalMeta.dotKind} />
                 <span>
                   {pack.approvalStatus === "approved" && pack.approval
-                    ? `Local approval log: ${pack.approval.code}`
+                    ? `Approved in this browser only: ${pack.approval.code}`
                     : pack.approvalStatus === "stale" && pack.approval
-                      ? `Local approval log: ${pack.approval.code} (stale)`
-                      : `Local approval log: awaiting APPROVE ${pack.code}`}
+                      ? `Browser approval log: ${pack.approval.code} (stale)`
+                      : `Browser approval log: awaiting APPROVE ${pack.code}`}
                 </span>
               </span>
               {pack.approvalStatus === "approved" && pack.approval && (
@@ -366,7 +368,9 @@ export function ScopePackModal({
                   <time dateTime={new Date(pack.approval.approvedAt).toISOString()}>
                     {formatApprovalTimestamp(pack.approval.approvedAt)}
                   </time>{" "}
-                  ({pack.approval.source === "reply" ? "via client reply" : "recorded locally"}).
+                  ({pack.approval.source === "reply"
+                    ? "via client reply, saved in this browser only"
+                    : "marked in this browser only — not client sign-off"}).
                 </p>
               )}
               {pack.approvalStatus === "stale" && pack.approval && (
@@ -388,7 +392,7 @@ export function ScopePackModal({
                 onClick={onApproveLocally}
               >
                 <Check size={16} />
-                <span>Mark approved locally</span>
+                <span>Mark approved in this browser only</span>
               </button>
             )}
           </div>
@@ -511,7 +515,7 @@ export function ScopePackModal({
               <p className="scope-pack-doc-approval-prompt">
                 {pack.approvalStatus === "approved" && pack.approval ? (
                   <>
-                    Approved with code{" "}
+                    Approved in this browser only with code{" "}
                     <code className="scope-pack-doc-code">{pack.approval.code}</code>
                     {" · "}
                     <time dateTime={new Date(pack.approval.approvedAt).toISOString()}>
@@ -524,6 +528,11 @@ export function ScopePackModal({
                     <code className="scope-pack-doc-code">APPROVE {pack.code}</code>
                   </>
                 )}
+              </p>
+              <p className="muted-note scope-pack-doc-approval-caveat">
+                {pack.approvalStatus === "approved" && pack.approval
+                  ? "Status marked in this browser only — not a remote client sign-off."
+                  : "Approval status is tracked in this browser only until the client replies with the code above."}
               </p>
             </footer>
           </article>

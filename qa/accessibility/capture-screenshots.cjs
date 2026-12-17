@@ -241,7 +241,7 @@ const clip = (page) => page.evaluate(() => navigator.clipboard.readText());
   await p.keyboard.press('Escape');
   await p.getByRole('tab', { name: /^Questions/ }).first().click();
   await p.locator('#reply-textarea').fill('4b');
-  await p.getByRole('tabpanel', { name: 'Questions' }).getByRole('button', { name: 'Apply reply' }).click();
+  await p.getByRole('tabpanel', { name: 'Questions & reply' }).getByRole('button', { name: 'Apply reply' }).click();
   await p.locator('.reply-box-card[data-reply-applied]').waitFor({ state: 'attached', timeout: 10000 });
   await p.waitForTimeout(500);
   const phoneAction = (await p.locator('.mobile-action-bar-btn').innerText()).trim();
