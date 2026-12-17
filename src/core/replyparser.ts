@@ -1127,7 +1127,21 @@ export function findDeterministicCoveredSpans(
  * Follows a strict "never guess" rule: ambiguous, hedged, out-of-range, or conflicting
  * tokens are left open in `unresolved` with a clear reason.
  */
-export function parseReply(reply: string, questions: Question[]): ParseResult {
+const HINGLISH_ORDINALS: [RegExp, string][] = [
+  [/\b(?:pehla|pehle|pahla|pahle)\s+([a-e])\b/gi, "1 $1"],
+  [/\b(?:dusra|doosra|dusre|doosre)\s+([a-e])\b/gi, "2 $1"],
+  [/\b(?:teesra|tisra|teesre|tisre)\s+([a-e])\b/gi, "3 $1"],
+  [/\b(?:chautha|chauthe|chotha)\s+([a-e])\b/gi, "4 $1"],
+  [/\b(?:paanchva|panchva|paanchvan|panchvan)\s+([a-e])\b/gi, "5 $1"],
+];
+
+/** "pehla b, dusra a" means question 1 option b, question 2 option a. Only an ordinal directly followed by a letter is rewritten. */
+function normaliseHinglishOrdinals(reply: string): string {
+  return HINGLISH_ORDINALS.reduce((text, [regex, replacement]) => text.replace(regex, replacement), reply);
+}
+
+export function parseReply(rawReply: string, questions: Question[]): ParseResult {
+  const reply = normaliseHinglishOrdinals(rawReply);
   const trimmed = reply.trim();
   if (!trimmed) {
     return {

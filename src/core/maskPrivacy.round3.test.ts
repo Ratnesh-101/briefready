@@ -13,3 +13,15 @@ describe("masking found by the ASI adversarial run (Round 3)", () => {
     expect(maskAllPersonalInfo("mail ravi@example.com about the site")).toBe("mail [email] about the site");
   });
 });
+
+describe("phone numbers written oddly", () => {
+  it.each([
+    ["new sim 9876.543.210 save it", "9876.543.210"],
+    ["call nine eight seven six five four three two one zero now", "nine eight seven"],
+  ])("%s", (text, secret) => {
+    expect(maskAllPersonalInfo(text)).not.toContain(secret);
+  });
+  it("short number words are left alone", () => {
+    expect(maskAllPersonalInfo("we need two or three pages")).toBe("we need two or three pages");
+  });
+});

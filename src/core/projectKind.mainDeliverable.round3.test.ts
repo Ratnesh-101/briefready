@@ -12,3 +12,14 @@ describe("the first deliverable named is the main one (Round 3)", () => {
     expect(projectKindOf(text)).toBe(kind);
   });
 });
+
+describe("typos, browser phrasing and UI-only requests (Round 3 adversarial run)", () => {
+  it.each([
+    ["want an ap for my salon, both andriod and iphone", "mobile_app"],
+    ["we need a tool our team can open from any browser to track orders", "web_app"],
+    ["Only the UI screens for our booking app, zero development", "design_branding"],
+    ["A simple 5 page website for my bakery", "website"],
+  ])("%s -> %s", (text, kind) => {
+    expect(projectKindOf(text)).toBe(kind);
+  });
+});

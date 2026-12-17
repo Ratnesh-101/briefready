@@ -56,7 +56,7 @@ const ECOMMERCE_STOREFRONT_WORDS =
  * E-commerce storefronts are excluded separately before this is consulted.
  */
 const STRONG_WEB_APP_WORDS =
-  /\b(web apps?|web applications?|saas|crm|apis?|rest apis?|graphql|auth(?:entication|orization)?|oauth|jwt|rbac|databases?|multi-?tenant|user roles?|role[- ]based|gated (?:user )?(?:area|portal)|log-?ins?|logs?\s+in|logg(?:ed|ing)\s+in|sign-?ins?|signs?\s+in|accounts?|dashboards?|portals?|memberships?|members?[-\s]only|members?\s+areas?|book(?:ing)?\s+(?:systems?|platforms?|appointments?)|appointments?\s+(?:systems?|booking|scheduling)|scheduling\s+systems?|admin\s+(?:side|section|area|console|portal)|internal\s+tools?)\b/i;
+  /\b(web apps?|web applications?|saas|crm|apis?|rest apis?|graphql|auth(?:entication|orization)?|oauth|jwt|rbac|databases?|multi-?tenant|user roles?|role[- ]based|gated (?:user )?(?:area|portal)|log-?ins?|logs?\s+in|logg(?:ed|ing)\s+in|sign-?ins?|signs?\s+in|accounts?|dashboards?|portals?|memberships?|members?[-\s]only|members?\s+areas?|book(?:ing)?\s+(?:systems?|platforms?|appointments?)|appointments?\s+(?:systems?|booking|scheduling)|scheduling\s+systems?|admin\s+(?:side|section|area|console|portal)|internal\s+tools?|browser[- ]based|(?:run|runs|running|work|works|open|use)\s+(?:in|from)\s+(?:the\s+|a\s+|any\s+)?brows[ae]r|web\s+(?:platform|portal|system)|dashbords?)\b/i;
 
 const KIND_WORDS: [ProjectKind, RegExp][] = [
   [
@@ -86,6 +86,8 @@ const FALLBACK_KIND_WORDS: [ProjectKind, RegExp][] = [
     "design_branding",
     /\b(brand kits?|rebrand\w*|packaging design|app design\w*|figma)\b/i,
   ],
+  ["design_branding", /\b(?:(?:ui|ux)\s+screens?|screen\s+sets?|high-?fidelity\s+(?:ui|screens?)|zero\s+development|no\s+development|design[- ]only)\b/i],
+  ["mobile_app", /\b(?:andr[io]{1,2}d|iphone|ipad)\b/i],
   ["design_branding", new RegExp("(?:\\b(?:cover art|podcast cover)\\b)|(?:\\bsocial media templates\\b)|(?:\\b(?:title|visiting|business)\\s+cards?\\b)|(?:\\b(?:signage|packaging|banner)\\s+design\\b)|(?:\\b(?:brand identity|stationery)\\b)|(?:\\bapp screens? in figma\\b|\\bui mockups?\\b)", "i")],
   ["mobile_app", new RegExp("(?:\\bmobile app\\b)|(?:\\bapp\\s+(?:chahiye|banwana|banwani|banana|banaye)\\b)|(?:\\b(?:humein|hamein|mujhe|muje|humhe)\\s+(?:ek\\s+|an?\\s+)?app\\b)|(?:\\bapp\\b.{0,25}\\b(?:iphone|android|ios)\\b)|(?:\\b(?:play|app)\\s*store\\b)|(?:\\b(?:android|ios)\\s+app\\b)", "i")],
   [

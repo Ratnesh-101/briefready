@@ -583,6 +583,8 @@ export function parseApprovalCommand(
     .trim()
     .replace(/^(?:(?:ok(?:ay)?|yes|haan|ji)[,.!]?\s+)+/i, "")
     .replace(/^please\s+(?=approve\b)/i, "")
+    .replace(/^approve\s+kar\s+(?:diya|do|dijiye|diya hai)\s+(br\b)/i, "approve $1")
+    .replace(/^(br[\s-]*[0-9a-f]{4})\s+approve\s+(?:kar\s+(?:diya|do)|hai)$/i, "approve $1")
     .replace(/(?:[,.!\s]+(?:please|thanks|thank you|thx|ji))+[.!\s]*$/i, "")
     .replace(/[.!\s]+$/, "")
     .trim();

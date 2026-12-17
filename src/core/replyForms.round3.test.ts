@@ -42,3 +42,15 @@ describe("negation spanning 'but' (Round 3 adversarial run)", () => {
     expect(parseReply("anything but 2d", questions).answers).toEqual([]);
   });
 });
+
+describe("Hinglish ordinals directly before a letter", () => {
+  it.each([
+    ["pehla b, dusra a", [[1, "pages"], [2, "features"]]],
+    ["pehla c, teesra b", [[1, "pages"], [3, "content_provider"]]],
+  ])("%s", (reply, expected) => {
+    expect(parseReply(reply as string, questions).answers.map((a) => [a.questionNumber, a.decision])).toEqual(expected);
+  });
+  it("an ordinal with no letter still invents nothing", () => {
+    expect(parseReply("pehla wala", questions).answers).toEqual([]);
+  });
+});

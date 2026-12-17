@@ -31,3 +31,9 @@ describe("approval code typed with spaces or no dash (Round 3)", () => {
     },
   );
 });
+
+describe("Hinglish approval", () => {
+  it("'approve kar diya BR-1A2B' approves", () => {
+    expect(parseApprovalCommand("approve kar diya BR-1A2B", "BR-1A2B")).toEqual({ kind: "approved", code: "BR-1A2B" });
+  });
+});

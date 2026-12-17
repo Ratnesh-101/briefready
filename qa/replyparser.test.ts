@@ -89,7 +89,7 @@ const TRICKY_REPLIES: TrickyReplyCase[] = [
   { id: "qa-13", reply: "*1b* _2a_ `3c`", expectedAnswers: ["1b", "2a", "3c"] },
 
   // Hindi / Hinglish (14-20)
-  { id: "qa-14", reply: "pehla b dusra a", expectedAnswers: [], minUnresolved: 1 },
+  { id: "qa-14", reply: "pehla b dusra a", expectedAnswers: ["1b", "2a"] },
   { id: "qa-15", reply: "ek b do c teen a", expectedAnswers: [], minUnresolved: 1 },
   { id: "qa-16", reply: "१b २a", expectedAnswers: [], minUnresolved: 1 },
   { id: "qa-17", reply: "1b, 2a, shayad 3c", expectedAnswers: ["1b", "2a"], minUnresolved: 1 },

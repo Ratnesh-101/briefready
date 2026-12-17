@@ -34,6 +34,8 @@ const DASH_CHARS = "\\-\\u2013\\u2014";
 const SEP_CHARS = `${SPACE_CHARS}${DASH_CHARS}`;
 
 // 1. Emails: Unicode-capable local@domain.tld (requires a dot after @ so UPI IDs are not caught here; allows 1-char TLDs like a@b.c).
+const SPELLED_DIGITS_REGEX =
+  /\b(?:(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)(?:[\s,-]+|\b)){9,}/gi;
 const OBFUSCATED_EMAIL_REGEX =
   /(?<![\p{L}\p{M}\p{N}])[\p{L}\p{M}\p{N}_%+-][\p{L}\p{M}\p{N}._%+-]*\s*[\[(]\s*at\s*[\])]\s*[\p{L}\p{M}\p{N}-]+(?:\s*[\[(]\s*dot\s*[\])]\s*[\p{L}\p{M}\p{N}-]+)+/giu;
 const SOCIAL_HANDLE_REGEX = /(^|[\s(])(@[A-Za-z0-9_][A-Za-z0-9_.]{2,29})(?![A-Za-z0-9_.]*@)/g;
@@ -90,7 +92,7 @@ const AADHAAR_TRIGGER_REGEX =
 //    - Parenthesized STD/area code (2-5 digits) followed by subscriber digits
 //    - Dot-grouped 10-digit or plain/space/dash 10-digit numbers
 const PHONE_REGEX = new RegExp(
-  `(?<![\\p{L}\\p{N}₹$€£])(?<![₹$€£][${SPACE_CHARS}]+)(?:\\+\\d(?:[${SEP_CHARS}().]*\\d){7,14}|00[1-9](?:[${SEP_CHARS}().]*\\d){9,13}|91[${SEP_CHARS}.]?[6-9](?:[${SEP_CHARS}.]?\\d){9}|0[${SEP_CHARS}.]?[1-9](?:[${SEP_CHARS}.]?\\d){9}|\\(\\d{2,5}\\)[${SEP_CHARS}.]?\\d(?:[${SEP_CHARS}.]?\\d){5,9}|(?:[1-9]\\d{2}\\.\\d{3}\\.\\d{4}|[6-9]\\d{4}\\.\\d{5})|[1-9](?:[${SEP_CHARS}]?\\d){9})(?![\\p{L}\\p{N}])`,
+  `(?<![\\p{L}\\p{N}₹$€£])(?<![₹$€£][${SPACE_CHARS}]+)(?:\\+\\d(?:[${SEP_CHARS}().]*\\d){7,14}|00[1-9](?:[${SEP_CHARS}().]*\\d){9,13}|91[${SEP_CHARS}.]?[6-9](?:[${SEP_CHARS}.]?\\d){9}|0[${SEP_CHARS}.]?[1-9](?:[${SEP_CHARS}.]?\\d){9}|\\(\\d{2,5}\\)[${SEP_CHARS}.]?\\d(?:[${SEP_CHARS}.]?\\d){5,9}|(?:[1-9]\\d{2}\\.\\d{3}\\.\\d{4}|[6-9]\\d{4}\\.\\d{5}|[6-9]\\d{3}\\.\\d{3}\\.\\d{3})|[1-9](?:[${SEP_CHARS}]?\\d){9})(?![\\p{L}\\p{N}])`,
   "gu",
 );
 
@@ -171,6 +173,12 @@ export function maskPersonalInfo(text: string): MaskResult {
   masked = masked.replace(OBFUSCATED_EMAIL_REGEX, (match) => {
     items.push({ kind: "email", original: match, placeholder: "[email]" });
     return "[email]";
+  });
+
+  // Step 1a: phone numbers spelled out in words ("nine eight seven six ...", 9 or more digit words)
+  masked = masked.replace(SPELLED_DIGITS_REGEX, (match) => {
+    items.push({ kind: "phone", original: match.trim(), placeholder: "[phone]" });
+    return "[phone] ";
   });
 
   // Step 1c: social handles (@name) that are not part of an email
