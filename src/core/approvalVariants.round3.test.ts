@@ -37,3 +37,15 @@ describe("Hinglish approval", () => {
     expect(parseApprovalCommand("approve kar diya BR-1A2B", "BR-1A2B")).toEqual({ kind: "approved", code: "BR-1A2B" });
   });
 });
+
+describe("punctuation around the code (ASI1 read-only review)", () => {
+  it.each(["APPROVE BR-1A2B,", "APPROVE BR-1A2B?", "APPROVE: BR-1A2B", "approve - br-1a2b;"])(
+    "%s approves",
+    (text) => {
+      expect(parseApprovalCommand(text, "BR-1A2B")).toEqual({ kind: "approved", code: "BR-1A2B" });
+    },
+  );
+  it("a wrong code with punctuation reports the clean code", () => {
+    expect(parseApprovalCommand("APPROVE BR-9999,", "BR-1A2B")).toMatchObject({ kind: "rejected", submittedCode: "BR-9999" });
+  });
+});
