@@ -313,7 +313,7 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 
 - **Approval is not a signature.** `APPROVE BR-xxxx` and **Mark approved locally** only set a mark in this browser's `localStorage`; nothing proves the client sent it.
 - **Version codes can collide:** 4 hex digits (16 bits).
-- **No iPhone or Safari test.** On 17 Dec 2026 the owner tested the live site by hand on a OnePlus Nord CE 6 in Brave (Android, a Chromium-based browser) on 17 Dec 2026; the steps and findings are not itemised here. Other phone checks were Edge at 390px and earlier WebKit emulation.
+- **No iPhone or Safari test.** On 17 Dec 2026 the owner tested the live site by hand on a OnePlus Nord CE 6 in Brave (Android, a Chromium-based browser) on 17 Dec 2026; the owner reports that the journey worked without problems; the steps are not itemised here. Other phone checks were Edge at 390px and earlier WebKit emulation.
 - **Phone layout:** the two-column layout helps wide screens only; at 390px the results page got taller (2363px to 2705px, measured before the phone pass, `r3/WORKLOG.md` unit 22). It is being fixed separately.
 - **Hinglish limits:** negation and hedge handling uses fixed cue lists; the 40 test replies are AI-drafted and not human-reviewed; real client replies are not measured.
 - **2 documented expected-fail tests:** `R3-BUG-verifier-1` (vague words stripped rather than marked Unclear; a deliberate trade-off against the gold set), `R3-BUG-verifier-9` (non-website question coverage; conflicts with an existing question test)
@@ -408,7 +408,7 @@ By hand I used the running app and found the three problems in answer 5 (fixed i
 
 Everything else in the test record is automated, not by hand: Playwright with Chromium emulation at 390 and 1280/1440 px, light and dark, saved chats, reply apply, keyboard-only use and the Scope pack approval (`qa/proof/journey.mjs`, SUBMISSION (k)), and axe with 0 violations in 8 states (`docs/audit/accessibility-live-2026-12-14.md`). Round 2 also used WebKit emulation.
 
-Emulation is not a physical iPhone. On 17 Dec 2026 I also tested the live site by hand on a OnePlus Nord CE 6 in Brave; I have not itemised the steps or findings, and I have not tested on an iPhone or in Safari.
+Emulation is not a physical iPhone. On 17 Dec 2026 I also tested the live site by hand on a OnePlus Nord CE 6 in Brave; I saw no problems, but I have not itemised the steps, and I have not tested on an iPhone or in Safari.
 
 ### 8. What went wrong during the project, and what did you do about it?
 
