@@ -2,6 +2,75 @@
 
 ## Summary for a judge
 
+## Submission index
+
+| Item | Where it is (file or section, linked) | How to check it |
+|---|---|---|
+| Working link | [Live site](https://briefready-flame.vercel.app); [section (a), name and links](#a-project-name-team-and-links) | Open the site. The footer build stamp is the short git hash, so compare it with the build being reviewed. |
+| Source repo | [GitHub repository](https://github.com/Ratnesh-101/briefready), [MIT](../LICENSE) | Open the repository and inspect the source (`LICENSE` is MIT). |
+| Product PDF | [docs/BriefReady-Round3-Product.pdf](BriefReady-Round3-Product.pdf), 24 pages; [docs/PRODUCT-SUMMARY.md](PRODUCT-SUMMARY.md), 2 pages | Open the PDF and check its 24 pages. To rebuild it, install the stated dependency with `pip install markdown`, then run `python qa/pdf/build-product-pdf.py`. |
+| Complete feature list | [section (c), completed features](#c-completed-features) | Read section (c). Distinguish completed features from the [Roadmap](#roadmap) and [Known limitations](#known-limitations) below. |
+| Technical architecture and implementation summary | [docs/ARCHITECTURE.md](ARCHITECTURE.md); [section (d), technology and implementation](#d-technology-and-implementation-details) | Read both documents and compare the implementation summary with the repository source. |
+| Improvements after Round 2, including the three named improvements | [section (i), Round 3 improvements](#i-round-3-improvements-delivered); [r3/WORKLOG.md](../r3/WORKLOG.md) | Check that section (i) covers all three named Round 3 improvements (1. Project-type templates, 2. Verified free-text and Hinglish replies, 3. Client scope pack and approval code) and describes the changes, then use the worklog to trace the work. |
+| Testing details | [sections (e), evaluation and QA](#e-evaluation-and-qa-summary), and [(k), testing notes](#k-testing-notes); [Final verification record](#final-verification-record); [eval/r3/README.md](../eval/r3/README.md) | The package requires node >=20.18. `npm test` runs all unit, integration and qa suites. `node qa/proof/journey.mjs <url>` needs Playwright and prints page heights, axe counts, tab reachability and the approval result at 390x844 and 1280x800. The R3 README records frozen test sets with SHA-256 hashes. |
+| Roadmap | [Roadmap](#roadmap) | Read the Roadmap section and compare planned work with completed features in section (c) and [Known limitations](#known-limitations). |
+
+## Final verification record
+
+Verification point: code at Git commit `c6b54fb`, 18 Dec 2026 (later commits change documentation only). These are the recorded results.
+
+| Check | Result exactly as recorded |
+|---|---|
+| `npx tsc -p tsconfig.app.json --noEmit` | Exit 0. |
+| `npx tsc -p tsconfig.node.json --noEmit` (includes the `api/` serverless code) | Exit 0. |
+| `npx oxlint` | Exit 0; warnings only, 0 errors. |
+| `npx vitest run` | 114 test files passed, 1192 tests passed, 2 expected fail, 4 skipped (1198 total). |
+| `npm run build` | Built OK, with one chunk-size warning. |
+
+The two expected-fail tests are documented individually under [Known limitations](#known-limitations). The lint and build results should not be described as warning-free.
+
+The [live site](https://briefready-flame.vercel.app) uses a short git hash as its footer build stamp. The 11 PNG files in `docs/screenshots` are from deployed build `7316494`; they are not evidence that the screenshots were captured at the verified code commit `c6b54fb`.
+
+## How to verify the headline numbers
+
+These are the supplied verification paths and recorded figures. A stored or offline result is not a fresh live run, and an in-sample result is not a fresh-set result.
+
+| Claim | Command or file | What you should see |
+|---|---|---|
+| Study D precision and recall | `npx vitest run eval/precision.test.ts` | The command runs offline from stored runs. Stored results: 100.0% (67/67) precision and 97.1% (67/69) recall. Live recall: 100.0% (69/69). With the three disputed R07, R08 and R13 cells counted at the AI-second-opinion labels, recall is 93.0% (67/72) stored and 95.8% (69/72) latest live (precision unchanged at 100.0%). |
+| Fresh-set type accuracy | Recorded in [`r3/EVAL-NOTES.md`](../r3/EVAL-NOTES.md) (no standalone test command in the repo) | Fresh-set type accuracy was 10/12 on the first run. Do not replace this first-run figure with the later in-sample results below. |
+| Two holdout-type report sets | `npx vitest run eval/holdout-types.test.ts eval/holdout-types-2.test.ts`; writes `eval/holdout-types.md` and `eval/holdout-types-2.md` | First runs: 7/14 and 14/16. Current results, now in-sample: 11/14 and 16/16. |
+| ASI adversarial results | `npx vitest run eval/asi-adversarial.test.ts`; writes `eval/asi-adversarial.md` | 160 ASI1-drafted cases. Approval 32/40, replies 37/40, masking 40/40 and project type 36/40. These results are in-sample. |
+| Reply scoring on 40 AI-drafted replies | `npx vitest run eval/r3-replies.test.ts`; supporting set information is in [`eval/r3/README.md`](../eval/r3/README.md) | Plain parser: 25.2% (33/131). With AI proposals checked by code: 87.0% (114/131), with 0 wrong options on the first run. The harness runs offline. `LIVE=1` needs keys and the held-out reply file, which is not in the public repo's agent copies. |
+| Scope pack agrees with the visible brief | `qa/scopePack.test.ts`, included in the suites run by `npm test` | The scope pack matches the on-screen brief on 20/20 requests. |
+| Live extraction stability | [`eval/live-results.md`](../eval/live-results.md); `LIVE=1 LIVE_RUNS=3 npx vitest run eval/eval.test.ts` (requires API key and `OPENAI_MODEL`) | The reported stability is 57% across runs. This does not support a claim of identical extraction on every run. |
+
+Running the eval tests rewrites tracked report files, including files such as `eval/asi-adversarial.md`; `git checkout` restores them. Check the working tree before treating a rewritten report as the original stored evidence.
+
+All evaluation data is AI-drafted and not human-reviewed. Every measurement used `gpt-6-luna`; other models are untested. The limitations and configuration requirements below apply when interpreting or attempting to reproduce these figures.
+
+## Known limitations
+
+Consolidated summary of limitations (detailed sections remain in [section (g)](#g-known-limitations) and [section (l)](#l-what-does-not-work-yet)):
+
+- **Vague features can be confirmed instead of marked Unclear.** Expected-fail test `R3-BUG-verifier-1` records that vague words such as "basic" are stripped and the feature is confirmed rather than marked Unclear. This is a trade-off against the gold set. A user may therefore see a vague feature treated as confirmed. Tracked by test ID `R3-BUG-verifier-1` and [section (l)](#l-what-does-not-work-yet).
+- **Question coverage has an unresolved test conflict.** Expected-fail test `R3-BUG-verifier-9` records that question coverage conflicts with an existing test. A user should not assume that the desired question-coverage behavior is settled. Tracked by test ID `R3-BUG-verifier-9` and [section (l)](#l-what-does-not-work-yet).
+- **Project-type detection can miss requests.** Keyword-based detection still misses some requests. A user should check the detected project type and use the chip to correct it. Tracked in [section (d)](#d-technology-and-implementation-details), [section (i), item 1](#1-project-type-templates), and [section (l)](#l-what-does-not-work-yet).
+- **Some content is over-masked.** A user may see more content masked than necessary. Tracked in [section (g)](#g-known-limitations) and [section (k)](#k-testing-notes).
+- **The fallback rate limiter can be bypassed.** Without the optional Upstash variables, rate limiting falls back to in-memory, and rotating IPs can bypass that limiter. A deployment should not treat the fallback as shared, robust abuse protection across IP addresses. Tracked in [section (d)](#d-technology-and-implementation-details) and [section (g)](#g-known-limitations).
+- **The Upstash limiter uses a fixed window.** Its window is fixed, not sliding. Users and operators should not expect sliding-window rate-limit behavior. Tracked in [section (d)](#d-technology-and-implementation-details) and [section (k)](#k-testing-notes).
+- **A client reply can appear as two fragments.** A reply that mixes an answer with extra words can appear as two fragments under "New from client". A user may need to read those fragments together to understand the reply. Tracked in [section (k)](#k-testing-notes) and the reply evaluation material in [`eval/r3/README.md`](../eval/r3/README.md).
+- **R08 has a limited independence caveat.** The owner-adjudicated R08 gold cell agrees with the system's own output. This limits that cell's value as an independent check of the output and matters when choosing between the reported precision and recall readings. Tracked in [`eval/precision.md`](../eval/precision.md).
+- **The evaluation evidence is not human-reviewed.** All evaluation data is AI-drafted and not human-reviewed. The reported scores therefore do not establish human-reviewed output quality. Tracked in [section (e)](#e-evaluation-and-qa-summary) and the evaluation reports under `eval/`.
+- **Several strong results are in-sample or first-run results.** The current 11/14 and 16/16 type results and the ASI adversarial results are in-sample. Fresh-set type accuracy was 10/12 on its first run, and the reply result of 0 wrong options was also on the first run. Users should not read these as guaranteed fresh-set or repeat-run performance. Tracked in [`eval/holdout-types.md`](../eval/holdout-types.md), [`eval/holdout-types-2.md`](../eval/holdout-types-2.md), [`eval/asi-adversarial.md`](../eval/asi-adversarial.md) and [`eval/r3/README.md`](../eval/r3/README.md).
+- **Live extraction is not stable on every run.** Reported live extraction stability is 57% across runs. A user can receive different extraction results across runs and should not rely on identical output. Tracked in [section (e)](#e-evaluation-and-qa-summary), [section (g)](#g-known-limitations), and [`eval/live-results.md`](../eval/live-results.md).
+- **Only one model has measurement support.** Every measurement used `gpt-6-luna`; other models are untested. A user selecting another `OPENAI_MODEL` should not expect the reported measurements to apply. Tracked in [section (d)](#d-technology-and-implementation-details) and [section (e)](#e-evaluation-and-qa-summary).
+- **AI mode requires local configuration.** Without an API key, the app runs in rules-only mode and shows the "Rules-only mode" banner with a Try AI again button. AI mode needs `OPENAI_API_KEY` and `OPENAI_MODEL` in `.env.local` and `npx vercel dev`. `OPENAI_TEMPERATURE` and `OPENAI_PASSES` are optional, with `OPENAI_PASSES` defaulting to 2. A user without this configuration is not using AI mode. Tracked in [section (d)](#d-technology-and-implementation-details) and this section.
+- **The live reply harness is not fully available from the public agent copies.** The 40-reply harness runs offline. `LIVE=1` needs keys and the held-out reply file, which is not in the public repo's agent copies, so those copies cannot by themselves reproduce that live held-out run. Tracked in [`eval/r3/README.md`](../eval/r3/README.md).
+- **Approval is not a signature.** Approval is a browser-side mark, not a signature, and its 4-hex-digit code can collide. A user should not treat the mark as a signature or the code as guaranteed unique. Tracked in [section (e)](#e-evaluation-and-qa-summary) and [section (l)](#l-what-does-not-work-yet).
+- **Physical-device and browser coverage is narrow.** There was one by-hand phone check on a OnePlus Nord CE 6 in Brave on 17 Dec 2026. It was owner-reported, reported no problems, and its steps were not itemised. There was no iPhone or Safari test; Playwright emulation was used otherwise. Tracked in [section (k), testing notes](#k-testing-notes), with the automated journey check in `qa/proof/journey.mjs`.
+- **The screenshot set belongs to an earlier identified deployment.** The 11 PNG files came from deployed build `7316494`, while final verification was at `130f64c`. A user should not use those images alone as proof of the later HEAD's appearance or behavior. Tracked in [section (j)](#j-screenshots) and `docs/screenshots`.
+
 - **Product PDF:** `docs/BriefReady-Round3-Product.pdf` (generated from this document by `qa/pdf/build-product-pdf.py`) and includes the owner's contribution account (section (m)).
 
 - **1.83/9 extracted** (Confirmed + Unclear of 9) on the latest live Study D run: 110/540 slots (85 Confirmed, 25 Unclear, 430 Missing), 20 requests × 3 runs, 0 failed. The earlier Dec 11 run extracted 2.42/9; the previous Dec 14 live run also extracted 1.83/9.
@@ -199,7 +268,7 @@ Generated by `qa/exclusions-audit.test.ts` directly from `detectExclusions(text)
 
 - **QA audit baseline (2026-12-10, pre-fix archive in `docs/QA_REPORT.md`):** `npm test` originally ran **24** test files and **246** total tests (**232** passed, **14** expected fail via `it.fails` across `QA-01`–`QA-08`), with `qa/*.test.ts` contributing **88** tests (**74** passed, **14** expected fail). All eight QA findings (QA-01 to QA-08 in the QA report) have since been resolved, and none of the expected-failure tests for those eight findings remain. (Two other documented expected failures from the Round 3 bug table remain; see section (l).)
 - **Current test status (Round 3 working tree, 16 Dec 2026):**
-  - `npm test` (`vitest run`): **`113` test files passed; `1185` tests passed, `2` expected fail, `4` skipped (`1191` total)** at the 17 Dec 2026 submission pass (HEAD at the time of writing; see `git log`). The 4 expected-fail tests are documented bugs (section (l)). The earlier count at commit `2216d73` (14 Dec) was 69 files, 775 passed, 1 skipped.
+  - `npm test` (`vitest run`): **`114` test files passed; `1192` tests passed, `2` expected fail, `4` skipped (`1198` total)** at the 17 Dec 2026 submission pass (HEAD at the time of writing; see `git log`). The 2 expected-fail tests are documented bugs (section (l)). The earlier count at commit `2216d73` (14 Dec) was 69 files, 775 passed, 1 skipped.
   - `npm run lint` (`oxlint`) exited `0` on 14 Dec (commit `2216d73`); it was not re-run for this update.
 - **CI:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs typecheck, lint, the offline precision floor and full suite, then the production build, on pushes and pull requests to `main`.
 - **Live accessibility scan (`2026-12-14`):** 0 axe violations in 8 desktop/phone, light/dark, landing/saved-results combinations. 18 checks were marked incomplete and need manual review; the scan does not cover every interactive state or certify physical iPhone/Safari behavior. See [`audit/accessibility-live-2026-12-14.md`](audit/accessibility-live-2026-12-14.md).
@@ -269,6 +338,8 @@ Following an internal audit (see [`docs/audit/`](audit/)), the codebase was hard
 ---
 
 ## (g) Known Limitations
+
+*See also the consolidated [Known limitations](#known-limitations) list near the top of this document.*
 
 - **In-memory rate limiter resets when Upstash is unconfigured**: `api/_lib/ratelimit.ts` falls back to a per-instance `Map` (15 req / 10 min per IP) when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are not set, so limits reset on serverless cold starts and are not shared across instances.
 - **`localStorage` only**: Drafts, overrides, brief edits, replies, and saved chat history are saved only in the browser (`briefready:state:v1`, `briefready:chats:v1`, with `requestText` masked via `maskAllPersonalInfo()`, plus `briefready:theme`); there are no user accounts, server-side storage, or shareable links.
@@ -369,7 +440,7 @@ The three improvements planned at the end of Round 2 are built, in the planned o
 
 ## (k) Testing notes
 
-- **Unit and integration tests:** `npm test` (`vitest run`). At the latest run (17 Dec 2026, after the submission pass): 113 test files passed; 1185 tests passed, 2 expected fail, 4 skipped (1191 total). See section (e) for the effect of this update on `R3-BUG-open-5`. Expected-fail tests use `it.fails`: they reproduce a known bug and turn red when the bug is fixed, so the marker can be removed.
+- **Unit and integration tests:** `npm test` (`vitest run`). At the latest run (17 Dec 2026, after the submission pass): 114 test files passed; 1192 tests passed, 2 expected fail, 4 skipped (1198 total). See section (e) for the effect of this update on `R3-BUG-open-5`. Expected-fail tests use `it.fails`: they reproduce a known bug and turn red when the bug is fixed, so the marker can be removed.
 - **Free-text reply scoring harness:** `eval/r3-replies.test.ts`. Without a key it runs the code-only (offline) mode; with `LIVE=1`, `OPENAI_API_KEY` and `OPENAI_MODEL` set it also calls the model through the same verifier as the app. It skips when the reply file `eval/r3/replies-freetext.json` is absent. Example: `LIVE=1 npx vitest run eval/r3-replies.test.ts`. Each live run costs one model call per reply.
 - **Other evaluation:** `npm run eval` (offline suites; live suites only with `LIVE=1` and credentials), `npm run eval:study-d` (Study D benchmark, live only with `LIVE=1`). A pre-Round 3 baseline on the 12 fresh requests is in [`../eval/r3/baseline.md`](../eval/r3/baseline.md) (unchanged product code, one live run: Confirmed precision 85.7% (24/28), recall 80.0% (24/30)); it has not been re-measured on the Round 3 code.
 - **QA scripts:** `qa/*.test.ts` run inside `npm test` (including the 20-request scope pack parity suite `qa/scopePack.test.ts`). Browser scripts: `npm run qa:accessibility`, `npm run qa:keyboard`, `npm run qa:screenshots -- <site-url> <output-directory>`; the screenshot script was last run on 17 Dec against the deployed build `7316494`, and `qa/proof/journey.mjs` (full journey with axe and a Tab-only pass) on the same build; the accessibility and keyboard scripts were last run on the local build during the Round 3 work (axe 0 violations in 8 states).
@@ -402,6 +473,15 @@ ASI1 drafted 160 tricky cases (`eval/asi-adversarial/*.json`: 40 project-type re
 - Real defects found and fixed: Hinglish ordinals before a letter ("pehla b, dusra a") are now read as answers; spelled-out and dotted phone numbers are masked; "approve kar diya BR-..." approves; "anything but 2d" was read as the answer 2d; Instagram handles and "name [at] host [dot] com" emails were not masked; a clear approval with an emoji, "!!", "thanks", "ok," or full-width letters was ignored.
 - Still open: positional replies for 8 questions ("a c b a c a b c") are not accepted by design; "not 4a, 4c instead" is left open as a conflict; 4 project-type cases (some labels arguable, e.g. a landing page for an app that is almost done). The remaining approval mismatches are strict by design (a command with other words around it, or a bare APPROVE with no code, is not an approval).
 
+### Final judging pass and last fixes (18 Dec)
+
+Three judges scored the final state: Nebius (`moonshotai/Kimi-K3.1-Pro`) 85, `agy` 84, ASI1 (`asi1-ultra`, which saw only a short dossier) 77 out of 100. All three put the ceiling without the owner's own input at about 89, because the remaining points need human-reviewed data, an itemised real-device test, or a server-side signed approval. What the team could still fix was fixed:
+
+- The two-pass merge in `api/_lib/openai.ts` is now conservative: when one pass says a point is confirmed and the other says unclear, the merged point is unclear and keeps both passes' quotes (7 tests in `api/mergePasses.test.ts`; two fail against the old merge). This was drafted by Nebius and applied by `agy`.
+- `api/` is now part of the TypeScript project check (`tsconfig.node.json`), so `npm run build` type-checks the serverless code; there were 0 type errors.
+- The documentation gained a submission index, a final verification record, a how-to-verify table with commands and a single consolidated limitations list (drafted by Nebius and ASI1, corrected and checked by `agy` and by hand), and the README states the Node version and which model every measurement used.
+- Not changed: the live-extraction stability (57%), unreviewed AI-drafted evaluation data, browser-only approval, the two expected-fail tests (trade-offs against the gold set) and the missing iPhone/Safari test.
+
 ### ASI1 read-only review and devil's-advocate judge (18 Dec)
 
 Five ASI1 runs reviewed the code read-only (privacy masking, scope pack and approval, the API and rate limiter, saved-chat storage) and one `asi1-ultra` run argued the case against the project from the documents. Every claimed bug was reproduced before it was fixed; several were not bugs (the client already validates proposal numbers and options; oversized raw bodies are already rejected in `parseBody`; empty Payment milestones when payment is already shown under Scope is deliberate).
@@ -425,6 +505,8 @@ Three AI judges (agy, Opus, ASI1) scored the project 71, 70 and 70 out of 100 ag
 - Not changed: the judges' point that all evaluation data is AI-drafted and in-sample; the contribution section (m) is the owner's own account, supplied on 17 Dec 2026; one by-hand phone check (OnePlus Nord CE 6, Brave, 17 Dec 2026; owner reports no problems, steps not itemised; no iPhone or Safari).
 
 ## (l) What does not work yet
+
+*See also the consolidated [Known limitations](#known-limitations) list near the top of this document.*
 
 - **Approval is not a signature.** `APPROVE BR-xxxx` and the **Mark approved in this browser only** button only set a mark in this browser's `localStorage`. Nothing proves the client sent the reply, and the mark is not shared with any other device.
 - **The version code can collide.** `BR-` plus 4 hex digits is 16 bits (folded from a 32-bit FNV-1a hash), so two different packs can get the same code.

@@ -2,6 +2,19 @@
 
 BriefReady takes a messy client message (from WhatsApp, email, or call notes), masks personal contact details in the browser, extracts scope claims through an AI proposal step, and checks each claim against the client's exact words in code before generating a structured brief and follow-up questions. A point extracted from the message is marked **Confirmed** only when it is backed by a verbatim quote from the message and passes the code checks (answers to follow-up questions are a separate path, described under Reply Parser). That still does not rule out a point filed under the wrong decision; measured precision is in [`eval/precision.md`](eval/precision.md).
 
+## Submission index
+
+| Item | Where it is (file or section, linked) | How to check it |
+|---|---|---|
+| Working link | [Live site](https://briefready-flame.vercel.app); [docs/SUBMISSION.md, section (a), name and links](docs/SUBMISSION.md#a-project-name-team-and-links) | Open the site. The footer build stamp is the short git hash, so compare it with the build being reviewed. |
+| Source repo | [GitHub repository](https://github.com/Ratnesh-101/briefready), [MIT](LICENSE) | Open the repository and inspect the source (`LICENSE` is MIT). |
+| Product PDF | [docs/BriefReady-Round3-Product.pdf](docs/BriefReady-Round3-Product.pdf), 24 pages; [docs/PRODUCT-SUMMARY.md](docs/PRODUCT-SUMMARY.md), 2 pages | Open the PDF and check its 24 pages. To rebuild it, install the stated dependency with `pip install markdown`, then run `python qa/pdf/build-product-pdf.py`. |
+| Complete feature list | [docs/SUBMISSION.md, section (c), completed features](docs/SUBMISSION.md#c-completed-features) | Read section (c). Distinguish completed features from the [Roadmap](docs/SUBMISSION.md#roadmap) and [Known limitations](docs/SUBMISSION.md#known-limitations). |
+| Technical architecture and implementation summary | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); [docs/SUBMISSION.md, section (d), technology and implementation](docs/SUBMISSION.md#d-technology-and-implementation-details) | Read both documents and compare the implementation summary with the repository source. |
+| Improvements after Round 2, including the three named improvements | [docs/SUBMISSION.md, section (i), Round 3 improvements](docs/SUBMISSION.md#i-round-3-improvements-delivered); [r3/WORKLOG.md](r3/WORKLOG.md) | Check that section (i) covers all three named Round 3 improvements (1. Project-type templates, 2. Verified free-text and Hinglish replies, 3. Client scope pack and approval code) and describes the changes, then use the worklog to trace the work. |
+| Testing details | [docs/SUBMISSION.md, sections (e), evaluation and QA, and (k), testing notes](docs/SUBMISSION.md#e-evaluation-and-qa-summary); [Final verification record](docs/SUBMISSION.md#final-verification-record); [eval/r3/README.md](eval/r3/README.md) | The package requires node >=20.18. `npm test` runs all unit, integration and qa suites. `node qa/proof/journey.mjs <url>` needs Playwright and prints page heights, axe counts, tab reachability and the approval result at 390x844 and 1280x800. The R3 README records frozen test sets with SHA-256 hashes. |
+| Roadmap | [docs/SUBMISSION.md, Roadmap](docs/SUBMISSION.md#roadmap) | Read the Roadmap section and compare planned work with completed features in section (c) and [Known limitations](docs/SUBMISSION.md#known-limitations). |
+
 **Live app:** https://briefready-flame.vercel.app
 
 **Product PDF:** [`docs/BriefReady-Round3-Product.pdf`](docs/BriefReady-Round3-Product.pdf), generated from `docs/SUBMISSION.md` with `python qa/pdf/build-product-pdf.py` (needs `pip install markdown`); regenerate it after any change to the submission document.
@@ -163,6 +176,24 @@ Also in Round 3: bug fixes for the bugs in [`r3/bug-table.md`](r3/bug-table.md),
 
 ## Running Locally
 
+### Requirements
+
+- Node >= 20.18 (per `engines` in `package.json`)
+- With no key, `npm install` then `npm run dev` runs the app in rules-only mode: the page shows a "Rules-only mode" banner with a "Try AI again" button
+- AI mode needs `OPENAI_API_KEY` and `OPENAI_MODEL` in `.env.local` (never commit `.env*` files), then run `npx vercel dev`
+- Optional: `OPENAI_TEMPERATURE`, `OPENAI_PASSES` (default 2), and Upstash variables for a shared rate limiter (without them it falls back to in-memory)
+
+Every measurement in these docs used the model `gpt-6-luna`; other models are untested.
+
+### Quick check that it works
+
+- `npm install`
+- `npm test` — expect 114 test files passed, 1192 tests passed, 2 expected fail, 4 skipped
+- `npm run build`
+- `npm run dev`
+
+Run `npx vercel dev` with a key in `.env.local` to see AI mode; run `npm run dev` with no key to see the rules-only banner.
+
 ### Frontend only (rules-only fallback when `/api/analyse` is not running)
 
 ```bash
@@ -210,7 +241,7 @@ npx vercel dev
 npm test
 ```
 
-Runs `vitest run` across the test suite. At the latest run (17 Dec 2026, after the submission pass): `113` test files passed; `1185` tests passed, `2` expected fail, `4` skipped (`1191` total). The 2 expected-fail tests (`R3-BUG-verifier-1`, `R3-BUG-verifier-9`) are listed under [What does not work yet](#what-does-not-work-yet).
+Runs `vitest run` across the test suite. At the latest run (17 Dec 2026, after the submission pass): `114` test files passed; `1192` tests passed, `2` expected fail, `4` skipped (`1198` total). The 2 expected-fail tests (`R3-BUG-verifier-1`, `R3-BUG-verifier-9`) are listed under [What does not work yet](#what-does-not-work-yet).
 
 ### Evaluation harness
 
@@ -304,7 +335,7 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 - Round 3 items are built; see [Round 3 improvements (delivered)](#round-3-improvements-delivered) and [What does not work yet](#what-does-not-work-yet).
 ## Testing notes
 
-- `npm test` runs all unit, integration and `qa/*.test.ts` suites (17 Dec 2026, after the submission pass: 113 files; 1185 passed, 2 expected fail, 4 skipped). Expected-fail tests (`it.fails`) reproduce known bugs.
+- `npm test` runs all unit, integration and `qa/*.test.ts` suites (17 Dec 2026, after the submission pass: 114 files; 1192 passed, 2 expected fail, 4 skipped). Expected-fail tests (`it.fails`) reproduce known bugs.
 - Free-text reply scoring: `eval/r3-replies.test.ts`. Offline (code-only) mode runs without a key; `LIVE=1` with `OPENAI_API_KEY` and `OPENAI_MODEL` also runs the model through the app's verifier, e.g. `LIVE=1 npx vitest run eval/r3-replies.test.ts`. It skips if `eval/r3/replies-freetext.json` is absent.
 - `npm run eval` and `npm run eval:study-d` (live parts need `LIVE=1` and credentials). A pre-Round 3 baseline on the 12 fresh requests is in [`eval/r3/baseline.md`](eval/r3/baseline.md) (one live run on unchanged code: Confirmed precision 85.7% (24/28), recall 80.0% (24/30)); not re-measured on the Round 3 code.
 - Browser QA scripts: `npm run qa:accessibility`, `npm run qa:keyboard`, `npm run qa:screenshots -- <site-url> <output-directory>` (screenshot and journey scripts last run 17 Dec on the deployed build `7316494`).
