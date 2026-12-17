@@ -235,7 +235,7 @@ describe("offline Confirmed precision vs AI-reviewed gold set", () => {
       counts[cell.status] = (counts[cell.status] ?? 0) + 1;
       return counts;
     }, {})).toEqual({ confirmed: 30, unclear: 10, missing: 140 });
-    expect(cells.filter((cell) => cell.borderline).length).toBe(14);
+    expect(cells.filter((cell) => cell.borderline).length).toBe(17);
     for (const [id, cells] of Object.entries(gold.requests)) {
       for (const d of gold.decisions) {
         const cell = cells[d];
@@ -248,11 +248,26 @@ describe("offline Confirmed precision vs AI-reviewed gold set", () => {
 
   it("keeps the requested gold corrections explicit", () => {
     expect(gold.requests.R07.features.status).toBe("unclear");
+    expect(gold.requests.R07.features.borderline).toBe(true);
     expect(gold.requests.R08.pages.status).toBe("unclear");
+    expect(gold.requests.R08.pages.borderline).toBe(true);
     expect(gold.requests.R02.hosting_domain.borderline).toBe(true);
     expect(gold.requests.R03.hosting_domain.borderline).toBe(true);
-    expect(gold.requests.R13.content_provider).toEqual({ status: "missing", quote: "" });
+    expect(gold.requests.R13.content_provider).toMatchObject({ status: "missing", quote: "", borderline: true });
   });
+
+  it("reports precision/recall under both owner and alternative R07/R08/R13 readings", () => {
+    expect(evaluatePrecision(runPipeline, gold, runs).total).toEqual({ tp: 67, fp: 0, fn: 2 });
+    expect(evaluatePrecision(runPipeline, gold, liveRuns).total).toEqual({ tp: 69, fp: 0, fn: 0 });
+    const alt = structuredClone(gold);
+    alt.requests.R07.features.status = "confirmed";
+    alt.requests.R08.pages.status = "confirmed";
+    alt.requests.R13.content_provider.status = "unclear";
+    const s = evaluatePrecision(runPipeline, alt, runs).total;
+    const l = evaluatePrecision(runPipeline, alt, liveRuns).total;
+    expect(s).toEqual({ tp: 67, fp: 0, fn: 5 });
+    expect(l).toEqual({ tp: 69, fp: 0, fn: 3 });
+  }, 30_000);
 
   it("does not confirm the quality-only R10 feature set or promote the R18 goal", () => {
     for (const run of [...runs, ...liveRuns].filter((item) => ["R10", "R18"].includes(item.id))) {

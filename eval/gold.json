@@ -1,7 +1,7 @@
 {
   "provenance": "drafted and reviewed by AI; not yet reviewed by a human",
   "source": "eval/study-d-raw.json (the 20 Study D request texts, field runs[].message); decision definitions from api/_lib/prompt.ts",
-  "method": "Labels were written from the request text and the decision definitions only, before looking at any verifier output or gate code, then re-checked cell by cell in a second pass. They were not changed after seeing verifier output. User-directed adjudications from 2026-12-14: R07 features unclear, R08 pages unclear, R02/R03 hosting_domain borderline, and R13 data import is not a content supplier. The set is still not fully human-reviewed.",
+  "method": "Labels were written from the request text and the decision definitions only, before looking at any verifier output or gate code, then re-checked cell by cell in a second pass. The initial labels were not changed after seeing verifier output. The 2026-12-14 adjudications below were made after verifier output had been seen; R08 pages matches the system's output in all 6 runs. User-directed adjudications from 2026-12-14: R07 features unclear, R08 pages unclear, R02/R03 hosting_domain borderline, and R13 data import is not a content supplier. The set is still not fully human-reviewed. Two later AI second opinions read R07 features and R08 pages as confirmed, and one reads R13 content_provider as unclear; those three cells are marked borderline and eval/precision.md reports figures under both readings.",
   "labelingRules": [
     "confirmed: the request itself states a committed answer for the decision (at least one concrete, unhedged point). The quote is a verbatim substring that supports it.",
     "unclear: the request raises the decision but leaves it open, hedged, undecided or vague. The quote is a verbatim substring showing this.",
@@ -266,7 +266,9 @@
       },
       "features": {
         "status": "unclear",
-        "quote": "A contact channel is the minimum"
+        "quote": "A contact channel is the minimum",
+        "borderline": true,
+        "note": "Owner: 'Core features aren't fixed yet; A contact channel is the minimum' leaves features open. AI second opinions: 'back-end APIs, auth' are listed unhedged (confirmed)."
       },
       "deadline": {
         "status": "missing",
@@ -300,7 +302,9 @@
     "R08": {
       "pages": {
         "status": "unclear",
-        "quote": "an About page"
+        "quote": "an About page",
+        "borderline": true,
+        "note": "Owner: passing mention, pages not set. AI second opinions: 'an About page' is a named page (confirmed). The owner label matches the system output in all 6 runs."
       },
       "features": {
         "status": "confirmed",
@@ -512,7 +516,9 @@
       },
       "content_provider": {
         "status": "missing",
-        "quote": ""
+        "quote": "",
+        "borderline": true,
+        "note": "Owner and one AI review: importing data is scope, not a content supplier. Codex: 'Not sure yet about bringing in existing data' raises an open data decision (unclear)."
       },
       "revisions": {
         "status": "missing",

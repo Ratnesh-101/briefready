@@ -103,6 +103,7 @@ Two honest limits:
 
 - The R08 change moved the label to what the system already output: it says Unclear in all 6 recorded runs (`eval/status-snapshot.json`). That cell is therefore not independent evidence of accuracy.
 - These were adjudications of a few cells, not a review. The rest of the gold set was drafted by Claude and reviewed by AI only (`c425539`).
+- Two later AI second opinions read R07 and R08 as Confirmed, and one reads R13 as Unclear. These three cells are now marked borderline, and `eval/precision.md` reports recall under both readings (the gap is entirely R08, which agreed with the system's output in all 6 runs).
 
 ### 10. What did you write or edit by hand, if anything?
 

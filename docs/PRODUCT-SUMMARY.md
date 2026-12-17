@@ -24,7 +24,7 @@ BriefReady turns a vague client message into a brief where every confirmed line 
 
 ## What was tested
 
-111 test files: 1164 tests passed, 2 expected fail, 4 skipped. axe reports 0 serious or critical violations. Playwright ran at emulated 390x844 and 1280x800 only — no real device was tested. A rules-only fallback banner shows when AI is unavailable, and Try AI again is disabled during a rate-limit cooldown. Evaluation data was AI-drafted and not human-reviewed.
+111 test files: 1165 tests passed, 2 expected fail, 4 skipped. axe reports 0 serious or critical violations. Playwright ran at emulated 390x844 and 1280x800 only — no real device was tested. A rules-only fallback banner shows when AI is unavailable, and Try AI again is disabled during a rate-limit cooldown. Evaluation data was AI-drafted and not human-reviewed.
 
 ## Known limits
 

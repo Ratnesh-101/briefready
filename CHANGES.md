@@ -2,6 +2,10 @@
 
 Running log: what changed and why.
 
+## Gold borderline & current-code precision update (2026-12-17)
+
+- Gold: R07 features, R08 pages and R13 content_provider marked `borderline: true` after two AI second opinions disagreed with the 14 Dec adjudications; labels unchanged (R08 pages agreed with the system's output in all 6 runs). `eval/precision.md` and the docs now report current-code figures (447 visible rows: stored 100.0% (67/67) / 97.1% (67/69), live 100.0% (69/69) / 100.0% (69/69)) and sensitivity recall under the AI-second-opinion labels (93.0% (67/72) stored, 95.8% (69/72) live; precision unchanged at 100.0%), with `eval/precision.test.ts` pinning the sensitivity counts.
+
 ## Saved chat home (2026-12-14)
 
 - The BriefReady logo now returns to a home screen with the request composer and locally saved analyses. Opening the site starts on this home screen, and selecting a saved chat restores its brief, labels, edits, replies, and question numbering. Chats remain in this browser only.
