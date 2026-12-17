@@ -24,7 +24,7 @@ BriefReady turns a vague client message into a brief where every confirmed line 
 
 ## What was tested
 
-111 test files: 1165 tests passed, 2 expected fail, 4 skipped. axe reports 0 serious or critical violations. Playwright ran at emulated 390x844 and 1280x800 only — no real device was tested. A rules-only fallback banner shows when AI is unavailable, and Try AI again is disabled during a rate-limit cooldown. Evaluation data was AI-drafted and not human-reviewed.
+111 test files: 1165 tests passed, 2 expected fail, 4 skipped. axe reports 0 serious or critical violations. Playwright ran at emulated 390x844 and 1280x800 only — plus one by-hand check on a OnePlus Nord CE 6 in Brave (steps not itemised); no iPhone or Safari test. A rules-only fallback banner shows when AI is unavailable, and Try AI again is disabled during a rate-limit cooldown. Evaluation data was AI-drafted and not human-reviewed.
 
 ## Known limits
 
@@ -32,10 +32,10 @@ BriefReady turns a vague client message into a brief where every confirmed line 
 - Approval is a browser-side mark, not a signature.
 - Project-type detection still misses some requests.
 - Live extraction stability is 57 percent across runs.
-- No real-device test yet.
+- One by-hand phone check (OnePlus Nord CE 6, Brave, 17 Dec 2026, steps not itemised); no iPhone or Safari test.
 
 ## Roadmap
 
-- **Near:** real phone test and human-reviewed labels.
+- **Near:** iPhone/Safari test and human-reviewed labels.
 - **Next:** better type detection and stable extraction.
 - **Later:** verifiable approval by a server-side signature.

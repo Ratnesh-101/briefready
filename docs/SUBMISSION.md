@@ -413,13 +413,13 @@ Three AI judges (agy, Opus, ASI1) scored the project 71, 70 and 70 out of 100 ag
 - **Brief and scope pack** (they always match, 20/20 parity): a decision already confirmed is no longer also listed as an open question, repeated lines and hedged quotes are shown once, and a lone greeting such as "Bhai" is not listed as a requirement. Three tests, each failing without the fix.
 - **Documentation:** this document no longer contradicts itself (title, Undo, expected-fail count, window disclosure, screenshot dates); the product PDF `docs/BriefReady-Round3-Product.pdf` was added.
 - **Second judging pass** (agy 78, ASI1 72, Opus 81 out of 100; all three put the ceiling near 88-94 without the owner's own input) led to more fixes: the scope pack no longer repeats a line in Scope and again in Assumptions or Payment milestones; greeting-only segments ("Bhai", "Hi bhai, thanks") are no longer offered as client requirements; the "still open" count includes every unresolved decision; the brief version now counts up (v2, v3, ...) after each applied reply batch; the reply status message is cleared by the next action; the phone summary row wraps and the sticky bar has a Reply button; text over the length limit is flagged as soon as it is typed. Each has a test that fails without it.
-- Not changed: the judges' point that all evaluation data is AI-drafted and in-sample; the contribution section (m) is the owner's own account, supplied on 17 Dec 2026; no real-phone test yet.
+- Not changed: the judges' point that all evaluation data is AI-drafted and in-sample; the contribution section (m) is the owner's own account, supplied on 17 Dec 2026; one by-hand phone check (OnePlus Nord CE 6, Brave, 17 Dec 2026; no iPhone or Safari).
 
 ## (l) What does not work yet
 
 - **Approval is not a signature.** `APPROVE BR-xxxx` and the **Mark approved in this browser only** button only set a mark in this browser's `localStorage`. Nothing proves the client sent the reply, and the mark is not shared with any other device.
 - **The version code can collide.** `BR-` plus 4 hex digits is 16 bits (folded from a 32-bit FNV-1a hash), so two different packs can get the same code.
-- **No real iPhone or Safari test.** Phone checks used Edge at 390px and, in Round 2, WebKit emulation.
+- **No iPhone or Safari test.** On 17 Dec 2026 the owner tested the live site by hand on a OnePlus Nord CE 6 in Brave (Android, a Chromium-based browser) on 17 Dec 2026; the steps and findings are not itemised here. Other phone checks used Edge at 390px and, in Round 2, WebKit emulation.
 - **Phone layout.** The two-column layout helps wide screens only; at 390px the results page got taller (2363px to 2705px, `r3/WORKLOG.md` unit 22, measured before the phone pass). The phone layout is being worked on separately.
 - **Hinglish limits.** Negation and hedge handling depends on fixed English and Hinglish cue lists. The 40-reply set is AI-drafted, not human-reviewed; real client replies have not been measured.
 - **2 tests are documented as expected-fail** (`it.fails`): `R3-BUG-verifier-1` (vague words such as "basic" are stripped and the feature confirmed, rather than marked Unclear; kept as a trade-off against the gold set), `R3-BUG-verifier-9` (non-website question coverage; conflicts with an existing question test)
@@ -433,7 +433,7 @@ Open items, grouped near / next / later. Dates are targets after the Round 3 dea
 
 ### Near (by the end of Dec 2026)
 
-- **Real-phone check.** Repeat the 17 Dec browser checks (page heights, axe, reply-box reachability, tab behaviour, rules-only banner) on an actual phone. Current results are Playwright emulation, not a real device.
+- **iPhone and Safari check.** Repeat the 17 Dec browser checks (page heights, axe, reply-box reachability, tab behaviour, rules-only banner) on an iPhone in Safari. The owner's 17 Dec by-hand check on a OnePlus Nord CE 6 in Brave covered Android only; the other results are Playwright emulation.
 
 ### Next (Jan 2027)
 
@@ -512,7 +512,7 @@ All three are in commit `9e65b17`, with tests in `src/core/questions.test.ts` an
 - **Opus:** Verifier review, test fixes, the Round 3 phone layout (`4852189`) and Round 3 docs update (`1351994`), and independent judging of the finished project.
 - **ASI1:** Drafting code, tests, documentation text and evaluation and test data.
 - **Claude:** Drafted the Study D gold labels in Round 2 (`c425539`, "not human-reviewed").
-- **OpenAI Codex:** Assistance in earlier rounds (co-author trailers from 14 Dec) and a saved-chat titles change merged on 17 Dec.
+- **OpenAI Codex:** Assistance in earlier rounds (co-author trailers from 14 Dec) and the saved-chat titles change and its encoding fix, merged on 17 Dec (`b0c66a8`, `d0ce909`).
 
 `r3/WORKLOG.md` records which tool did each unit of Round 3 work.
 
@@ -522,7 +522,7 @@ By hand I used the running app and found the three problems in answer 5 (fixed i
 
 Everything else in the test record is automated, not by hand: Playwright with Chromium emulation at 390 and 1280/1440 px, light and dark, saved chats, reply apply, keyboard-only use and the Scope pack approval (`qa/proof/journey.mjs`, SUBMISSION (k)), and axe with 0 violations in 8 states (`docs/audit/accessibility-live-2026-12-14.md`). Round 2 also used WebKit emulation.
 
-Emulation is not a physical iPhone. No real-device result is recorded in this repository yet.
+Emulation is not a physical iPhone. On 17 Dec 2026 I also tested the live site by hand on a OnePlus Nord CE 6 in Brave; I have not itemised the steps or findings, and I have not tested on an iPhone or in Safari.
 
 ### 8. What went wrong during the project, and what did you do about it?
 
@@ -540,7 +540,7 @@ We also encountered browser-layout and mobile-interaction issues, which resulted
 
 ### 9. Which gold labels or evaluation corrections did you specify yourself?
 
-`eval/gold.json` ("method" field), `CHANGES.md` and `eval/precision.md` record five Study D adjudications made on the owner's instruction on 14 Dec (diff in commit `9b3de8f`):
+`eval/gold.json` ("method" field), `CHANGES.md` and `eval/precision.md` record five Study D adjudications that I made on 14 Dec (diff in commit `9b3de8f`):
 
 - R07 features: Confirmed → Unclear ("A contact channel is the minimum" sets a floor, not a feature list).
 - R08 pages: Confirmed → Unclear.
