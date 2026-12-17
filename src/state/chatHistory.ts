@@ -109,7 +109,13 @@ export function loadSavedChats(): SavedChat[] {
     if (!Array.isArray(parsed)) return [];
     const chats: SavedChat[] = [];
     for (const item of parsed) {
-      const chat = parseSavedChat(item);
+      let chat: SavedChat | null = null;
+      try {
+        chat = parseSavedChat(item);
+      } catch {
+        // One unreadable saved chat must not hide the others.
+        chat = null;
+      }
       if (chat) {
         chats.push(chat);
       }
