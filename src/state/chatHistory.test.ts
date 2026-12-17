@@ -229,6 +229,8 @@ describe("saved chat history", () => {
     expect(saved.title).toBe("Bakery Website");
     expect(saved.summary).toContain("Design: modern and simple");
     expect(saved.summary).toContain("Features: online ordering");
+    expect(saved.summary).toContain("Website • Design: modern and simple • Features: online ordering");
+    expect(saved.summary).not.toMatch(/Ã|Â|â€/);
   });
 
   it("generates metadata for legacy saved chats while preserving their snapshots", () => {
