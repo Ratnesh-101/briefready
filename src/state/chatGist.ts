@@ -68,7 +68,7 @@ export function buildChatMetadata(snapshot: BriefStateSnapshot): ChatMetadata {
   }
   const details = Array.from(grouped.entries()).slice(0, 3)
     .map(([label, values]) => `${label}: ${values.slice(0, 2).join(", ")}`);
-  const summary = details.length > 0 ? [kindLabel, ...details].join(" Ã‚Â· ").slice(0, 180)
+  const summary = details.length > 0 ? [kindLabel, ...details].join(" • ").slice(0, 180)
     : request.slice(0, 180) || "Saved project request";
   return { title, summary };
 }
