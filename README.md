@@ -210,7 +210,7 @@ npx vercel dev
 npm test
 ```
 
-Runs `vitest run` across the test suite. At the latest run (17 Dec 2026, after the submission pass): `109` test files passed; `1155` tests passed, `2` expected fail, `4` skipped (`1161` total). The 5 expected-fail tests are listed under [What does not work yet](#what-does-not-work-yet). This update makes `R3-BUG-open-5` (stale docs) pass, so its `it.fails` marker has to be removed; after that, 4 remain expected-fail.
+Runs `vitest run` across the test suite. At the latest run (17 Dec 2026, after the submission pass): `109` test files passed; `1155` tests passed, `2` expected fail, `4` skipped (`1161` total). The 2 expected-fail tests (`R3-BUG-verifier-1`, `R3-BUG-verifier-9`) are listed under [What does not work yet](#what-does-not-work-yet).
 
 ### Evaluation harness
 

@@ -416,7 +416,7 @@ Three AI judges (agy, Opus, ASI1) scored the project 71, 70 and 70 out of 100 ag
 
 ## (l) What does not work yet
 
-- **Approval is not a signature.** `APPROVE BR-xxxx` and the **Mark approved locally** button only set a mark in this browser's `localStorage`. Nothing proves the client sent the reply, and the mark is not shared with any other device.
+- **Approval is not a signature.** `APPROVE BR-xxxx` and the **Mark approved in this browser only** button only set a mark in this browser's `localStorage`. Nothing proves the client sent the reply, and the mark is not shared with any other device.
 - **The version code can collide.** `BR-` plus 4 hex digits is 16 bits (folded from a 32-bit FNV-1a hash), so two different packs can get the same code.
 - **No real iPhone or Safari test.** Phone checks used Edge at 390px and, in Round 2, WebKit emulation.
 - **Phone layout.** The two-column layout helps wide screens only; at 390px the results page got taller (2363px to 2705px, `r3/WORKLOG.md` unit 22, measured before the phone pass). The phone layout is being worked on separately.
@@ -428,20 +428,20 @@ Three AI judges (agy, Opus, ASI1) scored the project 71, 70 and 70 out of 100 ag
 
 ## Roadmap
 
-Open items, grouped near / next / later. No dates.
+Open items, grouped near / next / later. Dates are targets after the Round 3 deadline (19 Dec 2026), not promises.
 
-### Near
+### Near (by the end of Dec 2026)
 
 - **Real-phone check.** Repeat the 17 Dec browser checks (page heights, axe, reply-box reachability, tab behaviour, rules-only banner) on an actual phone. Current results are Playwright emulation, not a real device.
 
-### Next
+### Next (Jan 2027)
 
 - **Project-type classifier.** Reduce the remaining holdout misses: H07, H09 and H10 (mobile app requested, classified as website or design) and H13 (design requested, classified as mobile app). Extend the rules, including `web_app`, with examples not paraphrased from the holdout set, so the next holdout run is out-of-sample.
 - **Human-reviewed labels.** All eval data is AI-drafted or AI-labelled (Study D gold set, 40 replies, 12 fresh requests, 14 holdout requests). Get at least one set human-reviewed, then re-run the numbers that depend on it.
 
-### Later
+### Later (Feb 2027 onward)
 
-- **Verifiable approval.** `APPROVE BR-xxxx` and the **Mark approved locally** button only set a mark in this browser's `localStorage` (4 hex digits, 16 bits, so codes can also collide). Replace this with a mechanism that proves the client sent the reply.
+- **Verifiable approval.** `APPROVE BR-xxxx` and the **Mark approved in this browser only** button only set a mark in this browser's `localStorage` (4 hex digits, 16 bits, so codes can also collide). Replace this with a mechanism that proves the client sent the reply.
 
 ## (m) Contributions
 
