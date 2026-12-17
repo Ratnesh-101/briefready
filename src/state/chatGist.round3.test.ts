@@ -26,3 +26,25 @@ describe("saved chat titles (Round 3 review of the saved-chat gist)", () => {
     expect(titleOf("Please build a site for [email]")).not.toMatch(/\[/);
   });
 });
+
+describe("saved chat summary leaves out what the client ruled out", () => {
+  const snapshot = (aiPoints: unknown[]) =>
+    ({
+      persisted: {
+        requestText: "I need a website for my shop. No need for a mobile app.",
+        projectKind: undefined,
+        aiInput: { ok: true, points: aiPoints },
+      },
+      replyText: "", replyFeedback: null, briefVersion: "v1", selectedPointId: null,
+    }) as unknown as BriefStateSnapshot;
+  it("does not list an excluded platform", () => {
+    const summary = buildChatMetadata(
+      snapshot([
+        { decision: "platform", value: "mobile app", suggested_label: "confirmed", quotes: ["No need for a mobile app"] },
+        { decision: "features", value: "online ordering", suggested_label: "confirmed", quotes: ["online ordering"] },
+      ]),
+    ).summary;
+    expect(summary).not.toMatch(/mobile app/i);
+    expect(summary).toContain("Features: online ordering");
+  });
+});

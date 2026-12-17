@@ -1,5 +1,6 @@
 import type { BriefStateSnapshot } from "../hooks/useBriefState";
 import { maskAllPersonalInfo } from "../core/mask";
+import { detectExclusions } from "../core/exclusions";
 import { PROJECT_KIND_LABELS, normalizeProjectKind, projectKindOf } from "../core/projectKind";
 
 const POINT_LABELS: Record<string, string> = {
@@ -56,8 +57,12 @@ export function buildChatMetadata(snapshot: BriefStateSnapshot): ChatMetadata {
     : deliverable ? `${titleCase(cleanText(deliverable))} brief` : getFallbackTitle(request);
   title = cleanText(stripMaskedPlaceholders(title)).slice(0, 56) || "Untitled request";
   const grouped = new Map<string, string[]>();
+  // A client who rules something out ("no need for a mobile app") must not see it listed as a requirement.
+  const excluded = detectExclusions(request).map((e) => ({ decision: e.decision, value: e.value.toLocaleLowerCase() }));
   if (aiInput?.ok) {
     for (const point of aiInput.points) {
+      const pointValue = point.value.toLocaleLowerCase();
+      if (excluded.some((e) => e.decision === point.decision && (pointValue.includes(e.value) || e.value.includes(pointValue)))) continue;
       const label = POINT_LABELS[point.decision], value = cleanText(maskAllPersonalInfo(point.value));
       if (!label || !value || /^\[(?:name|phone|email|address|private|link)\]$/i.test(value)) continue;
       const values = grouped.get(label) ?? [];
