@@ -36,6 +36,8 @@ const SEP_CHARS = `${SPACE_CHARS}${DASH_CHARS}`;
 // 1. Emails: Unicode-capable local@domain.tld (requires a dot after @ so UPI IDs are not caught here; allows 1-char TLDs like a@b.c).
 const SPELLED_DIGITS_REGEX =
   /\b(?:(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)(?:[\s,-]+|\b)){9,}/gi;
+const WORDED_EMAIL_REGEX =
+  /\b[a-z0-9_%+-]+(?:\s+dot\s+[a-z0-9_%+-]+)*\s+at\s+[a-z0-9-]+(?:\s+dot\s+[a-z0-9-]+)*\s+dot\s+(?:com|in|org|net|co|edu|io|info|gov)\b/gi;
 const OBFUSCATED_EMAIL_REGEX =
   /(?<![\p{L}\p{M}\p{N}])[\p{L}\p{M}\p{N}_%+-][\p{L}\p{M}\p{N}._%+-]*\s*[\[(]\s*at\s*[\])]\s*[\p{L}\p{M}\p{N}-]+(?:\s*[\[(]\s*dot\s*[\])]\s*[\p{L}\p{M}\p{N}-]+)+/giu;
 const SOCIAL_HANDLE_REGEX = /(^|[\s(])(@[A-Za-z0-9_][A-Za-z0-9_.]{2,29})(?![A-Za-z0-9_.]*@)/g;
@@ -179,6 +181,12 @@ export function maskPersonalInfo(text: string): MaskResult {
   masked = masked.replace(SPELLED_DIGITS_REGEX, (match) => {
     items.push({ kind: "phone", original: match.trim(), placeholder: "[phone]" });
     return "[phone] ";
+  });
+
+  // Step 1b2: emails written fully in words: "name dot x at host dot com"
+  masked = masked.replace(WORDED_EMAIL_REGEX, (match) => {
+    items.push({ kind: "email", original: match, placeholder: "[email]" });
+    return "[email]";
   });
 
   // Step 1c: social handles (@name) that are not part of an email

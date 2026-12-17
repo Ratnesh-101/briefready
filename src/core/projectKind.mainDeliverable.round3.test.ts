@@ -23,3 +23,15 @@ describe("typos, browser phrasing and UI-only requests (Round 3 adversarial run)
     expect(projectKindOf(text)).toBe(kind);
   });
 });
+
+describe("already-live, already-made and someday mentions are not the request", () => {
+  it.each([
+    ["Our site has been live for years; we are missing a proper logo and brand guidelines.", "design_branding"],
+    ["Our shop app is nearly done; now we need the marketing landing page.", "website"],
+    ["A designer already made our logo; we need developers to build the Android and iOS app.", "mobile_app"],
+    ["We might want an app someday, but this quarter is only for a company website.", "website"],
+    ["Do not touch our branding, just build the customer web portal with logins.", "web_app"],
+  ])("%s -> %s", (text, kind) => {
+    expect(projectKindOf(text)).toBe(kind);
+  });
+});

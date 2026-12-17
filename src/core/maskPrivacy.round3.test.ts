@@ -25,3 +25,12 @@ describe("phone numbers written oddly", () => {
     expect(maskAllPersonalInfo("we need two or three pages")).toBe("we need two or three pages");
   });
 });
+
+describe("emails written in words", () => {
+  it("masks 'sneha dot iyer at rediffmail dot com'", () => {
+    expect(maskAllPersonalInfo("Write to sneha dot iyer at rediffmail dot com.")).toBe("Write to [email].");
+  });
+  it.each(["Meet me at the cafe", "We open at nine and close at five", "look at dot patterns"])("leaves ordinary text alone: %s", (t) => {
+    expect(maskAllPersonalInfo(t)).toBe(t);
+  });
+});

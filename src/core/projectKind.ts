@@ -97,10 +97,10 @@ const FALLBACK_KIND_WORDS: [ProjectKind, RegExp][] = [
 ];
 
 const ALREADY_OWNED_BEFORE_REGEX =
-  /(?:\balready\s+(?:have|has|had|got|own)\s+(?:(?:a|an|the|my|our|one)\s+)?|\bpehle\s+se\s+(?:ek\s+)?|\bexisting\s+)(?:(?!(?:and|or|need|want|build|create|make|redesign|update)\b)[a-z0-9'-]+\s+){0,2}$/i;
+  /(?:\balready\s+(?:have|has|had|got|own)\s+(?:(?:a|an|the|my|our|one)\s+)?|\bpehle\s+se\s+(?:ek\s+)?|\bexisting\s+|\b(?:designer|someone|agency|developer)\s+(?:already\s+)?(?:made|designed|did|created|built)\s+(?:(?:our|my|the|a)\s+)?)(?:(?!(?:and|or|need|want|build|create|make|redesign|update)\b)[a-z0-9'-]+\s+){0,2}$/i;
 
 const ALREADY_OWNED_AFTER_REGEX =
-  /^\s+(?:already\b|(?:is|are|was)\s+already\b|exists?\b|pehle\s+se\b)/i;
+  /^\s+(?:already\b|(?:is|are|was)\s+already\b|exists?\b|pehle\s+se\b|(?:has|have)\s+been\s+(?:live|up|running)\b|(?:is|are)\s+(?:almost\s+|nearly\s+)?(?:live|done|ready|finished)\b|(?:someday|some\s+day|eventually|later)\b)/i;
 
 const REDESIGN_REQUEST_REGEX =
   /\b(?:redesign(?:ed|ing)?|revamp(?:ed|ing)?|redo(?:ing)?|rebuild(?:ing)?|rebuilt|overhaul(?:ed|ing)?)\b|\bupdate\b(?!\s+(?:the\s+|my\s+|our\s+)?(?:logos?|apps?|brand(?:ing)?|brochures?|flyers?|posters?)\b)/i;
