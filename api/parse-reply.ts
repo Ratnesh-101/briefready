@@ -214,6 +214,7 @@ export async function callOpenAIParseReply(
       signal: controller.signal,
     });
   } catch (error: unknown) {
+    clearTimeout(timeoutId);
     if (
       controller.signal.aborted ||
       (error instanceof Error && error.name === "AbortError")
@@ -221,19 +222,24 @@ export async function callOpenAIParseReply(
       return { ok: false, error: "AI request timed out." };
     }
     return { ok: false, error: "AI request failed." };
-  } finally {
-    clearTimeout(timeoutId);
   }
 
   if (!response.ok) {
+    clearTimeout(timeoutId);
     return { ok: false, error: `AI service error (${response.status}).` };
   }
 
+  // The timer stays armed until the body has been read, so a stalled body cannot hang the request.
   let data: unknown;
   try {
     data = await response.json();
   } catch {
+    if (controller.signal.aborted) {
+      return { ok: false, error: "AI request timed out." };
+    }
     return { ok: false, error: "Invalid response from AI service." };
+  } finally {
+    clearTimeout(timeoutId);
   }
 
   if (!isRecord(data) || !Array.isArray(data.choices) || data.choices.length === 0) {
