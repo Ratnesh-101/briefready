@@ -1,6 +1,6 @@
 # BriefReady QA Report
 
-> **Status Update (2026-12-11):** The findings table and `246`-test counts below preserve the **2026-12-10 pre-fix baseline audit**. All 8 findings (`QA-01`–`QA-08`) have since been **resolved** in code and eval, all `it.fails` markers were removed (`0` failing or expected-fail tests remain), `src/index.css` was replaced by the 5 stylesheets in `src/styles/`, and post-audit hardening added additional tests.
+> **Status Update (2026-12-18):** The findings table and `246`-test counts below preserve the **2026-12-10 pre-fix baseline audit**; their reproduction descriptions are historical and are not claims about current behavior. All 8 findings (`QA-01`–`QA-08`) were resolved, and the current 18 Dec candidate is recorded in [`SUBMISSION.md`](SUBMISSION.md#qa-report--current-test-suite). In particular, QA-05 now has a regression asserting that a detected rule date appears as an Unclear point with evidence while the standard questions remain available (`qa/pipeline-e2e.test.ts`, "rules-only mode marks Deadline 'unclear' with date evidence and still asks the standard questions when findDates detects a date").
 >
 > **Historical Verification Snapshot (2026-12-11; not current):**
 > - `npm test` (`vitest run`): **45 test files passed, 531 tests passed, 0 failed**
