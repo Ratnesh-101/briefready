@@ -5,6 +5,96 @@ import { hasHindiNegation, hasTrailingNegation } from "./rules";
 import { stripLeadingNegation, verify, type AiPoint } from "./verifier";
 
 describe("core verifier/rules/normalise regressions", () => {
+  describe("masked identity placeholders never become requirements", () => {
+    it.each([
+      "[gstin]",
+      "[ifsc]",
+      "[account]",
+      "[pin]",
+    ])("drops %s as a masked placeholder", (placeholder) => {
+      const result = verify(placeholder, [
+        {
+          decision: "features",
+          value: placeholder,
+          suggested_label: "confirmed",
+          quotes: [placeholder],
+        },
+      ]);
+
+      expect(result.points).toHaveLength(0);
+      expect(result.dropped[0]?.reason).toBe(
+        "masked placeholder, not a requirement",
+      );
+    });
+  });
+
+  it("preserves an explicit exclusion sublabel when the AI value adds unsupported words", () => {
+    const result = verify("No blog.", [
+      {
+        decision: "features",
+        value: "no blog posts needed",
+        suggested_label: "confirmed",
+        quotes: ["No blog"],
+      },
+    ]);
+
+    expect(result.points[0]?.label).toBe("unclear");
+    expect(result.points[0]?.subLabel).toBe("excluded");
+  });
+
+  it("does not trust an AI-added negation that is absent from the quoted text", () => {
+    const result = verify("We need a blog.", [
+      {
+        decision: "features",
+        value: "no blog",
+        suggested_label: "confirmed",
+        quotes: ["blog"],
+      },
+    ]);
+
+    expect(result.points[0]?.label).toBe("unclear");
+    expect(result.points[0]?.subLabel).toBeUndefined();
+  });
+
+  it("does not combine separate quoted sentences to ground one value", () => {
+    const result = verify("Need a menu. No blog.", [
+      {
+        decision: "features",
+        value: "menu and blog",
+        suggested_label: "confirmed",
+        quotes: ["Need a menu", "No blog"],
+      },
+    ]);
+
+    expect(result.points[0]?.label).toBe("unclear");
+    expect(result.points[0]?.subLabel).toBe("excluded");
+    expect(result.points[0]?.reason).toBe("value goes beyond the quote");
+  });
+
+  it("flags a numeric page count that conflicts with a concrete named page list", () => {
+    const result = verify(
+      "It needs five pages. Home, About and Contact pages.",
+      [
+        {
+          decision: "pages",
+          value: "5 pages",
+          suggested_label: "confirmed",
+          quotes: ["five pages"],
+        },
+        {
+          decision: "pages",
+          value: "Home, About and Contact pages",
+          suggested_label: "confirmed",
+          quotes: ["Home, About and Contact pages"],
+        },
+      ],
+    );
+
+    expect(result.points).toHaveLength(2);
+    expect(result.points.every((point) => point.label === "unclear")).toBe(true);
+    expect(result.points.every((point) => point.subLabel === "conflict")).toBe(true);
+  });
+
   describe("API-3 [HIGH]: multi-quote negation & hedge bypass", () => {
     it("marks multi-quote claim as excluded when a second quote span is negated", () => {
       const request = "Need a bakery website. No need for a mobile app.";

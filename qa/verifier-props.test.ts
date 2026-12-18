@@ -130,12 +130,16 @@ describe("verifier & normalise property-style tests (seeded PRNG)", () => {
             );
           }
 
-          const spansText = point.spans
-            .map((s) => request.slice(s.start, s.end))
-            .join(" ");
-          expect(valueInSpans(point.value, spansText, point.decision)).toBe(
-            true,
-          );
+          expect(
+            point.spans.some((span) =>
+              valueInSpans(
+                point.value,
+                request.slice(span.start, span.end),
+                point.decision,
+              ),
+            ),
+            `Confirmed value ${JSON.stringify(point.value)} in ${point.decision} needs support in one quote span; request=${JSON.stringify(request)}; spans=${JSON.stringify(point.spans.map((span) => request.slice(span.start, span.end)))}; subLabel=${point.subLabel}`,
+          ).toBe(true);
         }
       }
     }

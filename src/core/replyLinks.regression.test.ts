@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PointsPane } from "../components/PointsPane";
 import { BAKERY_REQUEST } from "../examples";
-import { applyClientReply, runPipeline } from "../pipeline";
+import { applyClientReply, applyReplyPoints, runPipeline } from "../pipeline";
 import { buildSampleReply } from "./questions";
 import type { AiPoint, VerifiedPoint } from "./verifier";
 
@@ -60,6 +60,33 @@ const BAKERY_POINTS: AiPoint[] = [
 ];
 
 describe("A2: a reply only closes the item it answers", () => {
+  it("keeps a confirmed v1 point when a later reply answers the same decision", () => {
+    const confirmedV1 = {
+      id: "p-confirmed",
+      decision: "features" as const,
+      value: "menu",
+      label: "confirmed" as const,
+      quotes: ["our menu"],
+      spans: [{ start: 0, end: 0 }],
+      snapped: false,
+    };
+    const replyPoint = {
+      id: "reply-features",
+      decision: "features" as const,
+      value: "online ordering",
+      label: "confirmed" as const,
+      quotes: ["We need online ordering."],
+      spans: [],
+      snapped: false,
+      fromReply: true,
+    };
+
+    const result = applyReplyPoints([confirmedV1], [replyPoint]);
+
+    expect(result.points.find((point) => point.id === "p-confirmed")?.superseded).toBeFalsy();
+    expect(result.activePoints.map((point) => point.id)).toContain("p-confirmed");
+  });
+
   it("answering Q2 (ordering) keeps the hedged blog point listed as open", () => {
     const v1 = runPipeline(BAKERY_REQUEST, { ok: true, points: BAKERY_POINTS });
     const reply = buildSampleReply(v1.questions);

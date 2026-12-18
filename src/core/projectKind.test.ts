@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import freshRequests from "../../eval/r3/fresh-requests.json";
 import stimuli from "../../eval/stimuli.json";
 import {
   PROJECT_KIND_LABELS,
@@ -80,5 +81,14 @@ describe("projectKindOf", () => {
     expect(
       projectKindOf("Already have a website, just need a logo and brand identity"),
     ).toBe("design_branding");
+  });
+
+  it("does not classify a requested site by apps or portals mentioned as alternatives (F03, F05)", () => {
+    const f03 = freshRequests.find((entry) => entry.id === "F03");
+    const f05 = freshRequests.find((entry) => entry.id === "F05");
+    expect(f03).toBeDefined();
+    expect(f05).toBeDefined();
+    expect(projectKindOf(f03!.request)).toBe("website");
+    expect(projectKindOf(f05!.request)).toBe("website");
   });
 });

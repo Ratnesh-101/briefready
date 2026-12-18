@@ -631,7 +631,7 @@ const DEADLINE_PREPOSITIONS = new Set(["on", "around", "in"]);
 // Masked placeholders produced by mask.ts / maskNames.ts. They are redacted personal data,
 // never requirements.
 const MASK_PLACEHOLDER_REGEX =
-  /\[(?:name|address|private|phone|email|link|upi|pan|aadhaar)\]/gi;
+  /\[(?:name|address|private|phone|email|link|upi|gstin|pan|ifsc|account|aadhaar|pin)\]/gi;
 const PLACEHOLDER_CONNECTOR_WORDS = new Set([
   "or",
   "and",
@@ -1114,7 +1114,11 @@ function markConflicts(points: VerifiedPoint[]): void {
 function explicitPageCount(point: VerifiedPoint): number | undefined {
   const evidence = normalise(`${point.value} ${point.quotes.join(" ")}`).text;
   const match = /\b(\d+)\s*[- ]?pages?\b/i.exec(evidence);
-  return match ? Number(match[1]) : undefined;
+  if (match) {
+    return Number(match[1]);
+  }
+  const namedCount = countNamedPages(evidence);
+  return namedCount >= 2 ? namedCount : undefined;
 }
 
 // Decisions whose value is a list of independent items (one point per item).
@@ -1261,15 +1265,23 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
     let subLabel: SubLabel | undefined;
     let reason: string | undefined;
 
-    if (!valueInSpans(groundedValue, spansText, point.decision)) {
+    if (
+      !spans.some((span) =>
+        valueInSpans(
+          groundedValue,
+          request.slice(span.start, span.end),
+          point.decision,
+        ),
+      )
+    ) {
       label = "unclear";
       reason = "value goes beyond the quote";
-    } else {
-      const clauseTexts: string[] = [];
-      let anyCleanSpan = false;
-      let anyExcludedSpan = false;
-      let anyHedgedSpan = false;
-      let anyNonPrepositionalHedgedSpan = false;
+    }
+    const clauseTexts: string[] = [];
+    let anyCleanSpan = false;
+    let anyExcludedSpan = false;
+    let anyHedgedSpan = false;
+    let anyNonPrepositionalHedgedSpan = false;
 
       for (const span of spans) {
         const spanClauses = findContainingClauses(clauses, span);
@@ -1294,9 +1306,6 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
 
         for (let ci = 0; ci < clauseEntries.length; ci += 1) {
           const { clause, clauseText, target } = clauseEntries[ci];
-          if (strippedNegation) {
-            continue;
-          }
           const inTargetClause =
             spanClauses.length === 1 ||
             !anyClauseMatchedTarget ||
@@ -1363,8 +1372,15 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
         }
       }
 
-      if (strippedNegation || anyExcludedSpan) {
-        // Excluded points stay excluded; do not apply hedged on top of a negation clause.
+      if (strippedNegation && !anyExcludedSpan) {
+        // A negation in the AI-proposed value is not client evidence. Keep the
+        // point open unless the source quote itself contains the exclusion.
+        label = "unclear";
+        reason = "negation not present in the quote";
+      }
+      if (anyExcludedSpan) {
+        // Only negation in the source text excludes a point; an AI-added "no" is not evidence.
+        // Keep the exclusion sub-label even if the AI value contains unsupported extra words.
         subLabel = "excluded";
       } else if (
         anyHedgedSpan &&
@@ -1490,7 +1506,6 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
         if (safeNote) {
           reason = safeNote;
         }
-      }
     }
 
     points.push({

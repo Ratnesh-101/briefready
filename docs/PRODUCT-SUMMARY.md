@@ -3,16 +3,16 @@
 <p class="badge">TryHackingMe · Round 3 final · Team Creed</p>
 <h1>BriefReady</h1>
 <p class="tag">Turn vague client messages into briefs you can quote on.<br><b>AI proposes, code verifies.</b></p>
-<p class="links"><b>Live:</b> <a href="https://briefready-flame.vercel.app">briefready-flame.vercel.app</a><br><b>Code:</b> <a href="https://github.com/Ratnesh-101/briefready">github.com/Ratnesh-101/briefready</a> (MIT)<br><b>Source check:</b> 18 Dec 2026 candidate, source commit <code>5e5c34c</code>, with the documentation and PDF updates described in this submission.</p>
+<p class="links"><b>Live:</b> <a href="https://briefready-flame.vercel.app">briefready-flame.vercel.app</a><br><b>Code:</b> <a href="https://github.com/Ratnesh-101/briefready">github.com/Ratnesh-101/briefready</a> (MIT)<br><b>Prior deployed verification:</b> revision <code>9ead5d7</code> on 18 Dec 2026; follow-up code, QA and docs changes are recorded in this submission.</p>
 </div>
 <img class="hero" src="screenshots/01-landing-light-desktop.png">
 <div class="stats">
 <div><b>87.0%</b><span>free-text and Hinglish reply answers applied correctly (114/131), <b>0 wrong options</b>, first run. Code-only parser: 25.2%</span></div>
 <div><b>20 / 20</b><span>scope packs match the on-screen brief exactly</span></div>
-<div><b>10 / 12</b><span>project types correct on fresh requests, first run</span></div>
-<div><b>1,196</b><span>tests passing · typecheck and lint 0 errors · axe 0 serious or critical</span></div>
+<div><b>10 / 12</b><span>fresh-set first run; same-set diagnostic recheck is 12/12 in-sample</span></div>
+<div><b>1,207</b><span>tests passing on the local follow-up · 4 skipped · typecheck and build pass · lint exits 0 with warnings</span></div>
 </div>
-<p class="fine">The Study D gold labels were AI-drafted and owner-reviewed by Ratnesh Singh on 18 Dec 2026; the raw requests and other evaluation sets remain AI-drafted. First-run figures are shown before in-sample ones. Screenshots are Playwright emulation of local production app source <code>5e5c34c</code> using recorded states; they do not show a fresh model run. The deployed footer was checked after the final documentation/screenshot push at build <code>4ce12a7</code>; the app source used for the screenshots is <code>5e5c34c</code> (see the submission's verification record). This PDF is built from <code>docs/PRODUCT-SUMMARY.md</code> and <code>docs/SUBMISSION.md</code> by <code>qa/pdf/build-product-pdf.py</code>.</p>
+<p class="fine">The Study D gold labels were AI-drafted and owner-reviewed by Ratnesh Singh on 18 Dec 2026; the raw requests and other evaluation sets remain AI-drafted. First-run figures are shown before in-sample ones. Screenshots are Playwright emulation of a local production app using recorded states; they do not show a fresh model run. Treat the figures as internal regression baselines, not independent accuracy estimates. This PDF is built from <code>docs/PRODUCT-SUMMARY.md</code> and <code>docs/SUBMISSION.md</code> by <code>qa/pdf/build-product-pdf.py</code>.</p>
 </section>
 
 <section class="page">
@@ -115,7 +115,7 @@ The later figures are in-sample; the remaining approval mismatches are strict by
 |---|---|
 | `tsc` app and node (incl. `api/`) | 0 errors |
 | `oxlint` | 0 errors (warnings only) |
-| `vitest run` | Follow-up check: 114 files, 1197 passed, 0 expected-fail, 4 skipped |
+| `vitest run` | Follow-up check: 114 files, 1207 passed, 0 expected-fail, 4 skipped |
 | `npm run build` | OK |
 | axe, 390 and 1280 px, light and dark | 0 serious or critical |
 

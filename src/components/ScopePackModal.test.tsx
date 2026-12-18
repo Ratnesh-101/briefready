@@ -147,6 +147,8 @@ describe("ScopePackModal static markup", () => {
     expect(html).toContain(pack.code);
     expect(html).toContain("Pending approval");
     expect(html).toContain(`awaiting APPROVE ${pack.code}`);
+    expect(html).toContain("it is not a signature or proof the client approved");
+    expect(html).toContain("4-character code can collide");
 
     expect(html).toContain("Include effort estimate in scope pack");
     const checkboxMatch = html.match(/<input[^>]*scope-pack-estimate-checkbox[^>]*>/);

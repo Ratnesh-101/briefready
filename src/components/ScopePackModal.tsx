@@ -384,6 +384,9 @@ export function ScopePackModal({
                   Client can reply with <code>APPROVE {pack.code}</code> to record approval.
                 </p>
               )}
+              <p className="muted-note scope-pack-approval-meta">
+                This approval log is saved in this browser only; it is not a signature or proof the client approved. The 4-character code can collide.
+              </p>
             </div>
             {onApproveLocally && pack.approvalStatus !== "approved" && (
               <button

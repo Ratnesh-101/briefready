@@ -1,5 +1,7 @@
 # Visible-row Confirmed precision and recall
 
+> **Internal regression baseline only; not an independent accuracy estimate.** The figures below score status agreement on a small, partly in-sample set. They do not measure whether the extracted quote supports the assigned decision.
+
 ## Gold set and method
 
 [`gold.json`](gold.json) covers 20 Study D requests by 9 scored decisions (180 request/decision cells). Across the 20 requests it labels 30 cells confirmed, 10 unclear, and 140 missing; 17 cells are marked borderline (3 of them, R07 features, R08 pages and R13 content_provider, after two AI second opinions disagreed with the owner's 14 Dec adjudication; R08 pages matches the system's output in all 6 runs). Provenance: **AI-drafted; reviewed and accepted by Ratnesh Singh on 2026-12-18**. The requested corrections for R07, R08, R02, R03, and R13 are recorded and asserted in `eval/precision.test.ts`.
@@ -10,7 +12,7 @@ The stored and later live files each contain three runs of the same 20 requests.
 
 ## Results
 
-Each run file has 447 visible decision rows across its 60 analyses; rows not applicable to a project type are excluded (since `24c31b1`, 30 more rows are hidden on non-website requests).
+Each file contains 60 analyses (20 requests × 3 repeats) and 540 possible `(request, decision, repeat)` rows. Of those, 447 rows across the whole file are visible/applicable after excluding project-type `notApplicable` rows (since `24c31b1`, 30 more rows are hidden on non-website requests). This is an aggregate across 60 analyses, not 447 rows in one run. There are 180 distinct request/decision cells before repeats.
 
 | Run file | Before precision | Before recall | After precision | After recall |
 |---|---:|---:|---:|---:|
@@ -65,7 +67,7 @@ Both checks below were run on synthetic requests; as with the gold set above, no
 
 **Project-type holdout.** `eval/holdout-types.json` contains 14 synthetic requests. Provenance: **AI-drafted requests, AI-assigned labels; not human-reviewed**. The first run, on the classifier as it stood before the Round 3 changes, scored 7/14 (50%). After the keyword fallback the score was still 7/14. After the `web_app` rule the score is 10/14; that number is in-sample, because the rule's examples were paraphrased from three holdout misses (H04–H06). The cases still wrong are H07, H09, and H10 (mobile app vs website/design) and H13 (design vs mobile app).
 
-For context: the 20 Study D labels were 20/20 where the classifier author saw the labels, and the 12 fresh requests scored 10/12 (83%) before this round; the keyword fallback then fixed F09 and F12, so that set is in-sample now.
+For context: the 20 Study D labels were 20/20 where the classifier author saw the labels. The 12 fresh requests initially scored 10/12; after later diagnosis of F03 and F05, current code scores 12/12 on that same set. This follow-up is in-sample, not an independent result. The original F09/F12 issues were addressed earlier; current holdout misses are H09, H10 and H13 on the 14-request set, and none on the 16-request set. All auxiliary labels remain AI-authored and unreviewed by a person.
 
 A real out-of-sample, human-labelled evaluation would need requests drafted and project-type labels assigned by people who did not build or tune the classifier, with the labels fixed before the classifier is run on those requests.
 

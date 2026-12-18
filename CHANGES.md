@@ -2,6 +2,15 @@
 
 Running log: what changed and why.
 
+## Independent judge follow-up (18 Dec 2026)
+
+- Fixed two project-type false positives found in the current 12-request synthetic set: a WordPress site mentioning aggregator apps no longer becomes a mobile app, and a homestay site mentioning booking portals no longer becomes a web app. Added direct classifier regressions. The same set is now 12/12 after diagnosis; this is explicitly documented as in-sample, not an independent result.
+- Extended the verifier's masked-placeholder guard to `[gstin]`, `[ifsc]`, `[account]` and `[pin]`; retained Excluded status when an AI-expanded value fails quote containment; downgrade an AI-added negation to Unclear unless the source quote contains that exclusion; require a Confirmed value to be supported by one quote span (not unrelated quote spans or surrounding sentence text); and detect conflicts between a numeric page count and a list of named pages. Added focused regressions for each finding. Updated the existing seeded property assertion in `qa/verifier-props.test.ts` to pin the stricter per-span guarantee; its old concatenated-span assertion encoded the behavior this fix removes.
+- Confirmed that reply merging already preserves prior Confirmed points, and both chronology constants already use 2024. Added a regression for preserving a Confirmed point to document the behavior.
+- Added a persistent notice beside local scope-pack approval: the log is browser-local, is not a signature or proof of client approval, and the four-character code can collide.
+- Reconciled the current documentation: distinguished 447 applicable rows across each 60-analysis file from a single run, clarified 180 distinct cells vs 540 repeated observations, updated the maintenance split and project-type results/limitations, and marked evaluation percentages as internal regression baselines rather than independent accuracy estimates. Kept original first-run measurements as historical results.
+- Added regression coverage for all code changes. No gold labels or evaluation outputs were changed.
+
 ## Owner-reported iPhone 15 check (latest documentation update)
 
 - Updated README, submission notes, and product summary to record the owner's report that the live site seemed fine when opened on an iPhone 15 in Safari.

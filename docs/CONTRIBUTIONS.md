@@ -74,7 +74,7 @@ By hand I used the running app and found the three problems in answer 5 (fixed i
 
 Everything else in the test record is automated, not by hand: Playwright with Chromium emulation at 390 and 1280/1440 px, light and dark, saved chats, reply apply, keyboard-only use and the Scope pack approval (`qa/proof/journey.mjs`, SUBMISSION (k)), and axe with 0 violations in 8 states (`docs/audit/accessibility-live-2026-12-14.md`). Round 2 also used WebKit emulation.
 
-Emulation is not a physical iPhone. On 17 Dec 2026 I also tested the live site by hand on a OnePlus Nord CE 6 in Brave; I saw no problems, but I have not itemised the steps, and I have not tested on an iPhone or in Safari.
+Emulation is not a physical iPhone. On 17 Dec 2026 I tested the live site by hand on a OnePlus Nord CE 6 in Brave and saw no problems; on 18 Dec I opened it on an iPhone 15 in Safari and it seemed fine. I did not itemise either set of steps or record OS/browser versions, so both are owner-reported smoke checks, not reproducible compatibility tests.
 
 ### 8. What went wrong during the project, and what did you do about it?
 

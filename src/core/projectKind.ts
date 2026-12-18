@@ -43,7 +43,7 @@ export function normalizeProjectKind(raw: unknown): ProjectKind | null {
 }
 
 const WEBSITE_WORDS =
-  /\b(website|web site|webpage|web page|landing page|online store|online shop|e-?commerce|ecommerce)\b/i;
+  /\b(website|web site|webpage|web page|site|landing page|online store|online shop|e-?commerce|ecommerce)\b/i;
 
 const ECOMMERCE_STOREFRONT_WORDS =
   /\b(e-?commerce|ecommerce|online store|online shop|checkout|shopping cart|cart|payment gateways?|razorpay|shopify|woocommerce)\b/i;
@@ -51,12 +51,12 @@ const ECOMMERCE_STOREFRONT_WORDS =
 /**
  * Strong web-app signals: backend/architecture words (APIs, auth, database,
  * SaaS, CRM, roles, multi-tenant) plus per-user product features: logins and
- * sign-ins, user accounts, dashboards, portals, membership or members-only
+ * sign-ins, user accounts, dashboards, member portals, membership or members-only
  * areas, booking/appointment systems with an admin side, internal tools.
  * E-commerce storefronts are excluded separately before this is consulted.
  */
 const STRONG_WEB_APP_WORDS =
-  /\b(web apps?|web applications?|saas|crm|apis?|rest apis?|graphql|auth(?:entication|orization)?|oauth|jwt|rbac|databases?|multi-?tenant|user roles?|role[- ]based|gated (?:user )?(?:area|portal)|log-?ins?|logs?\s+in|logg(?:ed|ing)\s+in|sign-?ins?|signs?\s+in|accounts?|dashboards?|portals?|memberships?|members?[-\s]only|members?\s+areas?|book(?:ing)?\s+(?:systems?|platforms?|appointments?)|appointments?\s+(?:systems?|booking|scheduling)|scheduling\s+systems?|admin\s+(?:side|section|area|console|portal)|internal\s+tools?|browser[- ]based|(?:run|runs|running|work|works|open|use)\s+(?:in|from)\s+(?:the\s+|a\s+|any\s+)?brows[ae]r|web\s+(?:platform|portal|system)|dashbords?)\b/i;
+  /\b(web apps?|web applications?|saas|crm|apis?|rest apis?|graphql|auth(?:entication|orization)?|oauth|jwt|rbac|databases?|multi-?tenant|user roles?|role[- ]based|gated (?:user )?(?:area|portal)|log-?ins?|logs?\s+in|logg(?:ed|ing)\s+in|sign-?ins?|signs?\s+in|accounts?|dashboards?|memberships?|members?[-\s]only|members?\s+areas?|book(?:ing)?\s+(?:systems?|platforms?|appointments?)|appointments?\s+(?:systems?|booking|scheduling)|scheduling\s+systems?|admin\s+(?:side|section|area|console|portal)|internal\s+tools?|browser[- ]based|(?:run|runs|running|work|works|open|use)\s+(?:in|from)\s+(?:the\s+|a\s+|any\s+)?brows[ae]r|web\s+(?:platform|portal|system)|dashbords?)\b/i;
 
 const KIND_WORDS: [ProjectKind, RegExp][] = [
   [
@@ -188,7 +188,7 @@ export function projectKindOf(text: string): ProjectKind {
   const websiteIndex = findFirstActiveMatch(text, WEBSITE_WORDS, true);
   if (websiteIndex !== null) {
     // The first deliverable the client names is the main one: "an app ... and also a small website" is an app.
-    const plainWebsiteIndex = findFirstActiveMatch(text, /\b(website|web site|webpage|web page|landing page)\b/i);
+    const plainWebsiteIndex = findFirstActiveMatch(text, /\b(website|web site|webpage|web page|site|landing page)\b/i);
     let earlier: { kind: ProjectKind; index: number } | null = null;
     for (const [kind, pattern] of [...KIND_WORDS, ...FALLBACK_KIND_WORDS]) {
       if (kind === "web_app") continue;
