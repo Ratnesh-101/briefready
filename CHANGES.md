@@ -10,6 +10,7 @@ Running log: what changed and why.
 - Added a persistent notice beside local scope-pack approval: the log is browser-local, is not a signature or proof of client approval, and the four-character code can collide.
 - Reconciled the current documentation: distinguished 447 applicable rows across each 60-analysis file from a single run, clarified 180 distinct cells vs 540 repeated observations, updated the maintenance split and project-type results/limitations, and marked evaluation percentages as internal regression baselines rather than independent accuracy estimates. Kept original first-run measurements as historical results.
 - Added regression coverage for all code changes. No gold labels or evaluation outputs were changed.
+- Rechecked documentation after independent judging: corrected this log's stale vague-term count (52 in `src/core/rules.ts`, not 48), and anchored the final verification table to code commit `4092d1f` with the exact test totals, successful Vercel status, and deployed Playwright observations. Regenerated the submission PDF from the corrected Markdown.
 
 ## Owner-reported iPhone 15 check (latest documentation update)
 
@@ -294,7 +295,7 @@ Checked on the live site with Playwright driving installed Edge. One live analys
 ## Docs audit corrections (Dec 2026)
 
 - **Study D headline now shows the live run first:** extracted decisions **1.80/9** (108 of 540, `eval/study-d-live-raw.json`, 2026-12-14), down from **2.42/9** (145 of 540, `eval/study-d-raw.json`, 2026-12-11). Downgrades are shown as 2.02 per request in the live run (earlier 0.62). The old figure is kept beside the new one, labelled, in `README.md` and `docs/SUBMISSION.md`. Changed expectation: none in tests; the documented number changed.
-- **Counts corrected to the code:** `findVagueTerms()` uses 48 `VAGUE_TERMS` (was 44 in the docs); conflict detection covers the 4 `SINGLE_VALUE_DECISIONS` in `src/core/verifier.ts` (`deadline`, `budget`, `pages`, `revisions`), not 8.
+- **Counts corrected to the code (follow-up correction):** `findVagueTerms()` currently uses 52 `VAGUE_TERMS` (the prior sentence in this log incorrectly said 48; that count is corrected here). Conflict detection covers the 4 `SINGLE_VALUE_DECISIONS` in `src/core/verifier.ts` (`deadline`, `budget`, `pages`, `revisions`), not 8.
 - **Non-website kinds:** the docs said the checklist and questions are website-only and that no type detector exists. The code has a keyword guard (`src/core/projectKind.ts`) that changes questions and checklist rows for mobile app, web app and branding. In the live run, 6 of 7 non-website-labelled requests got no pages, ordering or hosting question. R07 still did, because its text names a business website (its stimulus label is `web_app`). The estimate is still priced for websites in INR. Per-type templates stay planned (section (i)).
 - **Test totals:** `npm test` is `691` passed, `1` skipped, `61` files (was `574` in the README and `685` in `SUBMISSION.md`).
 

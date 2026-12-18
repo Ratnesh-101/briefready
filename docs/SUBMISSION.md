@@ -34,11 +34,22 @@ The lint and build results should not be described as warning-free.
 
 The [live site](https://briefready-flame.vercel.app) uses a short git hash as its footer build stamp. The 11 PNG files in `docs/screenshots` were captured on 18 Dec from a local production build of app source `5e5c34c`, using the stored bakery fixture and rules-only flows. They are not fresh model output. At the prior verification point, the UI source did not change between `5e5c34c` and `9ead5d7`; subsequent UI and verifier changes mean those images are now historical layout/fixture references, not captures of every current screen. The deployed footer read `build 9ead5d7 - 2026-12-18` at that earlier check.
 
-**Earlier live check on 18 Dec 2026:** the deployed page returned HTTP 200 and Playwright observed the title, landing heading, footer build stamp `9ead5d7`, and no uncaught page errors. GitHub reported Vercel deployment success for the same commit. No text was sent for analysis. The latest follow-up deployment is verified after push and recorded in the handoff.
+**Earlier live check on 18 Dec 2026:** the deployed page returned HTTP 200 and Playwright observed the title, landing heading, footer build stamp `9ead5d7`, and no uncaught page errors. GitHub reported Vercel deployment success for the same commit. No text was sent for analysis. The follow-up deployment is recorded in the final verification table below.
 
 ## Final verification record
 
-Latest local source check before commit: `npx tsc -b` passed; `npm run lint` exited 0 with warnings; `npm test` passed 114 files, 1207 tests, with 4 skipped; `npm run build` passed with the existing bundle-size warning. The latest commit and deployed build are checked after push; see the handoff for exact hashes and status.
+Implementation revision: `4092d1f` (`fix: close judge-found verifier and type gaps`). The checks below were rerun after this commit; the source tree was clean afterward. The later documentation corrections in the current branch do not change app source.
+
+| Check | Result on `4092d1f` |
+|---|---|
+| `npx tsc -b` | Passed (exit 0). |
+| `npm run lint` | Passed (exit 0); existing warnings remain. |
+| `npm test` | 114 files passed; 1207 passed, 4 skipped (1211 total). |
+| `npm run build` | Passed; existing chunk-size warning. |
+| GitHub/Vercel | Commit status `success`. |
+| Playwright, deployed site | HTTP 200; title `briefready`; expected landing heading; footer `build 4092d1f - 2026-12-18`; 0 uncaught page errors. At 390×844, body width matched the viewport. Clicking the built-in Bakery example populated the request field; no analysis was submitted. |
+
+The exact code commit `4092d1f` was both tested and deployed. The owner’s iPhone 15 Safari check is reported separately as a non-reproducible smoke check; no physical-device suite was run in this pass.
 
 ## How to verify the headline numbers
 
