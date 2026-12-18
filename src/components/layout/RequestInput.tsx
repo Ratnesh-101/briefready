@@ -291,7 +291,7 @@ export function RequestInput({
             <div className="prompt-meta">
               <Lock size={14} className="prompt-lock-icon" />
               <p id={helperId} className="request-helper">
-                Contacts, names, and addresses are masked before sending
+                Review the masked preview before analysis; masking is best-effort
               </p>
               {value.length > 0 && (
                 <span

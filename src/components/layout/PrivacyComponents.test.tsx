@@ -8,12 +8,11 @@ import { SiteFooter } from "./SiteFooter";
 describe("Landing, footer, and RequestInput privacy guarantees", () => {
   it("reports browser draft storage honestly in HowItWorks and SiteFooter", () => {
     const howHtml = renderToStaticMarkup(createElement(HowItWorks));
-    expect(howHtml).not.toContain(">Nothing stored<");
-    expect(howHtml).toContain("Nothing stored on a server");
+    expect(howHtml).toContain("preview text is sent for analysis");
 
     const footerHtml = renderToStaticMarkup(createElement(SiteFooter));
-    expect(footerHtml).toContain("Nothing is stored on a server");
-    expect(footerHtml).toContain("masked drafts stay in your browser");
+    expect(footerHtml).toContain("sends the text in the preview to its analysis service");
+    expect(footerHtml).toContain("anything unmasked is included");
   });
 
   it("masks PII in compact RequestInput summary bar", () => {

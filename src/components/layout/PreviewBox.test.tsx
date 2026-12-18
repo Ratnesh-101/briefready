@@ -59,6 +59,9 @@ describe("PreviewBox name/address chips and Mark private controls", () => {
       }),
     );
     expect(emptyHtml).toContain("No personal info found");
+    expect(emptyHtml).toContain(
+      "the text shown here is sent to the analysis service",
+    );
 
     const disabledHtml = renderToStaticMarkup(
       createElement(PreviewBox, {
@@ -186,12 +189,13 @@ describe("PreviewBox name/address chips and Mark private controls", () => {
       }),
     );
     expect(inputHtml).toContain(
-      "Contacts, names, and addresses are masked before sending",
+      "Review the masked preview before analysis; masking is best-effort",
     );
 
     const footerHtml = renderToStaticMarkup(createElement(SiteFooter));
     expect(footerHtml).toContain("names, and addresses are masked");
-    expect(footerHtml).toContain("best effort, user-controlled");
+    expect(footerHtml).toContain("best-effort");
+    expect(footerHtml).toContain("anything unmasked is included");
     expect(footerHtml).not.toContain("Remove client names before pasting");
   });
 });

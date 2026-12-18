@@ -257,6 +257,12 @@ export function PreviewBox({
         )}
       </div>
 
+      <p className="preview-hint preview-transmission-note">
+        When you choose Send and analyse, the text shown here is sent to the
+        analysis service. Masking is best-effort; anything you unmask or leave
+        unmasked is included.
+      </p>
+
       <div className="preview-actions">
         <button
           type="button"
