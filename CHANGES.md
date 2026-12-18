@@ -15,6 +15,7 @@ Running log: what changed and why.
 ## Live-site judge follow-up (2026-12-18)
 
 - A read-only review found that the landing page's privacy copy did not explain that analysis sends the preview text. The preview and footer now state that the text shown is sent to the analysis service, masking is best-effort, and unmasked content is included; the trust row no longer implies that analysis never sends data to a server. Regression assertions are in `src/components/layout/PreviewBox.test.tsx` and `PrivacyComponents.test.tsx`.
+- The follow-up live review found the How it works card still stated local masking without a qualification; it now also says best-effort.
 - Updated the affected non-website question-order expectations in `src/pipeline.test.ts` and `src/core/questions.test.ts` to reflect maintenance as an optional item; the core six and all website-only exclusions remain asserted.
 - The stricter vague-value rule changes stored Study D recall from 97.1% (67/69) to 89.8% (62/69), while confirmed precision rises from 93.0% (67/72) to 100.0% (62/62); latest live recall is 95.6% (66/69) with 100.0% precision (66/66). This is the specified precision-over-recall gate, not a gold-label edit. `eval/precision.test.ts` retains the 0.90 precision gate, updates the stored recall floor to 0.89 for this deliberate B3 change, keeps live recall at 0.95, and snapshots the changed cells.
 

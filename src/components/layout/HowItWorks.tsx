@@ -10,7 +10,8 @@ const STEPS = [
   {
     num: 1,
     title: "Paste",
-    description: "Drop in a WhatsApp or email request. Contacts mask locally.",
+    description:
+      "Drop in a WhatsApp or email request. Contact masking runs locally and is best-effort.",
     Icon: ClipboardPaste,
   },
   {
