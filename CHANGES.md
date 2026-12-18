@@ -2,6 +2,15 @@
 
 Running log: what changed and why.
 
+## Owner-reported iPhone 15 check (latest documentation update)
+
+- Updated README, submission notes, and product summary to record the owner's report that the live site seemed fine when opened on an iPhone 15 in Safari.
+- Described this as a limited smoke check: steps, iOS/Safari versions, and a recording were not provided. It does not replace the Playwright measurements, automated axe checks, or a feature-by-feature physical-device test. The scope-pack flow is not claimed as specifically tested on that phone.
+- Rephrased earlier "skipped" statements as historical records of the dated QA pass rather than current testing status.
+- Recounted the documented 52 vague-term entries against `src/core/rules.ts`, clarified that the live deployment stamp `4ce12a7` was a docs/screenshots commit while captured app source is `5e5c34c`, and regenerated `docs/BriefReady-Round3-Product.pdf` from the updated Markdown.
+- Added `qa:webkit-mobile`, a repeatable Playwright WebKit/iPhone-profile check for landing, masked preview, and guided tour. It blocks analysis API requests; the recorded run had no horizontal overflow or uncaught page errors. Updated this testing evidence in the README and submission PDF source.
+- Ran the user-approved 30-call GPT-6 Luna exploratory stability comparison at temperature 0. Stability was 76.2% vs 57.0% in the stored default-sampling run, while mean checklist coverage fell from 4.8/10 to 4.2/10. Added the mixed result and limitations to `eval/stability-temperature.md`; the deployed/default setting was not changed.
+
 ## Submission provenance and event handoff (2026-12-18)
 
 - README now records the requested Fetch.ai CLI implementation-labor disclosure and orchestration chain (Fetch.ai CLI → Antigravity → Claude), the event rubric/deadline, and the no-login judge path. Start with the built-in Bakery example; saved chats are browser-local.

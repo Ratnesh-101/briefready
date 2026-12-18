@@ -16,6 +16,7 @@
     "eval:study-d": "vitest run eval/studyd.test.ts",
     "qa:accessibility": "node qa/accessibility/scan.mjs",
     "qa:keyboard": "node qa/accessibility/keyboard.mjs",
+    "qa:webkit-mobile": "node qa/accessibility/webkit-mobile-smoke.cjs",
     "qa:screenshots": "node qa/accessibility/capture-screenshots.cjs"
   },
   "dependencies": {

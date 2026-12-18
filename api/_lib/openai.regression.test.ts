@@ -148,4 +148,23 @@ describe("openai & schema regressions (API #7 [MED])", () => {
       expect(sentBody).not.toHaveProperty("temperature");
     }
   });
+
+  it("sets reasoning_effort to none when custom temperature is used with GPT-6 Luna", async () => {
+    vi.stubEnv("OPENAI_TEMPERATURE", "0");
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(makeOpenAIResponse({ points: [] }));
+
+    await callOpenAI(
+      "Need a website",
+      { apiKey: TEST_API_KEY, model: "gpt-6-luna" },
+      fetchMock,
+    );
+
+    const sentBody = JSON.parse(
+      String(fetchMock.mock.calls[0]?.[1]?.body),
+    ) as Record<string, unknown>;
+    expect(sentBody.temperature).toBe(0);
+    expect(sentBody.reasoning_effort).toBe("none");
+  });
 });

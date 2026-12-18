@@ -1,0 +1,32 @@
+{
+  "generatedAt": "2026-12-18",
+  "model": "gpt-6-luna",
+  "dataset": "eval/requests.json",
+  "requests": 5,
+  "runsPerRequest": 3,
+  "passes": 2,
+  "modelCalls": 30,
+  "baseline": {
+    "temperature": "provider default",
+    "reasoningEffort": "provider default",
+    "meanStabilityPercent": 57.0,
+    "meanChecklistCoverage": 4.8,
+    "failedRuns": 0
+  },
+  "experiment": {
+    "temperature": 0,
+    "reasoningEffort": "none",
+    "meanStabilityPercent": 76.2,
+    "meanChecklistCoverage": 4.2,
+    "failedRuns": 0,
+    "inventedConfirmedSelfConsistencyCount": 0,
+    "perRequestStabilityPercent": {
+      "bakery": 100.0,
+      "coaching-classes": 70.0,
+      "clothing-boutique": 100.0,
+      "gym-hinglish": 66.7,
+      "architect-portfolio": 44.4
+    }
+  },
+  "interpretation": "Exploratory only: stability improved on five requests while checklist coverage fell. Temperature and reasoning effort changed together; this does not establish better semantic quality or justify changing production defaults."
+}

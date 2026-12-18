@@ -12,7 +12,7 @@
 <div><b>10 / 12</b><span>project types correct on fresh requests, first run</span></div>
 <div><b>1,196</b><span>tests passing · typecheck and lint 0 errors · axe 0 serious or critical</span></div>
 </div>
-<p class="fine">The Study D gold labels were AI-drafted and owner-reviewed by Ratnesh Singh on 18 Dec 2026; the raw requests and other evaluation sets remain AI-drafted. First-run figures are shown before in-sample ones. Screenshots are Playwright emulation of local production app source <code>5e5c34c</code> using recorded states; they do not show a fresh model run. The live first-run page was separately checked after the final package push at build <code>307a407</code> (see the submission's verification record). This PDF is built from <code>docs/PRODUCT-SUMMARY.md</code> and <code>docs/SUBMISSION.md</code> by <code>qa/pdf/build-product-pdf.py</code>.</p>
+<p class="fine">The Study D gold labels were AI-drafted and owner-reviewed by Ratnesh Singh on 18 Dec 2026; the raw requests and other evaluation sets remain AI-drafted. First-run figures are shown before in-sample ones. Screenshots are Playwright emulation of local production app source <code>5e5c34c</code> using recorded states; they do not show a fresh model run. The deployed footer was checked after the final documentation/screenshot push at build <code>4ce12a7</code>; the app source used for the screenshots is <code>5e5c34c</code> (see the submission's verification record). This PDF is built from <code>docs/PRODUCT-SUMMARY.md</code> and <code>docs/SUBMISSION.md</code> by <code>qa/pdf/build-product-pdf.py</code>.</p>
 </section>
 
 <section class="page">
@@ -115,7 +115,7 @@ The later figures are in-sample; the remaining approval mismatches are strict by
 |---|---|
 | `tsc` app and node (incl. `api/`) | 0 errors |
 | `oxlint` | 0 errors (warnings only) |
-| `vitest run` | 114 files, 1196 passed, 0 expected-fail, 4 skipped |
+| `vitest run` | Follow-up check: 114 files, 1197 passed, 0 expected-fail, 4 skipped |
 | `npm run build` | OK |
 | axe, 390 and 1280 px, light and dark | 0 serious or critical |
 
@@ -136,7 +136,7 @@ The [full submission's verification table](SUBMISSION.md#how-to-verify-the-headl
 - Live extraction stability is 57% across runs: some points appear in one run and not another. The verifier keeps what is confirmed grounded; what is missed becomes a question.
 - Approval is a mark in this browser, not a signature; the 4-hex code can collide.
 - Type detection is keyword-based and still misses some requests (the chip is the fallback).
-- One by-hand phone check (OnePlus Nord CE 6, Brave); iPhone/Safari testing was skipped at the owner's direction.
+- Owner reports that the live site seemed fine in a manual iPhone 15 Safari smoke check; steps and OS/browser versions were not itemised. Earlier phone checks included a OnePlus Nord CE 6 in Brave. This is not full feature-by-feature iPhone/Safari testing.
 
 </div>
 <div>

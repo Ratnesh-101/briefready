@@ -234,6 +234,11 @@ async function callOpenAISinglePass(
   );
   if (temperature !== null) {
     payload.temperature = temperature;
+    // GPT-6 Luna accepts custom sampling parameters only with reasoning disabled.
+    // Keep the model's default reasoning effort unless a custom temperature is set.
+    if (model === "gpt-6-luna") {
+      payload.reasoning_effort = "none";
+    }
   }
 
   const controller = new AbortController();
