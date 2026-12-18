@@ -257,6 +257,15 @@ describe("non-website projects", () => {
     expect(questions.map((q) => q.decision)).not.toContain("features");
   });
 
+  it("keeps mobile-app and web-app maintenance in the optional question list", () => {
+    for (const kind of ["mobile_app", "web_app"] as const) {
+      const questions = buildQuestions(buildChecklist([], true, false, [], kind), kind);
+      const maintenanceIndex = questions.findIndex((q) => q.decision === "maintenance");
+      expect(maintenanceIndex).toBeGreaterThanOrEqual(6);
+      expect(questions[maintenanceIndex]?.text).toBe("Support after launch?");
+    }
+  });
+
   it("asks no pages, ordering or hosting question for a mobile app, web app or design_branding, even when open", () => {
     for (const kind of ["mobile_app", "web_app", "design_branding"] as const) {
       const checklist = buildChecklist([], true, false, [], kind);
@@ -267,7 +276,11 @@ describe("non-website projects", () => {
       expect(decisions).not.toContain("pages");
       expect(decisions).not.toContain("features");
       expect(decisions).not.toContain("hosting_domain");
-      expect(decisions).not.toContain("maintenance");
+      if (kind === "design_branding") {
+        expect(decisions).not.toContain("maintenance");
+      } else {
+        expect(decisions).toContain("maintenance");
+      }
       expect(questions.map((q) => q.text).join(" ")).not.toMatch(/pages|hosting|domain|ordering/i);
     }
   });
@@ -300,6 +313,15 @@ describe("non-website projects", () => {
       getProjectTemplate(kind).questionPriority.join(","),
     );
     expect(new Set(priorities).size).toBe(4);
+    expect(priorities.map((priority) => priority.split(",").length)).toEqual([
+      10,
+      8,
+      8,
+      7,
+    ]);
+    expect(
+      kinds.map((kind) => getProjectTemplate(kind).checklistDecisions.length),
+    ).toEqual([10, 8, 8, 9]);
 
     const withNotApplicable: ChecklistItem[] = [
       {

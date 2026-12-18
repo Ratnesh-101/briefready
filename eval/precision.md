@@ -14,15 +14,15 @@ Each run file has 447 visible decision rows across its 60 analyses; rows not app
 
 | Run file | Before precision | Before recall | After precision | After recall |
 |---|---:|---:|---:|---:|
-| Stored (`study-d-raw.json`) | 92.5% (62/67) | 86.1% (62/72) | **100.0% (67/67)** | **97.1% (67/69)** |
-| Latest live (`study-d-live-raw.json`, 2026-12-14 15:17 UTC) | 88.8% (56/63) | 77.7% (56/72) | **100.0% (69/69)** | **100.0% (69/69)** |
+| Stored (`study-d-raw.json`) | 92.5% (62/67) | 86.1% (62/72) | **100.0% (62/62)** | **89.8% (62/69)** |
+| Latest live (`study-d-live-raw.json`, 2026-12-14 15:17 UTC) | 88.8% (56/63) | 77.7% (56/72) | **100.0% (66/66)** | **95.6% (66/69)** |
 
-Under the alternative AI-second-opinion reading (R07 features and R08 pages Confirmed, R13 content_provider Unclear), recall is **93.0% (67/72)** stored and **95.8% (69/72)** live, with precision unchanged at **100.0% (67/67)** stored and **100.0% (69/69)** live; at the current code only R08 pages moves the result (and R08 agreed with the system's output in all 6 runs), because R07 features and R13 content_provider are not shown for those project types.
+Under the alternative AI-second-opinion reading (R07 features and R08 pages Confirmed, R13 content_provider Unclear), recall is **86.1% (62/72)** stored and **91.6% (66/72)** live, with precision unchanged at **100.0% (62/62)** stored and **100.0% (66/66)** live. At the current code only R08 pages moves the result (and R08 agreed with the system's output in all 6 runs), because R07 features and R13 content_provider are not shown for those project types.
 
 | Decision | Stored after precision | Stored after recall | Latest live after precision | Latest live after recall |
 |---|---:|---:|---:|---:|
 | Pages | 100.0% (5/5) | 83.3% (5/6) | 100.0% (6/6) | 100.0% (6/6) |
-| Features | 100.0% (33/33) | 100.0% (33/33) | 100.0% (33/33) | 100.0% (33/33) |
+| Features | 100.0% (28/28) | 84.8% (28/33) | 100.0% (30/30) | 90.9% (30/33) |
 | Deadline | 100.0% (6/6) | 100.0% (6/6) | 100.0% (6/6) | 100.0% (6/6) |
 | Budget | 100.0% (3/3) | 100.0% (3/3) | 100.0% (3/3) | 100.0% (3/3) |
 | Content provider | 100.0% (6/6) | 100.0% (6/6) | 100.0% (6/6) | 100.0% (6/6) |
@@ -31,16 +31,16 @@ Under the alternative AI-second-opinion reading (R07 features and R08 pages Conf
 | Maintenance | n/a | n/a | n/a | n/a |
 | Payment terms | n/a | n/a | n/a | n/a |
 
-After excluding the 17 borderline gold cells, stored and latest live precision/recall are both 100.0% (57/57) / 100.0% (57/57). Under the alternative reading of R07 features, R08 pages (Confirmed) and R13 content_provider (Unclear), precision is unchanged and recall is 93.0% (67/72) stored and 95.8% (69/72) live; at the current code only R08 moves the result, because R07 features and R13 content_provider are not shown for those project types.
+After excluding the 17 borderline gold cells, stored precision/recall are 100.0% (52/52) / 91.2% (52/57); latest live precision/recall are 100.0% (54/54) / 94.7% (54/57). The stricter B3 gate lowers recall on some feature cells whose extracted values include vague modifiers; it does not change the gold labels.
 
 | Current-code cross-run flips | Any status, 9 gold decisions | Confirmed vs not, 9 decisions | Any status, 10 checklist decisions |
 |---|---:|---:|---:|
-| Stored run | 8/149 | 2/149 | 11/179 |
-| Latest live run | 1/149 | 0/149 | 1/179 |
+| Stored run | 9/149 | 3/149 | 10/169 |
+| Latest live run | 1/149 | 0/149 | 1/169 |
 
 ## CI and reproduction
 
-`eval/precision.test.ts` gates both files at precision ≥ 0.90 and recall ≥ the measured A-stage result minus five percentage points: stored recall ≥ 0.908, live recall ≥ 0.95. It also compares every visible cell to [`status-snapshot.json`](status-snapshot.json) so status changes are reviewable.
+`eval/precision.test.ts` gates both files at Confirmed precision ≥ 0.90, stored recall ≥ 0.89 after the strict vague-value change, and live recall ≥ 0.95. It also compares every visible cell to [`status-snapshot.json`](status-snapshot.json) so status changes are reviewable.
 
 Reproduce the tables with:
 

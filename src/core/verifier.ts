@@ -1203,7 +1203,7 @@ function hasListClosingNegation(
  * 1. At least one quote grounds to a span in the original request.
  * 2. The extracted value does not go beyond the quoted spans.
  * 3. The enclosing clause is checked for exclusions (`excluded`) and hedging (`hedged`).
- * 4. Budget values without digits and vague design styles are marked `unclear`.
+ * 4. Category gates and vague terms are checked before a point can remain `confirmed`.
  * 5. AI `"unclear"` suggestions are never upgraded to `"confirmed"`.
  * 6. Differing confirmed values for single-value decisions are flagged as `conflict`.
  */
@@ -1474,9 +1474,11 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
         }
       }
 
-      // A vague word in the value ("basic SEO", "easy content updates") is not a requirement,
-      // whatever the decision. design_style is already handled above, with its own reason.
-      if (label === "confirmed" && vagueStripped.removed && !hasConcreteValueAfterVagueRemoval) {
+      // Policy: a detected vague term anywhere in a candidate value caps the whole
+      // point at Unclear, even if the same value also names concrete work ("basic
+      // SEO", "easy content updates"). This applies to every decision; design_style
+      // keeps its more specific vague-style reason above.
+      if (label === "confirmed" && findVagueTerms(groundedValue).length > 0) {
         label = "unclear";
         reason = VAGUE_WORDING_REASON;
       }

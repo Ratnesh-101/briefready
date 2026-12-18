@@ -51,6 +51,17 @@ const DESIGN_STYLE_QUESTION: TemplateQuestionSpec = {
   },
 };
 
+const MAINTENANCE_QUESTION: TemplateQuestionSpec = {
+  question: "Support after launch?",
+  options: ["Not needed", "1 month included", "Monthly plan"],
+  briefLabel: "Maintenance",
+  briefValues: {
+    "Not needed": "not needed",
+    "1 month included": "1 month included",
+    "Monthly plan": "monthly plan",
+  },
+};
+
 const SHARED_QUESTIONS: Record<
   "budget" | "revisions" | "payment_terms" | "deadline",
   TemplateQuestionSpec
@@ -219,6 +230,7 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
       "deadline",
       "revisions",
       "payment_terms",
+      "maintenance",
       "design_style",
     ],
     questions: {
@@ -247,6 +259,7 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
         },
       },
       ...SHARED_QUESTIONS,
+      maintenance: MAINTENANCE_QUESTION,
       design_style: DESIGN_STYLE_QUESTION,
     },
     estimateModel: {
@@ -279,6 +292,7 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
       "revisions",
       "deadline",
       "payment_terms",
+      "maintenance",
       "design_style",
     ],
     questions: {
@@ -307,6 +321,7 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
         },
       },
       ...SHARED_QUESTIONS,
+      maintenance: MAINTENANCE_QUESTION,
       design_style: DESIGN_STYLE_QUESTION,
     },
     estimateModel: {

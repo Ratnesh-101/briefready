@@ -357,7 +357,7 @@ describe("label and project-kind regression suite", () => {
     ]);
 
     const byDecision = new Map(res.points.map((p) => [p.decision, p]));
-    expect(byDecision.get("deliverable")?.label).toBe("confirmed");
+    expect(byDecision.get("deliverable")?.label).toBe("unclear");
     expect(byDecision.get("deliverable")?.value).toBe("website");
     expect(byDecision.get("pages")?.label).toBe("confirmed");
 

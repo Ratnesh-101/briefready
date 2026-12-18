@@ -2,6 +2,18 @@
 
 Running log: what changed and why.
 
+## Verifier and non-website question gaps (2026-12-18)
+
+- A strict review found documentation mixing checklist row counts with follow-up question slots. README, submission and PDF source now distinguish per-type question priority slots (10 / 8 / 8 / 7) from checklist rows (10 / 8 / 8 / 9), and state that only six open questions are in the main list.
+- Extended the existing all-project-kinds question test to pin both count sequences, so later template edits cannot silently stale those documentation figures.
+- Confirmed values now become Unclear whenever the value itself contains a detected vague term, even when removing the vague word leaves concrete words such as "SEO" or "CMS". This brings the verifier in line with the all-decisions vague-term gate; the `R3-BUG-verifier-1` regression now passes.
+- Extended the existing vague-term regression with a mixed value (`"solid backend with role-based access"`) to document that any detected vague modifier keeps the entire point Unclear even when it also names concrete scope.
+- Web-app and mobile-app templates now ask the existing maintenance decision as an optional question after the six main questions. The older combined `R3-BUG-verifier-9` expectation was updated: `content_provider` is intentionally not in the mobile-app template, while support is now asked. Added an explicit optional-maintenance regression in `src/core/questions.test.ts`.
+- The `R3-BUG-verifier-9` feature-question checks now cover both cases: a hedged feature remains in Open questions and the Features question stays available until a reply answers the decision; an explicit "core features aren't fixed" point also generates the Features question. After a reply confirms the decision, the hedged point does not reopen it.
+- The website-only question regression now treats maintenance as a shared post-launch decision for web apps and mobile apps; it appears after the six main questions. `design_branding` keeps its type-specific scope and does not receive the maintenance question.
+- Updated the affected non-website question-order expectations in `src/pipeline.test.ts` and `src/core/questions.test.ts` to reflect maintenance as an optional item; the core six and all website-only exclusions remain asserted.
+- The stricter vague-value rule changes stored Study D recall from 97.1% (67/69) to 89.8% (62/69), while confirmed precision rises from 93.0% (67/72) to 100.0% (62/62); latest live recall is 95.6% (66/69) with 100.0% precision (66/66). This is the specified precision-over-recall gate, not a gold-label edit. `eval/precision.test.ts` retains the 0.90 precision gate, updates the stored recall floor to 0.89 for this deliberate B3 change, keeps live recall at 0.95, and snapshots the changed cells.
+
 ## Gold borderline & current-code precision update (2026-12-17)
 
 - Gold: R07 features, R08 pages and R13 content_provider marked `borderline: true` after two AI second opinions disagreed with the 14 Dec adjudications; labels unchanged (R08 pages agreed with the system's output in all 6 runs). `eval/precision.md` and the docs now report current-code figures (447 visible rows: stored 100.0% (67/67) / 97.1% (67/69), live 100.0% (69/69) / 100.0% (69/69)) and sensitivity recall under the AI-second-opinion labels (93.0% (67/72) stored, 95.8% (69/72) live; precision unchanged at 100.0%), with `eval/precision.test.ts` pinning the sensitivity counts.

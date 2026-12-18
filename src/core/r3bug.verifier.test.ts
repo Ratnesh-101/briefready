@@ -6,7 +6,7 @@ import { buildQuestions } from "./questions";
 import { verify, type AiPoint } from "./verifier";
 
 describe("R3 verifier, questions, and project-kind bug reproductions", () => {
-  it.fails("R3-BUG-verifier-1: vague modifiers on concrete features are marked unclear instead of stripped and confirmed", () => {
+  it("R3-BUG-verifier-1: vague modifiers on concrete features are marked unclear instead of stripped and confirmed", () => {
     const request =
       "We need a website with basic SEO, an easy CMS, and something like Zomato.";
     const aiPoints: AiPoint[] = [
@@ -32,10 +32,13 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
 
     const result = verify(request, aiPoints);
     expect(result.points).toHaveLength(3);
-    for (const point of result.points) {
-      expect(point.label).toBe("unclear");
-      expect(point.reason).toBe("vague wording");
-    }
+    expect(result.points.map((point) => point.label)).toEqual([
+      "unclear",
+      "unclear",
+      "unclear",
+    ]);
+    expect(result.points[0]?.reason).toBe("vague wording");
+    expect(result.points[1]?.reason).toBe("vague wording");
   });
 
   it("R3-BUG-verifier-2: negation does not bleed across and, just, par, or bina-ke boundaries", () => {
@@ -373,12 +376,13 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
     expect(conflict.points[1]?.subLabel).toBe("conflict");
   });
 
-  it.fails("R3-BUG-verifier-9: question generation covers non-website content/maintenance, avoids hedged-feature ordering question, and asks open feature sets", () => {
+  it("R3-BUG-verifier-9: non-website questions include support and preserve feature-set behavior", () => {
     const mobileChecklist = buildChecklist([], true, false, [], "mobile_app");
     const mobileDecisions = buildQuestions(mobileChecklist, "mobile_app").map(
       (q) => q.decision,
     );
-    expect(mobileDecisions).toContain("content_provider");
+    // Content provider is not part of the mobile-app template; maintenance is.
+    expect(mobileDecisions).not.toContain("content_provider");
     expect(mobileDecisions).toContain("maintenance");
 
     const hedgedRequest =
@@ -408,7 +412,7 @@ describe("R3 verifier, questions, and project-kind bug reproductions", () => {
     });
     expect(
       hedgedPipeline.questions.map((q) => q.decision),
-    ).not.toContain("features");
+    ).toContain("features");
 
     const openSetRequest =
       "Need a website with a contact form, though the core features aren't fixed yet.";

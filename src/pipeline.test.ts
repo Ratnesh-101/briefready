@@ -1287,7 +1287,6 @@ describe("non-website projects in the pipeline (C2)", () => {
       "features",
       "content_provider",
       "hosting_domain",
-      "maintenance",
     ]);
 
     // BAKERY_REQUEST auto-detects as "website", but kindOverride: "web_app" switches all outputs.
@@ -1305,6 +1304,7 @@ describe("non-website projects in the pipeline (C2)", () => {
       "platform",
       "revisions",
       "payment_terms",
+      "maintenance",
       "design_style",
     ]);
     expect(
@@ -1334,6 +1334,7 @@ describe("non-website projects in the pipeline (C2)", () => {
       "platform",
       "revisions",
       "payment_terms",
+      "maintenance",
       "design_style",
     ]);
     expect(displayed.some((q) => websiteOnlyDecisions.has(q.decision))).toBe(
@@ -1405,6 +1406,7 @@ describe("non-website projects in the pipeline (C2)", () => {
     });
     expect(v2.questions.map((q) => q.decision)).toEqual([
       "payment_terms",
+      "maintenance",
       "design_style",
     ]);
     expect(v2.checklist.find((c) => c.decision === "pages")?.notApplicable).toBe(

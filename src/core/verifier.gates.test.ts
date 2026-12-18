@@ -424,8 +424,8 @@ describe("category gates (B2)", () => {
     });
   });
 
-  describe("vague words are stripped from confirmed values (A7)", () => {
-    it("keeps the grounded deliverable after stripping 'basic' and 'easy'", () => {
+  describe("vague words cannot remain in Confirmed values (A7)", () => {
+    it("keeps the grounded deliverable text but caps 'basic' and 'easy' at Unclear", () => {
       const seo = verifyOne("We want basic SEO.", {
         decision: "features",
         value: "basic SEO",
@@ -438,8 +438,23 @@ describe("category gates (B2)", () => {
         suggested_label: "confirmed",
         quotes: ["Easy content updates"],
       });
-      expect([seo.value, seo.label]).toEqual(["SEO", "confirmed"]);
-      expect([updates.value, updates.label]).toEqual(["content updates", "confirmed"]);
+      const mixedConcreteAndVague = verifyOne(
+        "We need a solid backend with role-based access.",
+        {
+          decision: "features",
+          value: "solid backend with role-based access",
+          suggested_label: "confirmed",
+          quotes: ["solid backend with role-based access"],
+        },
+      );
+      expect([seo.value, seo.label, seo.reason]).toEqual(["SEO", "unclear", "vague wording"]);
+      expect([updates.value, updates.label, updates.reason]).toEqual([
+        "content updates",
+        "unclear",
+        "vague wording",
+      ]);
+      expect(mixedConcreteAndVague.label).toBe("unclear");
+      expect(mixedConcreteAndVague.reason).toBe("vague wording");
     });
 
     it("caps newly listed words: appealing, solid, trustworthy", () => {
@@ -462,8 +477,8 @@ describe("category gates (B2)", () => {
         quotes: ["trustworthy booking site"],
       });
       expect([appealing.value, appealing.label]).toEqual(["visually appealing", "unclear"]);
-      expect([solid.value, solid.label]).toEqual(["backend", "confirmed"]);
-      expect([trustworthy.value, trustworthy.label]).toEqual(["booking site", "confirmed"]);
+      expect([solid.value, solid.label]).toEqual(["backend", "unclear"]);
+      expect([trustworthy.value, trustworthy.label]).toEqual(["booking site", "unclear"]);
     });
 
     it("flags distinctive and memorable as vague", () => {
@@ -589,7 +604,7 @@ describe("category gates (B2)", () => {
       expect(point.reason).toBe("Goal, not a deliverable");
     });
 
-    it("splits a comma-listed features value so only the vague item is capped", () => {
+    it("splits a comma-listed features value and caps the vague item with concrete residue", () => {
       const request = "We need discovery, a secure back end, an easy CMS, testing.";
       const result = verify(request, [
         {
@@ -602,7 +617,7 @@ describe("category gates (B2)", () => {
       expect(result.points.map((p) => [p.value, p.label])).toEqual([
         ["discovery", "confirmed"],
         ["a secure back end", "confirmed"],
-        ["CMS", "confirmed"],
+        ["CMS", "unclear"],
         ["testing", "unclear"],
       ]);
     });

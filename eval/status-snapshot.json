@@ -22,7 +22,7 @@
       "run": "R01",
       "runIndex": 1,
       "decision": "features",
-      "status": "confirmed"
+      "status": "unclear"
     },
     {
       "run": "R01",
@@ -130,7 +130,7 @@
       "run": "R01",
       "runIndex": 3,
       "decision": "features",
-      "status": "confirmed"
+      "status": "unclear"
     },
     {
       "run": "R01",
@@ -508,7 +508,7 @@
       "run": "R04",
       "runIndex": 1,
       "decision": "features",
-      "status": "confirmed"
+      "status": "unclear"
     },
     {
       "run": "R04",
@@ -562,7 +562,7 @@
       "run": "R04",
       "runIndex": 2,
       "decision": "features",
-      "status": "confirmed"
+      "status": "unclear"
     },
     {
       "run": "R04",
@@ -616,7 +616,7 @@
       "run": "R04",
       "runIndex": 3,
       "decision": "features",
-      "status": "confirmed"
+      "status": "unclear"
     },
     {
       "run": "R04",
@@ -2706,7 +2706,7 @@
       "run": "R01",
       "runIndex": 1,
       "decision": "features",
-      "status": "confirmed"
+      "status": "unclear"
     },
     {
       "run": "R01",
@@ -2760,7 +2760,7 @@
       "run": "R01",
       "runIndex": 2,
       "decision": "features",
-      "status": "confirmed"
+      "status": "unclear"
     },
     {
       "run": "R01",
@@ -2814,7 +2814,7 @@
       "run": "R01",
       "runIndex": 3,
       "decision": "features",
-      "status": "confirmed"
+      "status": "unclear"
     },
     {
       "run": "R01",

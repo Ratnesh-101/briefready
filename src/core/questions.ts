@@ -1,4 +1,4 @@
-import { isWholeFeatureSetOpen, type ChecklistItem } from "./checklist";
+import type { ChecklistItem } from "./checklist";
 import type { ProjectKind } from "./projectKind";
 import { getProjectTemplate, PROJECT_TEMPLATES } from "./projectTemplates";
 import type { Decision, VerifiedPoint } from "./verifier";
@@ -134,8 +134,7 @@ export function buildQuestions(
       item.points.some(
         (point) =>
           point.label === "unclear" &&
-          !(answeredByReply && point.subLabel === "hedged") &&
-          !isWholeFeatureSetOpen(point),
+          !(answeredByReply && point.subLabel === "hedged"),
       );
     const hasConfirmedItem = item.points.some(
       (point) => point.label === "confirmed" && point.subLabel !== "excluded",
