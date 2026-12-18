@@ -2,11 +2,11 @@
 
 ## Gold set and method
 
-[`gold.json`](gold.json) covers 20 Study D requests by 9 scored decisions (180 request/decision cells). Across the 20 requests it labels 30 cells confirmed, 10 unclear, and 140 missing; 17 cells are marked borderline (3 of them, R07 features, R08 pages and R13 content_provider, after two AI second opinions disagreed with the owner's 14 Dec adjudication; R08 pages matches the system's output in all 6 runs). Provenance: **drafted and reviewed by AI; not yet reviewed by a human**. The requested corrections for R07, R08, R02, R03, and R13 are recorded and asserted in `eval/precision.test.ts`.
+[`gold.json`](gold.json) covers 20 Study D requests by 9 scored decisions (180 request/decision cells). Across the 20 requests it labels 30 cells confirmed, 10 unclear, and 140 missing; 17 cells are marked borderline (3 of them, R07 features, R08 pages and R13 content_provider, after two AI second opinions disagreed with the owner's 14 Dec adjudication; R08 pages matches the system's output in all 6 runs). Provenance: **AI-drafted; reviewed and accepted by Ratnesh Singh on 2026-12-18**. The requested corrections for R07, R08, R02, R03, and R13 are recorded and asserted in `eval/precision.test.ts`.
 
 The stored and later live files each contain three runs of the same 20 requests. Each `(request, decision, run)` is one observation. Only visible checklist rows are scored; `notApplicable` rows are excluded. Precision is true Confirmed / all predicted Confirmed. Recall is true Confirmed / all gold Confirmed. This is status-level agreement; it does not score quote accuracy or the distinction between unclear and missing. Percentages below are truncated to one decimal place.
 
-**Before** is the pipeline at [`cc323b9`](../), re-run offline on the same raw AI points and the corrected gold set. **After** is the current pipeline, also offline. The fixes were selected after examining the stored run, so the stored result is in-sample. The later live run was collected after the accuracy changes and is still scored against the same AI-drafted gold set; it is not a human-reviewed or held-out evaluation. The live data captures 60 analyses on 20 distinct prompts, not 60 independent client scenarios.
+**Before** is the pipeline at [`cc323b9`](../), re-run offline on the same raw AI points and the corrected gold set. **After** is the current pipeline, also offline. The fixes were selected after examining the stored run, so the stored result is in-sample. The later live run was collected after the accuracy changes and is scored against the same owner-reviewed gold set; neither run is a held-out evaluation. The live data captures 60 analyses on 20 distinct prompts, not 60 independent client scenarios.
 
 ## Results
 
@@ -51,9 +51,9 @@ npx vitest run eval/precision.test.ts -t "writes the before"
 
 ## Limits
 
-- Gold is not human-reviewed; one AI annotator labelled it. The numbers measure agreement with this gold set, not independently established accuracy. One adjudicated cell (R08 pages) matches the system's output in all 6 runs and is disputed by two AI reviewers; see the sensitivity figures above.
+- The gold labels were drafted by AI and reviewed/accepted by the owner, not independently adjudicated by multiple people. The numbers measure agreement with this set, not independently established accuracy. One adjudicated cell (R08 pages) matches the system's output in all 6 runs and is disputed by two AI reviewers; see the sensitivity figures above.
 - Only 20 distinct requests are represented; the three repeats per request are correlated.
-- The stored raw AI points were used while choosing the fixes. The latest live run was collected after the accuracy changes, but the gold set is not human-reviewed and is not a held-out evaluation.
+- The stored raw AI points were used while choosing the fixes. The gold set was reviewed by the owner, but the data remains in-sample and only covers 20 distinct requests.
 - The scored labels cover 9 decisions only; other checklist fields and quote correctness are not scored.
 - The verifier’s separate `inventedConfirmed` check is an internal grounding self-check, not a substitute for this precision measure.
 

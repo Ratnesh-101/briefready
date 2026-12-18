@@ -2,7 +2,7 @@
 
 ## Summary for a judge
 
-BriefReady turns a vague WhatsApp or email request into a brief where every confirmed line carries a quote from the client: the AI proposes, deterministic code verifies, and anything it cannot ground stays open as a question instead of being guessed. All three Round 3 improvements are built and measured: project-type templates (10/12 correct on fresh requests, first run), verified free-text and Hinglish replies (87.0% correct, 114/131, with 0 wrong options on the first run, against 25.2% for the code-only parser), and a client scope pack with an approval code (matches the on-screen brief on 20/20 requests). The 18 Dec candidate uses source commit `b3a5e97`; it passed typecheck and build with 0 errors, and `npm test` passed 1196 tests with 4 skipped and no expected-fail tests. All evaluation data is AI-drafted and not human-reviewed; first-run figures are reported before any in-sample ones.
+BriefReady turns a vague WhatsApp or email request into a brief where every confirmed line carries a quote from the client: the AI proposes, deterministic code verifies, and anything it cannot ground stays open as a question instead of being guessed. All three Round 3 improvements are built and measured: project-type templates (10/12 correct on fresh requests, first run), verified free-text and Hinglish replies (87.0% correct, 114/131, with 0 wrong options on the first run, against 25.2% for the code-only parser), and a client scope pack with an approval code (matches the on-screen brief on 20/20 requests). The 18 Dec candidate uses source commit `5e5c34c`; it passed typecheck and build with 0 errors, and `npm test` passed 1196 tests with 4 skipped and no expected-fail tests. The AI-drafted Study D gold labels were reviewed and accepted by Ratnesh Singh on 18 Dec; auxiliary evaluation sets remain unreviewed. First-run figures are reported before any in-sample ones.
 
 ## Submission index
 
@@ -19,19 +19,20 @@ BriefReady turns a vague WhatsApp or email request into a brief where every conf
 
 ## Final verification record
 
-Verification point: 18 Dec 2026 candidate at source commit `b3a5e97`, with the test updates listed in `CHANGES.md`.
+Verification point: 18 Dec 2026 candidate at source commit `5e5c34c`, with the test updates listed in `CHANGES.md`.
 
 | Check | Result exactly as recorded |
 |---|---|
-| `npx tsc -p tsconfig.app.json --noEmit` | Exit 0. |
-| `npx tsc -p tsconfig.node.json --noEmit` (includes the `api/` serverless code) | Exit 0. |
-| `npx oxlint` | Exit 0; warnings only, 0 errors. |
-| `npx vitest run` | 114 test files passed, 1196 tests passed, 0 expected fail, 4 skipped (1200 total). |
+| `npx tsc -b` | Exit 0; app and node projects, including `api/`, type-check. |
+| `npm run lint` | Exit 0; warnings only, 0 errors. |
+| `npm test` | 114 test files passed, 1196 tests passed, 0 expected fail, 4 skipped (1200 total). |
 | `npm run build` | Built OK, with one chunk-size warning. |
 
 The lint and build results should not be described as warning-free.
 
 The [live site](https://briefready-flame.vercel.app) uses a short git hash as its footer build stamp. The 11 PNG files in `docs/screenshots` are from deployed build `7316494`; they are not evidence that the screenshots were captured from the 18 Dec local candidate.
+
+**Live check on 18 Dec 2026:** the deployed footer showed build `5e5c34c`, matching the source commit above. In the in-app browser, the home screen opened without sign-in, showed the example buttons and saved-chat guidance, and the Bakery example opened the reviewable masked-text preview. I stopped before sending text to the analysis service. This verifies the live first-run path, not a full analysis or the screenshot set.
 
 ## How to verify the headline numbers
 
@@ -49,7 +50,7 @@ These are the supplied verification paths and recorded figures. A stored or offl
 
 Running the eval tests rewrites tracked report files, including files such as `eval/asi-adversarial.md`; `git checkout` restores them. Check the working tree before treating a rewritten report as the original stored evidence.
 
-All evaluation data is AI-drafted and not human-reviewed. Every measurement used `gpt-6-luna`; other models are untested. The limitations and configuration requirements below apply when interpreting or attempting to reproduce these figures.
+The AI-drafted Study D gold labels were reviewed and accepted by Ratnesh Singh on 18 Dec 2026. Auxiliary AI-drafted reply/type sets remain unreviewed. Study D measurements remain in-sample on 20 distinct requests. Every model measurement used `gpt-6-luna`; other models are untested.
 
 ## Known limitations
 
@@ -61,7 +62,7 @@ Consolidated summary of limitations (detailed sections remain in [section (g)](#
 - **The Upstash limiter uses a fixed window.** Its window is fixed, not sliding. Users and operators should not expect sliding-window rate-limit behavior. Tracked in [section (d)](#d-technology-and-implementation-details) and [section (k)](#k-testing-notes).
 - **A client reply can appear as two fragments.** A reply that mixes an answer with extra words can appear as two fragments under "New from client". A user may need to read those fragments together to understand the reply. Tracked in [section (k)](#k-testing-notes) and the reply evaluation material in [`eval/r3/README.md`](../eval/r3/README.md).
 - **R08 has a limited independence caveat.** The owner-adjudicated R08 gold cell agrees with the system's own output. This limits that cell's value as an independent check of the output and matters when choosing between the reported precision and recall readings. Tracked in [`eval/precision.md`](../eval/precision.md).
-- **The evaluation evidence is not human-reviewed.** All evaluation data is AI-drafted and not human-reviewed. The reported scores therefore do not establish human-reviewed output quality. Tracked in [section (e)](#e-evaluation-and-qa-summary) and the evaluation reports under `eval/`.
+- **Auxiliary evaluation evidence remains AI-drafted and unreviewed.** The Study D gold labels were reviewed and accepted by the owner; the 40 replies, fresh type requests, and holdout/adversarial labels were not. Study D numbers are still in-sample and are not a held-out accuracy estimate. Tracked in [section (e)](#e-evaluation-and-qa-summary) and the evaluation reports under `eval/`.
 - **Several strong results are in-sample or first-run results.** The current 11/14 and 16/16 type results and the ASI adversarial results are in-sample. Fresh-set type accuracy was 10/12 on its first run, and the reply result of 0 wrong options was also on the first run. Users should not read these as guaranteed fresh-set or repeat-run performance. Tracked in [`eval/holdout-types.md`](../eval/holdout-types.md), [`eval/holdout-types-2.md`](../eval/holdout-types-2.md), [`eval/asi-adversarial.md`](../eval/asi-adversarial.md) and [`eval/r3/README.md`](../eval/r3/README.md).
 - **Live extraction is not stable on every run.** Reported live extraction stability is 57% across runs. A user can receive different extraction results across runs and should not rely on identical output. Tracked in [section (e)](#e-evaluation-and-qa-summary), [section (g)](#g-known-limitations), and [`eval/live-results.md`](../eval/live-results.md).
 - **Only one model has measurement support.** Every measurement used `gpt-6-luna`; other models are untested. A user selecting another `OPENAI_MODEL` should not expect the reported measurements to apply. Tracked in [section (d)](#d-technology-and-implementation-details) and [section (e)](#e-evaluation-and-qa-summary).
@@ -74,7 +75,7 @@ Consolidated summary of limitations (detailed sections remain in [section (g)](#
 - **Product PDF:** `docs/BriefReady-Round3-Product.pdf` (generated from this document by `qa/pdf/build-product-pdf.py`) and includes the owner's contribution account (section (m)).
 
 - **1.83/9 extracted** (Confirmed + Unclear of 9) on the latest live Study D run: 110/540 slots (85 Confirmed, 25 Unclear, 430 Missing), 20 requests × 3 runs, 0 failed. The earlier Dec 11 run extracted 2.42/9; the previous Dec 14 live run also extracted 1.83/9.
-- **Visible-row precision/recall (current code, 447 visible rows per run):** under the owner's 14 Dec labels, stored run **100.0% (62/62) / 89.8% (62/69)** and latest live run **100.0% (66/66) / 95.6% (66/69)**. With R07/R08/R13 counted at the AI-second-opinion labels, recall is **86.1% (62/72)** stored and **91.6% (66/72)** live (precision remains **100.0%**). The strict vague-value gate intentionally lowers recall on some feature cells. These are in-sample results on an AI-drafted, not human-reviewed gold set. See [`eval/precision.md`](../eval/precision.md).
+- **Visible-row precision/recall (current code, 447 visible rows per run):** under the owner's 14 Dec labels, stored run **100.0% (62/62) / 89.8% (62/69)** and latest live run **100.0% (66/66) / 95.6% (66/69)**. With R07/R08/R13 counted at the AI-second-opinion labels, recall is **86.1% (62/72)** stored and **91.6% (66/72)** live (precision remains **100.0%**). The strict vague-value gate intentionally lowers recall on some feature cells. The AI-drafted Study D gold labels were reviewed and accepted by Ratnesh Singh on 18 Dec 2026; these results remain in-sample. See [`eval/precision.md`](../eval/precision.md).
 - Secondary, self-consistency check only: **0 invented Confirmed points** in all 60 runs (the verifier's own grounding functions; not a test of accuracy).
 - **Known weak spots:** live stability is 57.0% across 3 runs (explained in section (e)); maintenance and payment terms were not asked in the earlier 0/60 measurement (they are asked in the live run, see the Study D section); the INR estimate exists only for websites (other project types get a days-only estimate); the full list is in section (l) "What does not work yet".
 - **Screenshots:** 11 captures in `docs/screenshots/` (10 original views plus the post-reply phone v2 view), retaken on 2026-12-17 from the deployed site at build `7316494` with `npm run qa:screenshots` (Playwright, Chromium emulation). They show the Round 3 interface.
@@ -249,12 +250,12 @@ The verifier kept `Invented-Confirmed` at **0** in all 15 runs (`0/15` failed). 
 
 Latest live run: `gpt-6-luna`, two passes, three repeats of each of 20 requests (60 analyses), generated 2026-12-14 15:17 UTC. It had 0 failed runs and 110/540 extracted decisions (85 Confirmed, 25 Unclear): **1.83/9 per request**, with 430 Missing. The 13:37 UTC Dec 14 live run also extracted 110/540; the earlier Dec 11 stored run extracted 145/540 (2.42/9). At matching request/run indices, 45 stored-run extracted cells were absent in the latest live run, 41 of them gold-labelled Missing. Between the two Dec 14 live runs, two previously extracted cells were missing in the newer run, one gold-labelled Missing. These are descriptive comparisons and do not establish why model output changed.
 
-- **Current-code visible-row Confirmed precision/recall (447 visible rows per run):** under the owner's 14 Dec labels, stored run 100.0% (62/62) / 89.8% (62/69) and latest live run 100.0% (66/66) / 95.6% (66/69). With R07/R08/R13 counted at the AI-second-opinion labels, recall is 86.1% (62/72) stored and 91.6% (66/72) latest live (precision remains 100.0%). The strict vague-value gate intentionally lowers recall on some feature cells. The results are in-sample against an AI-drafted, not human-reviewed gold set. Details, per-decision results and cross-run flips: [`../eval/precision.md`](../eval/precision.md).
+- **Current-code visible-row Confirmed precision/recall (447 visible rows per run):** under the owner's 14 Dec labels, stored run 100.0% (62/62) / 89.8% (62/69) and latest live run 100.0% (66/66) / 95.6% (66/69). With R07/R08/R13 counted at the AI-second-opinion labels, recall is 86.1% (62/72) stored and 91.6% (66/72) latest live (precision remains 100.0%). The strict vague-value gate intentionally lowers recall on some feature cells. Ratnesh Singh reviewed and accepted the AI-drafted Study D gold labels on 18 Dec 2026; results remain in-sample. Details, per-decision results and cross-run flips: [`../eval/precision.md`](../eval/precision.md).
 - **Secondary self-consistency check:** `inventedConfirmed` is 0 in 60 runs. It reuses the verifier's own checks and is not an independent semantic accuracy measure.
 - **Latest live questions and verifier actions:** 416 questions (6.93/request), 120 downgraded (2.00/request), and 22 dropped (0.37/request). Payment terms appeared in 60/60, always in the main six; maintenance in 42/60 (12 main list, 30 optional).
 - The Round 1 chatbot reported 4.6–5.7 of 9 decisions covered. BriefReady's 1.83 extracted decisions per request is lower by that measure; the workflows and scoring are not fully equivalent. See [`../eval/study-d-comparison.md`](../eval/study-d-comparison.md).
-- **Limits:** the gold labels are not human-reviewed; only 20 distinct requests are represented, with three correlated repeats each; precision is status-level and does not score quote correctness or unscored decisions. The live results and raw data are [`../eval/study-d-live-results.md`](../eval/study-d-live-results.md) and [`../eval/study-d-live-raw.json`](../eval/study-d-live-raw.json); earlier raw baseline: [`../eval/study-d-raw.json`](../eval/study-d-raw.json).
-- These Study D figures were measured before the Round 3 project-type templates. After the templates, the offline status snapshot (`eval/status-snapshot.json`) hides 30 website-only rows per run file as not applicable on non-website requests, with 0 statuses changed (`r3/WORKLOG.md`, unit 09). Type detection and template results are in section (i), item 1. Physical iPhone/Safari testing is still pending.
+- **Limits:** the AI-drafted gold labels were reviewed by the owner, but only 20 distinct requests are represented, with three correlated repeats each; results are in-sample, precision is status-level, and quote correctness or unscored decisions are not measured. The live results and raw data are [`../eval/study-d-live-results.md`](../eval/study-d-live-results.md) and [`../eval/study-d-live-raw.json`](../eval/study-d-live-raw.json); earlier raw baseline: [`../eval/study-d-raw.json`](../eval/study-d-raw.json).
+- These Study D figures were measured before the Round 3 project-type templates. After the templates, the offline status snapshot (`eval/status-snapshot.json`) hides 30 website-only rows per run file as not applicable on non-website requests, with 0 statuses changed (`r3/WORKLOG.md`, unit 09). Type detection and template results are in section (i), item 1. Physical iPhone/Safari testing was skipped at the owner's direction.
 
 ### Exclusions Audit (`docs/EXCLUSIONS_AUDIT.md`)
 
@@ -267,8 +268,8 @@ Generated by `qa/exclusions-audit.test.ts` directly from `detectExclusions(text)
 ### QA Report & Current Test Suite (`docs/QA_REPORT.md`)
 
 - **QA audit baseline (2026-12-10, pre-fix archive in `docs/QA_REPORT.md`):** `npm test` originally ran **24** test files and **246** total tests (**232** passed, **14** expected fail via `it.fails` across `QA-01`–`QA-08`), with `qa/*.test.ts` contributing **88** tests (**74** passed, **14** expected fail). All eight QA findings (QA-01 to QA-08 in the QA report) have since been resolved, and none of the expected-failure tests for those eight findings remain. The two Round 3 regressions that were still expected-fail on 17 Dec are also fixed in the 18 Dec candidate.
-- **Current test status (18 Dec 2026 candidate, source commit `b3a5e97`):**
-  - `npm test` (`vitest run`): **`114` test files passed; `1196` tests passed, 0 expected fail, 4 skipped (`1200` total)** on source commit `b3a5e97`. The earlier count at commit `2216d73` (14 Dec) was 69 files, 775 passed, 1 skipped.
+- **Current test status (18 Dec 2026 candidate, source commit `5e5c34c`):**
+  - `npm test` (`vitest run`): **`114` test files passed; `1196` tests passed, 0 expected fail, 4 skipped (`1200` total)** on source commit `5e5c34c`. The earlier count at commit `2216d73` (14 Dec) was 69 files, 775 passed, 1 skipped.
   - `npm run lint` (`oxlint`) exits `0` with warnings only, 0 errors (18 Dec candidate run).
 - **CI:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs typecheck, lint, the offline precision floor and full suite, then the production build, on pushes and pull requests to `main`.
 - **Live accessibility scan (`2026-12-14`):** 0 axe violations in 8 desktop/phone, light/dark, landing/saved-results combinations. 18 checks were marked incomplete and need manual review; the scan does not cover every interactive state or certify physical iPhone/Safari behavior. See [`audit/accessibility-live-2026-12-14.md`](audit/accessibility-live-2026-12-14.md).
@@ -312,7 +313,7 @@ The changes below refer to the plan items above where one applies. Condensed fro
 - **Indian ID & financial masking (`src/core/mask.ts`)**: added GSTIN, PAN, IFSC, triggered bank account, Aadhaar, and triggered PIN code masking alongside contact masking.
 - **Vercel-only hosting**: dropped the originally planned separate Render backend; `/api/analyse` runs as a Vercel Function (`api/analyse.ts`).
 - **UI redesign (Dec 2026) — modern product look**: rebuilt the frontend with self-hosted Geist & Geist Mono fonts, light/dark themes (`briefready:theme`), hero prompt card with embedded `PreviewBox`, 4-step `LoadingProgress`, toast notifications, `SummaryStrip`, 3-column/2-column/phone-tab `ResultsLayout`, `Missing decisions` links into the WhatsApp bubble, `SpreadDrawer`, 5 consolidated CSS files, real-browser bug fixes across Chromium and Safari-engine (WebKit) testing, `DemoTour`, `ErrorBoundary`, `SiteFooter` build stamp, `/api/health`, and `LIVE_RUNS` cross-run eval support.
-- **Final browser pass (2026-12-14)**: the bakery flow, the guided tour and the rules-only fallback were driven in installed Edge (Playwright, 1440 and 390 px, light and dark), with one live analysis and the rest from the recorded state or with `/api/analyse` blocked. Fixed: results landed with the summary bar under the sticky header; Out of scope listed "mobile app" twice; rules-only mode showed no questions although the pipeline builds them; **Ask → Q7/Q8** pointed one block off because of the "More questions (optional)" header; answered questions stayed in the copied message (now left out, numbers kept); "Suggested order by effort" showed even when nothing was reordered. Details and the one changed test expectation are in `CHANGES.md`. A real iPhone test is still pending.
+- **Final browser pass (2026-12-14)**: the bakery flow, the guided tour and the rules-only fallback were driven in installed Edge (Playwright, 1440 and 390 px, light and dark), with one live analysis and the rest from the recorded state or with `/api/analyse` blocked. Fixed: results landed with the summary bar under the sticky header; Out of scope listed "mobile app" twice; rules-only mode showed no questions although the pipeline builds them; **Ask → Q7/Q8** pointed one block off because of the "More questions (optional)" header; answered questions stayed in the copied message (now left out, numbers kept); "Suggested order by effort" showed even when nothing was reordered. Details and the one changed test expectation are in `CHANGES.md`. iPhone testing was skipped at the owner's direction.
 
 ### Hardening after audit and independent review
 
@@ -349,7 +350,7 @@ Following an internal audit (see [`docs/audit/`](audit/)), the codebase was hard
 - **Model output varies between runs**: `gpt-6-luna` output is non-deterministic across runs (**57.0%** mean stability across 3 runs in `eval/live-results.md`; earlier sessions measured 74.2% and 66.7%); even with two-pass extraction (`OPENAI_PASSES=2`), any checklist decision omitted by the model appears as `Missing` until overridden or answered via follow-up questions.
 - **Stateless AI call & verbatim string quotes**: Each analysis is stateless (max 6,000 chars); the model returns quote strings rather than character offsets, and `findInOriginal()` resolves spans deterministically.
 - **Reply results are split**: the 38-case hand-written reply set (`eval/replies.json`, 38/38) measures numbered and positional replies. Free-text and Hinglish replies are measured separately on 40 AI-drafted replies that no human has reviewed (section (i), item 2).
-- **Safari tested via WebKit emulation**: Cross-browser testing covered Safari-engine behavior via WebKit emulation and Edge at 390px rather than a physical iPhone. A real iPhone test is still pending.
+- **Safari-engine emulation only**: Cross-browser testing covered Safari-engine behavior via WebKit emulation and Edge at 390px rather than a physical iPhone. The owner chose to skip physical iPhone/Safari testing for this submission.
 - **Maintenance and payment terms**: the `0/60` figure was measured before these questions were added to `src/core/questions.ts`. In the live run (`eval/study-d-live-raw.json`), `payment_terms` was asked in 60/60 runs, always in the main 6, and `maintenance` in 42/60 runs, but only 9 times in the main 6; the other 33 times it was under "More questions (optional)".
 - **Question order freezes when the list is first built**: a rate preset reorders the questions only if it is active before **Analyse** is pressed; picking one later keeps the numbers the client may already have. The "Suggested order by effort" note shows only when the order really differs.
 - **Undo after a removed edit reverts the whole step**: when a reply or label change removes a line the user had edited, **Undo** reverts that reply or label change too, not only the edit. This is deliberate, because the edited line only exists in the earlier state.
@@ -357,7 +358,7 @@ Following an internal audit (see [`docs/audit/`](audit/)), the codebase was hard
 - **Ignored unmatched text persists per request**: **Ignore** hides the selected fragment on later replies and after reload; this is stored in `ignoredReplyParts` with a default for old drafts (`src/state/persistence.ts`).
 - **Rules-only summary counts**: in rules-only mode the decisions the rules could not check show as `Not checked`, so the summary's Missing count can read 0 while the standard questions are still listed.
 - **Lint warnings left on purpose**: `react(set-state-in-effect)` warnings in `src/hooks/useBriefState.ts` come from the effects that freeze the question list and reconcile brief edits after a recompute. Both write state derived from other state and are guarded against loops; moving them into event handlers was judged riskier than the warning. `npm run lint` exits 0.
-- **No human audit of Confirmed points**: Confirmed precision is measured only against a gold set drafted and reviewed by AI, with no human review, and the fix that reached the reported figure was chosen on the same set (in-sample) ([`eval/precision.md`](../eval/precision.md)). The 0 invented-Confirmed figure only checks that quotes are grounded in the client's words.
+- **No independent or held-out audit of Confirmed points**: Study D gold labels were AI-drafted and owner-reviewed, but the fix that reached the reported figure was chosen on the same 20 requests (in-sample) ([`eval/precision.md`](../eval/precision.md)). The 0 invented-Confirmed figure only checks that quotes are grounded in the client's words.
 
 ---
 
@@ -365,7 +366,7 @@ Following an internal audit (see [`docs/audit/`](audit/)), the codebase was hard
 
 - **Product runtime model:** `gpt-6-luna` via OpenAI Chat Completions (`OPENAI_MODEL`), used by `/api/analyse` and, since Round 3, `/api/parse-reply`.
 - **Development assistance:** The code was written with AI coding agents under the owner's direction (Ratnesh). The owner tested the running app and reported problems that were then fixed (for example commit `9e65b17`); each Round 3 change was reviewed and tested by Claude Code before it was committed (see `r3/WORKLOG.md`). In Round 3, `agy` (Google Antigravity) was the coding agent; Claude Code orchestrated the work (task briefs, diff review, test runs); an Opus model reviewed the verifier change and fixed some failing tests and reply drops (`r3/WORKLOG.md` records which). Earlier rounds also used OpenAI Codex.
-- **AI-made evaluation data:** the Round 3 reply set and fresh request set (`eval/r3/`) were written and labelled by AI and have not been reviewed by a human; the Study D gold set (`eval/gold.json`) was drafted and reviewed by AI, not by a human.
+- **AI-made evaluation data:** the Study D gold labels (`eval/gold.json`) were drafted by AI and reviewed and accepted by Ratnesh Singh on 18 Dec 2026. The Round 3 reply and fresh-request sets, project-type labels, and adversarial examples were AI-drafted or AI-labelled and have not been reviewed by a person (`eval/r3/README.md`).
 - **Project license:** MIT License (`LICENSE`, Copyright (c) 2026 Ratnesh Singh).
 - **Libraries & licenses (from `package.json` and installed package metadata):**
   - `react` (`^19.3.1`), `react-dom` (`^19.3.1`) — MIT
@@ -382,7 +383,7 @@ Following an internal audit (see [`docs/audit/`](audit/)), the codebase was hard
 
 The three improvements planned at the end of Round 2 are built, in the planned order (1, 2, 3). For each one: the plan text as written in Round 2, what was built, the evidence, the measured result with its caveats, and where it falls short of or differs from the plan. The step-by-step record is [`../r3/WORKLOG.md`](../r3/WORKLOG.md); the measurements are in [`../r3/EVAL-NOTES.md`](../r3/EVAL-NOTES.md); the test sets are described in [`../eval/r3/README.md`](../eval/r3/README.md). For when this work was done, see the section "Work prepared before the window" in this document.
 
-**About the evaluation data.** All Round 3 test data was made by AI: the 40 replies were drafted by an AI agent and checked by a second AI; the 12 fresh requests were invented and labelled by an AI agent without access to this repository. **No human has reviewed any of it.** The code was also written by AI agents, so the two are not independent of an AI's habits. Each live figure is one model (`gpt-6-luna`), one run.
+**About the evaluation data.** The Study D gold labels were AI-drafted and reviewed and accepted by the owner on 18 Dec 2026. The 40 replies were drafted by an AI agent and checked by a second AI; the 12 fresh requests were invented and labelled by an AI agent without access to this repository. Those auxiliary sets remain unreviewed by a person. The code was also written by AI agents, so the evaluation is not independent of AI-generated examples. Each live figure is one model (`gpt-6-luna`), one run.
 
 ### 1. Project-type templates
 
@@ -480,7 +481,7 @@ Three judges scored the final state: Nebius (`moonshotai/Kimi-K3.1-Pro`) 85, `ag
 - The two-pass merge in `api/_lib/openai.ts` is now conservative: when one pass says a point is confirmed and the other says unclear, the merged point is unclear and keeps both passes' quotes (7 tests in `api/mergePasses.test.ts`; two fail against the old merge). This was drafted by Nebius and applied by `agy`.
 - `api/` is now part of the TypeScript project check (`tsconfig.node.json`), so `npm run build` type-checks the serverless code; there were 0 type errors.
 - The documentation gained a submission index, a final verification record, a how-to-verify table with commands and a single consolidated limitations list (drafted by Nebius and ASI1, corrected and checked by `agy` and by hand), and the README states the Node version and which model every measurement used.
-- Not changed: live-extraction stability (57%), unreviewed AI-drafted evaluation data, browser-only approval and the missing iPhone/Safari test. The two remaining expected-fail tests in the 17 Dec snapshot were fixed on 18 Dec.
+- At the time of this judging pass, the remaining concerns were live-extraction stability (57%), AI-drafted evaluation data, browser-only approval and no physical iPhone/Safari test. The Study D gold labels were subsequently reviewed and accepted by Ratnesh Singh on 18 Dec; auxiliary evaluation sets remain unreviewed. iPhone/Safari testing was skipped at the owner's direction. The two expected-fail tests in the 17 Dec snapshot were fixed on 18 Dec.
 
 ### ASI1 read-only review and devil's-advocate judge (18 Dec)
 
@@ -488,7 +489,7 @@ Five ASI1 runs reviewed the code read-only (privacy masking, scope pack and appr
 
 - Fixed, each with a test that fails without the fix: an account number written as "account, 123456789012" was not masked; "john (at) gmail.com" left "john" visible; a full stop after an @handle was swallowed; the parse-reply timeout stopped as soon as headers arrived, so a stalled body could hang; one unreadable saved chat made the whole saved-chat list come back empty; "APPROVE BR-1A2B," (trailing comma) was rejected as a wrong code and "APPROVE: BR-1A2B" was ignored; a hedged "maybe a login" flipped the project type to web app; a decision confirmed under Scope was repeated under Assumptions.
 - Not fixed, known: some over-masking (short numbers after "a/c" become [account]); a long grouped reference number can be partly masked as a phone number; the rate limiter's in-memory fallback can be bypassed by rotating IPs; the Upstash window is fixed, not sliding.
-- The devil's-advocate points that stand: live extraction stability is 57% across runs; all evaluation data is AI-drafted and several numbers are in-sample; approval is a browser-side mark. These are stated in section (l).
+- The devil's-advocate points that stand: live extraction stability is 57% across runs; auxiliary evaluation data is AI-drafted and unreviewed, and several numbers are in-sample; approval is a browser-side mark. The Study D gold was later owner-reviewed. These limits are stated in section (l).
 
 ### Fixes after the judging rehearsal (17 Dec)
 
@@ -502,7 +503,7 @@ Three AI judges (agy, Opus, ASI1) scored the project 71, 70 and 70 out of 100 ag
 - **Documentation:** contradictions that reviewers found in this document were corrected (title, Undo, expected-fail count, window disclosure, screenshot dates); the product PDF `docs/BriefReady-Round3-Product.pdf` was added. A later review found a few more stale lines, which were fixed on 17 Dec.
 - **Second judging pass** (agy 78, ASI1 72, Opus 81 out of 100; all three put the ceiling near 88-94 without the owner's own input) led to more fixes: the scope pack no longer repeats a line in Scope and again in Assumptions or Payment milestones; greeting-only segments ("Bhai", "Hi bhai, thanks") are no longer offered as client requirements; the "still open" count includes every unresolved decision; the brief version now counts up (v2, v3, ...) after each applied reply batch; the reply status message is cleared by the next action; the phone summary row wraps and the sticky bar has a Reply button; text over the length limit is flagged as soon as it is typed. Each has a test that fails without it.
 - **Third judging pass** (Opus 87, agy 84, ASI1 80 out of 100) led to: an empty "Budget:" line is no longer shown next to a valued one; a reply note or "New from client" item is not added twice when the same reply is applied again; the "questions ready" count includes open "To confirm" items; the copied-questions message clears on the next action and approval shows one message; the sticky questions column ends before the Evidence section; the project-type chips wrap at 390 px. Tried and reverted because it broke existing tests: a new splitter for leftover reply text (it risked the "nothing silently dropped" rule) and a rule that kept only one point per single-value decision (it hid a reply note filed under Timeline). Known and left as is: a reply that mixes an answer with extra words can be shown as two fragments under "New from client".
-- Not changed: the judges' point that all evaluation data is AI-drafted and in-sample; the contribution section (m) is the owner's own account, supplied on 17 Dec 2026; one by-hand phone check (OnePlus Nord CE 6, Brave, 17 Dec 2026; owner reports no problems, steps not itemised; no iPhone or Safari).
+- Not changed at that point: the judges' concern about AI-drafted, partly in-sample evaluation; the Study D gold was subsequently reviewed by the owner on 18 Dec, while auxiliary sets remain unreviewed. The contribution section (m) is the owner's own account, supplied on 17 Dec 2026; one by-hand phone check (OnePlus Nord CE 6, Brave, 17 Dec 2026; owner reports no problems, steps not itemised; iPhone/Safari was skipped at the owner's direction).
 
 ## (l) What does not work yet
 
@@ -510,12 +511,12 @@ Three AI judges (agy, Opus, ASI1) scored the project 71, 70 and 70 out of 100 ag
 
 - **Approval is not a signature.** `APPROVE BR-xxxx` and the **Mark approved in this browser only** button only set a mark in this browser's `localStorage`. Nothing proves the client sent the reply, and the mark is not shared with any other device.
 - **The version code can collide.** `BR-` plus 4 hex digits is 16 bits (folded from a 32-bit FNV-1a hash), so two different packs can get the same code.
-- **No iPhone or Safari test.** On 17 Dec 2026 the owner tested the live site by hand on a OnePlus Nord CE 6 in Brave (Android, a Chromium-based browser) on 17 Dec 2026; the owner reports that the journey worked without problems; the steps are not itemised here. Other phone checks used Edge at 390px and, in Round 2, WebKit emulation.
+- **No iPhone or Safari test (skipped by owner).** On 17 Dec 2026 the owner tested the live site by hand on a OnePlus Nord CE 6 in Brave (Android, a Chromium-based browser); the journey worked without problems, but the steps are not itemised. Other phone checks used Edge at 390px and WebKit emulation. The owner chose to skip iPhone/Safari testing for this submission.
 - **Phone layout.** The two-column layout helps wide screens only; at 390px the results page got taller (2363px to 2705px, `r3/WORKLOG.md` unit 22, measured before the phone pass). The phone layout was reworked afterwards (2134 px at 390 px for v1, `r3/WORKLOG.md` unit 23).
 - **Hinglish limits.** Negation and hedge handling depends on fixed English and Hinglish cue lists. The 40-reply set is AI-drafted, not human-reviewed; real client replies have not been measured.
 - **The project-type classifier missed 2 of 12 fresh requests** (F09 mobile app and F12 design / branding, both called a website). The user has to correct the chip.
 - **Estimates for non-website types** are days only, from uncalibrated default ranges; there are no rupee rates for them.
-- **All accuracy figures rest on AI-made labels.** No human has reviewed the Study D gold set, the 40 replies or the 12 fresh requests.
+- **Auxiliary accuracy figures rest on AI-made labels.** The Study D gold labels were reviewed by the owner; the 40 replies and 12 fresh requests were not. All Study D comparisons are in-sample.
 
 ## Roadmap
 
@@ -523,8 +524,7 @@ Open items grouped near / next / later, with a rough effort and who does it. Dat
 
 | When | Item | Why | Effort | Who |
 |---|---|---|---|---|
-| Near (end of Dec 2026) | iPhone and Safari check of the 17 Dec journey (page heights, axe, reply-box reachability, tab behaviour, rules-only banner) | The owner's 17 Dec by-hand check was on one Android phone (OnePlus Nord CE 6, Brave); everything else is emulation | 1 hour | Owner |
-| Near | Human review of the AI-drafted eval data, starting with the 40 replies and 12 fresh requests; then re-run the figures that depend on it | All eval data is AI-drafted; several numbers are in-sample | 3-4 hours | Owner |
+| Near | Review the AI-drafted 40 replies and 12 fresh requests, then re-run figures that depend on those sets | Study D gold labels are reviewed; auxiliary evaluation sets remain AI-drafted and unreviewed | 3-4 hours | Owner |
 | Next (Jan 2027) | Project-type detection: fix the remaining holdout misses (H09, H10, H13) with examples not taken from the holdouts, and score on a fresh human-labelled set | Detection is keyword-based and still misses some requests; the chip is the fallback | 1-2 days | Team + owner (labels) |
 | Next | Stabilise extraction (57% live stability): tighten how the two AI passes are merged when they disagree | A flaky live run is the largest reliability risk | 2 days | Team |
 | Next | Calibrate the day rates for non-website estimates | Estimates for non-website types are days only and uncalibrated | 1 day + calibration data | Team + owner (rates) |
@@ -597,7 +597,7 @@ All three are in commit `9e65b17`, with tests in `src/core/questions.test.ts` an
 - **Claude Code:** Orchestration, diff review, running the tests, repairing failing tests and making the commits.
 - **Opus:** Verifier review, test fixes, the Round 3 phone layout (`4852189`) and Round 3 docs update (`1351994`), and independent judging of the finished project.
 - **ASI1:** Drafting code, tests, documentation text and evaluation and test data.
-- **Claude:** Drafted the Study D gold labels in Round 2 (`c425539`, "not human-reviewed").
+- **Study D gold:** Initially AI-drafted in Round 2 (`c425539`, whose original commit note predates the human review); Ratnesh Singh reviewed and accepted the labels on 18 Dec 2026. See `eval/gold.json` provenance.
 - **OpenAI Codex:** Assistance in earlier rounds (co-author trailers from 14 Dec) and the saved-chat titles change and its encoding fix, merged on 17 Dec (`b0c66a8`, `d0ce909`).
 
 `r3/WORKLOG.md` records which tool did each unit of Round 3 work.
@@ -608,7 +608,7 @@ By hand I used the running app and found the three problems in answer 5 (fixed i
 
 Everything else in the test record is automated, not by hand: Playwright with Chromium emulation at 390 and 1280/1440 px, light and dark, saved chats, reply apply, keyboard-only use and the Scope pack approval (`qa/proof/journey.mjs`, SUBMISSION (k)), and axe with 0 violations in 8 states (`docs/audit/accessibility-live-2026-12-14.md`). Round 2 also used WebKit emulation.
 
-Emulation is not a physical iPhone. On 17 Dec 2026 I also tested the live site by hand on a OnePlus Nord CE 6 in Brave; I saw no problems, but I have not itemised the steps, and I have not tested on an iPhone or in Safari.
+Emulation is not a physical iPhone. On 17 Dec 2026 I also tested the live site by hand on a OnePlus Nord CE 6 in Brave; I saw no problems, but I have not itemised the steps. iPhone/Safari testing was skipped at the owner's direction.
 
 ### 8. What went wrong during the project, and what did you do about it?
 
@@ -716,7 +716,7 @@ My goal would be to make BriefReady dependable enough that a freelancer could us
 - `63e3318` docs: add Round 3 work log and measurements
 
 **Honest limits (details and sources in [`r3/EVAL-NOTES.md`](../r3/EVAL-NOTES.md)).**
-- All test data in `eval/r3` is AI-drafted and **not human-reviewed**: the 40 replies, the 12 fresh requests, the type labels and the gold set. The owner has not reviewed these files.
+- The Round 3 auxiliary data in `eval/r3` is AI-drafted or AI-labelled and **not human-reviewed**: the 40 replies, 12 fresh requests, type labels and adversarial examples. The separate Study D gold labels in `eval/gold.json` were reviewed and accepted by Ratnesh Singh on 18 Dec 2026.
 - "Held out": the 40 replies were kept away from the coding agent, but after the first live run they were used to diagnose failures. The first run (87.0% of answers correct, 0 wrong options, before any fix) is the cleaner figure; the later run (87.0%, 0 wrong, 0 ungrounded, 0 dropped words) is in-sample. The drop metric was redefined after the first run.
 - Project types: 20/20 on the Study D labels is partly tuned (the classifier author saw the labels); 10/12 on the 12 fresh synthetic requests is the honest figure.
 - Scope pack: the approval is a mark kept in the browser, not a signature; the version code is 4 hex digits, so collisions are possible; it was checked in a real browser at 390 px and 1440 px, not on a real iPhone or Safari.

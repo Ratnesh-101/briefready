@@ -218,14 +218,14 @@ function formatRow(name: string, b: Counts, a: Counts): string {
   return `| ${name} | ${p(b)} | ${r(b)} | ${p(a)} | ${r(a)} |`;
 }
 
-describe("offline Confirmed precision vs AI-reviewed gold set", () => {
+describe("offline Confirmed precision vs human-reviewed Study D gold", () => {
   const gold = loadGold();
   const runs = loadRuns();
   const liveRuns = loadLiveRuns();
 
-  it("gold.json covers all 20 x 9 cells with verbatim quotes and AI-only provenance", () => {
+  it("gold.json covers all 20 x 9 cells with verbatim quotes and reviewed provenance", () => {
     expect(gold.provenance).toBe(
-      "drafted and reviewed by AI; not yet reviewed by a human",
+      "AI-drafted; reviewed and accepted by Ratnesh Singh on 2026-12-18",
     );
     const messages = new Map(runs.map((r) => [r.id, r.message]));
     expect(Object.keys(gold.requests).sort()).toEqual([...messages.keys()].sort());

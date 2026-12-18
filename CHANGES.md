@@ -2,6 +2,13 @@
 
 Running log: what changed and why.
 
+## Submission provenance and event handoff (2026-12-18)
+
+- README now records the requested Fetch.ai CLI implementation-labor disclosure and orchestration chain (Fetch.ai CLI → Antigravity → Claude), the event rubric/deadline, and the no-login judge path. Start with the built-in Bakery example; saved chats are browser-local.
+- Reconciled current evaluation claims: the Study D gold was AI-drafted, then reviewed and accepted by Ratnesh Singh on 18 Dec 2026; auxiliary Round 3 evaluation data remains AI-drafted/AI-labelled and unreviewed. Updated README, submission, product summary, precision report and provenance assertions.
+- Marked physical iPhone/Safari testing as skipped at the owner's direction throughout the active submission narrative. Historical notes remain dated and are phrased as history.
+- Independently checked the deployed landing path in the in-app browser: live build stamp `5e5c34c`; no-login home, example list, and Bakery masked-preview flow. Stopped before submitting text to the paid analysis service. The existing 11 screenshots remain clearly labelled as older build `7316494` because the local Playwright runner could not resolve the live host in its network context.
+
 ## Verifier and non-website question gaps (2026-12-18)
 
 - A strict review found documentation mixing checklist row counts with follow-up question slots. README, submission and PDF source now distinguish per-type question priority slots (10 / 8 / 8 / 7) from checklist rows (10 / 8 / 8 / 9), and state that only six open questions are in the main list.

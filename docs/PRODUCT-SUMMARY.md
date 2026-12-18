@@ -3,7 +3,7 @@
 <p class="badge">TryHackingMe · Round 3 final · Team Creed</p>
 <h1>BriefReady</h1>
 <p class="tag">Turn vague client messages into briefs you can quote on.<br><b>AI proposes, code verifies.</b></p>
-<p class="links"><b>Live:</b> <a href="https://briefready-flame.vercel.app">briefready-flame.vercel.app</a><br><b>Code:</b> <a href="https://github.com/Ratnesh-101/briefready">github.com/Ratnesh-101/briefready</a> (MIT)<br><b>Source check:</b> 18 Dec 2026 candidate, source commit <code>b3a5e97</code>, with the documentation and PDF updates described in this submission.</p>
+<p class="links"><b>Live:</b> <a href="https://briefready-flame.vercel.app">briefready-flame.vercel.app</a><br><b>Code:</b> <a href="https://github.com/Ratnesh-101/briefready">github.com/Ratnesh-101/briefready</a> (MIT)<br><b>Source check:</b> 18 Dec 2026 candidate, source commit <code>5e5c34c</code>, with the documentation and PDF updates described in this submission.</p>
 </div>
 <img class="hero" src="screenshots/01-landing-light-desktop.png">
 <div class="stats">
@@ -12,7 +12,7 @@
 <div><b>10 / 12</b><span>project types correct on fresh requests, first run</span></div>
 <div><b>1,196</b><span>tests passing · typecheck and lint 0 errors · axe 0 serious or critical</span></div>
 </div>
-<p class="fine">All evaluation data is AI-drafted and not human-reviewed. First-run figures are shown before in-sample ones. Screenshots are Playwright emulation of deployed build <code>7316494</code>. This PDF is built from <code>docs/PRODUCT-SUMMARY.md</code> and <code>docs/SUBMISSION.md</code> by <code>qa/pdf/build-product-pdf.py</code>.</p>
+<p class="fine">The Study D gold labels were AI-drafted and owner-reviewed by Ratnesh Singh on 18 Dec 2026; the raw requests and other evaluation sets remain AI-drafted. First-run figures are shown before in-sample ones. Screenshots are Playwright emulation of deployed build <code>7316494</code>. This PDF is built from <code>docs/PRODUCT-SUMMARY.md</code> and <code>docs/SUBMISSION.md</code> by <code>qa/pdf/build-product-pdf.py</code>.</p>
 </section>
 
 <section class="page">
@@ -97,7 +97,7 @@ The later figures are in-sample; the remaining approval mismatches are strict by
 ### Core verifier evidence
 
 - **0 invented Confirmed points** in 60 live runs (a grounding self-check, not an accuracy score).
-- Study D Confirmed precision **100.0%** in both the stored and latest live runs (62/62 and 66/66), with owner-label recall of 89.8% (62/69) stored and 95.6% (66/69) live. The strict vague-value gate intentionally lowers recall on some feature cells; the gold is AI-drafted and not human-reviewed. See [the precision report](../eval/precision.md).
+- Study D Confirmed precision **100.0%** in both the stored and latest live runs (62/62 and 66/66), with owner-label recall of 89.8% (62/69) stored and 95.6% (66/69) live. The strict vague-value gate intentionally lowers recall on some feature cells; the AI-drafted gold labels were reviewed and accepted by the owner on 18 Dec 2026. The results remain in-sample. See [the precision report](../eval/precision.md).
 
 </div>
 </div>
@@ -119,7 +119,7 @@ The later figures are in-sample; the remaining approval mismatches are strict by
 | `npm run build` | OK |
 | axe, 390 and 1280 px, light and dark | 0 serious or critical |
 
-The full submission's "How to verify the headline numbers" section lists commands and evidence files for checking the key figures. Test sets were frozen with SHA-256 hashes before the code changed, and coding agents worked without access to the held-out replies or fresh requests.
+The [full submission's verification table](SUBMISSION.md#how-to-verify-the-headline-numbers) lists commands and evidence files for checking key figures. Test sets were frozen with SHA-256 hashes before the code changed, and coding agents worked without access to the held-out replies or fresh requests.
 
 **Our rules for claims:** never round in our favour; report the first run before any fix; label in-sample results; never say "human-reviewed" unless a person reviewed it.
 
@@ -132,11 +132,11 @@ The full submission's "How to verify the headline numbers" section lists command
 
 ## Honest limits
 
-- Evaluation data is AI-drafted, not human-reviewed; several numbers are in-sample.
+- The Study D gold labels are AI-drafted and owner-reviewed; auxiliary reply/type evaluation labels remain AI-drafted and unreviewed. Several numbers are in-sample.
 - Live extraction stability is 57% across runs: some points appear in one run and not another. The verifier keeps what is confirmed grounded; what is missed becomes a question.
 - Approval is a mark in this browser, not a signature; the 4-hex code can collide.
 - Type detection is keyword-based and still misses some requests (the chip is the fallback).
-- One by-hand phone check (OnePlus Nord CE 6, Brave); no iPhone or Safari test.
+- One by-hand phone check (OnePlus Nord CE 6, Brave); iPhone/Safari testing was skipped at the owner's direction.
 
 </div>
 <div>
@@ -145,7 +145,7 @@ The full submission's "How to verify the headline numbers" section lists command
 
 | When | Next step |
 |---|---|
-| Near (Dec 2026) | iPhone / Safari check; human review of the 40 replies and 12 fresh requests, then re-run the figures |
+| Near (Dec 2026) | Human review of the 40 replies and 12 fresh requests, then re-run the figures |
 | Next (Jan 2027) | Stabilise extraction; fix remaining type misses on a fresh human-labelled set; calibrate non-website rates |
 | Later (Feb 2027+) | Server-signed approval and a shareable client link |
 
