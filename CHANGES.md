@@ -7,7 +7,7 @@ Running log: what changed and why.
 - README now records the requested Fetch.ai CLI implementation-labor disclosure and orchestration chain (Fetch.ai CLI → Antigravity → Claude), the event rubric/deadline, and the no-login judge path. Start with the built-in Bakery example; saved chats are browser-local.
 - Reconciled current evaluation claims: the Study D gold was AI-drafted, then reviewed and accepted by Ratnesh Singh on 18 Dec 2026; auxiliary Round 3 evaluation data remains AI-drafted/AI-labelled and unreviewed. Updated README, submission, product summary, precision report and provenance assertions.
 - Marked physical iPhone/Safari testing as skipped at the owner's direction throughout the active submission narrative. Historical notes remain dated and are phrased as history.
-- Independently checked the deployed landing path in the in-app browser: live build stamp `5e5c34c`; no-login home, example list, and Bakery masked-preview flow. Stopped before submitting text to the paid analysis service. The existing 11 screenshots remain clearly labelled as older build `7316494` because the local Playwright runner could not resolve the live host in its network context.
+- Independently checked the deployed landing path in the in-app browser: after the package push, live build stamp `307a407`; no-login home, example list, and Bakery masked-preview flow. Stopped before submitting text to the paid analysis service. Refreshed the 11 Playwright screenshots from a local production build of source `5e5c34c`; one console-error assertion reported the expected static-preview API 404, so the images are explicitly described as fixture/layout evidence rather than a clean API run.
 
 ## Verifier and non-website question gaps (2026-12-18)
 

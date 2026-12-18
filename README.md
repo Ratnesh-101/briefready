@@ -26,7 +26,7 @@ No demo account is required: the site has no sign-in wall or user accounts. Star
 
 **Product PDF:** [`docs/BriefReady-Round3-Product.pdf`](docs/BriefReady-Round3-Product.pdf), generated from `docs/SUBMISSION.md` with `python qa/pdf/build-product-pdf.py` (needs `pip install markdown`); regenerate it after any change to the submission document.
 
-**Screenshots:** 11 desktop and phone captures in [`docs/screenshots/`](docs/screenshots/) (`01-landing-light-desktop.png` through `11-reply-applied-v2-phone.png`), captured on 2026-12-17 from deployed build `7316494` with Playwright (Chromium emulation, not a real device). The live first-run path was separately checked on 2026-12-18 against build `5e5c34c`; the older screenshots are not evidence of that build. The bakery results replay the recorded example; see [`docs/SUBMISSION.md`](docs/SUBMISSION.md#j-screenshots).
+**Screenshots:** 11 desktop and phone captures in [`docs/screenshots/`](docs/screenshots/) (`01-landing-light-desktop.png` through `11-reply-applied-v2-phone.png`), refreshed on 2026-12-18 from a local production build of app source `5e5c34c` with Playwright Chromium emulation (not a real device). Results replay the saved fixture; rules-only cases ran without API routes. A separate live first-run check after the final package push saw footer build `307a407`. Neither the screenshots nor that first-run check is a fresh model analysis; see [`docs/SUBMISSION.md`](docs/SUBMISSION.md#j-screenshots).
 
 **Round 3:** project-type templates, verified free-text and Hinglish replies, and a client scope pack with an approval code are built. See [Round 3 improvements (delivered)](#round-3-improvements-delivered) below and [`docs/SUBMISSION.md`](docs/SUBMISSION.md), section (i). For when this work was done, see [`docs/SUBMISSION.md`](docs/SUBMISSION.md) section "Work prepared before the window".
 
@@ -345,7 +345,7 @@ Audit reports and fix logs are in [`docs/audit/`](docs/audit/). The internal aud
 - `npm test` runs all unit, integration and `qa/*.test.ts` suites (18 Dec 2026: 114 files; 1196 passed, 0 expected fail, 4 skipped).
 - Free-text reply scoring: `eval/r3-replies.test.ts`. Offline (code-only) mode runs without a key; `LIVE=1` with `OPENAI_API_KEY` and `OPENAI_MODEL` also runs the model through the app's verifier, e.g. `LIVE=1 npx vitest run eval/r3-replies.test.ts`. It skips if `eval/r3/replies-freetext.json` is absent.
 - `npm run eval` and `npm run eval:study-d` (live parts need `LIVE=1` and credentials). A pre-Round 3 baseline on the 12 fresh requests is in [`eval/r3/baseline.md`](eval/r3/baseline.md) (one live run on unchanged code: Confirmed precision 85.7% (24/28), recall 80.0% (24/30)); not re-measured on the Round 3 code.
-- Browser QA scripts: `npm run qa:accessibility`, `npm run qa:keyboard`, `npm run qa:screenshots -- <site-url> <output-directory>` (screenshot and journey scripts last run 17 Dec on the deployed build `7316494`).
+- Browser QA scripts: `npm run qa:accessibility`, `npm run qa:keyboard`, `npm run qa:screenshots -- <site-url> <output-directory>`; the 11 submission screenshots were refreshed on 18 Dec from a local production build of app source `5e5c34c` (see the capture caveat above).
 
 ## What does not work yet
 
@@ -474,7 +474,7 @@ We also encountered browser-layout and mobile-interaction issues, which resulted
 Two honest limits:
 
 - The R08 change moved the label to what the system already output: it says Unclear in all 6 recorded runs (`eval/status-snapshot.json`). That cell is therefore not independent evidence of accuracy.
-- These were adjudications of a few cells, not a review. The rest of the gold set was drafted by Claude and reviewed by AI only (`c425539`).
+- On 14 Dec I adjudicated five cells after viewing the recorded results; the remaining cells were AI-drafted and AI-reviewed only (`c425539`). On 18 Dec I reviewed and accepted the full Study D gold set; this later review does not make the in-sample results independent.
 - Two later AI second opinions read R07 and R08 as Confirmed, and one reads R13 as Unclear. These three cells are now marked borderline, and `eval/precision.md` reports recall under both readings (the gap is entirely R08, which agreed with the system's output in all 6 runs).
 
 ### 10. What did you write or edit by hand, if anything?

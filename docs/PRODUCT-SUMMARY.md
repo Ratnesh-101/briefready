@@ -12,7 +12,7 @@
 <div><b>10 / 12</b><span>project types correct on fresh requests, first run</span></div>
 <div><b>1,196</b><span>tests passing · typecheck and lint 0 errors · axe 0 serious or critical</span></div>
 </div>
-<p class="fine">The Study D gold labels were AI-drafted and owner-reviewed by Ratnesh Singh on 18 Dec 2026; the raw requests and other evaluation sets remain AI-drafted. First-run figures are shown before in-sample ones. Screenshots are Playwright emulation of deployed build <code>7316494</code>. This PDF is built from <code>docs/PRODUCT-SUMMARY.md</code> and <code>docs/SUBMISSION.md</code> by <code>qa/pdf/build-product-pdf.py</code>.</p>
+<p class="fine">The Study D gold labels were AI-drafted and owner-reviewed by Ratnesh Singh on 18 Dec 2026; the raw requests and other evaluation sets remain AI-drafted. First-run figures are shown before in-sample ones. Screenshots are Playwright emulation of local production app source <code>5e5c34c</code> using recorded states; they do not show a fresh model run. The live first-run page was separately checked after the final package push at build <code>307a407</code> (see the submission's verification record). This PDF is built from <code>docs/PRODUCT-SUMMARY.md</code> and <code>docs/SUBMISSION.md</code> by <code>qa/pdf/build-product-pdf.py</code>.</p>
 </section>
 
 <section class="page">
