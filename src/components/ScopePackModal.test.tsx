@@ -147,7 +147,8 @@ describe("ScopePackModal static markup", () => {
     expect(html).toContain(pack.code);
     expect(html).toContain("Pending approval");
     expect(html).toContain(`awaiting APPROVE ${pack.code}`);
-    expect(html).toContain("it is not a signature or proof the client approved");
+    expect(html).toContain("recorded in this browser only");
+    expect(html).toContain("not a signed agreement");
     expect(html).toContain("4-character code can collide");
 
     expect(html).toContain("Include effort estimate in scope pack");
@@ -249,7 +250,8 @@ describe("ScopePackModal static markup", () => {
     expect(approvedHtml).toContain(`Approved in this browser only (${basePack.code})`);
     expect(approvedHtml).toContain("via client reply");
     expect(approvedHtml).toContain("2023-11-14 22:13 UTC");
-    expect(approvedHtml).toContain("Status marked in this browser only");
+    expect(approvedHtml).toContain("Recorded in this browser only");
+    expect(approvedHtml).toContain("not a signed agreement");
     expect(approvedHtml).not.toContain("Mark approved in this browser only");
 
     const stalePack = buildBakeryPackFixture({

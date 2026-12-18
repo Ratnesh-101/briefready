@@ -130,6 +130,7 @@ export function ScopePackStatusPill({
   return (
     <span
       className={`badge scope-pack-approval-badge ${meta.badgeClass}${className ? ` ${className}` : ""}`}
+      title="Recorded in this browser only; not a signed agreement."
     >
       <StatusDot kind={meta.dotKind} />
       <span>{meta.badgeText}</span>
@@ -385,7 +386,7 @@ export function ScopePackModal({
                 </p>
               )}
               <p className="muted-note scope-pack-approval-meta">
-                This approval log is saved in this browser only; it is not a signature or proof the client approved. The 4-character code can collide.
+                This approval log is recorded in this browser only; it is not a signed agreement or proof the client approved. The 4-character code can collide.
               </p>
             </div>
             {onApproveLocally && pack.approvalStatus !== "approved" && (
@@ -534,8 +535,8 @@ export function ScopePackModal({
               </p>
               <p className="muted-note scope-pack-doc-approval-caveat">
                 {pack.approvalStatus === "approved" && pack.approval
-                  ? "Status marked in this browser only — not a remote client sign-off."
-                  : "Approval status is tracked in this browser only until the client replies with the code above."}
+                  ? "Recorded in this browser only — not a signed agreement or remote client sign-off."
+                  : "Approval is recorded in this browser only and is not a signed agreement."}
               </p>
             </footer>
           </article>

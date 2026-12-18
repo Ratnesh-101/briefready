@@ -18,7 +18,7 @@ describe("ResultsLayout markup and two-column CSS contract", () => {
       createElement(ResultsLayout, {
         original: createElement("div", { "data-slot": "original" }, "Original message"),
         points: createElement("div", { "data-slot": "points" }, "Review points"),
-        brief: createElement("div", { "data-slot": "brief" }, "Verified brief"),
+        brief: createElement("div", { "data-slot": "brief" }, "Code-checked brief"),
         questions: createElement("div", { "data-slot": "questions" }, "Questions & reply"),
         activeTab: RESULTS_DEFAULT_TAB,
         onChangeTab: () => {},

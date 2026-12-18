@@ -56,7 +56,7 @@ describe("one primary action while the preview is open", () => {
   });
 });
 
-describe("verified brief sits directly under the summary, Evidence below it", () => {
+describe("code-checked brief sits directly under the summary, Evidence below it", () => {
   it("renders the brief panel before the points panel in the sheet column", () => {
     const html = renderToStaticMarkup(
       createElement(ResultsLayout, {

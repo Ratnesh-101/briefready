@@ -317,7 +317,7 @@ export function BriefEditor({
       <div className="pane-header brief-header">
         <div className="brief-title-group">
           <h2 id="brief-heading" className="pane-title">
-            Verified brief
+            Code-checked brief
           </h2>
           {hasV2 && (
             <span className="badge brief-version-badge">{briefVersion}</span>

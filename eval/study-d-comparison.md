@@ -31,7 +31,7 @@ The latest 1.83 extracted decisions per request is below the Round 1 careful-pro
 
 ## Confirmed precision against the gold set
 
-The gold set covers 20 requests × 9 decisions, repeated across three runs. “Before” replays the stored raw AI points with the verifier at `cc323b9`; “current” replays them with the final current verifier (447 visible rows per run). Only visible rows are scored. Full method and per-decision tables: [`precision.md`](precision.md).
+The gold set covers 20 requests × 9 decisions, repeated across three runs. “Before” replays the stored raw AI points with the verifier at `cc323b9`; “current” replays them with the final current verifier (447 visible rows across the 60-analysis file after excluding `notApplicable` rows, not 447 rows in one run). Only visible rows are scored. Full method and per-decision tables: [`precision.md`](precision.md).
 
 | Raw run | Before precision / recall | Current precision / recall |
 |---|---:|---:|

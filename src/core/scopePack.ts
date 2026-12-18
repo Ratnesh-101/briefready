@@ -576,7 +576,9 @@ export function formatWhatsAppApprovalMessage(pack: ScopePack): string {
     blocks.push([`${section.heading}:`, ...section.lines].join("\n"));
   }
 
-  blocks.push(`To approve this scope, reply with:\nAPPROVE ${pack.code}`);
+  blocks.push(
+    `To approve this scope, reply with:\nAPPROVE ${pack.code}\n\nNote: Approval is recorded in this browser only and is not a signed agreement.`,
+  );
   return blocks.join("\n\n");
 }
 

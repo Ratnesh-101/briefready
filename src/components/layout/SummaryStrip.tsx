@@ -275,7 +275,7 @@ export function SummaryStrip({
     questionCount === 1 ? "question ready" : "questions ready";
   const resolvedOpenCount = openStatusCount ?? counts.missing;
   const openDecisionsLabel = `${resolvedOpenCount} ${resolvedOpenCount === 1 ? "decision" : "decisions"} still open`;
-  const statusText = `${briefVersion} · ${aiAvailable ? "AI verified" : "Rules-only"}`;
+  const statusText = `${briefVersion} · ${aiAvailable ? "Code-checked" : "Rules-only"}`;
   const trimmedAiError = aiError?.trim() ?? "";
   const isRateLimitBanner =
     rateLimited || /too many requests|rate limit/i.test(trimmedAiError);
@@ -518,6 +518,7 @@ export function SummaryStrip({
               <button
                 type="button"
                 className="btn btn-secondary summary-scope-pack-btn"
+                title="Open scope pack (approval is recorded in this browser only and is not a signed agreement)"
                 onClick={onOpenScopePack}
               >
                 <span>Scope pack</span>

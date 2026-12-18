@@ -151,6 +151,8 @@ describe("buildScopePack", () => {
     ]);
 
     const whatsapp = formatWhatsAppApprovalMessage(pack);
+    expect(whatsapp).toContain("recorded in this browser only");
+    expect(whatsapp).toContain("not a signed agreement");
     const combinedText = `${JSON.stringify(pack.sections)}\n${whatsapp}`;
 
     expect(combinedText).not.toContain("Your terms");
