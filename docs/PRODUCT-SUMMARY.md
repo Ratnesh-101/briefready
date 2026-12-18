@@ -3,7 +3,7 @@
 <p class="badge">TryHackingMe · Round 3 final · Team Creed</p>
 <h1>BriefReady</h1>
 <p class="tag">Turn vague client messages into briefs you can quote on.<br><b>AI proposes, code verifies.</b></p>
-<p class="links"><b>Live:</b> <a href="https://briefready-flame.vercel.app">briefready-flame.vercel.app</a><br><b>Code:</b> <a href="https://github.com/Ratnesh-101/briefready">github.com/Ratnesh-101/briefready</a> (MIT)<br><b>Verified implementation revision:</b> <code>4092d1f</code>; deployed footer and status verified after push. Full checks and Playwright evidence are in the verification record in <code>docs/SUBMISSION.md</code>.</p>
+<p class="links"><b>Verified implementation revision:</b> <code>4092d1f</code>; subsequent documentation-only updates leave app source unchanged. Deployed footer and status were verified after push. See the verification record in <code>docs/SUBMISSION.md</code>.</p>
 </div>
 <img class="hero" src="screenshots/01-landing-light-desktop.png">
 <div class="stats">

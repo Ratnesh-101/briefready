@@ -11,6 +11,7 @@ Running log: what changed and why.
 - Reconciled the current documentation: distinguished 447 applicable rows across each 60-analysis file from a single run, clarified 180 distinct cells vs 540 repeated observations, updated the maintenance split and project-type results/limitations, and marked evaluation percentages as internal regression baselines rather than independent accuracy estimates. Kept original first-run measurements as historical results.
 - Added regression coverage for all code changes. No gold labels or evaluation outputs were changed.
 - Rechecked documentation after independent judging: corrected this log's stale vague-term count (52 in `src/core/rules.ts`, not 48), and anchored the final verification table to code commit `4092d1f` with the exact test totals, successful Vercel status, and deployed Playwright observations. Regenerated the submission PDF from the corrected Markdown.
+- Clarified that the first 87% reply result is a pre-diagnosis baseline, not a still-held-out result; dated the latest recorded Study D question counts (14 Dec 2026); and stated that documentation-only commits followed the verified implementation while leaving app source unchanged.
 
 ## Owner-reported iPhone 15 check (latest documentation update)
 
