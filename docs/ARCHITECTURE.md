@@ -7,7 +7,7 @@ This document describes the implemented architecture of BriefReady based on `api
 BriefReady separates **untrusted natural-language extraction** from **deterministic verification and brief assembly**:
 
 - **AI proposes**: `api/analyse.ts` calls OpenAI Chat Completions via `callOpenAIMultiPass()` (`api/_lib/openai.ts`) with a strict JSON Schema (`api/_lib/schema.ts`) and returns candidate points with verbatim quotes and a `suggested_label`.
-- **Code verifies**: `src/core/verifier.ts` (`verify()`) is the single gatekeeper that decides whether any point is `confirmed` or `unclear`, assigns `excluded` / `hedged` / `conflict` sub-labels, and drops ungrounded suggestions.
+- **Code verifies**: `src/core/verifier.ts` (`verify()`) is the gatekeeper for AI-extracted request points: it decides whether a proposal is `confirmed` or `unclear`, assigns `excluded` / `hedged` / `conflict` sub-labels, and drops ungrounded suggestions. Client-reply points are confirmed by the deterministic reply parser/verifier, and unmatched text is added only after the user chooses **Add to brief**.
 
 ## End-to-End Data Flow
 

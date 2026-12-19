@@ -456,8 +456,8 @@ export function PointsPane({
           </div>
           <p className="muted-text missing-decisions-note">
             Missing means the client has not stated this in the request yet. Ask
-            using the link when shown; otherwise leave it open instead of
-            assuming an answer.
+            using the link when shown; if there is no link, ask the client
+            directly. Leave it open until they answer instead of assuming.
           </p>
           <ul className="missing-list">
             {missingItems.map((item) => {

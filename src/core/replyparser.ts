@@ -912,7 +912,7 @@ export function findUnusedParts(
   const parts: string[] = [];
   const pushRun = (run: string) => {
     const text = run.replace(/^[\s.,;:!?'"()\-–—]+|[\s.,;:!?'"()\-–—]+$/g, "");
-    if (!/[a-zA-Z0-9]/.test(text)) {
+    if (!/[\p{L}\p{N}]/u.test(text)) {
       return;
     }
     // Filler and bare hedge words ("maybe" in "1b maybe 2c", "Hi bhai, thanks") are not requests of their own.

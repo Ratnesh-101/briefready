@@ -193,8 +193,10 @@ function isConcreteBudget(
   if (!hasDigit(value)) {
     return false;
   }
-  if (
-    NON_BUDGET_UNIT_AFTER_NUMBER_REGEX.test(normalise(value).text) &&
+    if (
+      NON_BUDGET_UNIT_AFTER_NUMBER_REGEX.test(
+        normalise(`${value} ${spansText}`).text,
+      ) &&
     extractCurrencies(value).size === 0
   ) {
     return false;

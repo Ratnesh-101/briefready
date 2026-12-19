@@ -440,6 +440,20 @@ describe("core verifier/rules/normalise regressions", () => {
   });
 
   describe("Verifier #7 [MED]: valueInSpans & normalise precision", () => {
+    it("does not confirm a bare page count as budget because the same clause mentions budget", () => {
+      const res = verify("Budget is tight, need 3 pages.", [
+        {
+          decision: "budget",
+          value: "3",
+          suggested_label: "confirmed",
+          quotes: ["Budget is tight, need 3 pages."],
+        },
+      ]);
+
+      expect(res.points[0]?.label).toBe("unclear");
+      expect(res.points[0]?.reason).toBe("no amount given");
+    });
+
     it("rejects wrong deadline year and extra ungrounded words", () => {
       const res = verify("Launch on 15 Jan 2027.", [
         {

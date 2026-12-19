@@ -185,6 +185,10 @@ export function isDecision(value: unknown): value is Decision {
  * Drops malformed points safely without throwing.
  */
 export function parseAnalyseResponse(raw: unknown): AiInput {
+  const MAX_POINTS = 40;
+  const MAX_VALUE_LENGTH = 1000;
+  const MAX_QUOTES_PER_POINT = 8;
+  const MAX_QUOTE_LENGTH = 6000;
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     return { ok: false, error: "Unexpected response from AI service." };
   }
@@ -216,7 +220,7 @@ export function parseAnalyseResponse(raw: unknown): AiInput {
       : undefined;
 
   const points: AiPoint[] = [];
-  for (const item of record.points) {
+  for (const item of record.points.slice(0, MAX_POINTS)) {
     if (typeof item !== "object" || item === null || Array.isArray(item)) {
       continue;
     }
@@ -224,8 +228,14 @@ export function parseAnalyseResponse(raw: unknown): AiInput {
     if (
       !isDecision(candidate.decision) ||
       typeof candidate.value !== "string" ||
+      candidate.value.length > MAX_VALUE_LENGTH ||
       !Array.isArray(candidate.quotes) ||
-      !candidate.quotes.every((q): q is string => typeof q === "string")
+      candidate.quotes.length === 0 ||
+      candidate.quotes.length > MAX_QUOTES_PER_POINT ||
+      !candidate.quotes.every(
+        (q): q is string =>
+          typeof q === "string" && q.length > 0 && q.length <= MAX_QUOTE_LENGTH,
+      )
     ) {
       continue;
     }

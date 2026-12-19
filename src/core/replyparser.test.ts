@@ -605,6 +605,12 @@ describe("replyparser exported helpers", () => {
     expect(findUnusedParts(reply, spans)).toContain("Logo color: navy");
   });
 
+  it("preserves unmatched replies written in non-Latin scripts", () => {
+    const reply = "1b. कृपया रंग नीला रखें";
+    const spans = findDeterministicCoveredSpans(reply, QUESTIONS);
+    expect(findUnusedParts(reply, spans)).toEqual(["कृपया रंग नीला रखें"]);
+  });
+
   it("never splits unused text at commas or periods inside numbers like ₹15,000 and decimals like 2.5", () => {
     const withAmountAndDecimal = parseReply(
       "1b, around ₹15,000 and 2.5 weeks delivery.",

@@ -290,6 +290,39 @@ describe("parseAnalyseResponse", () => {
     const parsed = parseAnalyseResponse({ ok: false, error: "Rate limited" });
     expect(parsed).toEqual({ ok: false, error: "Rate limited" });
   });
+
+  it("rejects empty, oversized, and ungrounded quote payload shapes", () => {
+    const validPoint = {
+      decision: "features",
+      value: "gallery",
+      suggested_label: "confirmed",
+      quotes: ["gallery"],
+    };
+    const parsed = parseAnalyseResponse({
+      ok: true,
+      points: Array.from({ length: 42 }, (_, i) => ({
+          ...validPoint,
+          value: `gallery ${i}`,
+        })),
+    });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.points).toHaveLength(40);
+      expect(parsed.points.every((point) => point.quotes.length > 0)).toBe(true);
+      expect(parsed.points.every((point) => point.value.length <= 1000)).toBe(true);
+    }
+
+    const malformed = parseAnalyseResponse({
+      ok: true,
+      points: [
+        { ...validPoint, quotes: [] },
+        { ...validPoint, value: "x".repeat(1001) },
+        { ...validPoint, quotes: ["x".repeat(6001)] },
+      ],
+    });
+    expect(malformed.ok).toBe(true);
+    if (malformed.ok) expect(malformed.points).toEqual([]);
+  });
 });
 
 describe("applyClientReply and reply merging / diffing", () => {
