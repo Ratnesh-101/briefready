@@ -14,6 +14,7 @@ Running log: what changed and why.
 - Separate branding concept count and usage-rights decisions from the generic deliverable and other keys, so identifying a logo or another extra point cannot silently answer those questions. Add both keys to the structured-output schema and prompt. Keep follow-up questions visible for any still-open decision even when one facet is confirmed. Regressions are in `src/core/questions.test.ts` and `api/_lib/prompt.test.ts`; replay coverage is in `eval/question-coverage.test.ts`.
 - The deliberate schema test count changed from 13 to 15 decision keys to cover the two new branding decisions.
 - Increase the seeded verifier garbage-input regression timeout from 20s to 60s; it exceeded 21s under the full Windows test run while passing the targeted checks, so the larger deterministic fuzz case was being cut off by the test runner.
+- Increase the offline Study D precision-report assertion timeout from 30s to 90s after it took about 39s under the full Windows suite; the expected precision/recall assertions passed when run separately.
 
 ## Independent judge follow-up (18 Dec 2026)
 

@@ -269,7 +269,7 @@ describe("offline Confirmed precision vs human-reviewed Study D gold", () => {
     const l = evaluatePrecision(runPipeline, alt, liveRuns).total;
     expect(s).toEqual({ tp: 62, fp: 0, fn: 10 });
     expect(l).toEqual({ tp: 66, fp: 0, fn: 6 });
-  }, 30_000);
+  }, 90_000);
 
   it("does not confirm the quality-only R10 feature set or promote the R18 goal", () => {
     for (const run of [...runs, ...liveRuns].filter((item) => ["R10", "R18"].includes(item.id))) {
