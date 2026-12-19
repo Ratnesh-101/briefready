@@ -3,7 +3,7 @@
 <p class="badge">TryHackingMe · Round 3 final · Team Creed</p>
 <h1>BriefReady</h1>
 <p class="tag">Turn vague client messages into briefs you can quote on.<br><b>AI proposes, code verifies.</b></p>
-<p class="links"><b>Implementation revision checked:</b> <code>2b58e8e</code>; later second-pass changes and final verification are recorded in <code>docs/SUBMISSION.md</code>. Deployed footer and status were verified after push. See the verification record in <code>docs/SUBMISSION.md</code>.</p>
+<p class="links"><b>Implementation revision checked:</b> <code>3d73c0e</code>; later second-pass changes and final verification are recorded in <code>docs/SUBMISSION.md</code>. Deployed footer and status were verified after push. See the verification record in <code>docs/SUBMISSION.md</code>.</p>
 </div>
 <img class="hero" src="screenshots/01-landing-light-desktop.png">
 <div class="stats">

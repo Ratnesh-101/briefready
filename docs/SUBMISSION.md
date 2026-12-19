@@ -34,13 +34,13 @@ Verification point: commit `9ead5d7ca3cd63955646488bc6c5b4dcee475bc3` on `main`,
 
 The lint and build results should not be described as warning-free.
 
-The [live site](https://briefready-flame.vercel.app) uses a short git hash as its footer build stamp. The original 11 PNG files in `docs/screenshots` were captured on 18 Dec from a local production build of app source `5e5c34c`, using the stored bakery fixture and rules-only flows. They are not fresh model output. UI changes in later commits, including `7316494`, mean those images are historical layout/fixture references, not captures of every subsequent screen. Two new screenshots from a live Playwright journey on deployed `2b58e8e` are listed in the final verification record below.
+The [live site](https://briefready-flame.vercel.app) uses a short git hash as its footer build stamp. The original 11 PNG files in `docs/screenshots` were captured on 18 Dec from a local production build of app source `5e5c34c`, using the stored bakery fixture and rules-only flows. They are not fresh model output. UI changes in later commits, including `7316494`, mean those images are historical layout/fixture references, not captures of every subsequent screen. Two new screenshots from the final live Playwright journey on deployed `3d73c0e` are listed in the final verification record below.
 
 **Earlier live check on 18 Dec 2026:** the deployed page returned HTTP 200 and Playwright observed the title, landing heading, footer build stamp `9ead5d7`, and no uncaught page errors. GitHub reported Vercel deployment success for the same commit. No text was sent for analysis. The follow-up deployment is recorded in the final verification table below.
 
 ## Final verification record
 
-The live Playwright journey was observed on deployed `2b58e8e`; this follow-up adds documentation, screenshots and two parser safeguards with regression tests. The post-push deployment status and footer are recorded in `AGY-REPORT2.md`.
+The final live Playwright journey was observed on deployed `3d73c0e`. The final documentation-only follow-up is on top of that tested app commit; current deployment status and footer are recorded in `AGY-REPORT2.md`.
 
 | Check | Result |
 |---|---|
@@ -48,9 +48,9 @@ The live Playwright journey was observed on deployed `2b58e8e`; this follow-up a
 | `npm run lint` | Passed (exit 0); existing warnings remain. |
 | `npm test` | 114 files passed; 1209 passed, 4 skipped (1213 total). |
 | `npm run build` | Passed; existing chunk-size warning. |
-| GitHub/Vercel (deployed) | Live journey was run on deployed `2b58e8e`; final post-push deployment status is recorded in `AGY-REPORT2.md`. |
-| Playwright, deployed site (`2b58e8e`) | Fresh analysis journey passed at 390×844 and 1280×800; footer `build 2b58e8e - 2026-12-18`; 0 uncaught page errors. All 41/41 and 43/43 visible controls were tab-reachable; axe found 0 serious and 0 critical violations at each size. Reply applied; scope pack `BR-C478` approved in-browser at both sizes. Page heights: 2280px and 1888px. |
-| New screenshots | [`2026-12-19-live-results-1280.png`](screenshots/2026-12-19-live-results-1280.png) and [`2026-12-19-live-scope-pack-1280.png`](screenshots/2026-12-19-live-scope-pack-1280.png), captured from the same successful deployed journey. |
+| GitHub/Vercel (deployed) | Vercel reported success for app commit `3d73c0e`; the report records the later documentation-only push and current status. |
+| Playwright, deployed site (`3d73c0e`) | Fresh analysis journey passed at 390×844 and 1280×800; footer `build 3d73c0e - 2026-12-19`; 0 uncaught page errors in a separate footer smoke. All 42/42 and 43/43 visible controls were tab-reachable; axe found 0 serious and 0 critical violations at each size. Reply applied; scope pack `BR-C478` approved in-browser at both sizes. Results page heights: 2338px and 1888px. |
+| New screenshots | [`2026-12-19-live-results-1280.png`](screenshots/2026-12-19-live-results-1280.png) and [`2026-12-19-live-scope-pack-1280.png`](screenshots/2026-12-19-live-scope-pack-1280.png), captured from the final successful deployed journey on app commit `3d73c0e`. |
 
 **Key recent commits by purpose:**
 
@@ -62,8 +62,9 @@ The live Playwright journey was observed on deployed `2b58e8e`; this follow-up a
 | `4092d1f` | Code fix: close judge-found verifier and project-type gaps (earlier deployed revision) |
 | `dba4446` | Docs: clarify evaluation baselines and timestamps |
 | `2b58e8e` | UI/docs: code-checked labels, browser-only approval notice, evaluation caveats and reconciliation |
+| `3d73c0e` | Parser safeguards: reject malformed pass counts and preserve meaningful unmatched reply text; final live journey and screenshots |
 
-The deployed `2b58e8e` build was checked in the browser above. This follow-up also hardens malformed pass-count handling and preserves short meaningful unmatched reply fragments; the owner’s iPhone 15 Safari check remains a separately reported smoke check, not a repeatable physical-device suite.
+The deployed `3d73c0e` app build was checked in the browser above. This follow-up also hardens malformed pass-count handling and preserves short meaningful unmatched reply fragments; the owner’s iPhone 15 Safari check remains a separately reported smoke check, not a repeatable physical-device suite.
 
 ## How to verify the headline numbers
 
@@ -301,7 +302,7 @@ Generated by `qa/exclusions-audit.test.ts` directly from `detectExclusions(text)
 
 - **QA audit baseline (2026-12-10, pre-fix archive in `docs/QA_REPORT.md`):** `npm test` originally ran **24** test files and **246** total tests (**232** passed, **14** expected fail via `it.fails` across `QA-01`–`QA-08`), with `qa/*.test.ts` contributing **88** tests (**74** passed, **14** expected fail). All eight QA findings (QA-01 to QA-08 in the QA report) have since been resolved, and none of the expected-failure tests for those eight findings remain. The two Round 3 regressions that were still expected-fail on 17 Dec are also fixed in the 18 Dec candidate.
 - **Current test status (18 Dec follow-up working tree):**
-  - `npm test` (`vitest run`): **`114` test files passed; `1207` tests passed, 0 expected fail, 4 skipped (`1211` total)** on `dba4446` + working tree. The earlier count at commit `2216d73` (14 Dec) was 69 files, 775 passed, 1 skipped.
+  - `npm test` (`vitest run`): **`114` test files passed; `1207` tests passed, 0 expected fail, 4 skipped (`1211` total)** on the earlier `dba4446` + working-tree state; the final candidate count is 1209 passed and 4 skipped, recorded in the verification table above. The earlier count at commit `2216d73` (14 Dec) was 69 files, 775 passed, 1 skipped.
   - `npm run lint` (`oxlint`) exits `0` with warnings only, 0 errors (follow-up run).
 - **CI:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs typecheck, lint, the offline precision floor and full suite, then the production build, on pushes and pull requests to `main`.
 - **Live accessibility scan (`2026-12-14`):** 0 serious and 0 critical axe violations with 18 incomplete checks across 8 desktop/phone, light/dark, landing/saved-results combinations. The 18 incomplete checks need manual review; the scan does not cover every interactive state or certify physical iPhone/Safari behavior. See [`audit/accessibility-live-2026-12-14.md`](audit/accessibility-live-2026-12-14.md).
@@ -470,7 +471,7 @@ The three improvements planned at the end of Round 2 are built, in the planned o
 - `docs/screenshots/09-name-masking-preview-desktop.png` — Preview step: names and addresses detected by rules and shown as removable chips (`Name: Priya Sharma`, `Address: ...`), with `[email]`/`[phone]` masked and the masked text editable before sending.
 - `docs/screenshots/10-demo-tour-desktop.png` — The 60-second guided demo (step 3 of 8) anchored over the results workspace.
 - `docs/screenshots/11-reply-applied-v2-phone.png` — Phone after applying a client reply: Brief tab selected and the sticky action reads **View v2 brief** while other questions remain open.
-- `docs/screenshots/2026-12-19-live-results-1280.png` — Results from a fresh live analysis on deployed build `2b58e8e` (Playwright Chromium, 1280×800).
+- `docs/screenshots/2026-12-19-live-results-1280.png` — Results from a fresh live analysis on deployed app build `3d73c0e` (Playwright Chromium, 1280×800).
 - `docs/screenshots/2026-12-19-live-scope-pack-1280.png` — Scope pack from the same live journey, showing the browser-local approval wording.
 
 ---
@@ -480,7 +481,7 @@ The three improvements planned at the end of Round 2 are built, in the planned o
 - **Earlier unit and integration run:** `npm test` on commit `9ead5d7` reported 114 test files, 1197 passed and 4 skipped (1201 total). The current follow-up run is listed in the final verification record above. The original app-candidate run recorded 1196 passed, 4 skipped. The two Round 3 verifier/question regressions that had been marked expected-fail are now ordinary passing tests.
 - **Free-text reply scoring harness:** `eval/r3-replies.test.ts`. Without a key it runs the code-only (offline) mode; with `LIVE=1`, `OPENAI_API_KEY` and `OPENAI_MODEL` set it also calls the model through the same verifier as the app. It skips when the reply file `eval/r3/replies-freetext.json` is absent. Example: `LIVE=1 npx vitest run eval/r3-replies.test.ts`. Each live run costs one model call per reply.
 - **Other evaluation:** `npm run eval` (offline suites; live suites only with `LIVE=1` and credentials), `npm run eval:study-d` (Study D benchmark, live only with `LIVE=1`). A pre-Round 3 baseline on the 12 fresh requests is in [`../eval/r3/baseline.md`](../eval/r3/baseline.md) (unchanged product code, one live run: Confirmed precision 85.7% (24/28), recall 80.0% (24/30)); it has not been re-measured on the Round 3 code.
-- **QA scripts:** `qa/*.test.ts` run inside `npm test` (including the 20-request scope pack parity suite `qa/scopePack.test.ts`). Browser scripts: `npm run qa:accessibility`, `npm run qa:keyboard`, `npm run qa:screenshots -- <site-url> <output-directory>`; the 11 submission screenshots use replayed data (capture details in section (j)). `qa/proof/journey.mjs` (full journey with axe and a Tab-only pass) was last run on deployed build `2b58e8e` (fresh final-candidate run recorded above); the accessibility and keyboard scripts were last run on the local build during Round 3 (axe reported 0 serious and 0 critical violations in 8 states; incomplete checks are not counted as violations). A read-only Playwright smoke on deployed commit `9ead5d7` confirmed its landing heading and footer stamp, but did not run a new analysis.
+- **QA scripts:** `qa/*.test.ts` run inside `npm test` (including the 20-request scope pack parity suite `qa/scopePack.test.ts`). Browser scripts: `npm run qa:accessibility`, `npm run qa:keyboard`, `npm run qa:screenshots -- <site-url> <output-directory>`; the 11 submission screenshots use replayed data (capture details in section (j)). `qa/proof/journey.mjs` (full journey with axe and a Tab-only pass) was run on deployed app build `3d73c0e` (fresh final-candidate run recorded above); the accessibility and keyboard scripts were last run on the local build during Round 3 (axe reported 0 serious and 0 critical violations in 8 states; incomplete checks are not counted as violations). A read-only Playwright smoke on deployed commit `9ead5d7` confirmed its landing heading and footer stamp, but did not run a new analysis.
 
 ### Round 3 execution pass (17 Dec)
 
