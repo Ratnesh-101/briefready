@@ -1265,15 +1265,20 @@ export function verify(request: string, aiPoints: AiPoint[]): VerifyResult {
     let subLabel: SubLabel | undefined;
     let reason: string | undefined;
 
-    if (
-      !spans.some((span) =>
+    const canCombineSpans =
+      sentenceTexts.length > 1 &&
+      sentenceTexts.every((text) => text === sentenceTexts[0]);
+    const valueIsGrounded =
+      spans.some((span) =>
         valueInSpans(
           groundedValue,
           request.slice(span.start, span.end),
           point.decision,
         ),
-      )
-    ) {
+      ) ||
+      (canCombineSpans &&
+        valueInSpans(groundedValue, spansText, point.decision));
+    if (!valueIsGrounded) {
       label = "unclear";
       reason = "value goes beyond the quote";
     }

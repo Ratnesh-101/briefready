@@ -27,6 +27,19 @@ describe("verify", () => {
     );
   });
 
+  it("confirms a compound value supported across two matched quote spans", () => {
+    const result = verify("Need a bakery website and also a menu page.", [
+      {
+        decision: "features",
+        value: "bakery website and menu page",
+        suggested_label: "confirmed",
+        quotes: ["bakery website", "menu page"],
+      },
+    ]);
+
+    expect(result.points[0]?.label).toBe("confirmed");
+  });
+
   it("2. snaps a paraphrased quote and sets snapped: true", () => {
     const request = "We really need four simple landing pages for our shop.";
     const aiPoints: AiPoint[] = [

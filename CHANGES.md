@@ -364,3 +364,9 @@ Details: `r3/WORKLOG.md` (step by step), `r3/EVAL-NOTES.md` (measurements), `doc
 - **Client scope pack:** print / PDF pack from the displayed brief, `BR-XXXX` version code, `APPROVE BR-xxxx` parsed before any other parsing; estimate only on opt-in. The approval is a browser-side mark, not a signature.
 - **Bug fixes** from `r3/bug-table.md` (5 tests still expected-fail), derived brief lines in the third person, and a two-column results layout for screens 1024px and wider.
 - **Deliberately changed test expectations** are listed per unit in `r3/WORKLOG.md`.
+# Judge follow-up: grounding and missing-state clarity
+
+- Value grounding now checks the combined text of all matched quote spans, so a value whose words are supported across multiple supplied quotes is not incorrectly downgraded. Added a regression for a compound value across two quotes.
+- Rule-detected exclusions are no longer suppressed by an AI point that merely shares one word in the same clause. Suppression now requires coverage of every rule exclusion content word. Added a regression for a `mobile users` point beside an explicit `mobile app` exclusion.
+- The Evidence pane explains that Missing means the client has not stated the item and advises asking via the question link or leaving it open. Added a markup regression.
+- Clarified the README screenshot count (11 replay captures plus 2 live captures) and the unperformed manual review in the scope-pack plan row.

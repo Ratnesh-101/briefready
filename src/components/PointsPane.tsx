@@ -454,6 +454,11 @@ export function PointsPane({
               {missingItems.length}
             </span>
           </div>
+          <p className="muted-text missing-decisions-note">
+            Missing means the client has not stated this in the request yet. Ask
+            using the link when shown; otherwise leave it open instead of
+            assuming an answer.
+          </p>
           <ul className="missing-list">
             {missingItems.map((item) => {
               const qNum = questionNumbers?.[item.decision];

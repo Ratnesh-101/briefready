@@ -1086,6 +1086,29 @@ describe("label override reasons, masked summary, tab navigation, and XSS output
 });
 
 describe("rule-based exclusion safety net", () => {
+  it("does not let a related but different AI value suppress an explicit exclusion", () => {
+    const result = runPipeline("No mobile app for mobile users.", {
+      ok: true,
+      points: [
+        {
+          decision: "platform",
+          value: "mobile users",
+          suggested_label: "confirmed",
+          quotes: ["mobile users"],
+        },
+      ],
+    });
+
+    expect(
+      result.verified.points.some(
+        (point) =>
+          point.value.toLowerCase().startsWith("mobile app") &&
+          point.source === "rules" &&
+          point.subLabel === "excluded",
+      ),
+    ).toBe(true);
+  });
+
   it("appends excluded 'mobile app' with source 'rules' when AI omits it on bakery", () => {
     const aiPointsWithoutMobileApp = BAKERY_AI_POINTS.filter(
       (p) => p.value !== "mobile app",

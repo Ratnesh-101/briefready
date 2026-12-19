@@ -134,6 +134,7 @@ describe("PointsPane calm Evidence static markup (UNIT C)", () => {
     expect(html).toContain('data-tour="missing-decision"');
     expect(html).toContain("status-dot-missing");
     expect(html).toContain('<span class="missing-item-status">Missing</span>');
+    expect(html).toContain("Missing means the client has not stated this in the request yet.");
     expect(html).not.toContain("badge-missing missing-decisions-count");
 
     // No interactive elements (<button> or <a ...>) nested inside any <summary>

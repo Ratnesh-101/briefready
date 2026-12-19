@@ -489,8 +489,11 @@ function filterUncoveredRuleExclusions(
       if (!overlapsSameClause) {
         return false;
       }
-      return ruleWords.some((rw) =>
-        stemVariants(rw).some((variant) => aiEntry.wordSet.has(variant)),
+      return (
+        ruleWords.length > 0 &&
+        ruleWords.every((rw) =>
+          stemVariants(rw).some((variant) => aiEntry.wordSet.has(variant)),
+        )
       );
     });
 
