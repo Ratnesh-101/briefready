@@ -120,7 +120,7 @@ The later figures are tuned/in-sample; the remaining approval mismatches are str
 |---|---|
 | `tsc` app and node (incl. `api/`) | 0 errors |
 | `oxlint` | 0 errors (warnings only) |
-| `vitest run` | Follow-up check: 115 test files, 1220 passed and 4 skipped; see the exact final verification record in `docs/SUBMISSION.md` |
+| `vitest run` | Candidate `68e2084`: 116 test files, 1226 passed and 4 skipped; see the exact current candidate verification record in `docs/SUBMISSION.md` |
 | `npm run build` | OK |
 | axe, 390 and 1280 px, light and dark | 0 serious or critical |
 

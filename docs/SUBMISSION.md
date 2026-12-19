@@ -2,7 +2,7 @@
 
 ## Summary for a judge
 
-BriefReady turns a vague WhatsApp or email request into a brief grounded in the client’s words (exact match, or marked **Snapped** to a close source passage). Deterministic code checks AI-extracted request points; reply-confirmed points carry a **Client reply** label, and user changes are marked **Overridden by you**. These checks do not guarantee correct decision assignment or complete extraction. In the latest live Study D run, the model extracted 1.83/9 decisions per request, and the separate five-request stability check measured 57.0% mean extraction stability. Missing means the client has not supplied that detail in the request; the product asks follow-up questions and keeps unanswered decisions open. All three Round 3 improvements are built. Their results are internal development baselines, not independent accuracy estimates: project-type detection scored 10/12 on its original first run and 12/12 only after diagnosing examples from the same synthetic set; 14-request and 16-request holdouts are 11/14 and 16/16 after same-set tuning; Study D type labels are 20/20 on the existing set. Free-text and Hinglish replies scored 87.0% (114/131) on the first AI-drafted run, with later in-sample fixes; the scope-pack test matches 20/20 Study D cases after fixes informed by failures on that set. These figures use small AI-drafted datasets; the Study D labels were reviewed by the owner, while auxiliary labels remain unreviewed. First-run figures are reported before later in-sample ones. The latest code fixes are `6b17377` and `00fa1ed`; the verification and deployment record follows below.
+BriefReady turns a vague WhatsApp or email request into a brief grounded in the client’s words (exact match, or marked **Snapped** to a close source passage). Deterministic code checks AI-extracted request points; reply-confirmed points carry a **Client reply** label, and user changes are marked **Overridden by you**. These checks do not guarantee correct decision assignment or complete extraction. In the latest live Study D run, the model extracted 1.83/9 decisions per request, and the separate five-request stability check measured 57.0% mean extraction stability. Missing means the client has not supplied that detail in the request; the product asks follow-up questions and keeps unanswered decisions open. All three Round 3 improvements are built. Their results are internal development baselines, not independent accuracy estimates: project-type detection scored 10/12 on its original first run and 12/12 only after diagnosing examples from the same synthetic set; 14-request and 16-request holdouts are 11/14 and 16/16 after same-set tuning; Study D type labels are 20/20 on the existing set. Free-text and Hinglish replies scored 87.0% (114/131) on the first AI-drafted run, with later in-sample fixes; the scope-pack test matches 20/20 Study D cases after fixes informed by failures on that set. These figures use small AI-drafted datasets; the Study D labels were reviewed by the owner, while auxiliary labels remain unreviewed. First-run figures are reported before later in-sample ones. Current source candidate: `68e2084`; its local checks and deployment status are recorded below.
 
 **What we did not measure:** we do not have an independent human-labelled holdout set for extraction or replies; the Study D score checks status agreement, not correct decision assignment or semantic quote support. The live extraction stability run covers five prompts, not a representative sample. The scope-pack 20/20 parity result is an automated test on the same Study D set, not a manual review of 20 exports. Playwright emulation is not a substitute for broad physical-device testing, and the browser-local approval mark is not a signed agreement.
 
@@ -16,7 +16,7 @@ BriefReady turns a vague WhatsApp or email request into a brief grounded in the 
 | Complete feature list | [section (c), completed features](#c-completed-features) | Read section (c). Distinguish completed features from the [Roadmap](#roadmap) and [Known limitations](#known-limitations) below. |
 | Technical architecture and implementation summary | [docs/ARCHITECTURE.md](ARCHITECTURE.md); [section (d), technology and implementation](#d-technology-and-implementation-details) | Read both documents and compare the implementation summary with the repository source. |
 | Improvements after Round 2, including the three named improvements | [section (i), Round 3 improvements](#i-round-3-improvements-delivered); [r3/WORKLOG.md](../r3/WORKLOG.md) | Check that section (i) covers all three named Round 3 improvements (1. Project-type templates, 2. Verified free-text and Hinglish replies, 3. Client scope pack and approval code) and describes the changes, then use the worklog to trace the work. |
-| Testing details | [sections (e), evaluation and QA](#e-evaluation-and-qa-summary), and [(k), testing notes](#k-testing-notes); [Final verification record](#final-verification-record); [eval/r3/README.md](../eval/r3/README.md) | The package requires node >=20.18. `npm test` runs all unit, integration and qa suites. `node qa/proof/journey.mjs <url>` needs Playwright and prints page heights, axe counts, tab reachability and the approval result at 390x844 and 1280x800. The R3 README records frozen test sets with SHA-256 hashes. |
+| Testing details | [sections (e), evaluation and QA](#e-evaluation-and-qa-summary), and [(k), testing notes](#k-testing-notes); [current candidate verification](#current-candidate-verification-68e2084); [eval/r3/README.md](../eval/r3/README.md) | The package requires node >=20.18. `npm test` runs all unit, integration and qa suites. `node qa/proof/journey.mjs <url>` needs Playwright and prints page heights, axe counts, tab reachability and the approval result at 390x844 and 1280x800. The R3 README records frozen test sets with SHA-256 hashes. |
 | Roadmap | [Roadmap](#roadmap) | Read the Roadmap section and compare planned work with completed features in section (c) and [Known limitations](#known-limitations). |
 
 ## Earlier verification record (18 Dec, commit `9ead5d7`)
@@ -34,19 +34,32 @@ Verification point: commit `9ead5d7ca3cd63955646488bc6c5b4dcee475bc3` on `main`,
 
 The lint and build results should not be described as warning-free.
 
-The [live site](https://briefready-flame.vercel.app) uses a short git hash as its footer build stamp. The original 11 PNG files in `docs/screenshots` were captured on 18 Dec from a local production build of app source `5e5c34c`, using the stored bakery fixture and rules-only flows. They are not fresh model output. UI changes in later commits, including `7316494`, mean those images are historical layout/fixture references. Four newer screenshots show the final live Playwright journey on deployed `00fa1ed` at 390px and 1280px; the journey record is below.
+The [live site](https://briefready-flame.vercel.app) uses a short git hash as its footer build stamp. The original 11 PNG files in `docs/screenshots` were captured on 18 Dec from a local production build of app source `5e5c34c`, using the stored bakery fixture and rules-only flows. They are historical layout/fixture references. Four screenshots show the earlier live Playwright journey on `00fa1ed`; six newer captures document the live `68e2084` journey at 390px and 1280px.
 
 **Earlier live check on 18 Dec 2026:** the deployed page returned HTTP 200 and Playwright observed the title, landing heading, footer build stamp `9ead5d7`, and no uncaught page errors. GitHub reported Vercel deployment success for the same commit. No text was sent for analysis. The follow-up deployment is recorded in the final verification table below.
 
-## Final verification record
+## Current candidate verification (`68e2084`)
 
-The app implementation at `00fa1ed` passed the live Playwright journey. GitHub reported Vercel success for that commit, and the journey observed the matching footer stamp, exercised the analysis/reply/scope-pack flow, and completed at phone and desktop viewports.
+| Check | Result |
+|---|---|
+| `npx tsc -b` | Passed on committed candidate `68e2084`. |
+| `npm run lint` | Exit 0; existing warnings remain. |
+| `npm test` | 116 files passed; 1,226 passed, 4 skipped (1,230 total). |
+| `npm run build` | Passed; existing chunk-size warning. |
+| GitHub / Vercel | Push and deployment succeeded for app candidate `68e2084`; the public page footer showed `build 68e2084 - 2026-12-19`. |
+| Playwright, deployed site | Journey passed at 390×844 and 1280×800 on `68e2084`; all 41/41 and 43/43 visible controls were tab-reachable, axe found 0 serious / 0 critical violations at both sizes, sample reply applied, and scope pack `BR-C478` approved in-browser. Results page heights: 2280px / 1888px. This does not certify physical iPhone/Safari behavior. |
+| Question coverage | `eval/question-coverage.test.ts`: all 60 stored analyses passed applicable Missing/Unclear question-key coverage; rules-only mode covered all template priority questions. This is fixture-level question mapping evidence, not semantic adequacy or live accuracy. |
+| Screenshots | Six captures from the deployed `68e2084` journey are listed in section (j), at both 390×844 and 1280×800. |
+
+## Earlier release verification (`00fa1ed`)
+
+The earlier app implementation at `00fa1ed` passed the live Playwright journey. GitHub reported Vercel success for that commit, and the journey observed the matching footer stamp, exercised the analysis/reply/scope-pack flow, and completed at phone and desktop viewports. These results are historical; current-candidate measurements appear above.
 
 | Check | Result |
 |---|---|
 | `npx tsc -b` | Passed (exit 0). |
 | `npm run lint` | Passed (exit 0); existing warnings remain. |
-| `npm test` | 115 test files passed; 1220 passed, 4 skipped (1224 total) on the current candidate before its final commit. |
+| `npm test` | 116 test files passed; 1226 passed, 4 skipped (1230 total) on candidate `68e2084`. |
 | `npm run build` | Passed; existing chunk-size warning. |
 | GitHub/Vercel (deployed) | Vercel status for `00fa1ed`: `success` (`Vercel – briefready:success`). |
 | Playwright, deployed site (`00fa1ed`) | Fresh analysis journey passed at 390×844 and 1280×800; footer showed `build 00fa1ed - 2026-12-19`. All 41/41 and 43/43 visible controls were tab-reachable; axe found 0 serious and 0 critical violations at each size. Reply applied; scope pack `BR-C478` approved in-browser at both sizes. Results page heights: 2280px and 1888px. This journey did not certify physical iPhone/Safari behavior. |
@@ -67,9 +80,9 @@ The app implementation at `00fa1ed` passed the live Playwright journey. GitHub r
 | `6b17377` | Fix multi-quote grounding, exclusion suppression, and Missing-state guidance |
 | `00fa1ed` | Preserve Unicode reply fragments, cap malformed AI payloads, and tighten the budget gate |
 
-The app implementation `3d73c0e` had the earlier browser journey; the final code revision `00fa1ed` has a fresh Playwright journey recorded above. The owner’s iPhone 15 Safari check remains a separately reported smoke check, not a repeatable physical-device suite.
+The app implementation `68e2084` has the current Playwright journey recorded above. The owner’s iPhone 15 Safari check remains a separately reported smoke check, not a repeatable physical-device suite.
 
-The follow-up code fixes `6b17377` and `00fa1ed` additionally correct multi-quote value grounding within a single sentence, prevent a partial AI-value overlap from suppressing a rule-found exclusion, clarify Missing decisions in the Evidence panel, preserve Unicode reply fragments, cap malformed AI response payloads, and stop bare page counts from passing the budget gate. These changes were covered by a fresh full Playwright journey on `00fa1ed`.
+The follow-up code fixes `6b17377`, `00fa1ed`, and `68e2084` additionally correct multi-quote value grounding within a single sentence, prevent a partial AI-value overlap from suppressing a rule-found exclusion, clarify Missing decisions in the Evidence panel, preserve Unicode reply fragments, cap malformed AI response payloads, separate branding concept-count and usage-rights decisions, keep questions for still-open facets, and stop bare page counts from passing the budget gate. The latest code was covered by a fresh full Playwright journey on `68e2084`.
 
 ## How to verify the headline numbers
 
@@ -307,7 +320,7 @@ Generated by `qa/exclusions-audit.test.ts` directly from `detectExclusions(text)
 
 - **QA audit baseline (2026-12-10, pre-fix archive in `docs/QA_REPORT.md`):** `npm test` originally ran **24** test files and **246** total tests (**232** passed, **14** expected fail via `it.fails` across `QA-01`–`QA-08`), with `qa/*.test.ts` contributing **88** tests (**74** passed, **14** expected fail). All eight QA findings (QA-01 to QA-08 in the QA report) have since been resolved, and none of the expected-failure tests for those eight findings remain. The two Round 3 regressions that were still expected-fail on 17 Dec are also fixed in the 18 Dec candidate.
 - **Current test status (18 Dec follow-up working tree):**
-  - `npm test` (`vitest run`): **114 test files passed; 1214 passed, 4 skipped (1218 total)** on final code commit `00fa1ed`, recorded above. Historical counts are tied to their specific earlier revisions: 1207 passed on `dba4446` plus working-tree changes, 1197 passed on `9ead5d7`, and 775 passed / 1 skipped on `2216d73` (14 Dec).
+  - `npm test` (`vitest run`): **116 test files passed; 1226 passed, 4 skipped (1230 total)** on candidate `68e2084`, recorded above. Historical counts are tied to their specific earlier revisions: 1214 passed / 4 skipped on `00fa1ed`, 1207 passed on `dba4446` plus working-tree changes, 1197 passed on `9ead5d7`, and 775 passed / 1 skipped on `2216d73` (14 Dec).
   - `npm run lint` (`oxlint`) exits `0` with warnings only, 0 errors (follow-up run).
 - **CI:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs typecheck, lint, the offline precision floor and full suite, then the production build, on pushes and pull requests to `main`.
 - **Live accessibility scan (`2026-12-14`):** 0 serious and 0 critical axe violations with 18 incomplete checks across 8 desktop/phone, light/dark, landing/saved-results combinations. The 18 incomplete checks need manual review; the scan does not cover every interactive state or certify physical iPhone/Safari behavior. See [`audit/accessibility-live-2026-12-14.md`](audit/accessibility-live-2026-12-14.md).
@@ -479,6 +492,9 @@ The three improvements planned at the end of Round 2 are built, in the planned o
 - `docs/screenshots/2026-12-19-live-results-390.png` and `docs/screenshots/2026-12-19-live-results-1280.png` — Results from the fresh live analysis on deployed app build `00fa1ed` (Playwright Chromium, 390×844 and 1280×800).
 - `docs/screenshots/2026-12-19-live-scope-pack-390.png` and `docs/screenshots/2026-12-19-live-scope-pack-1280.png` — Scope pack from that same journey, showing the browser-local approval wording at both viewports.
 - `docs/screenshots/2026-12-19-scope-pack-candidate-390.png` and `docs/screenshots/2026-12-19-scope-pack-candidate-1280.png` — Scope-pack dialog captured from the local production build at 390×844 and 1280×800; uses the saved bakery fixture and makes no live analysis request. Included as direct visual evidence for the approval notice and responsive copy/print controls.
+- `docs/screenshots/2026-12-19-candidate-68e2084-results-390.png` and `...-results-1280.png` — Results from the deployed candidate.
+- `docs/screenshots/2026-12-19-candidate-68e2084-reply-390.png` and `...-reply-1280.png` — Applied sample reply with the v2 brief.
+- `docs/screenshots/2026-12-19-candidate-68e2084-scope-pack-390.png` and `...-scope-pack-1280.png` — Scope-pack approval flow on the deployed candidate.
 
 ---
 
