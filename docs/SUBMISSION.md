@@ -2,7 +2,7 @@
 
 ## Summary for a judge
 
-BriefReady turns a vague WhatsApp or email request into a brief grounded in the client’s words (exact match, or marked **Snapped** to a close source passage). Deterministic code checks pipeline-confirmed points; reply-confirmed points carry a **Client reply** label, and user changes are marked **Overridden by you**. Reply-confirmed points carry a **Client reply** label; user label changes are marked **Overridden by you**. These checks do not guarantee correct decision assignment or complete extraction. All three Round 3 improvements are built. Their results are internal development baselines, not independent accuracy estimates: project-type detection scored 10/12 on its original first run and 12/12 only after diagnosing examples from the same synthetic set; 14-request and 16-request holdouts are 11/14 and 16/16 after same-set tuning; Study D type labels are 20/20 on the existing set. Free-text and Hinglish replies scored 87.0% (114/131) on the first AI-drafted run, with later in-sample fixes; the scope-pack test matches 20/20 Study D cases after fixes informed by failures on that set. These figures use small AI-drafted datasets; the Study D labels were reviewed by the owner, while auxiliary labels remain unreviewed. First-run figures are reported before later in-sample ones. Implementation revision `2b58e8e` is the deployed candidate described below.
+BriefReady turns a vague WhatsApp or email request into a brief grounded in the client’s words (exact match, or marked **Snapped** to a close source passage). Deterministic code checks pipeline-confirmed points; reply-confirmed points carry a **Client reply** label, and user changes are marked **Overridden by you**. Reply-confirmed points carry a **Client reply** label; user label changes are marked **Overridden by you**. These checks do not guarantee correct decision assignment or complete extraction. All three Round 3 improvements are built. Their results are internal development baselines, not independent accuracy estimates: project-type detection scored 10/12 on its original first run and 12/12 only after diagnosing examples from the same synthetic set; 14-request and 16-request holdouts are 11/14 and 16/16 after same-set tuning; Study D type labels are 20/20 on the existing set. Free-text and Hinglish replies scored 87.0% (114/131) on the first AI-drafted run, with later in-sample fixes; the scope-pack test matches 20/20 Study D cases after fixes informed by failures on that set. These figures use small AI-drafted datasets; the Study D labels were reviewed by the owner, while auxiliary labels remain unreviewed. First-run figures are reported before later in-sample ones. The final app implementation revision is `3d73c0e`; the later documentation/PDF commit `350438f` did not change app source.
 
 **What we did not measure:** we do not have an independent human-labelled holdout set for extraction or replies; the Study D score checks status agreement, not correct decision assignment or semantic quote support. The live extraction stability run covers five prompts, not a representative sample. The scope-pack 20/20 parity result is an automated test on the same Study D set, not a manual review of 20 exports. Playwright emulation is not a substitute for broad physical-device testing, and the browser-local approval mark is not a signed agreement.
 
@@ -40,7 +40,7 @@ The [live site](https://briefready-flame.vercel.app) uses a short git hash as it
 
 ## Final verification record
 
-The final live Playwright journey was observed on deployed `3d73c0e`. The final documentation-only follow-up is on top of that tested app commit; current deployment status and footer are recorded in `AGY-REPORT2.md`.
+The app implementation at `3d73c0e` passed the live Playwright journey. The documentation/PDF/screenshot-only commit `350438f` was also deployed: GitHub reported Vercel success, and Playwright observed footer `build 350438f - 2026-12-19`, the landing heading, and no page errors.
 
 | Check | Result |
 |---|---|
@@ -48,7 +48,7 @@ The final live Playwright journey was observed on deployed `3d73c0e`. The final 
 | `npm run lint` | Passed (exit 0); existing warnings remain. |
 | `npm test` | 114 files passed; 1209 passed, 4 skipped (1213 total). |
 | `npm run build` | Passed; existing chunk-size warning. |
-| GitHub/Vercel (deployed) | Vercel reported success for app commit `3d73c0e`; the report records the later documentation-only push and current status. |
+| GitHub/Vercel (deployed) | Vercel status for `350438f`: `success` (`Vercel – briefready:success`). |
 | Playwright, deployed site (`3d73c0e`) | Fresh analysis journey passed at 390×844 and 1280×800; footer `build 3d73c0e - 2026-12-19`; 0 uncaught page errors in a separate footer smoke. All 42/42 and 43/43 visible controls were tab-reachable; axe found 0 serious and 0 critical violations at each size. Reply applied; scope pack `BR-C478` approved in-browser at both sizes. Results page heights: 2338px and 1888px. |
 | New screenshots | [`2026-12-19-live-results-1280.png`](screenshots/2026-12-19-live-results-1280.png) and [`2026-12-19-live-scope-pack-1280.png`](screenshots/2026-12-19-live-scope-pack-1280.png), captured from the final successful deployed journey on app commit `3d73c0e`. |
 
@@ -64,7 +64,7 @@ The final live Playwright journey was observed on deployed `3d73c0e`. The final 
 | `2b58e8e` | UI/docs: code-checked labels, browser-only approval notice, evaluation caveats and reconciliation |
 | `3d73c0e` | Parser safeguards: reject malformed pass counts and preserve meaningful unmatched reply text; final live journey and screenshots |
 
-The deployed `3d73c0e` app build was checked in the browser above. This follow-up also hardens malformed pass-count handling and preserves short meaningful unmatched reply fragments; the owner’s iPhone 15 Safari check remains a separately reported smoke check, not a repeatable physical-device suite.
+The app implementation `3d73c0e` was checked in the browser above; docs-only commit `350438f` was separately confirmed deployed with the expected footer. This follow-up also hardens malformed pass-count handling and preserves short meaningful unmatched reply fragments; the owner’s iPhone 15 Safari check remains a separately reported smoke check, not a repeatable physical-device suite.
 
 ## How to verify the headline numbers
 
