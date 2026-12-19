@@ -11,6 +11,8 @@ export const DECISION_TYPES = [
   "payment_terms",
   "design_style",
   "platform",
+  "concept_count",
+  "usage_rights",
   "other",
 ] as const;
 

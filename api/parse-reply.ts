@@ -3,7 +3,7 @@ import {
   getClientIp,
   hasAllowedContentType,
   isPlainObject,
-  MAX_RAW_BODY_CHARS,
+  isBodyTooLarge,
   parseBody,
 } from "./_lib/http.js";
 import { checkRateAsync } from "./_lib/ratelimit.js";
@@ -197,6 +197,9 @@ export async function callOpenAIParseReply(
   );
   if (temperature !== null) {
     payload.temperature = temperature;
+    if (model === "gpt-6-luna") {
+      payload.reasoning_effort = "none";
+    }
   }
 
   const controller = new AbortController();
@@ -314,7 +317,7 @@ export default async function handler(
       return;
     }
 
-    if (typeof req.body === "string" && req.body.length > MAX_RAW_BODY_CHARS) {
+    if (isBodyTooLarge(req.body)) {
       res.status(413).json({
         ok: false,
         error: "Request body exceeds maximum allowed size.",

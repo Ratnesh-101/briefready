@@ -39,12 +39,15 @@ describe("Hinglish approval", () => {
 });
 
 describe("punctuation around the code (ASI1 read-only review)", () => {
-  it.each(["APPROVE BR-1A2B,", "APPROVE BR-1A2B?", "APPROVE: BR-1A2B", "approve - br-1a2b;"])(
+  it.each(["APPROVE BR-1A2B,", "APPROVE: BR-1A2B", "approve - br-1a2b;"])(
     "%s approves",
     (text) => {
       expect(parseApprovalCommand(text, "BR-1A2B")).toEqual({ kind: "approved", code: "BR-1A2B" });
     },
   );
+  it("does not accept a question asking whether to approve", () => {
+    expect(parseApprovalCommand("APPROVE BR-1A2B?", "BR-1A2B")).toEqual({ kind: "none" });
+  });
   it("a wrong code with punctuation reports the clean code", () => {
     expect(parseApprovalCommand("APPROVE BR-9999,", "BR-1A2B")).toMatchObject({ kind: "rejected", submittedCode: "BR-9999" });
   });

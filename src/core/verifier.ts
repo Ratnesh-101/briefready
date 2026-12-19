@@ -34,6 +34,8 @@ export type Decision =
   | "design_style"
   | "scope"
   | "platform"
+  | "concept_count"
+  | "usage_rights"
   | "other";
 
 export type PointSource = "ai" | "rules";
@@ -91,6 +93,7 @@ const SINGLE_VALUE_DECISIONS: ReadonlySet<Decision> = new Set([
   "budget",
   "pages",
   "revisions",
+  "concept_count",
 ]);
 
 // Filler/verb words in AI values that carry no content on their own and may be ignored

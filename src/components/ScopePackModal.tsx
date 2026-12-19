@@ -382,7 +382,7 @@ export function ScopePackModal({
               )}
               {pack.approvalStatus === "pending" && (
                 <p className="muted-note scope-pack-approval-meta">
-                  Client can reply with <code>APPROVE {pack.code}</code> to record approval.
+                  Client can reply with <code>APPROVE {pack.code}</code> to record approval in this browser only.
                 </p>
               )}
               <p className="muted-note scope-pack-approval-meta">

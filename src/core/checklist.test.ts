@@ -255,10 +255,10 @@ describe("buildChecklist", () => {
         expect(
           checklist.filter((item) => item.notApplicable !== true),
         ).toHaveLength(9);
-        expect(byDecision.get("deliverable")?.title).toBe(
+        expect(byDecision.get("concept_count")?.title).toBe(
           "Number of initial concepts",
         );
-        expect(byDecision.get("other")?.title).toBe(
+        expect(byDecision.get("usage_rights")?.title).toBe(
           "Usage rights & source files",
         );
         expect(byDecision.get("maintenance")?.notApplicable).toBe(true);

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { callOpenAI, callOpenAIMultiPass } from "./openai.js";
+import { callOpenAI, callOpenAIMultiPass, mergePassPoints } from "./openai.js";
 import { PASS_2_RECALL_PROMPT, PASS_3_RECALL_PROMPT } from "./prompt.js";
 import { ANALYSE_SCHEMA } from "./schema.js";
 
@@ -354,7 +354,10 @@ describe("callOpenAIMultiPass", () => {
       ok: true,
       points: [
         pass1Points[0],
-        pass1Points[1],
+        {
+          ...pass1Points[1],
+          quotes: ["a way for people to order cakes", "order cakes"],
+        },
         pass2Points[1],
       ],
     });
@@ -390,7 +393,7 @@ describe("callOpenAIMultiPass", () => {
     expect(pass2System).toContain(PASS_2_RECALL_PROMPT);
   });
 
-  it("dedupes 'No need for a mobile app.' when reported with values 'mobile app' and 'no mobile app', keeping the first", async () => {
+  it("keeps a negated value separate from its positive substring", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
@@ -435,6 +438,13 @@ describe("callOpenAIMultiPass", () => {
           suggested_label: "confirmed",
           quotes: ["No need for a mobile app."],
           note: "pass 1",
+        },
+        {
+          decision: "platform",
+          value: "no mobile app",
+          suggested_label: "confirmed",
+          quotes: ["  no   need for a mobile app. "],
+          note: "pass 2",
         },
       ],
     });
@@ -485,6 +495,37 @@ describe("callOpenAIMultiPass", () => {
     }
   });
 
+  it("does not treat a number embedded in a larger number as duplicate-value containment", () => {
+    const result = mergePassPoints([
+      {
+        ok: true,
+        points: [
+          { decision: "pages", value: "2 pages", suggested_label: "confirmed", quotes: ["2 pages"], note: "" },
+          { decision: "pages", value: "12 pages", suggested_label: "confirmed", quotes: ["12 pages"], note: "" },
+        ],
+      },
+    ]);
+
+    expect(result.map((point) => point.value)).toEqual(["2 pages", "12 pages"]);
+  });
+
+  it("does not merge apostrophe negation with the positive value it contains", () => {
+    const result = mergePassPoints([
+      {
+        ok: true,
+        points: [
+          { decision: "features", value: "Don't need a mobile app", suggested_label: "unclear", quotes: ["don't need a mobile app"], note: "" },
+          { decision: "features", value: "mobile app", suggested_label: "confirmed", quotes: ["mobile app"], note: "" },
+        ],
+      },
+    ]);
+
+    expect(result.map((point) => point.value)).toEqual([
+      "Don't need a mobile app",
+      "mobile app",
+    ]);
+  });
+
   it("keeps one point when both passes report the same decision and value with overlapping quotes (R17 'builds trust')", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()
@@ -528,7 +569,7 @@ describe("callOpenAIMultiPass", () => {
           decision: "features",
           value: "builds trust",
           suggested_label: "confirmed",
-          quotes: ["builds trust"],
+          quotes: ["builds trust", "clearly communicates our brand, builds trust"],
           note: "",
         },
       ],

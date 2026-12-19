@@ -59,12 +59,29 @@ export function hasAllowedContentType(req: VercelRequest): boolean {
   return true;
 }
 
+export function isBodyTooLarge(
+  rawBody: unknown,
+  maxRawBodyChars = MAX_RAW_BODY_CHARS,
+): boolean {
+  if (typeof rawBody === "string") {
+    return rawBody.length > maxRawBodyChars;
+  }
+  if (!isPlainObject(rawBody)) {
+    return false;
+  }
+  try {
+    return JSON.stringify(rawBody).length > maxRawBodyChars;
+  } catch {
+    return false;
+  }
+}
+
 export function parseBody(
   rawBody: unknown,
   maxRawBodyChars = MAX_RAW_BODY_CHARS,
 ): Record<string, unknown> | null {
   if (typeof rawBody === "string") {
-    if (rawBody.length > maxRawBodyChars) {
+    if (isBodyTooLarge(rawBody, maxRawBodyChars)) {
       return null;
     }
     try {
@@ -75,7 +92,12 @@ export function parseBody(
     }
   }
   if (isPlainObject(rawBody)) {
-    return rawBody;
+    try {
+      const serialized = JSON.stringify(rawBody);
+      return serialized.length <= maxRawBodyChars ? rawBody : null;
+    } catch {
+      return null;
+    }
   }
   return null;
 }

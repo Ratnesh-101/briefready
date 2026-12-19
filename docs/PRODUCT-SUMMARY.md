@@ -2,12 +2,12 @@
 <div class="cover-text">
 <p class="badge">TryHackingMe · Round 3 final · Team Creed</p>
 <h1>BriefReady</h1>
-<p class="tag">Turn vague client messages into briefs you can quote on.<br><b>AI proposes, code verifies.</b></p>
-<p class="links"><b>Implementation revision checked:</b> <code>3d73c0e</code>; later second-pass changes and final verification are recorded in <code>docs/SUBMISSION.md</code>. Deployed footer and status were verified after push. See the verification record in <code>docs/SUBMISSION.md</code>.</p>
+<p class="tag">Turn vague client messages into briefs you can quote on.<br><b>AI proposes, code checks.</b></p>
+<p class="links"><b>Implementation revision:</b> see the exact final verification record and deployed footer hash in <code>docs/SUBMISSION.md</code>.</p>
 </div>
 <img class="hero" src="screenshots/01-landing-light-desktop.png">
 <div class="stats">
-<div><b>87.0%</b><span>first run on AI-drafted replies (114/131), <b>0 wrong option letters but 4 unexpected answers, first run; later result is in-sample. Code-only parser: 25.2%</span></div>
+<div><b>87.0%</b><span>AI + verifier, first run on AI-drafted replies (114/131); 0 wrong option letters, 4 unexpected answers. Code-only parser: 25.2%. Later result is in-sample.</span></div>
 <div><b>20 / 20</b><span>scope packs match the on-screen brief exactly in the same-set test (in-sample)</span></div>
 <div><b>10 / 12</b><span>fresh-set first run; 12/12 after same-set diagnosis (tuned/in-sample)</span></div>
 <div><b>Final count in submission record</b><span>Tests and checks are tied to the exact final commit in docs/SUBMISSION.md</span></div>
@@ -48,14 +48,14 @@ If the AI is down or rate-limited, rules-only mode still flags vague words and e
 <div class="cards">
 <div class="card">
 <h3>1 · Project-type templates</h3>
-<p>Detects website, web app, mobile app or design / branding, with a chip to change it. Each type has its own checklist (10 / 8 / 8 / 9 rows) and question priority list (10 / 8 / 8 / 7 possible slots); at most six open questions appear in the main list and the rest are optional. No rupee figure is shown without rates.</p>
+<p>Detects website, web app, mobile app or design / branding, with a chip to change it. Each type has its own checklist (10 / 8 / 8 / 9 rows) and question priority list (10 / 8 / 8 / 9 possible slots); at most six open questions appear in the main list and the rest are optional. No rupee figure is shown without rates.</p>
 <table><tr><td>Fresh requests, first run</td><td><b>10/12</b> first run; later 12/12 is tuned/in-sample</td></tr><tr><td>Holdouts, first runs</td><td>7/14, 14/16; later 11/14 and 16/16 are tuned/in-sample</td></tr><tr><td>Website-only questions on non-website requests</td><td><b>0</b> in 21 runs (tuned/in-sample)</td></tr></table>
 <p class="try"><b>Try it:</b> load an example and switch the chip; checklist, brief and questions recompute without a new AI call.</p>
 </div>
 <div class="card">
 <h3>2 · Verified free-text and Hinglish replies</h3>
 <p>Coded replies never call the AI. For prose, the AI proposes (question, option, quote); code applies it only if the quote is in the reply and is not negated, hedged or conflicting. Leftover text shows under <i>New from client</i> with Add to brief / Ignore.</p>
-<table><tr><td>Code-only parser</td><td>25.2% (33/131)</td></tr><tr><td>With checked AI proposals, first run (0 wrong option letters, 4 unexpected answers)</td><td><b>87.0% (114/131)</b></td></tr><tr><td>Hinglish replies, final in-sample</td><td>2/40 first run → <b>37/40</b> final, in-sample</td></tr><tr><td>Wrong option letters applied (first run)</td><td><b>0</b>; 4 unexpected answers were applied</td></tr></table>
+<table><tr><td>Code-only parser</td><td>25.2% (33/131)</td></tr><tr><td>With checked AI proposals, first run (0 wrong option letters, 4 unexpected answers)</td><td><b>87.0% (114/131)</b></td></tr><tr><td>Hinglish replies, AI + verifier</td><td><b>37/40 on the first run and 37/40 on the final in-sample run</b></td></tr><tr><td>Wrong option letters applied (first run)</td><td><b>0</b>; 4 unexpected answers were applied</td></tr></table>
 <p class="try"><b>Try it:</b> reply in prose or Hinglish, e.g. "pehla wala, budget 15k".</p>
 </div>
 <div class="card">
@@ -90,7 +90,7 @@ An independent model drafted 160 tricky cases against the real code. First run �
 | Privacy masking | 30/40 | **40/40** |
 | Approval messages | 22/40 | **32/40** |
 | Replies | 33/40 | **37/40** |
-| Project type | 25/40 | **36/40** |
+| Project type | 25/40 | **40/40** |
 
 The later figures are tuned/in-sample; the remaining approval mismatches are strict by design (no code, or other words around the command, is not an approval).
 
@@ -100,6 +100,11 @@ The later figures are tuned/in-sample; the remaining approval mismatches are str
 - Study D Confirmed precision **100.0%** in both the stored and latest live runs (62/62 and 66/66), with owner-label recall of 89.8% (62/69) stored and 95.6% (66/69) live. The strict vague-value gate intentionally lowers recall on some feature cells; the AI-drafted gold labels were reviewed and accepted by the owner on 18 Dec 2026. The results remain in-sample. See [the precision report](../eval/precision.md).
 
 </div>
+</div>
+
+<div class="cols">
+<div><img src="screenshots/2026-12-19-scope-pack-candidate-1280.png"><p class="cap">Scope pack on desktop: browser-local approval wording, estimate opt-in, WhatsApp copy action and print / PDF controls.</p></div>
+<div><img src="screenshots/2026-12-19-scope-pack-candidate-390.png"><p class="cap">The same scope-pack controls at a 390px phone viewport; captured from a local production build using the saved bakery state.</p></div>
 </div>
 
 </section>
@@ -115,7 +120,7 @@ The later figures are tuned/in-sample; the remaining approval mismatches are str
 |---|---|
 | `tsc` app and node (incl. `api/`) | 0 errors |
 | `oxlint` | 0 errors (warnings only) |
-| `vitest run` | Follow-up check: 114 files, final count in the submission verification record |
+| `vitest run` | Follow-up check: 115 test files, 1220 passed and 4 skipped; see the exact final verification record in `docs/SUBMISSION.md` |
 | `npm run build` | OK |
 | axe, 390 and 1280 px, light and dark | 0 serious or critical |
 

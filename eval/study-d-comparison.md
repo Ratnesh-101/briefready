@@ -46,12 +46,12 @@ The 2026-12-11 stored run extracted 145/540 decisions (2.42/request). The prior 
 
 ## Run-to-run variation
 
-Current-code cross-run flips are computed from the three repetitions for each request. Among visible cells, the stored run has 10/159 any-status flips and the latest live run 1/159; Confirmed-versus-not flips are 3/159 and 0/159 respectively. For all 10 checklist decisions, including the additional `design_style` row where applicable, flips are 11/179 stored and 1/179 live. Precision and recall floors are gated in CI; the flip counts are reported, not gated.
+Current-code cross-run flips are computed from the three repetitions for each request. Among visible cells, the stored run has 10/159 any-status flips and the latest live run 1/159; Confirmed-versus-not flips are 3/159 and 0/159 respectively. For all 10 checklist decisions, including the additional `design_style` row where applicable, flips are 11/179 stored and 1/179 live. The precision test enforces its floor when `npm test` runs; the flip counts are reported, not gated.
 
 ## Limits
 
 - Only 20 distinct requests are represented; three runs of one request are correlated.
-- Gold is not human-reviewed. Its reported precision is agreement with these labels, not independent truth.
-- The keyword project-kind guard changes questions and checklist rows, but per-type templates and project-specific estimate items are not implemented. Rates remain website-based in INR.
+- The Study D gold labels were reviewed and accepted by Ratnesh Singh on 18 Dec 2026. They remain a small, in-sample evaluation set, not independent validation.
+- Per-type decision and question templates are implemented in `src/core/projectTemplates.ts`; rupee rates are available only for websites. Non-website day ranges are uncalibrated defaults.
 - The 0 `inventedConfirmed` result is a self-consistency check, not semantic accuracy.
-- Physical iPhone/Safari testing remains pending.
+- The owner reports a smoke check on an iPhone 15 with Safari; this is not a repeatable device test suite.

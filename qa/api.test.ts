@@ -591,6 +591,13 @@ describe("callOpenAIMultiPass QA", () => {
           note: "",
         },
         {
+          decision: "platform",
+          value: "no mobile app",
+          suggested_label: "confirmed",
+          quotes: ["no need for a mobile app."],
+          note: "",
+        },
+        {
           decision: "budget",
           value: "25000",
           suggested_label: "confirmed",

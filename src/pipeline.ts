@@ -146,6 +146,8 @@ const VALID_DECISIONS: ReadonlySet<string> = new Set<Decision>([
   "design_style",
   "scope",
   "platform",
+  "concept_count",
+  "usage_rights",
   "other",
 ]);
 
@@ -154,6 +156,8 @@ const DECISION_LABELS = new Map<Decision, string>([
   ["deliverable", "Project / deliverable"],
   ["scope", "Scope"],
   ["platform", "Platform"],
+  ["concept_count", "Initial concepts"],
+  ["usage_rights", "Usage rights & source files"],
   ["other", "Other"],
 ]);
 

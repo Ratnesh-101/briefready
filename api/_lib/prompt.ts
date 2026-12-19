@@ -27,6 +27,8 @@ const DECISION_GUIDE = [
   "- payment_terms: how and when the client pays: advance %, milestones, instalments, on delivery. Not: the payment gateway, such as Razorpay (features).",
   "- design_style: the look and feel: colours, mood, layout style. Not: a named page or feature (pages or features).",
   "- platform: the technology or device the product runs on (WordPress, Android, a mobile-first web app). Not: a visual style (design_style).",
+  "- concept_count: how many initial design concepts/directions are included. Not: the deliverable itself (deliverable) or revision rounds (revisions).",
+  "- usage_rights: ownership/licensing and editable source-file handoff for a design. Not: the design deliverable itself (deliverable).",
   "- other: a real requirement that fits none of the above. Not: a question or request asked of the freelancer, such as \"stack is your choice\".",
 ];
 

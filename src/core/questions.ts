@@ -136,11 +136,11 @@ export function buildQuestions(
           point.label === "unclear" &&
           !(answeredByReply && point.subLabel === "hedged"),
       );
-    const hasConfirmedItem = item.points.some(
-      (point) => point.label === "confirmed" && point.subLabel !== "excluded",
-    );
+    // A confirmed facet must not hide other unresolved facets in the same
+    // decision (for example, a named colour does not settle the overall style).
+    // Ask whenever the decision remains open; list decisions may also have open
+    // items while their overall status is confirmed.
     if (
-      (hasConfirmedItem && !hasOpenListItem) ||
       (item.status !== "missing" && item.status !== "unclear" && !hasOpenListItem)
     ) {
       continue;

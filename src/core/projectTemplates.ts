@@ -345,8 +345,8 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
       { decision: "revisions", title: "Rounds of revisions" },
       { decision: "payment_terms", title: "Payment terms" },
       { decision: "design_style", title: "Visual style & colours" },
-      { decision: "deliverable", title: "Number of initial concepts" },
-      { decision: "other", title: "Usage rights & source files" },
+      { decision: "concept_count", title: "Number of initial concepts" },
+      { decision: "usage_rights", title: "Usage rights & source files" },
     ],
     questionPriority: [
       "scope",
@@ -356,6 +356,8 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
       "payment_terms",
       "deadline",
       "design_style",
+      "concept_count",
+      "usage_rights",
     ],
     questions: {
       scope: {
@@ -385,6 +387,33 @@ export const PROJECT_TEMPLATES: Record<ProjectKind, ProjectTemplate> = {
       },
       ...SHARED_QUESTIONS,
       design_style: DESIGN_STYLE_QUESTION,
+      concept_count: {
+        question: "How many initial design concepts should be included?",
+        options: ["1 concept", "2–3 concepts", "4 or more concepts"],
+        briefLabel: "Initial concepts",
+        briefValues: {
+          "1 concept": "1 initial concept",
+          "2–3 concepts": "2–3 initial concepts",
+          "4 or more concepts": "4 or more initial concepts",
+        },
+      },
+      usage_rights: {
+        question: "What usage rights and source files should be handed over?",
+        options: [
+          "Full usage rights and editable source files",
+          "Usage rights, no editable source files",
+          "Discuss rights and files before handoff",
+        ],
+        briefLabel: "Usage rights & source files",
+        briefValues: {
+          "Full usage rights and editable source files":
+            "full usage rights and editable source files",
+          "Usage rights, no editable source files":
+            "usage rights, no editable source files",
+          "Discuss rights and files before handoff":
+            "discuss rights and files before handoff",
+        },
+      },
     },
     estimateModel: {
       hasRates: false,

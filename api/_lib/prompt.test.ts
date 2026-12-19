@@ -129,7 +129,7 @@ describe("ANALYSE_SCHEMA", () => {
     const itemSchema = ANALYSE_SCHEMA.properties.points.items;
     expect(itemSchema.additionalProperties).toBe(false);
     expect(itemSchema.required).toEqual(Object.keys(itemSchema.properties));
-    expect(itemSchema.properties.decision.enum).toHaveLength(13);
+    expect(itemSchema.properties.decision.enum).toHaveLength(15);
     expect(itemSchema.properties.suggested_label.enum).toEqual([
       "confirmed",
       "unclear",

@@ -730,6 +730,9 @@ describe("parseApprovalCommand", () => {
       kind: "approved",
       code: "BR-1A2B",
     });
+    expect(parseApprovalCommand("Approve BR-1A2B?", "BR-1A2B")).toEqual({
+      kind: "none",
+    });
   });
 
   it("rejects wrong and stale codes without treating normal replies as approvals", () => {

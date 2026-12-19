@@ -56,7 +56,10 @@ const ECOMMERCE_STOREFRONT_WORDS =
  * E-commerce storefronts are excluded separately before this is consulted.
  */
 const STRONG_WEB_APP_WORDS =
-  /\b(web apps?|web applications?|saas|crm|apis?|rest apis?|graphql|auth(?:entication|orization)?|oauth|jwt|rbac|databases?|multi-?tenant|user roles?|role[- ]based|gated (?:user )?(?:area|portal)|log-?ins?|logs?\s+in|logg(?:ed|ing)\s+in|sign-?ins?|signs?\s+in|accounts?|dashboards?|memberships?|members?[-\s]only|members?\s+areas?|book(?:ing)?\s+(?:systems?|platforms?|appointments?)|appointments?\s+(?:systems?|booking|scheduling)|scheduling\s+systems?|admin\s+(?:side|section|area|console|portal)|internal\s+tools?|browser[- ]based|(?:run|runs|running|work|works|open|use)\s+(?:in|from)\s+(?:the\s+|a\s+|any\s+)?brows[ae]r|web\s+(?:platform|portal|system)|dashbords?)\b/i;
+  /\b(web apps?|web applications?|saas|crm|apis?|rest apis?|graphql|auth(?:entication|orization)?|oauth|jwt|rbac|databases?|multi-?tenant|user roles?|role[- ]based|gated (?:user )?(?:area|portal)|(?:client|customer|member)\s+(?:web\s+)?portals?|portals?\s+in\s+(?:the\s+)?browser|log-?ins?|logs?\s+in|logg(?:ed|ing)\s+in|sign-?ins?|signs?\s+in|accounts?|dashboards?|memberships?|members?[-\s]only|members?\s+areas?|book(?:ing)?\s+(?:systems?|platforms?|appointments?)|appointments?\s+(?:systems?|booking|scheduling)|scheduling\s+systems?|admin\s+(?:side|section|area|console|portal)|internal\s+tools?|browser[- ]based\s+(?:systems?|tools?|platforms?)|(?:run|runs|running|work|works|open|use)\s+(?:in|from)\s+(?:the\s+|a\s+|any\s+)?brows[ae]r|web\s+(?:platform|portal|system)|dashbords?)\b/i;
+
+const EXPLICIT_WEB_APP_WORDS =
+  /\b(?:web apps?|web applications?|web portals?|client (?:web )?portals?|customer (?:web )?portals?|browser[- ]based systems?|more application than brochure|proper web applications?)\b/i;
 
 const KIND_WORDS: [ProjectKind, RegExp][] = [
   [
@@ -69,7 +72,7 @@ const KIND_WORDS: [ProjectKind, RegExp][] = [
   ],
   [
     "web_app",
-    /\b(web apps?|web application|web admin|admin panel|admin dashboard|saas|crm)\b/i,
+    /\b(web apps?|web applications?|web admin|admin panel|admin dashboard|client (?:web )?portals?|customer (?:web )?portals?|web portals?|browser[- ]based systems?|more application than brochure|saas|crm)\b/i,
   ],
 ];
 
@@ -97,7 +100,7 @@ const FALLBACK_KIND_WORDS: [ProjectKind, RegExp][] = [
 ];
 
 const ALREADY_OWNED_BEFORE_REGEX =
-  /(?:\balready\s+(?:have|has|had|got|own)\s+(?:(?:a|an|the|my|our|one)\s+)?|\bpehle\s+se\s+(?:ek\s+)?|\bexisting\s+|\b(?:designer|someone|agency|developer)\s+(?:already\s+)?(?:made|designed|did|created|built)\s+(?:(?:our|my|the|a)\s+)?)(?:(?!(?:and|or|need|want|build|create|make|redesign|update)\b)[a-z0-9'-]+\s+){0,2}$/i;
+  /(?:\balready\s+(?:have|has|had|got|own)\s+(?:(?:a|an|the|my|our|one)\s+)?|\bpehle\s+se\s+(?:ek\s+)?|\b(?:existing|current)\s+|\b(?:designer|someone|agency|developer)\s+(?:already\s+)?(?:made|designed|did|created|built)\s+(?:(?:our|my|the|a)\s+)?)(?:(?!(?:and|or|need|want|build|create|make|redesign|update)\b)[a-z0-9'-]+\s+){0,2}$/i;
 
 const HEDGED_BEFORE_REGEX =
   /\b(?:maybe|perhaps|possibly|might|optionally|if\s+(?:possible|budget\s+allows|time\s+permits))\b[^.;!?]{0,25}$/i;
@@ -120,6 +123,19 @@ function isInactiveKindMention(
 ): boolean {
   const matched = clause.slice(start, end);
   const after = clause.slice(end);
+  const explicitlyRetainedBranding =
+    /\b(?:brand(?:ing)?|logos?)\b/i.test(matched) &&
+    /\b(?:do not|don't|dont|never)\s+(?:touch|change|update|alter|replace|redesign)\b[^.;!?]{0,45}\b(?:my|our|the)?\s*(?:brand(?:ing)?|logos?)\b/i.test(
+      clause,
+    );
+  if (explicitlyRetainedBranding) {
+    return true;
+  }
+  const hindiNegationTargetsApp =
+    /\bapp\s+ki\s+(?:koi\s+)?zarurat\s+nahi\b/i.test(clause);
+  const hindiNegatesThisMention =
+    hasHindiNegation(clause, { start, end }) &&
+    (!hindiNegationTargetsApp || /\bapps?\b/i.test(matched));
   const skipNegation =
     isWebsiteMatch &&
     (NON_WEBSITE_INDICATOR_ONLY_WORDS.test(matched) ||
@@ -129,7 +145,7 @@ function isInactiveKindMention(
     !skipNegation &&
     (hasNegationBefore(clause, start) ||
       hasTrailingNegation(clause, end, start) ||
-      hasHindiNegation(clause, { start, end }))
+      hindiNegatesThisMention)
   ) {
     return true;
   }
@@ -198,9 +214,12 @@ export function projectKindOf(text: string): ProjectKind {
       }
     }
     if (earlier) return earlier.kind;
+    const explicitWebApp =
+      findFirstActiveMatch(text, EXPLICIT_WEB_APP_WORDS) !== null;
     if (
-      findFirstActiveMatch(text, ECOMMERCE_STOREFRONT_WORDS) === null &&
-      findFirstActiveMatch(text, STRONG_WEB_APP_WORDS) !== null
+      explicitWebApp ||
+      (findFirstActiveMatch(text, ECOMMERCE_STOREFRONT_WORDS) === null &&
+        findFirstActiveMatch(text, STRONG_WEB_APP_WORDS) !== null)
     ) {
       return "web_app";
     }

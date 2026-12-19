@@ -104,8 +104,20 @@ function normaliseText(text: string): string {
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/[\u2013\u2014]/g, "-")
     .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^\p{L}\p{N}₹%.\-]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function containsWholeValue(haystack: string, needle: string): boolean {
+  return ` ${haystack} `.includes(` ${needle} `);
+}
+
+function hasLeadingNegation(value: string): boolean {
+  return /^(?:no|not|never|without|dont|doesnt|isnt|arent|cannot|cant|wont)\b/.test(
+    value,
+  );
 }
 
 interface NormalisedPointEntry {
@@ -123,11 +135,16 @@ function isDuplicatePoint(
   if (candidate.normValue === kept.normValue) {
     return true;
   }
+  if (candidate.normValue.length === 0 || kept.normValue.length === 0) {
+    return false;
+  }
+  const contained =
+    containsWholeValue(candidate.normValue, kept.normValue) ||
+    containsWholeValue(kept.normValue, candidate.normValue);
   return (
-    candidate.normValue.length > 0 &&
-    kept.normValue.length > 0 &&
-    (candidate.normValue.includes(kept.normValue) ||
-      kept.normValue.includes(candidate.normValue))
+    contained &&
+    hasLeadingNegation(candidate.normValue) ===
+      hasLeadingNegation(kept.normValue)
   );
 }
 
@@ -146,15 +163,22 @@ export function mergePassPoints(passResults: CallOpenAIResult[]): AnalysePoint[]
       const existing = kept.find((item) => isDuplicatePoint(entry, item));
 
       if (existing) {
-        if (existing.point.suggested_label !== entry.point.suggested_label) {
-          existing.point = {
-            ...existing.point,
-            suggested_label: "unclear",
-            quotes: Array.from(
-              new Set([...existing.point.quotes, ...entry.point.quotes]),
-            ),
-          };
-        }
+        const labelsConflict =
+          existing.point.suggested_label !== entry.point.suggested_label;
+        const moreSpecific =
+          entry.normValue.length > existing.normValue.length ? entry : existing;
+        existing.point = {
+          ...existing.point,
+          value: moreSpecific.point.value,
+          suggested_label: labelsConflict
+            ? "unclear"
+            : existing.point.suggested_label,
+          quotes: Array.from(
+            new Set([...existing.point.quotes, ...entry.point.quotes]),
+          ),
+          note: existing.point.note,
+        };
+        existing.normValue = moreSpecific.normValue;
         continue;
       }
 

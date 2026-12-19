@@ -83,6 +83,18 @@ describe("projectKindOf", () => {
     ).toBe("design_branding");
   });
 
+  it("recognizes browser portals and app-like online stores as web apps", () => {
+    const examples = [
+      "Ek browser-based system chahiye jisme humare sales agents leads track karein - app ki koi zarurat nahi.",
+      "Client portal in the browser where they can upload files and check status.",
+      "It should run in the browser and let users upload a document to get an instant quote - more application than brochure.",
+      "Whatever you do, do not touch our branding, we love the current logo - just build the customer web portal for managing subscriptions.",
+      "We need a full online store in the browser - cart, payment gateway, customer accounts - a proper web application, not a static catalog.",
+    ];
+
+    expect(examples.map(projectKindOf)).toEqual(Array(5).fill("web_app"));
+  });
+
   it("does not classify a requested site by apps or portals mentioned as alternatives (F03, F05)", () => {
     const f03 = freshRequests.find((entry) => entry.id === "F03");
     const f05 = freshRequests.find((entry) => entry.id === "F05");

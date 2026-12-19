@@ -5,6 +5,7 @@ import handler, {
   MAX_OPTIONS_PER_QUESTION,
   MAX_QUESTIONS,
   MAX_REPLY_CHARS,
+  callOpenAIParseReply,
 } from "./parse-reply.js";
 import { REPLY_START_DELIMITER, type ReplyQuestion } from "./_lib/replyPrompt.js";
 import { REPLY_SCHEMA } from "./_lib/replySchema.js";
@@ -84,6 +85,33 @@ afterEach(() => {
 });
 
 describe("POST /api/parse-reply", () => {
+  it("disables gpt-6-luna reasoning when a custom temperature is sent", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: JSON.stringify({ proposals: [] }) } }],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    await callOpenAIParseReply(
+      "The client says the budget is 15k.",
+      SAMPLE_QUESTIONS,
+      {
+        apiKey: "test-key",
+        model: "gpt-6-luna",
+        temperature: "0",
+      },
+      fetchMock,
+    );
+
+    const [, init] = fetchMock.mock.calls[0];
+    const sentBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    expect(sentBody.temperature).toBe(0);
+    expect(sentBody.reasoning_effort).toBe("none");
+  });
+
   it("sets Cache-Control: no-store and rejects non-POST methods with 405", async () => {
     const req = createMockReq({
       method: "GET",

@@ -2,6 +2,19 @@
 
 Running log: what changed and why.
 
+## Independent judge fixes (19 Dec 2026)
+
+- Reject approval commands ending in `?`; a question asking whether to approve is not approval. Updated the deliberate expectation in `src/core/approvalVariants.round3.test.ts` and added the parser regression in `src/core/scopePack.test.ts`.
+- Add separate design/branding follow-ups for initial concept count and usage rights/source files; update the priority list test from seven to nine question slots.
+- Tighten pass merging to match normalized values or whole-token containment, retain evidence from both matching passes, and preserve positive/negative distinctions. Update the existing expected merge tests in `api/mergePasses.test.ts` and `qa/api.test.ts`; add number-boundary and apostrophe-negation regressions.
+- Add the `gpt-6-luna` temperature/reasoning guard to reply parsing, enforce body-size limits on Vercel pre-parsed JSON objects, and add direct regressions.
+- Improve browser-portal project-kind detection while keeping negation scoped to the negated `app` mention in the Hinglish example; add regressions for the five judge examples.
+- Keep user-added reply notes under `other` verbatim instead of applying a project-template label such as "Usage rights & source files". Regression: `src/core/replyUnused.regression.test.ts`.
+- Correct the product summary's stale code hash, adversarial scores and design question-slot count; clarify the first-run reply score and report axe results as 0 serious / 0 critical, with incomplete checks disclosed. Scope-pack copy label no longer wraps its icon onto a second line, and its approval prompt says it records in this browser only.
+- Separate branding concept count and usage-rights decisions from the generic deliverable and other keys, so identifying a logo or another extra point cannot silently answer those questions. Add both keys to the structured-output schema and prompt. Keep follow-up questions visible for any still-open decision even when one facet is confirmed. Regressions are in `src/core/questions.test.ts` and `api/_lib/prompt.test.ts`; replay coverage is in `eval/question-coverage.test.ts`.
+- The deliberate schema test count changed from 13 to 15 decision keys to cover the two new branding decisions.
+- Increase the seeded verifier garbage-input regression timeout from 20s to 60s; it exceeded 21s under the full Windows test run while passing the targeted checks, so the larger deterministic fuzz case was being cut off by the test runner.
+
 ## Independent judge follow-up (18 Dec 2026)
 
 - Fixed two project-type false positives found in the current 12-request synthetic set: a WordPress site mentioning aggregator apps no longer becomes a mobile app, and a homestay site mentioning booking portals no longer becomes a web app. Added direct classifier regressions. The same set is now 12/12 after diagnosis; this is explicitly documented as in-sample, not an independent result.

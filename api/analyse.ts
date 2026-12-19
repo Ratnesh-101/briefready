@@ -3,7 +3,7 @@ import { MAX_REQUEST_CHARS } from "../src/core/types.js";
 import {
   getClientIp,
   hasAllowedContentType,
-  MAX_RAW_BODY_CHARS,
+  isBodyTooLarge,
   parseBody,
 } from "./_lib/http.js";
 import { callOpenAIMultiPass } from "./_lib/openai.js";
@@ -42,7 +42,7 @@ export default async function handler(
       return;
     }
 
-    if (typeof req.body === "string" && req.body.length > MAX_RAW_BODY_CHARS) {
+    if (isBodyTooLarge(req.body)) {
       res.status(413).json({
         ok: false,
         error: "Request body exceeds maximum allowed size.",

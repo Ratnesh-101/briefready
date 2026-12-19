@@ -2454,6 +2454,28 @@ body:has(.results-layout) {
   gap: var(--space-7);
 }
 
+@media (min-width: 1024px) and (max-height: 850px) {
+  .results-panel-questions {
+    padding: var(--space-4);
+  }
+
+  .results-panel-questions > .stack-gap {
+    gap: var(--space-4);
+  }
+
+  .results-panel-questions .reply-box-card {
+    padding-top: var(--space-4);
+  }
+
+  .results-panel-questions .wa-bubble-outgoing:not(.is-expanded) {
+    max-height: 136px;
+  }
+
+  .results-panel-questions .questions-preview-label {
+    margin-bottom: var(--space-1);
+  }
+}
+
 .questions-pane,
 .reply-box-card,
 .results-panel-questions .questions-pane,
@@ -4254,9 +4276,17 @@ body:has(.scope-pack-open) .toast-viewport {
   text-align: center;
 }
 
+.scope-pack-panel .btn.btn-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
 .scope-pack-panel .btn-copy-sizer::after,
 .scope-pack-panel .btn-copy-sizer .btn-copy-text {
-  white-space: normal;
+  white-space: nowrap;
 }
 
 .scope-pack-modal-header {

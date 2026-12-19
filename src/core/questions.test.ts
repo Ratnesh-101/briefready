@@ -126,6 +126,54 @@ describe("buildQuestions", () => {
     const questions = buildQuestions(manualUnclear);
     expect(questions.map((q) => q.decision)).toEqual(["features", "deadline"]);
   });
+
+  it("still asks about a decision with one confirmed facet and another unclear facet", () => {
+    const points: VerifiedPoint[] = [
+      {
+        id: "style-colour",
+        decision: "design_style",
+        value: "blue",
+        label: "confirmed",
+        quotes: ["Colour: blue"],
+        spans: [],
+        snapped: false,
+      },
+      {
+        id: "style-mood",
+        decision: "design_style",
+        value: "modern and clean",
+        label: "unclear",
+        quotes: ["modern and clean"],
+        spans: [],
+        snapped: false,
+      },
+    ];
+    const questions = buildQuestions(
+      buildChecklist(points, true, false, [], "design_branding"),
+      "design_branding",
+    );
+
+    expect(questions.map((question) => question.decision)).toContain("design_style");
+  });
+
+  it("keeps logo deliverable, concept count, and rights as separate branding decisions", () => {
+    const points: VerifiedPoint[] = [{
+      id: "logo-deliverable",
+      decision: "deliverable",
+      value: "logo",
+      label: "confirmed",
+      quotes: ["logo"],
+      spans: [],
+      snapped: false,
+    }];
+    const questions = buildQuestions(
+      buildChecklist(points, true, false, [], "design_branding"),
+      "design_branding",
+    );
+
+    expect(questions.map((question) => question.decision)).toContain("concept_count");
+    expect(questions.map((question) => question.decision)).toContain("usage_rights");
+  });
 });
 
 describe("formatQuestionsMessage", () => {
@@ -249,9 +297,13 @@ describe("non-website projects", () => {
       "payment_terms",
       "deadline",
       "design_style",
+      "concept_count",
+      "usage_rights",
     ]);
     expect(questions[0].text).toBe("What exactly do you need?");
     expect(questions[1].text).toBe("Which file formats do you need?");
+    expect(questions[7].text).toBe("How many initial design concepts should be included?");
+    expect(questions[8].text).toBe("What usage rights and source files should be handed over?");
     expect(questions.map((q) => q.decision)).not.toContain("pages");
     expect(questions.map((q) => q.decision)).not.toContain("hosting_domain");
     expect(questions.map((q) => q.decision)).not.toContain("features");
@@ -317,7 +369,7 @@ describe("non-website projects", () => {
       10,
       8,
       8,
-      7,
+      9,
     ]);
     expect(
       kinds.map((kind) => getProjectTemplate(kind).checklistDecisions.length),

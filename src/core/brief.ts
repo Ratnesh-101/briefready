@@ -33,6 +33,8 @@ const EXTRA_DECISION_TITLES: Partial<Record<Decision, string>> = {
   deliverable: "Project",
   scope: "Scope",
   platform: "Platform",
+  concept_count: "Initial concepts",
+  usage_rights: "Usage rights & source files",
   other: "Other",
 };
 
@@ -325,6 +327,9 @@ function pointValue(
   point: VerifiedPoint & { fromReply?: boolean },
   kind: ProjectKind,
 ): string {
+  if (isReplyNotePoint(point) && point.decision === "other") {
+    return point.value;
+  }
   return (
     replyAnswerWording(point, kind)?.value ??
     normalizeDerivedPointText(point, point.value)
@@ -336,6 +341,9 @@ function requirementText(
   point: VerifiedPoint & { fromReply?: boolean },
   kind: ProjectKind,
 ): string {
+  if (isReplyNotePoint(point) && point.decision === "other") {
+    return point.value;
+  }
   const answer = replyAnswerWording(point, kind);
   return answer
     ? `${answer.label}: ${answer.value}`

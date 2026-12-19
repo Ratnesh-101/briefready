@@ -21,7 +21,7 @@ describe("mergePassPoints", () => {
   it("keeps the first-seen point and label when duplicates agree", () => {
     const first = makePoint({
       suggested_label: "confirmed",
-      quotes: ["first quote"],
+      quotes: ["first quote", "second quote"],
       note: "first note",
     });
     const duplicate = makePoint({
@@ -37,7 +37,7 @@ describe("mergePassPoints", () => {
       decision: first.decision,
       value: first.value,
       suggested_label: "confirmed",
-      quotes: ["first quote"],
+      quotes: ["first quote", "second quote"],
       note: "first note",
     });
   });
