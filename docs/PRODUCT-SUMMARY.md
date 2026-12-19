@@ -3,14 +3,14 @@
 <p class="badge">TryHackingMe · Round 3 final · Team Creed</p>
 <h1>BriefReady</h1>
 <p class="tag">Turn vague client messages into briefs you can quote on.<br><b>AI proposes, code verifies.</b></p>
-<p class="links"><b>Verified implementation revision:</b> <code>4092d1f</code>; subsequent documentation-only updates leave app source unchanged. Deployed footer and status were verified after push. See the verification record in <code>docs/SUBMISSION.md</code>.</p>
+<p class="links"><b>Implementation revision checked:</b> <code>2b58e8e</code>; later second-pass changes and final verification are recorded in <code>docs/SUBMISSION.md</code>. Deployed footer and status were verified after push. See the verification record in <code>docs/SUBMISSION.md</code>.</p>
 </div>
 <img class="hero" src="screenshots/01-landing-light-desktop.png">
 <div class="stats">
-<div><b>87.0%</b><span>free-text and Hinglish reply answers applied correctly (114/131), <b>0 wrong options</b>, first run. Code-only parser: 25.2%</span></div>
-<div><b>20 / 20</b><span>scope packs match the on-screen brief exactly</span></div>
-<div><b>10 / 12</b><span>fresh-set first run; same-set diagnostic recheck is 12/12 in-sample</span></div>
-<div><b>1,207</b><span>tests passing on the local follow-up · 4 skipped · typecheck and build pass · lint exits 0 with warnings</span></div>
+<div><b>87.0%</b><span>first run on AI-drafted replies (114/131), <b>0 wrong option letters but 4 unexpected answers, first run; later result is in-sample. Code-only parser: 25.2%</span></div>
+<div><b>20 / 20</b><span>scope packs match the on-screen brief exactly in the same-set test (in-sample)</span></div>
+<div><b>10 / 12</b><span>fresh-set first run; 12/12 after same-set diagnosis (tuned/in-sample)</span></div>
+<div><b>Final count in submission record</b><span>Tests and checks are tied to the exact final commit in docs/SUBMISSION.md</span></div>
 </div>
 <p class="fine">The Study D gold labels were AI-drafted and owner-reviewed by Ratnesh Singh on 18 Dec 2026; the raw requests and other evaluation sets remain AI-drafted. First-run figures are shown before in-sample ones. Screenshots are Playwright emulation of a local production app using recorded states; they do not show a fresh model run. Treat the figures as internal regression baselines, not independent accuracy estimates. This PDF is built from <code>docs/PRODUCT-SUMMARY.md</code> and <code>docs/SUBMISSION.md</code> by <code>qa/pdf/build-product-pdf.py</code>.</p>
 </section>
@@ -27,10 +27,10 @@ A client writes: *"I need a modern website for my bakery, something simple, with
 <div>
 
 1. **Masks personal data in the browser** — emails, phones, UPI, PAN, GSTIN, Aadhaar, names and addresses — before anything is sent.
-2. **The AI only proposes** points, each with a verbatim quote, inside a strict JSON schema.
-3. **Code decides what is Confirmed.** A point is confirmed only if its quote is in the message and its value is inside that quote. Hedged, negated and conflicting points become Unclear or Out of scope; ungrounded ones are dropped.
+2. **The AI only proposes** points, each grounded in the client’s words (exact match or marked Snapped), inside a strict JSON schema.
+3. **Code decides what is Confirmed.** Pipeline-confirmed points are checked against the message; reply-confirmed points carry a Client reply label, while user label changes say Overridden by you. Hedged, negated and conflicting points become Unclear or Out of scope; ungrounded ones are dropped.
 4. **Gaps become WhatsApp questions** with one-tap options (reply `1b 2a`).
-5. **Replies update the brief to v2**; free text and Hinglish are checked the same way. Nothing is guessed and no reply text is silently dropped.
+5. **Replies update the brief to v2**; free text and Hinglish are checked the same way. Nothing is guessed and the final in-sample run had no dropped text under the revised metric.
 6. **Scope pack + approval code**: a 1–2 page PDF the client approves with `APPROVE BR-xxxx`.
 
 If the AI is down or rate-limited, rules-only mode still flags vague words and exclusions, shows detected dates as Unclear with their evidence, and still offers the standard questions.
@@ -49,19 +49,19 @@ If the AI is down or rate-limited, rules-only mode still flags vague words and e
 <div class="card">
 <h3>1 · Project-type templates</h3>
 <p>Detects website, web app, mobile app or design / branding, with a chip to change it. Each type has its own checklist (10 / 8 / 8 / 9 rows) and question priority list (10 / 8 / 8 / 7 possible slots); at most six open questions appear in the main list and the rest are optional. No rupee figure is shown without rates.</p>
-<table><tr><td>Fresh requests, first run</td><td><b>10/12</b></td></tr><tr><td>Holdouts, first runs</td><td>7/14, 14/16</td></tr><tr><td>Website-only questions on non-website requests</td><td><b>0</b> in 21 runs</td></tr></table>
+<table><tr><td>Fresh requests, first run</td><td><b>10/12</b> first run; later 12/12 is tuned/in-sample</td></tr><tr><td>Holdouts, first runs</td><td>7/14, 14/16; later 11/14 and 16/16 are tuned/in-sample</td></tr><tr><td>Website-only questions on non-website requests</td><td><b>0</b> in 21 runs (tuned/in-sample)</td></tr></table>
 <p class="try"><b>Try it:</b> load an example and switch the chip; checklist, brief and questions recompute without a new AI call.</p>
 </div>
 <div class="card">
 <h3>2 · Verified free-text and Hinglish replies</h3>
 <p>Coded replies never call the AI. For prose, the AI proposes (question, option, quote); code applies it only if the quote is in the reply and is not negated, hedged or conflicting. Leftover text shows under <i>New from client</i> with Add to brief / Ignore.</p>
-<table><tr><td>Code-only parser</td><td>25.2% (33/131)</td></tr><tr><td>With checked AI proposals, first run</td><td><b>87.0% (114/131)</b></td></tr><tr><td>Hinglish replies</td><td>2/40 → <b>37/40</b></td></tr><tr><td>Wrong options applied</td><td><b>0</b></td></tr></table>
+<table><tr><td>Code-only parser</td><td>25.2% (33/131)</td></tr><tr><td>With checked AI proposals, first run (0 wrong option letters, 4 unexpected answers)</td><td><b>87.0% (114/131)</b></td></tr><tr><td>Hinglish replies, final in-sample</td><td>2/40 first run → <b>37/40</b> final, in-sample</td></tr><tr><td>Wrong option letters applied (first run)</td><td><b>0</b>; 4 unexpected answers were applied</td></tr></table>
 <p class="try"><b>Try it:</b> reply in prose or Hinglish, e.g. "pehla wala, budget 15k".</p>
 </div>
 <div class="card">
 <h3>3 · Client scope pack and approval code</h3>
 <p>A print / PDF pack of the shown brief: scope, out of scope, assumptions, revisions, payment milestones. The estimate is off by default. Each version gets a <code>BR-xxxx</code> code; only the current code approves, and any edit marks the approval stale.</p>
-<table><tr><td>Pack matches brief (Study D)</td><td><b>20/20</b></td></tr><tr><td>Estimate figures with opt-in off</td><td><b>0</b></td></tr><tr><td>Person-word leaks found and fixed</td><td>12 of 20 requests</td></tr></table>
+<table><tr><td>Pack matches brief (Study D, tuned/in-sample)</td><td><b>20/20</b></td></tr><tr><td>Estimate figures with opt-in off</td><td><b>0</b></td></tr><tr><td>Person-word leaks found and fixed</td><td>12 of 20 requests</td></tr></table>
 <p class="try"><b>Try it:</b> open Scope pack, export, then paste <code>APPROVE BR-xxxx</code> in the reply box.</p>
 </div>
 </div>
@@ -92,7 +92,7 @@ An independent model drafted 160 tricky cases against the real code. First run �
 | Replies | 33/40 | **37/40** |
 | Project type | 25/40 | **36/40** |
 
-The later figures are in-sample; the remaining approval mismatches are strict by design (no code, or other words around the command, is not an approval).
+The later figures are tuned/in-sample; the remaining approval mismatches are strict by design (no code, or other words around the command, is not an approval).
 
 ### Core verifier evidence
 
@@ -115,7 +115,7 @@ The later figures are in-sample; the remaining approval mismatches are strict by
 |---|---|
 | `tsc` app and node (incl. `api/`) | 0 errors |
 | `oxlint` | 0 errors (warnings only) |
-| `vitest run` | Follow-up check: 114 files, 1207 passed, 0 expected-fail, 4 skipped |
+| `vitest run` | Follow-up check: 114 files, final count in the submission verification record |
 | `npm run build` | OK |
 | axe, 390 and 1280 px, light and dark | 0 serious or critical |
 

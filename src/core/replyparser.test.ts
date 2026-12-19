@@ -599,6 +599,12 @@ describe("replyparser exported helpers", () => {
     expect(findUnusedParts(positional, posSpans)).toEqual([]);
   });
 
+  it("keeps a short meaningful fragment after punctuation in unmatched reply text", () => {
+    const reply = "1b. Logo color: navy.";
+    const spans = findDeterministicCoveredSpans(reply, QUESTIONS);
+    expect(findUnusedParts(reply, spans)).toContain("Logo color: navy");
+  });
+
   it("never splits unused text at commas or periods inside numbers like ₹15,000 and decimals like 2.5", () => {
     const withAmountAndDecimal = parseReply(
       "1b, around ₹15,000 and 2.5 weeks delivery.",

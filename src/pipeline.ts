@@ -202,9 +202,17 @@ export function parseAnalyseResponse(raw: unknown): AiInput {
     return { ok: false, error: "AI response missing points array." };
   }
 
+  const passesOk = record.passesOk;
+  const passesTotal = record.passesTotal;
   const passes =
-    typeof record.passesOk === "number" && typeof record.passesTotal === "number"
-      ? { ok: record.passesOk, total: record.passesTotal }
+    typeof passesOk === "number" &&
+    Number.isInteger(passesOk) &&
+    passesOk >= 0 &&
+    typeof passesTotal === "number" &&
+    Number.isInteger(passesTotal) &&
+    passesTotal > 0 &&
+    passesOk <= passesTotal
+      ? { ok: passesOk, total: passesTotal }
       : undefined;
 
   const points: AiPoint[] = [];

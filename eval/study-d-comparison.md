@@ -31,14 +31,14 @@ The latest 1.83 extracted decisions per request is below the Round 1 careful-pro
 
 ## Confirmed precision against the gold set
 
-The gold set covers 20 requests × 9 decisions, repeated across three runs. “Before” replays the stored raw AI points with the verifier at `cc323b9`; “current” replays them with the final current verifier (447 visible rows across the 60-analysis file after excluding `notApplicable` rows, not 447 rows in one run). Only visible rows are scored. Full method and per-decision tables: [`precision.md`](precision.md).
+The gold set covers 20 requests × 9 decisions, repeated across three runs (540 possible rows). The current templates mark 93 as `notApplicable`, leaving 447 visible rows in `status-snapshot.json`. These are 447 rows across 60 analyses, not in one run. The separate 430/540 Missing count is pre-template extraction coverage and includes all 540 possible slots; it is not the precision/recall denominator. The 10th website checklist decision, `design_style`, is excluded from the Study D nine-decision score. “Before” replays the stored raw AI points with the verifier at `cc323b9`; “current” uses the final current verifier. Full method and per-decision tables: [`precision.md`](precision.md).
 
 | Raw run | Before precision / recall | Current precision / recall |
 |---|---:|---:|
-| Stored (`study-d-raw.json`, 2026-12-11) | 92.5% (62/67) / 86.1% (62/72) | **100.0% (67/67) / 97.1% (67/69)** |
-| Latest live (`study-d-live-raw.json`, 2026-12-14 15:17 UTC) | 88.8% (56/63) / 77.7% (56/72) | **100.0% (69/69) / 100.0% (69/69)** |
+| Stored (`study-d-raw.json`, 2026-12-11) | 92.5% (62/67) / 86.1% (62/72) | **100.0% (62/62) / 89.8% (62/69)** |
+| Latest live (`study-d-live-raw.json`, 2026-12-14 15:17 UTC) | 88.8% (56/63) / 77.7% (56/72) | **100.0% (66/66) / 95.6% (66/69)** |
 
-Under the alternative AI-second-opinion labels for the three disputed cells (R07 features and R08 pages Confirmed, R13 content_provider Unclear), recall is **93.0% (67/72)** stored and **95.8% (69/72)** live, with precision unchanged at **100.0%**; the gap is entirely R08 pages, where the owner's 14 Dec label agreed with the system's output in all 6 runs. The gold labels were drafted by AI and have not been reviewed by a human. The accuracy changes were selected using these requests, so results are in-sample. Status agreement does not score quote correctness or decisions outside the nine-item Study D mapping.
+Under the alternative AI-second-opinion labels for the three disputed cells (R07 features and R08 pages Confirmed, R13 content_provider Unclear), recall is **86.1% (62/72)** stored and **91.6% (66/72)** live, with precision unchanged at **100.0%**; R08 pages agrees with the system's output in all 6 runs. The labels were AI-drafted and reviewed/accepted by the owner, not independently adjudicated; the changes were selected using these requests, so the results are in-sample. Status agreement does not score quote correctness or decisions outside the nine-item Study D mapping.
 
 ## Earlier extraction decrease
 

@@ -1454,6 +1454,25 @@ describe("AI partial analysis and empty-points notice (B5)", () => {
     ).toEqual({ ok: true, points: [], passes: { ok: 1, total: 2 } });
   });
 
+  it("ignores malformed pass counts instead of reporting an impossible partial result", () => {
+    for (const [passesOk, passesTotal] of [
+      [-1, 2],
+      [3, 2],
+      [1.5, 2],
+      [1, 0],
+      [Number.NaN, 2],
+    ]) {
+      const ai = parseAnalyseResponse({
+        ok: true,
+        points: [],
+        passesOk,
+        passesTotal,
+      });
+      expect(ai).toEqual({ ok: true, points: [] });
+      expect(aiNoticeFor(ai, "Build a website")).toBeNull();
+    }
+  });
+
   it("returns a partial notice when one of two passes failed", () => {
     const ai = parseAnalyseResponse({
       ok: true,

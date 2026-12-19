@@ -12,7 +12,7 @@ The stored and later live files each contain three runs of the same 20 requests.
 
 ## Results
 
-Each file contains 60 analyses (20 requests × 3 repeats) and 540 possible `(request, decision, repeat)` rows. Of those, 447 rows across the whole file are visible/applicable after excluding project-type `notApplicable` rows (since `24c31b1`, 30 more rows are hidden on non-website requests). This is an aggregate across 60 analyses, not 447 rows in one run. There are 180 distinct request/decision cells before repeats.
+Each file contains 60 analyses (20 requests × 3 repeats) and 540 possible `(request, decision, repeat)` rows (20 × 9 decisions × 3). The current project-type templates mark 93 rows `notApplicable`, leaving **447 visible rows**; `status-snapshot.json` contains those 447 rows. This count is aggregate across the 60 analyses, not 447 rows in one run. The separate extraction-coverage figure of 110/540 extracted and 430/540 with no extracted point comes from the pre-template live Study D run, where the full 9-decision denominator was used. That 430/540 is not the precision denominator: precision excludes the 93 not-applicable rows. The website app checklist has 10 decisions; the Study D precision mapping scores 9 and excludes `design_style`.
 
 | Run file | Before precision | Before recall | After precision | After recall |
 |---|---:|---:|---:|---:|
