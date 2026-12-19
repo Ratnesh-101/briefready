@@ -811,6 +811,7 @@ class MockDocument extends MockNode {
 
 const GLOBAL_KEYS = [
   "window",
+  "navigator",
   "document",
   "Node",
   "Element",
@@ -869,6 +870,10 @@ beforeAll(async () => {
   }
 
   mockDocument = new MockDocument();
+  const mockNavigator =
+    globalThis.navigator ??
+    ({ userAgent: "BriefReady test" } as Navigator);
+  installGlobal("navigator", mockNavigator);
   const mockStorage: Storage = {
     getItem: (k: string) => storageMap.get(k) ?? null,
     setItem: (k: string, v: string) => {
